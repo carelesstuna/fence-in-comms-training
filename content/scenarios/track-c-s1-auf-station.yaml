@@ -1,7 +1,7 @@
-# Spur C, Szenario S1 (Lektion track-c-l3): erster Check-in beim JTAC bis zum Readback und zur Halteposition.
+# Modul E3, Szenario S1 (Lektion track-c-l3): erster Check-in beim JTAC bis zum Readback und zur Halteposition.
 # Ablauf: AWACS übergibt (fox mike) → FM einstellen → Check-in → Situation Update → Game Plan → 9-Line und Remarks
 # → mitschreiben → Readback → Keyhole.
-# Wortlaut: DCS-Handbücher (A-10C S. 784–788, P-51D S. 174, F-5E), DCS JFO/JTAC Pilot Guide, Recherche Abschnitt 8.
+# Wortlaut: DCS-Handbücher (A-10C S. 784–788, P-51D S. 174, F-5E), DCS JFO/JTAC Pilot Guide, Sekundärquellen zur JP 3-09.3.
 # Gewürfelt: AWACS, JTAC, Frequenzen, Einsatzraum (casArea), Bewaffnung, Playtime.
 id: track-c-s1-auf-station
 title: Auf Station bei {jtac}

@@ -293,20 +293,36 @@ export function HiddenLine({ line }: { line: LineAudio }) {
   )
 }
 
-/** Alle sichtbaren Zeilen des Funkspruchs nacheinander abspielen. */
-export function PlayAllButton({ className = '' }: { className?: string }) {
+/**
+ * Alle sichtbaren Zeilen des Funkspruchs nacheinander abspielen. `order`: nur diese Zeilen, in dieser Reihenfolge
+ * (z. B. die Reihenfolge, die der Nutzer in einer Übung gelegt hat – nie die Lösung verraten). `label`: eigene
+ * Beschriftung; sonst „Alle abspielen“ bei mehreren Zeilen und „Abspielen“ bei einer.
+ */
+export function PlayAllButton({
+  className = '',
+  order,
+  label,
+}: {
+  className?: string
+  order?: readonly number[]
+  label?: string
+}) {
   const audio = useRadioAudio()
   const ctx = useContext(ExchangeAudioContext)
   const [running, setRunning] = useState(false)
   const stopRef = useRef(false)
   if (!ctx || !audio.enabled || ctx.registered.size === 0) return null
+  const lines = (order ?? [...ctx.registered].sort((a, b) => a - b)).filter(
+    (i) => ctx.registered.has(i) && !ctx.transmissions[i]?.skip,
+  )
+  if (lines.length === 0) return null
+  const text = label ?? (lines.length > 1 ? 'Alle abspielen' : 'Abspielen')
   const start = async () => {
     if (!audio.available) return ctx.askSetup()
     stopRef.current = false
     setRunning(true)
     let first = true
-    for (const i of [...ctx.registered].sort((a, b) => a - b)) {
-      if (ctx.transmissions[i]?.skip) continue
+    for (const i of lines) {
       // Kurze Pause zwischen den Funksprüchen, wie im echten Funk
       if (!first && !(await waitGap(() => stopRef.current))) break
       first = false
@@ -323,10 +339,10 @@ export function PlayAllButton({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={running ? stop : () => void start()}
-      aria-label={running ? 'Wiedergabe stoppen' : 'Funkspruch abspielen'}
-      className={`rounded-md border px-2 py-0.5 text-xs ${running ? 'border-phosphor text-phosphor' : 'border-line text-muted hover:border-phosphor-dim hover:text-phosphor'} ${className}`}
+      aria-label={running ? 'Wiedergabe stoppen' : text}
+      className={`shrink-0 rounded-md border px-2 py-0.5 text-xs whitespace-nowrap ${running ? 'border-phosphor text-phosphor' : 'border-line text-muted hover:border-phosphor-dim hover:text-phosphor'} ${className}`}
     >
-      {running ? '■ Stopp' : '▶ Abspielen'}
+      {running ? '■ Stopp' : `▶ ${text}`}
     </button>
   )
 }

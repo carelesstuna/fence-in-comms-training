@@ -2,7 +2,7 @@
 # eingetragen. In der Lektion läuft es als normales Szenario mit Hilfen, im Checkride ohne Hilfen.
 # Kritisch (Durchfallen bei Fehler): die blind-Meldung (Schritt mit critical: true, Höhe nur auf hundert Fuß,
 # AFMAN 11-2F-16 V3, Abs. 3.12.2.1) und alle Segmente mit critical: true. Funken nach „push“ kostet Punkte, ist
-# aber kein K.-o.: Die ATP 1-02.1 sagt „keine Bestätigung nötig“, nicht „verboten“ (Persona-Review E1-18).
+# aber kein K.-o.: Die ATP 1-02.1 sagt „keine Bestätigung nötig“, nicht „verboten“.
 # Alle Schritte sind getippt (mode: type).
 #
 # Ablauf: push AWACS → Check → push Strike → Check → ROLEX → pushing + fence in → Ops Check →

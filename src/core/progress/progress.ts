@@ -1,10 +1,12 @@
 /**
  * Fortschritt, Freischaltung, XP und Ränge – reine Funktionen ohne React.
  */
+import { meetsRequirement } from '../content/aircraft'
 import type { ContentIndex } from '../content/index'
 import type { Module, Rank } from '../content/schema'
 import type { DailyRecord, ReviewCard } from './review'
 import type { Stats } from './achievements'
+import type { MistakeRecord } from './mistakes'
 
 export interface LessonRecord {
   completedAt: string
@@ -64,17 +66,26 @@ export interface ProgressState {
   /** Erreichte Abzeichen je ID. */
   achievements: Record<string, { at: string }>
   /**
-   * Kernmodule, die bewusst freigeschaltet wurden („Direkt zu Modul X“). Sie und die Module davor sind
-   * offen, gelten aber nicht als erledigt – auch nicht für Checkride-Voraussetzungen.
+   * Module, die bewusst freigeschaltet wurden („Direkt zu Modul X“). Ein Kernmodul öffnet damit auch die Kernmodule
+   * davor, ein Zusatz- oder Einsatzmodul nur sich selbst. Sie gelten nicht als erledigt – auch nicht für
+   * Checkride-Voraussetzungen.
    */
   unlocked: string[]
   /** Merk-Übungen: höchste geschaffte Stufe (1–8) je Übungs-ID. */
   memory: Record<string, number>
   /**
    * Module, deren Lektionen einmal alle erledigt waren. Kommen später Lektionen dazu, bleibt das Modul erledigt –
-   * die neuen Lektionen stehen offen, sperren aber nichts wieder (`recordModulesDone`).
+   * die neuen Lektionen stehen offen, sperren aber nichts wieder (`recordModulesDone`). Module im Aufbau nie.
    */
   modulesDone: string[]
+  /**
+   * Module, die die Umstellung auf den Lehrplan nach Flugschul-Logik (Migration v6) in `unlocked` eingetragen hat, weil
+   * sie vorher offen waren. Nur für die Anzeige („aus deinem bisherigen Stand geöffnet“ statt „direkt freigeschaltet“,
+   * ohne „Freischaltung zurücknehmen“); ob ein Modul offen ist, entscheidet allein `unlocked`.
+   */
+  openedByUpdate: string[]
+  /** „Zum Nacharbeiten“: falsch beantwortete Übungen je Übungs-ID, bis sie einmal richtig sind (`mistakes.ts`). */
+  mistakes: Record<string, MistakeRecord>
 }
 
 export const EMPTY_PROGRESS: ProgressState = {
@@ -91,53 +102,96 @@ export const EMPTY_PROGRESS: ProgressState = {
   unlocked: [],
   memory: {},
   modulesDone: [],
+  openedByUpdate: [],
+  mistakes: {},
 }
 
 export type ModuleState = 'planned' | 'locked' | 'available' | 'done'
 export type LessonState = 'locked' | 'available' | 'done'
 
-const allLessonsDone = (m: Module, p: ProgressState) => m.lessons.length > 0 && m.lessons.every((id) => p.lessons[id])
+/**
+ * Lektionen, die für „Modul erledigt“ zählen: alle ohne `requiredFor`. Lektionen, die nur für manche Profile Pflicht
+ * sind (Crew Chief und EOR für Jets), zählen nie mit – so bleibt „erledigt“ unabhängig vom Profil.
+ */
+export function requiredLessons(index: ContentIndex, m: Module): string[] {
+  return m.lessons.filter((id) => !index.lessons.get(id)?.requiredFor)
+}
 
-export function isModuleDone(m: Module, p: ProgressState): boolean {
+const allLessonsDone = (index: ContentIndex, m: Module, p: ProgressState) => {
+  const ids = requiredLessons(index, m)
+  return ids.length > 0 && ids.every((id) => p.lessons[id])
+}
+
+/**
+ * Erledigt: Einstufung oder Modulprüfung bestanden, in `modulesDone` oder alle Pflichtlektionen gespielt. Ein Modul im
+ * Aufbau (`building`) zählt nur über seine bisherigen Lektionen, nicht über `modulesDone` (siehe `recordModulesDone`).
+ */
+export function isModuleDone(index: ContentIndex, m: Module, p: ProgressState): boolean {
   if (m.status !== 'available') return false
   if (p.placements?.[m.id]?.passed) return true
   if (p.exams?.[m.id]?.passed) return true
-  if ((p.modulesDone ?? []).includes(m.id)) return true
-  return allLessonsDone(m, p)
+  if (!m.building && (p.modulesDone ?? []).includes(m.id)) return true
+  return allLessonsDone(index, m, p)
+}
+
+/**
+ * Wie eine Lektion für ein Profil zählt (nur für die Oberfläche): `all` = für alle Pflicht, `aircraft` = Pflicht für
+ * ein Flugzeug im Profil (`requiredFor` erfüllt), `optional` = für dieses Profil freiwillig.
+ */
+export type LessonDuty = 'all' | 'aircraft' | 'optional'
+
+export function lessonDuty(index: ContentIndex, lessonId: string, aircraft: readonly string[]): LessonDuty {
+  const req = index.lessons.get(lessonId)?.requiredFor
+  if (!req) return 'all'
+  return meetsRequirement(req, aircraft, index.aircraftTypes) ? 'aircraft' : 'optional'
+}
+
+/**
+ * Lektionen eines Moduls, die für dieses Profil Pflicht sind, in Lehrplan-Reihenfolge – für die Fortschrittsanzeige
+ * des Moduls und die empfohlene nächste Lektion. Ob das Modul erledigt ist, entscheidet `requiredLessons`.
+ */
+export function profileLessons(index: ContentIndex, m: Module, aircraft: readonly string[]): string[] {
+  return m.lessons.filter((id) => lessonDuty(index, id, aircraft) !== 'optional')
 }
 
 /**
  * Module, deren Lektionen gerade alle erledigt sind, in `modulesDone` eintragen – so bleiben sie erledigt, wenn
  * später Lektionen dazukommen (z. B. m2-l10 Bullseye in 0.3.0). Der Store ruft das bei jeder Änderung des
  * Fortschritts und beim Start auf. Gibt es nichts Neues, kommt derselbe Stand zurück.
+ *
+ * Module im Aufbau (`building`) kommen nie hinein – ihre späteren Lektionen sollen zählen. Steht so ein Modul schon
+ * dort (aus einer Version ohne diese Regel), fällt es heraus; erledigt bleibt es, solange alle bisherigen Lektionen
+ * gespielt sind.
  */
 export function recordModulesDone(index: ContentIndex, p: ProgressState): ProgressState {
-  const have = p.modulesDone ?? []
+  const building = new Set(index.curriculum.modules.filter((m) => m.building).map((m) => m.id))
+  const before = p.modulesDone ?? []
+  const have = before.filter((id) => !building.has(id))
   const added = index.curriculum.modules
-    .filter((m) => m.status === 'available' && !have.includes(m.id) && allLessonsDone(m, p))
+    .filter((m) => m.status === 'available' && !m.building && !have.includes(m.id) && allLessonsDone(index, m, p))
     .map((m) => m.id)
-  return added.length > 0 ? { ...p, modulesDone: [...have, ...added] } : p
+  return added.length > 0 || have.length < before.length ? { ...p, modulesDone: [...have, ...added] } : p
 }
 
 /**
  * Womit ein Modul erledigt ist – für Meldungen wie „das Modul hattest du schon per Einstufung erledigt“ (P1-19).
  * Mehreres zugleich: Einstufung vor Prüfung vor Lektionen. null, wenn es nicht erledigt ist.
  */
-export function doneVia(m: Module, p: ProgressState): 'placement' | 'exam' | 'lessons' | null {
-  if (!isModuleDone(m, p)) return null
+export function doneVia(index: ContentIndex, m: Module, p: ProgressState): 'placement' | 'exam' | 'lessons' | null {
+  if (!isModuleDone(index, m, p)) return null
   if (p.placements?.[m.id]?.passed) return 'placement'
   if (p.exams?.[m.id]?.passed) return 'exam'
   return 'lessons'
 }
 
-/** Spielbare Kernmodule in Lehrplan-Reihenfolge. */
+/** Spielbare Module der Grundausbildung in Lehrplan-Reihenfolge. */
 function coreModules(index: ContentIndex): Module[] {
   return index.curriculum.modules.filter((x) => x.group === 'core' && x.status === 'available')
 }
 
-/** Kernmodule mit Einstufungstest – fürs Onboarding, die Modulkarten und das Profil. */
+/** Spielbare Module mit Einstufungstest in Lehrplan-Reihenfolge – fürs Onboarding, die Modulkarten und das Profil. */
 export function placeableModules(index: ContentIndex): Module[] {
-  return coreModules(index).filter((m) => m.placement && m.placement.drills.length > 0)
+  return index.curriculum.modules.filter((m) => m.status === 'available' && m.placement && m.placement.drills.length > 0)
 }
 
 /** Bewusst freigeschaltet („Direkt zu Modul X“)? Ältere Stände haben das Feld nicht. */
@@ -146,61 +200,78 @@ export function isUnlocked(p: ProgressState, moduleId: string): boolean {
 }
 
 /** Erreicht: erledigt oder bewusst freigeschaltet. Alles davor ist dann offen. */
-const reached = (m: Module, p: ProgressState) => isModuleDone(m, p) || isUnlocked(p, m.id)
+const reached = (index: ContentIndex, m: Module, p: ProgressState) => isModuleDone(index, m, p) || isUnlocked(p, m.id)
 
 /**
- * Spuren, die schon nach einem bestimmten Kernmodul aufgehen; alle anderen erst nach dem ganzen Kern.
- *
- * Warbirds & Kalter Krieg nach Modul 2 (P3-01): W-L1 (Kanäle statt Presets) und W-L2 (IL-2 ohne Funkgerät) bauen auf
- * Funkspruch, Zahlen, Rufzeichen (M1) und Funkgerät, Kanälen und Comm Card (M2) auf. Platzfunk, Formation und AWACS
- * (M3–M5) setzen sie nicht voraus, sie verweisen nur darauf; W-L3 (Leitstelle) bringt ihre Wörter mit Tabelle selbst mit
- * und darf für die Vertiefung auf Modul 5 verweisen. Wer nur Warbirds fliegt, muss so nicht erst Fence-in, Joker/Bingo
- * und Picture lernen, um an seine Spur zu kommen.
+ * Module, nach denen ein Zusatz-, Einsatz- oder Abschlussmodul empfohlen ist: `opensAfter` aus dem Lehrplan, ohne
+ * Angabe die ganze Grundausbildung. Geplante Module fallen weg – sie lassen sich noch nicht erledigen. Kernmodule
+ * haben keine (sie gehen der Reihe nach).
  */
-export const TRACK_OPENS_AFTER: Readonly<Record<string, string>> = { 'track-w': 'm2' }
-
-/** Kernmodule, die erledigt sein müssen, bevor eine Spur aufgeht (in Lehrplan-Reihenfolge). */
-export function trackPrerequisites(index: ContentIndex, trackId: string): Module[] {
-  const core = coreModules(index)
-  const after = TRACK_OPENS_AFTER[trackId]
-  const k = after ? core.findIndex((x) => x.id === after) : -1
-  return k >= 0 ? core.slice(0, k + 1) : core
+export function modulePrerequisites(index: ContentIndex, moduleId: string): Module[] {
+  const m = index.modules.get(moduleId)
+  if (!m || m.group === 'core') return []
+  if (!m.opensAfter) return coreModules(index)
+  return m.opensAfter.flatMap((id) => {
+    const x = index.modules.get(id)
+    return x && x.status === 'available' ? [x] : []
+  })
 }
 
 /**
- * Kernmodule schalten nacheinander frei – und alle bis zum am weitesten erreichten Modul (per
- * Einstufung erledigt oder bewusst freigeschaltet). Spuren öffnen sich, wenn die Kernmodule davor
- * erledigt sind (`trackPrerequisites`: meist alle, Spur W schon nach Modul 2); Freischalten zählt dafür nicht.
+ * Kernmodule schalten nacheinander frei – und alle bis zum am weitesten erreichten Modul (per Einstufung erledigt oder
+ * bewusst freigeschaltet). Andere Module öffnen sich, wenn ihre empfohlenen Module (`modulePrerequisites`) erledigt sind
+ * oder wenn sie selbst bewusst freigeschaltet sind; das Freischalten eines anderen Moduls zählt dafür nicht.
  */
 export function moduleState(index: ContentIndex, p: ProgressState, moduleId: string): ModuleState {
   const m = index.modules.get(moduleId)
   if (!m || m.status !== 'available') return 'planned'
-  if (isModuleDone(m, p)) return 'done'
-  const core = coreModules(index)
+  if (isModuleDone(index, m, p)) return 'done'
   if (m.group === 'core') {
+    const core = coreModules(index)
     const i = core.findIndex((x) => x.id === m.id)
-    if (i <= 0 || isModuleDone(core[i - 1], p)) return 'available'
-    return core.slice(i).some((x) => reached(x, p)) ? 'available' : 'locked'
+    if (i <= 0 || isModuleDone(index, core[i - 1], p)) return 'available'
+    return core.slice(i).some((x) => reached(index, x, p)) ? 'available' : 'locked'
   }
-  return trackPrerequisites(index, m.id).every((x) => isModuleDone(x, p)) ? 'available' : 'locked'
+  if (isUnlocked(p, m.id)) return 'available'
+  return modulePrerequisites(index, m.id).every((x) => isModuleDone(index, x, p)) ? 'available' : 'locked'
 }
 
 /**
- * Übersprungen: nicht erledigt, aber ein späteres Kernmodul ist schon erreicht. Zählt erst als
- * erledigt, wenn alle Lektionen gespielt oder die Einstufung bestanden ist.
+ * Übersprungen: ein Kernmodul, nicht erledigt, aber ein späteres Kernmodul ist schon erreicht. Zählt erst als
+ * erledigt, wenn alle Pflichtlektionen gespielt sind (`requiredLessons`) oder die Einstufung bzw. Modulprüfung bestanden
+ * ist.
  */
 export function isModuleSkipped(index: ContentIndex, p: ProgressState, moduleId: string): boolean {
   const core = coreModules(index)
   const i = core.findIndex((x) => x.id === moduleId)
-  if (i < 0 || isModuleDone(core[i], p)) return false
-  return core.slice(i + 1).some((x) => reached(x, p))
+  if (i < 0 || isModuleDone(index, core[i], p)) return false
+  return core.slice(i + 1).some((x) => reached(index, x, p))
 }
 
-/** Kernmodule, die man mit „Direkt zu Modul X“ überspringt (nicht erledigt, davor). */
+/** Kernmodule, die man mit „Direkt zu Modul X“ überspringt (nicht erledigt, davor). Für andere Module: keine. */
 export function modulesSkippedBy(index: ContentIndex, p: ProgressState, moduleId: string): Module[] {
   const core = coreModules(index)
   const i = core.findIndex((x) => x.id === moduleId)
-  return i < 0 ? [] : core.slice(0, i).filter((x) => !isModuleDone(x, p))
+  return i < 0 ? [] : core.slice(0, i).filter((x) => !isModuleDone(index, x, p))
+}
+
+/**
+ * Noch nicht erledigte Module, die vor einem Zusatz-, Einsatz- oder Abschlussmodul empfohlen sind – samt allem, was vor
+ * ihnen empfohlen ist (vor E3 also E1 und die Grundausbildung bis Modul 4). In Lehrplan-Reihenfolge; für „Direkt zu …“.
+ */
+export function recommendedBefore(index: ContentIndex, p: ProgressState, moduleId: string): Module[] {
+  const core = coreModules(index)
+  const want = new Set<string>()
+  const visit = (id: string) => {
+    for (const x of modulePrerequisites(index, id)) {
+      if (want.has(x.id)) continue
+      want.add(x.id)
+      if (x.group === 'core') for (const c of core.slice(0, core.findIndex((c) => c.id === x.id))) want.add(c.id)
+      else visit(x.id)
+    }
+  }
+  visit(moduleId)
+  return index.curriculum.modules.filter((x) => x.id !== moduleId && want.has(x.id) && !isModuleDone(index, x, p))
 }
 
 /** Ränge, deren Checkride dieses Modul (oder eine seiner Lektionen) voraussetzt. */
@@ -210,18 +281,32 @@ export function checkridesRequiring(index: ContentIndex, moduleId: string): Rank
 }
 
 /**
- * „Direkt zu Modul X“: schaltet ein gesperrtes Kernmodul (und damit alle davor) frei, ohne etwas
- * als erledigt zu werten. Für offene, erledigte oder fremde Module ändert sich nichts.
+ * „Direkt zu Modul X“: schaltet ein gesperrtes Modul frei, ohne etwas als erledigt zu werten – ein Kernmodul samt den
+ * Kernmodulen davor, ein Zusatz-, Einsatz- oder Abschlussmodul für sich. Für offene, erledigte, geplante oder
+ * unbekannte Module ändert sich nichts.
  */
 export function unlockModule(index: ContentIndex, p: ProgressState, moduleId: string): ProgressState {
   const m = index.modules.get(moduleId)
-  if (!m || m.group !== 'core' || moduleState(index, p, moduleId) !== 'locked') return p
-  return { ...p, unlocked: [...(p.unlocked ?? []), moduleId] }
+  if (!m || moduleState(index, p, moduleId) !== 'locked') return p
+  const next: ProgressState = { ...p, unlocked: [...(p.unlocked ?? []), moduleId] }
+  // Selbst freigeschaltet: zählt nicht mehr als von der Migration geöffnet (das ließe sich nicht zurücknehmen)
+  if ((p.openedByUpdate ?? []).includes(moduleId)) next.openedByUpdate = p.openedByUpdate.filter((id) => id !== moduleId)
+  return next
 }
 
 /** Nur dank „Direkt zu Modul X“ offen – ohne die Freischaltung wäre es gesperrt. */
 export function isOpenedBySkip(index: ContentIndex, p: ProgressState, moduleId: string): boolean {
   return isUnlocked(p, moduleId) && moduleState(index, relockModule(p, moduleId), moduleId) === 'locked'
+}
+
+/**
+ * Woher die Freischaltung eines Moduls kommt, das nur dank ihr offen ist (`isOpenedBySkip`): `skip` = selbst mit
+ * „Direkt zu …“ (lässt sich zurücknehmen), `update` = von der Umstellung auf den neuen Lehrplan aus dem bisherigen
+ * Stand übernommen (`openedByUpdate`). null, wenn das Modul nicht nur dank einer Freischaltung offen ist.
+ */
+export function openedBy(index: ContentIndex, p: ProgressState, moduleId: string): 'skip' | 'update' | null {
+  if (!isOpenedBySkip(index, p, moduleId)) return null
+  return (p.openedByUpdate ?? []).includes(moduleId) ? 'update' : 'skip'
 }
 
 /** Freischaltung zurücknehmen – erledigte Lektionen und Einstufungen bleiben. */
@@ -239,30 +324,37 @@ export function lessonState(index: ContentIndex, p: ProgressState, lessonId: str
   return ms === 'available' || ms === 'done' ? 'available' : 'locked'
 }
 
-/** Empfohlene nächste Lektion eines offenen Moduls: die erste noch nicht gespielte (oder null). */
-export function nextLesson(index: ContentIndex, p: ProgressState, moduleId: string): string | null {
+/**
+ * Empfohlene nächste Lektion eines offenen Moduls: die erste noch nicht gespielte, die für das Profil Pflicht ist (oder
+ * null). Lektionen, die für die Flugzeuge im Profil nur optional sind (`requiredFor`), empfiehlt sie nicht.
+ */
+export function nextLesson(index: ContentIndex, p: ProgressState, moduleId: string, aircraft: readonly string[] = []): string | null {
   const m = index.modules.get(moduleId)
-  return m?.lessons.find((id) => lessonState(index, p, id) === 'available') ?? null
+  if (!m) return null
+  return profileLessons(index, m, aircraft).find((id) => lessonState(index, p, id) === 'available') ?? null
 }
 
 /**
  * Wie es nach einer Lektion weitergeht: die nächste noch offene Lektion danach, sonst eine offene
  * davor. Ist das Modul fertig, die nächste Lektion zum Auffrischen – nach der letzten die erste
- * offene Lektion des nächsten Kernmoduls.
+ * offene Lektion des nächsten Kernmoduls. Optionale Lektionen (`requiredFor`, Profil passt nicht) überspringt sie.
  */
-export function lessonAfter(index: ContentIndex, p: ProgressState, lessonId: string): string | null {
+export function lessonAfter(index: ContentIndex, p: ProgressState, lessonId: string, aircraft: readonly string[] = []): string | null {
   const lesson = index.lessons.get(lessonId)
   const m = lesson && index.modules.get(lesson.module)
   if (!m) return null
   const i = m.lessons.indexOf(lessonId)
+  const counted = new Set(profileLessons(index, m, aircraft))
+  const later = m.lessons.slice(i + 1).filter((id) => counted.has(id))
+  const earlier = m.lessons.slice(0, Math.max(0, i)).filter((id) => counted.has(id))
   const open = (id: string) => lessonState(index, p, id) === 'available'
-  const after = m.lessons.slice(i + 1).find(open) ?? m.lessons.slice(0, Math.max(0, i)).find(open)
+  const after = later.find(open) ?? earlier.find(open)
   if (after) return after
-  if (i >= 0 && i + 1 < m.lessons.length) return m.lessons[i + 1]
+  if (i >= 0 && later.length > 0) return later[0]
   const core = coreModules(index)
   const k = core.findIndex((x) => x.id === m.id)
   const following = k >= 0 ? core[k + 1] : undefined
-  return following ? nextLesson(index, p, following.id) : null
+  return following ? nextLesson(index, p, following.id, aircraft) : null
 }
 
 /**
@@ -336,7 +428,7 @@ export function checkrideStatus(index: ContentIndex, p: ProgressState, rankId: s
   for (const id of r.checkride.requires) {
     const m = index.modules.get(id)
     if (m) {
-      if (!isModuleDone(m, p)) missing.push(`Modul ${m.code}: ${m.title}`)
+      if (!isModuleDone(index, m, p)) missing.push(`Modul ${m.code}: ${m.title}`)
       continue
     }
     if (!p.lessons[id]) missing.push(`Lektion „${index.lessons.get(id)?.title ?? id}“`)
@@ -364,6 +456,14 @@ export function applyCheckrideResult(p: ProgressState, rankId: string, score: nu
   }
 }
 
+/**
+ * Lektion schon einmal gespielt? Von der Migration ergänzte Einträge (`attempts: 0`, altes Modul per Einstufung o. Ä.
+ * erledigt) gelten als erledigt, aber nicht als gespielt.
+ */
+export function lessonPlayed(p: ProgressState, lessonId: string): boolean {
+  return (p.lessons[lessonId]?.attempts ?? 0) > 0
+}
+
 /** Ergebnis eines Lektionsdurchgangs in den Fortschritt übernehmen. */
 export function applyLessonResult(
   index: ContentIndex,
@@ -375,7 +475,9 @@ export function applyLessonResult(
   const lesson = index.lessons.get(lessonId)
   if (!lesson) return { progress: p, xpGained: 0 }
   const prev = p.lessons[lessonId]
-  const xpGained = lessonXp(lesson.xp, score, !prev)
+  // Von der Migration ergänzte Einträge (`attempts: 0`) sind nie gespielt: Das erste echte Spielen zählt als erstes Mal
+  const firstTime = !prev || prev.attempts === 0
+  const xpGained = lessonXp(lesson.xp, score, firstTime)
   return {
     xpGained,
     progress: {
@@ -405,7 +507,7 @@ export function applyPlacementResult(
   const prev = p.placements?.[moduleId]
   const already = !!prev?.passed
   // XP nur, wenn die Einstufung das Modul erst erledigt – nicht für Wiederholungen oder nach allen Lektionen
-  const xpGained = passed && !already && !!m && !isModuleDone(m, p) ? placementXp(index, moduleId) : 0
+  const xpGained = passed && !already && !!m && !isModuleDone(index, m, p) ? placementXp(index, moduleId) : 0
   const at = now.toISOString()
   const passedAt = prev?.passedAt ?? (already ? prev?.at : passed ? at : undefined)
   const record: PlacementRecord = {

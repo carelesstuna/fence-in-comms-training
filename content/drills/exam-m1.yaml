@@ -1,26 +1,32 @@
-# Prüfungsfragen für Modul 1 (Modulprüfung, S-15). Alle Übungen hier haben exam: true und kommen in keiner Lektion vor.
-# Die Lektion steht am Anfang der ID (m1-l3-x-… gehört zu m1-l3). Weitere Prüfungsfragen für Modul 1 sind Übungen in
-# m1.yaml, die ebenfalls exam: true tragen (früher in keiner Lektion eingebunden).
+# Prüfungsfragen zu den Lektionen des früheren Moduls 1 (Modulprüfung, S-15). Alle Übungen hier haben exam: true und
+# kommen in keiner Lektion vor. Die Lektion steht am Anfang der ID (m1-l3-x-… gehört zu m1-l3) und damit das Modul, in
+# dem die Lektion heute steht: m1-l1, m1-l2, m1-l3, m1-l7 – Modul 1 (Platzrunde ohne Tower); m1-l5, m1-l6 – Modul 2;
+# m1-l4 und m4-l2 – Modul 4. Weitere Prüfungsfragen sind Übungen in m1.yaml mit exam: true; die neuen Fragen zu Modul 1
+# stehen in exam-g1.yaml.
 # Produktion (U2-01): Die Prüfung soll auch Funksprüche tippen lassen – Erstanruf, Readback, Radio Check. Diese Übungen
 # stehen unten mit dem Kommentar „Produktion“ (dazu m1-l4-build-check in m1.yaml).
 
-# ------------------------------------------------------------ Lektion 1: Wer ruft wen?
+# ------------------------------------------------------------ m1-l1 (Modul 1): Wer ruft wen? – die Selbstansage
 - id: m1-l1-x-order-call
   type: choice
   exam: true
   vars:
     airfield: { pool: airfields }
-  prompt: Du rufst {airfield.name} Ground zum ersten Mal und willst rollen. Welcher Funkspruch hat den richtigen Aufbau?
+    wx: { weather: true, airfield: airfield }
+  prompt: Auf {airfield.name} ist kein Tower besetzt. Welche Selbstansage vor dem Rollen hat den richtigen Aufbau?
   options:
-    - "{airfield.name} Ground, {callsign|spoken}, request taxi"
-    - "{callsign|spoken}, {airfield.name} Ground, request taxi"
-    - "Request taxi, {airfield.name} Ground, {callsign|spoken}"
-    - "{airfield.name} Ground, request taxi, {callsign|spoken}"
+    - "{airfield.name} Traffic, {callsign|spoken}, taxiing to runway {wx.runway|spoken}, {airfield.name}"
+    - "{callsign|spoken}, {airfield.name} Traffic, taxiing to runway {wx.runway|spoken}, {airfield.name}"
+    - "Taxiing to runway {wx.runway|spoken}, {airfield.name} Traffic, {callsign|spoken}"
+    - "{airfield.name} Traffic, taxiing to runway {wx.runway|spoken}, {callsign|spoken}"
   answer: 0
   explain: >-
-    Erst der Adressat (wen rufe ich?), dann dein Rufzeichen (wer bin ich?), dann die Nachricht (was will ich?).
+    Erst der Adressat (wen rufe ich? – alle am Platz), dann dein Rufzeichen (wer bin ich?), dann die Nachricht (was tue
+    ich?) und zum Schluss noch einmal der Platzname.
 
-- id: m1-l1-x-reply
+# ------------------------------------------------------------ m1-l6 (Modul 2): Die Antwort und der Radio Check beim Tower
+# (früher in m1-l1 – mit Tower geht es erst in Modul 2)
+- id: m1-l6-x-reply
   type: choice
   exam: true
   vars:
@@ -38,7 +44,7 @@
     du. Lotsen kürzen oft ihren eigenen Namen, du nennst dagegen immer dein Rufzeichen.
 
 # Produktion: Erstanruf tippen
-- id: m1-l1-x-call-radio-check
+- id: m1-l6-x-call-radio-check
   type: call
   exam: true
   call: m1-radio-check
@@ -48,13 +54,13 @@
     „{airfield.name} Tower, {callsign|spoken}, radio check, {airfield.twr|spoken}.“ Adressat, Rufzeichen, Anliegen. Die
     Frequenz am Ende hilft dem Tower, wenn du mehrere Funkgeräte hast.
 
-# ------------------------------------------------------------ Lektion 2: Alfa, Bravo, Charlie
+# ------------------------------------------------------------ m1-l2 (Modul 1): Rollen zur Piste
 - id: m1-l2-x-spell
   type: generated
   exam: true
   generator: phonetic-spell
 
-# ------------------------------------------------------------ Lektion 4: Rufzeichen und Flights
+# ------------------------------------------------------------ m1-l4 (Modul 4): Rufzeichen und Flights
 # Produktion: Erstanruf als Lead für den ganzen Flight tippen
 - id: m1-l4-x-call-taxi
   type: call
@@ -69,7 +75,7 @@
     „{airfield.name} Ground, {callsign|spoken}, flight of two, information {atis}, request taxi.“ Als Lead sprichst du
     für beide: mit deinem eigenen Rufzeichen und der Zahl der Flugzeuge. Dein Wingman hört mit und schweigt.
 
-# ------------------------------------------------------------ Lektion 7 (Position 5): Funk und Physik
+# ------------------------------------------------------------ m1-l7 (Modul 1, Position 8): Funk und Physik
 - id: m1-l7-x-quad
   type: choice
   exam: true
@@ -111,7 +117,8 @@
   vars:
     f: { number: vhf-fm }
   prompt: >-
-    Der JTAC sendet auf FM, du hast dein Gerät auf dieselbe Frequenz {f|spoken} gestellt, aber auf AM. Was hörst du?
+    Ein Soldat am Boden sendet mit seinem Heeresfunkgerät auf FM. Du hast dein Gerät auf dieselbe Frequenz
+    {f|spoken} gestellt, aber auf AM. Was hörst du?
   options:
     - Nichts Verständliches, egal wie nah er ist.
     - Seine Stimme, etwas leiser, aber gut verständlich.
@@ -130,7 +137,7 @@
     - Sie hält den Empfänger stumm, solange kein Signal anliegt.
     - Sie verstärkt schwache Signale, damit sie lesbar werden.
     - Sie filtert Stationen auf Nachbarfrequenzen heraus.
-    - Sie begrenzt die Sendeleistung, wenn du zu laut sprichst.
+    - Sie begrenzt die Sendeleistung, wenn du zu laut ins Mikrofon sprichst.
   answer: 0
   explain: >-
     Ohne Rauschsperre hörst du dauernd Rauschen. Sie lässt den Empfänger schweigen, bis ein Signal ankommt. Schwache Signale
@@ -140,7 +147,7 @@
   type: choice
   exam: true
   vars:
-    # text = Flughöhe, spoken = Merkwert zu einer Antenne am Boden (Tabelle in Modul 1, Lektion 5)
+    # text = Flughöhe, spoken = Merkwert zu einer Antenne am Boden (Tabelle in Modul 1, Lektion 8)
     alt: { oneOf: [{ text: "1.000", spoken: "40" }, { text: "5.000", spoken: "90" }, { text: "10.000", spoken: "120" }] }
   prompt: >-
     Ein Flugzeug auf {alt} ft erreicht eine Antenne am Boden etwa {alt|spoken} NM weit. Wie weit können sich zwei
@@ -155,7 +162,7 @@
     Jede Antenne bringt ihren eigenen Horizont mit, und die Strecken addieren sich: zweimal {alt|spoken} NM. Zwei
     Flugzeuge in der Luft hören sich deshalb deutlich weiter als eines eine Bodenstation.
 
-# ------------------------------------------------------------ Lektion 7 (ID m1-l6): Readback und Radio Check
+# ------------------------------------------------------------ m1-l6 (Modul 2, Position 8): Readback und Radio Check
 # Produktion: Readbacks tippen, Radio Check mit Lesbarkeit beantworten
 - id: m1-l6-x-call-approach-readback
   type: call
@@ -200,3 +207,22 @@
   explain: >-
     „{airfield.name} Tower, {callsign|spoken}, read you {rd|spoken}.“ Die Skala: 5 einwandfrei, 4 gut lesbar, 3 nur mit
     Mühe, 2 zeitweise, 1 unlesbar. Militärisch hörst du bei 5 auch „loud and clear“.
+
+# ------------------------------------------------------------ m4-l2 (Modul 4): Zeit im Funk
+# Früher in m1-l3 („Zahlen im Funk“). Zeiten braucht man erst im Verband (push, ROLEX) – darum steht der Stoff heute
+# in m4-l2, Abschnitt „Zeit im Funk“.
+- id: m4-l2-x-time
+  type: choice
+  exam: true
+  vars:
+    t: { number: time }
+  prompt: „{t|spoken} Zulu“ – was ist gemeint?
+  options:
+    - "{t} Uhr UTC (Weltzeit)"
+    - "{t} Uhr Ortszeit am Startplatz"
+    - "{t} Uhr Ortszeit am Zielplatz"
+    - "{t} Uhr deiner Ortszeit zu Hause am PC"
+  answer: 0
+  explain: >-
+    Zeiten sind vierstellig, und „Zulu“ ist der Buchstabe Z für die Weltzeit UTC. Sie gilt überall gleich, egal wo
+    du startest, landest oder vor dem Bildschirm sitzt. So gibt es keine Verwirrung über Zeitzonen.

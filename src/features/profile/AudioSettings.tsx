@@ -8,7 +8,7 @@ import { useRadioAudio } from '../../platform/audio-context'
 import { TTS_DOWNLOAD_MB, VOICES } from '../../platform/tts-config'
 import { isTauri } from '../../platform/speech-context'
 import { openModelDir } from '../../platform/whisper-recognizer'
-import { AudioSetup, ExchangeAudio } from '../../components/audio/ExchangeAudio'
+import { AudioSetup, ExchangeAudio, PlayAllButton } from '../../components/audio/ExchangeAudio'
 import { TransmissionLine } from '../../components/CallAnatomy'
 
 const line = (
@@ -230,11 +230,14 @@ export function AudioSettings() {
 
           {audio.files === 'present' && (
             <div className="rounded-lg border border-line bg-black/20 px-3 py-3">
-              <div className="mb-2 text-sm text-muted">
-                Hörproben – AM, FM, Intercom, zwei Sender gleichzeitig („blocked“), dein eigener
-                Funkspruch:
-              </div>
               <ExchangeAudio transmissions={probe} cast="profil-hoerprobe">
+                <div className="mb-2 flex items-start justify-between gap-3">
+                  <span className="text-sm text-muted">
+                    Hörproben – AM, FM, Intercom, zwei Sender gleichzeitig („blocked“), dein eigener
+                    Funkspruch:
+                  </span>
+                  <PlayAllButton />
+                </div>
                 <div className="space-y-2">
                   {probe.map((t, i) => (
                     <TransmissionLine key={i} t={t} neutral />

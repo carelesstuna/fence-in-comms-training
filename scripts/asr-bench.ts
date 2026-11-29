@@ -33,7 +33,7 @@ import { loadContentIndex } from './content-files.ts'
 import { asrDir, messreiheDir } from './local-dirs.ts'
 import { normalizeTokens } from '../src/core/phraseology/normalize.ts'
 import { scoreCall } from '../src/core/scoring/score.ts'
-import { buildHints } from '../src/core/speech/hints.ts'
+import { buildHints, knownNames } from '../src/core/speech/hints.ts'
 import { decodeWav } from '../src/core/speech/pcm.ts'
 import { recordingMetaSchema, type RecordingMeta } from '../src/core/speech/recording.ts'
 import { checkRecording, cleanTranscript, type DiscardReason } from '../src/core/speech/transcript.ts'
@@ -206,12 +206,15 @@ function editDistance<T>(a: readonly T[], b: readonly T[]): number {
   return d[a.length][b.length]
 }
 
+/** Alle Namen der Inhalte für den Klangvergleich – wie in der App (`scoreTransmission`). */
+let names: string[] | null = null
+
 function evaluate(r: Recording, raw: string, ms: number): Row {
   const m = r.meta
   // Wie in der App: zu kurz oder zu leise wird gar nicht erst erkannt
   const precheck = checkRecording({ durationMs: m.audio.heldMs, peak: m.audio.peak, rms: m.audio.rms })
   const t = precheck ? { text: '', raw, discarded: precheck } : cleanTranscript(raw)
-  const score = t.discarded ? null : scoreCall(t.text, m.segments, undefined, { source: 'spoken' })
+  const score = t.discarded ? null : scoreCall(t.text, m.segments, undefined, { source: 'spoken', names: (names ??= knownNames(loadContentIndex())) })
   const accepted = !!score?.correct
   const ok = m.kind === 'silence' ? !!t.discarded : accepted === m.shouldAccept
   const ref = normalizeTokens(m.text)

@@ -25,7 +25,7 @@ function withCurriculum(edit: (cur: { ranks: Record<string, unknown>[] }) => voi
   return buildContentIndex(files)
 }
 
-const CHECKRIDE = { scenario: 'm3-s2-taxi-departure', requires: ['m3'], passScore: 0.8 }
+const CHECKRIDE = { scenario: 'm3-s2-taxi-departure', requires: ['g2'], passScore: 0.8 }
 
 describe('Ränge mit Checkride', () => {
   const { index, errors } = withCurriculum((cur) => (cur.ranks[1].checkride = CHECKRIDE))
@@ -49,10 +49,10 @@ describe('Ränge mit Checkride', () => {
     let s = checkrideStatus(idx, p, 'wingman')!
     expect(s.state).toBe('locked')
     expect(s.missing.join(' ')).toContain('XP')
-    expect(s.missing.join(' ')).toContain('Modul 3')
+    expect(s.missing.join(' ')).toContain('Modul 2')
 
     const lessons: ProgressState['lessons'] = {}
-    for (const id of idx.modules.get('m3')!.lessons) lessons[id] = { completedAt: '', bestScore: 1, attempts: 1 }
+    for (const id of idx.modules.get('g2')!.lessons) lessons[id] = { completedAt: '', bestScore: 1, attempts: 1 }
     p = { ...p, xp: 1500, lessons }
     s = checkrideStatus(idx, p, 'wingman')!
     expect(s).toEqual({ state: 'available', missing: [] })
@@ -81,13 +81,16 @@ describe('Ränge mit Checkride', () => {
   it('Validator prüft Szenario, Voraussetzungen, ersten Rang und XP-Reihenfolge', () => {
     const msgs = withCurriculum((cur) => {
       cur.ranks[0].checkride = CHECKRIDE
-      cur.ranks[1].checkride = { scenario: 'gibt-es-nicht', requires: ['m3', 'kantine'] }
+      cur.ranks[1].checkride = { scenario: 'gibt-es-nicht', requires: ['g2', 'kantine', 'z-warbirds', 'w-l1'] }
       cur.ranks[2].xp = 10
     }).errors.map((e) => e.message)
     const all = msgs.join('\n')
     expect(all).toContain('Der erste Rang kann keinen Checkride haben')
     expect(all).toContain('Checkride-Szenario "gibt-es-nicht" existiert nicht')
     expect(all).toContain('Voraussetzung "kantine" ist weder Modul noch Lektion')
+    // Zusatzqualifikationen sind keine Voraussetzung für Checkrides – weder als Modul noch mit einer ihrer Lektionen
+    expect(all).toContain('Voraussetzung "z-warbirds" gehört zur Zusatzqualifikation "z-warbirds"')
+    expect(all).toContain('Voraussetzung "w-l1" gehört zur Zusatzqualifikation "z-warbirds"')
     expect(all).toContain('XP (10) kleiner als beim Rang davor')
   })
 })

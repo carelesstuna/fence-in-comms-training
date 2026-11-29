@@ -28,7 +28,8 @@ const getOpenTerm = () => openTerm
  */
 export function GlossaryTerm({ term, children }: { term: string; children?: ReactNode }) {
   const id = useId()
-  const open = useSyncExternalStore(subscribe, getOpenTerm) === id
+  // Auch beim Zeichnen auf dem Server (Tests) denselben Stand lesen – sonst bricht React dort ab
+  const open = useSyncExternalStore(subscribe, getOpenTerm, getOpenTerm) === id
   // Steht der Begriff nahe am rechten Rand, schiebt sich das Fenster nach links (statt die Seite breiter zu machen).
   const [shift, setShift] = useState(0)
   const wrap = useRef<HTMLSpanElement>(null)
@@ -68,7 +69,11 @@ export function GlossaryTerm({ term, children }: { term: string; children?: Reac
       const left = wrap.current.getBoundingClientRect().left
       const viewport = document.documentElement.clientWidth
       const width = Math.min(288, viewport * 0.8)
-      setShift(Math.min(0, viewport - 8 - left - width))
+      // Im Inhaltsbereich bleiben (nicht nur im Fenster), damit das Fenster nicht über den Rand ragt
+      const area = wrap.current.closest('main')?.getBoundingClientRect()
+      const right = Math.min(viewport - 8, area ? area.right - 16 : viewport - 8)
+      const minLeft = area ? area.left + 16 : 8
+      setShift(Math.max(minLeft - left, Math.min(0, right - left - width)))
     }
     setOpenTerm(id)
   }

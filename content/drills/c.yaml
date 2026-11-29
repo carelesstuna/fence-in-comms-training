@@ -1,4 +1,4 @@
-# Spur C – Mud Moving / CAS: Übungen. Konzept: docs/content-plan/spur-c-cas-jtac.md
+# Modul E3 – CAS mit JTAC: Übungen.
 
 # ------------------------------------------------------------------ Lektion 1: Check-in
 - id: track-c-l1-order
@@ -20,7 +20,8 @@
   call: track-c-checkin
   situation: Der AWACS hat dich eben auf das FM-Netz des JTAC geschickt. Der JTAC weiß noch nichts über deinen Flight.
   prompt: Bau deinen Check-in beim JTAC.
-  distractors: [request taxi, bogey dope, ready to copy]
+  distractors: [request taxi, bogey dope, ready to copy, cleared hot, "angels {cas.hold|spoken} thousand", danger close]
+  pick: 4
 
 - id: track-c-l1-anatomy-position
   type: anatomy
@@ -220,7 +221,8 @@
     cas: { casArea: true }
   situation: Der JTAC hat dir den 9-Line und die Remarks gegeben, alles steht auf deinem Kneeboard.
   prompt: Bau deinen Readback an den JTAC – nur mit dem, was Pflicht ist.
-  distractors: ["IP {cas.ip}", "{cas.target}", "{cas.friend|spoken}"]
+  distractors: ["IP {cas.ip}", "{cas.target}", "{cas.friend|spoken}", "heading {cas.hdg|spoken}", cleared hot, readback correct]
+  pick: 3
 
 - id: track-c-l3-readback-type
   type: call

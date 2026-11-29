@@ -1,7 +1,7 @@
 ---
 id: m2-l2
-module: m2
-order: 2
+module: g4
+order: 4
 title: Kanäle, Comm Card und „push“
 summary: Presets statt Frequenzen, die Comm Card auf dem Knie und wie ein Flight geschlossen die Frequenz wechselt.
 minutes: 8
@@ -97,7 +97,7 @@ er, dass niemand auf dem alten Kanal zurückgeblieben ist:
 :::layer{layer=community}
 Manche Staffeln lassen „push“ trotzdem kurz bestätigen („Two“), bevor umgeschaltet wird. Das kostet
 eine Sekunde, zeigt aber, dass der Befehl angekommen ist. Was gilt, steht in den :term[SOPs] bzw. im
-Missionsbriefing – im Zweifel vor dem Flug klären. In Modul 4 und im Checkride trainierst du die ATP-Form:
+Missionsbriefing – im Zweifel vor dem Flug klären. In Lektion 5 und im Checkride trainierst du die ATP-Form:
 keine Antwort.
 :::
 

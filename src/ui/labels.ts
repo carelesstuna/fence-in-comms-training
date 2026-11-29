@@ -57,3 +57,16 @@ export const HANGAR_CATEGORY: Record<string, { label: string; cls: string }> = {
   hintergrund: { label: 'Hintergrund', cls: 'text-teal-300 border-teal-400/40' },
   praxis: { label: 'Praxis', cls: 'text-emerald-300 border-emerald-400/40' },
 }
+
+/**
+ * Module, die die Umstellung auf den neuen Lehrplan offen gelassen hat (`openedByUpdate`): neutraler Hinweis statt
+ * „direkt freigeschaltet“, ohne „Freischaltung zurücknehmen“.
+ */
+export const OPENED_BY_UPDATE = 'aus deinem bisherigen Stand geöffnet'
+export const OPENED_BY_UPDATE_TITLE =
+  'Der Lehrplan ist neu geordnet. Dieses Modul enthält Lektionen, die du vorher schon spielen konntest – darum bleibt es offen. Erledigt ist es damit nicht.'
+
+/** Modul im Aufbau (`building`), dessen bisherige Lektionen alle gespielt sind – statt „erledigt“. */
+export const BUILDING_DONE = 'alle bisherigen Lektionen gespielt'
+export const BUILDING_TITLE =
+  'Zu diesem Modul kommen noch Lektionen dazu. Sind sie da, ist es wieder offen, bis du auch sie gespielt hast.'

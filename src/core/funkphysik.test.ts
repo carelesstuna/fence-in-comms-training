@@ -20,10 +20,11 @@ const num = (text: string) => Number(/([\d.]+)/.exec(text)?.[1].replace(/\./g, '
 const close = (memo: number, exact: number) => Math.abs(memo - exact) / exact <= 0.15
 
 describe('Funk und Physik: Funkhorizont zum Merken', () => {
-  it('liegt in Modul 1 an Position 5, nach Zahlen und Rufzeichen', () => {
-    const m1 = index.modules.get('m1')!
-    expect(m1.lessons.indexOf('m1-l7')).toBe(4)
-    expect(m1.lessons.indexOf('m1-l4')).toBe(3)
+  it('liegt in Modul 1 nach den Zahlen (die Merkwerte brauchen sie)', () => {
+    const g1 = index.modules.get('g1')!
+    expect(g1.lessons).toContain('m1-l7')
+    expect(g1.lessons.indexOf('m1-l7')).toBeGreaterThan(g1.lessons.indexOf('m1-l3'))
+    expect(g1.lessons.indexOf('m1-l3')).toBeGreaterThanOrEqual(0)
     expect(index.lessons.get('m1-l7')!.title).toBe('Funk und Physik')
   })
 

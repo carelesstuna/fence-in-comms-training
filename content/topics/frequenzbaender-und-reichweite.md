@@ -62,9 +62,9 @@ der wiederholt. Ruft er niemanden auf, hörst du kurz hinein und wiederholst dan
 
 ## Wo dir das begegnet
 
-- [Zahlen im Funk](/lesson/m1-l3) (Modul 1): die Bereiche UHF und VHF bei den Frequenzen.
+- [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): die Bereiche UHF und VHF bei den Frequenzen.
 - [Funk und Physik](/lesson/m1-l7) (Modul 1): Wellenlänge, Funkhorizont zum Merken, Funkschatten, Rauschen und AM/FM.
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 2): Bänder, Geräte und die Wörter uniform, victor, fox mike.
+- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): Bänder, Geräte und die Wörter uniform, victor, fox mike.
 - [Funkdisziplin auf vollen Frequenzen](/lesson/m2-l4) (Modul 2): Senden oder hören, blocked.
-- [SRS in der Praxis](/lesson/m2-l5) (Modul 2): Funkhorizont und Reichweite in der Sim.
+- [SRS in der Praxis](/lesson/m2-l5) (Modul 1): Sichtlinie und Entfernung auf dem SRS-Server.
 - [Vier Knöpfe – Funk im Warbird](/lesson/w-l1) (Warbirds): feste Kanäle und ihre Reichweite.

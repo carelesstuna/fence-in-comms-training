@@ -1,7 +1,7 @@
 ---
 id: m5-l4
-module: m5
-order: 4
+module: e1
+order: 6
 title: Picture – das Lagebild
 summary: Erst die Gesamtzahl und je Gruppe Position, Höhe, Track, Identität – Labels wie azimuth oder vic sind der zweite Schritt.
 minutes: 14
@@ -99,7 +99,7 @@ group“, „trail group“.
   („trail group twenty thousand, track west, hostile“).
 
 Im Core-Format ohne Label und bei einer einzelnen Gruppe steht der Track dagegen immer bei der Gruppe. Weitere Zusätze
-(opening/closing, weighted, echelon) gehören zur später geplanten Spur Luftkampf.
+(opening/closing, weighted, echelon) gehören zum später geplanten Modul E2 (Luftkampf im Verband).
 
 **Wer bekommt den Bullseye?** Mit Label verankert der AWACS nur die Gruppen am **vorderen Rand**: bei range,
 ladder und vic die lead group, bei champagne die beiden lead groups, bei azimuth und wall jede Gruppe. Gruppen

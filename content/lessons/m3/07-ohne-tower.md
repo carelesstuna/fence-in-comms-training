@@ -1,105 +1,150 @@
 ---
 id: m3-l7
-module: m3
-order: 7
-title: Ohne Tower – sich selbst ansagen
-summary: Wenn niemand im Tower sitzt, sagt jeder selbst an, was er tut – kurz, mit Platzname vorn und hinten.
-minutes: 8
+module: g1
+order: 6
+title: In der Runde ansagen
+summary: Gegenanflug, Queranflug, Endanflug, durchstarten, Piste frei – wo du in der Runde bist und was du dort sagst.
+minutes: 9
 xp: 80
-layer: community
 sources:
-  - title: "FAA AIM 4-1-9 – Traffic Advisory Practices at Airports Without Operating Control Towers"
+  - title: "FAA AIM 4-1-9 – Traffic Advisory Practices at Airports Without Operating Control Towers (Tabelle der Ansagepunkte, g.1, g.5, g.8)"
     url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html
-  - title: "IL-2-Forum: Best practices and comm/radio discipline (Combat Box)"
-    url: https://forum.il2sturmovik.com/topic/63447-best-practices-and-comm-radio-discipline
+  - title: "FAA AIM 4-3-23 – Option Approach (nur an Plätzen mit besetztem Tower)"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html
+  - title: "FAA AC 90-66C – Non-Towered Airport Flight Operations (2023), 9.8.1, 9.11.2, 10.1, 11.6"
+    url: https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_90-66C.pdf
+  - title: "AFMAN 11-202 Volume 3 – Flight Operations (2022, Change 1), 3.45 und 14.16 (CTAF-Ansagen nach AIM)"
+    url: https://www.e-publishing.af.mil
 ---
 
-## Wenn niemand antwortet
+## Wo bist du? Was sagst du?
 
-Bisher hattest du immer einen Gesprächspartner: Ground, Tower, Departure. Es gibt aber Flüge, bei
-denen **niemand im Tower sitzt** – an kleinen Plätzen im echten Leben, und in Multiplayer-Missionen,
-wenn kein Mitspieler die Flugsicherung übernimmt.
+In der Platzrunde sagst du dich an den Stellen an, an denen andere dich kennen müssen. Die Tabelle im FAA AIM (4-1-9)
+nennt für die Ankunft: **Gegenanflug, Queranflug, Endanflug** – und **nach dem Verlassen der Piste**. Dazwischen ist
+Ruhe auf der Frequenz.
 
-Dann gilt eine einfache Regel: **Jeder sagt selbst an, was er tut.** Alle sprechen auf derselben
-Platzfrequenz. Niemand erteilt Freigaben, niemand antwortet – aber jeder weiß, wo die anderen sind.
+Das Schema zeigt die Stellen. Fahr darüber oder tippe sie an:
 
-So klingt eine Selbstansage vor dem Rollen. Tippe auf die Teile:
+::pattern{variant=rect side=left pos=downwind annotate}
 
-::call{id=m3-traffic-taxi}
+Die erste Ansage in der Runde kommt im **Gegenanflug**. Hier sagst du auch, was du am Ende der Runde vorhast. Tippe auf
+die Teile:
 
-:::sim{sim=srs}
-Über SRS hören dich nur Mitspieler, die dieselbe Frequenz und Modulation eingestellt haben. Die
-KI-Flugsicherung der Sim hört dort nicht mit – ohne Mitspieler im Tower bist du also wirklich auf
-Selbstansagen angewiesen.
+::call{id=g1-traffic-downwind}
+
+Die Seite der Runde („left“, „right“) nennt das FAA-Rundschreiben AC 90-66C; in den Beispielen des AIM fehlt sie. Mit
+ihr weiß jeder sofort, auf welcher Seite der Piste er dich suchen muss – ohne sie wirst du auch verstanden.
+
+---
+
+::drill{id=m3-l7-tap-say-downwind}
+
+---
+
+::drill{id=m3-l7-call-downwind}
+
+---
+
+## Was hast du vor?
+
+Die Absicht hängt an der Ansage im Gegenanflug und im Endanflug:
+
+- **full stop** – landen und abrollen
+- **touch-and-go** – aufsetzen und ohne Halt wieder starten; danach bist du wieder im Abflug der Runde
+- **low approach** – tief über die Piste, ohne aufzusetzen, dann durchstarten
+
+Was du **nicht** sagst:
+
+- **„for the option“** – die freie Wahl zwischen Landung, touch-and-go und Durchstarten gibt es nur mit Tower, der sie
+  genehmigt (FAA AIM 4-3-23).
+- **„number two“** oder eine andere Landereihenfolge – die legt nur ein Tower fest (AC 90-66C, 10.1).
+- **„active runway“** – immer die Nummer.
+
+---
+
+## Queranflug und Endanflug
+
+Im **Queranflug** wissen alle am Rollhalt: Gleich ist jemand im Endanflug, jetzt nicht mehr auf die Piste rollen.
+
+::call{id=g1-traffic-base}
+
+Im **Endanflug** kommt die letzte Ansage vor der Landung, wieder mit deiner Absicht:
+
+::call{id=g1-traffic-final}
+
+---
+
+::drill{id=m3-l7-tap-say-base}
+
+---
+
+::drill{id=m3-l7-call-base}
+
+---
+
+::drill{id=m3-l7-tap-no-lineup}
+
+---
+
+::drill{id=m3-l7-build-final}
+
+---
+
+## Durchstarten
+
+Passt der Anflug nicht – zu hoch, zu schnell, oder auf der Piste steht noch jemand –, startest du durch: Vollgas,
+steigen, **geradeaus bis hinter das Pistenende** (AC 90-66C, 11.6), dann wieder in die Runde. Und du sagst es an, damit
+die anderen wissen, dass du nicht landest.
+
+:::layer{layer=community}
+Für diese Ansage gibt es im FAA AIM kein Beispiel. Der Aufbau ist derselbe wie bei allen Selbstansagen; den Wortlaut
+„going around“ nutzt zum Beispiel das Funkmenü von MSFS.
 :::
 
-:::sim{sim=il2}
-**IL-2** hat keine Funkfrequenzen. Den Heimatplatz rufst du über das **Befehlsmenü** (Rollen, Start,
-Landung anfragen) – das ist eine KI-Platzkontrolle, die nur Menübefehle versteht und mit Rollfreigabe,
-Start- oder Landefreigabe antwortet. Mitspieler hören davon nichts. Auf Servern mit SRS sagst du dich
-deshalb zusätzlich selbst an, auf dem Kanal, den der Server für den Platzverkehr vorsieht. Ein Beispiel
-aus einem Funkdisziplin-Thread zu Combat Box: „P-51 joining runway 01 at Krymskaya“ – Muster, Absicht,
-Bahn, Platz.
-:::
+::call{id=g1-traffic-go-around}
 
 ---
 
-::drill{id=m3-l7-why-name-twice}
+## Piste frei
+
+Nach der Landung rollst du über einen Rollweg ab. Erst wenn du **hinter der Haltelinie** stehst, ist die Piste frei –
+und dann sagst du es an. Ohne Tower ist das die Meldung, auf die alle am Rollhalt warten.
+
+::call{id=g1-traffic-clear}
 
 ---
 
-## Aufbau einer Selbstansage
-
-Das FAA AIM beschreibt den Aufbau so:
-
-1. **Platzname + „Traffic“** – Adressat sind alle auf der Frequenz
-2. **Rufzeichen** – damit man dich später wiedererkennt
-3. **Position und Absicht** – „taxiing to runway …“, „departing runway …“, „ten miles north, inbound …“
-4. **Platzname** noch einmal am Ende
-
-Zwei Unterschiede zum Funk mit dem Tower:
-
-- Du **bittest um nichts**. Statt „request taxi“ sagst du „taxiing“ – du tust es einfach, nachdem du
-  geschaut und gehört hast, dass nichts im Weg ist.
-- **Niemand antwortet.** Eine Selbstansage ist eine Information, keine Frage.
-
-:::tip
-Die Platzfrequenz steht im **Missionsbriefing** bzw. auf deiner **Comm Card** im Kneeboard. In DCS
-findest du die Frequenzen des Platzes zusätzlich im Flugplatzfenster der F10-Karte.
-:::
+::drill{id=m3-l7-tap-clear}
 
 ---
 
-::drill{id=m3-l7-build-taxi}
+::drill{id=m3-l7-call-clear}
 
 ---
 
-::hangar{id=ein-platz-eine-frequenz}
+::drill{id=m3-l7-intent-match}
 
 ---
 
-## Wann du dich ansagst
+::drill{id=m3-l7-go-around}
 
-Angesagt wird an den Punkten, an denen du anderen in die Quere kommen kannst:
+---
 
-- **bevor du losrollst**
-- **bevor du auf die Bahn rollst** bzw. startest
-- wenn du den Platzbereich **verlässt**
-- etwa **zehn Meilen vor dem Platz** bei der Rückkehr
-- in der **Platzrunde** bzw. beim :term[Overhead] (Initial: gerader Anflug auf die Bahn, Break: erste 180-Grad-Kurve in die Platzrunde)
-- wenn du die **Bahn verlassen** hast
+## Zuhören statt fragen
 
-Dazwischen ist Ruhe auf der Frequenz. Und weil sich alle ansagen, musst du nie fragen, wer gerade
-unterwegs ist.
+Weil sich jeder an denselben Stellen ansagt, fragst du nie in die Runde, wer gerade unterwegs ist. Hör zu: Wer sagt
+sich wo an? Wer kommt nach dir? Einen bestimmten Piloten direkt fragen darfst du dagegen (Modul 1, Lektion 7).
 
 :::warn
-„Any traffic in the area, please advise“ hört man immer wieder – das FAA AIM verbietet die Formulierung
-ausdrücklich. Sie fordert alle zum Antworten auf und blockiert die Frequenz.
+„Any traffic in the area, please advise“ hört man immer wieder. Das FAA AIM erkennt die Formulierung ausdrücklich
+**nicht** an und sagt, sie solle unter keinen Umständen benutzt werden: Sie fordert alle zum Antworten auf und
+blockiert die Frequenz. Wer auf der Frequenz ist, meldet sich ohnehin von selbst. AIM und Rundschreiben sind
+Empfehlungen; für Piloten der US Air Force sind diese Ansagen aber Vorschrift (AFMAN 11-202, Band 3).
 :::
 
----
-
-::drill{id=m3-l7-when}
+Auch einen **Radio Check** machst du nicht auf der Platzfrequenz: Für Piloten untereinander sieht das FAA AIM dort
+keinen vor, und die Frequenz gehört den Ansagen, die für die Sicherheit zählen. Ob du gehört wirst, merkst du, wenn
+andere auf dich reagieren. Den Radio Check mit Lesbarkeit lernst du mit Lotsen in Modul 2, Lektion 8.
 
 ---
 
@@ -107,27 +152,28 @@ ausdrücklich. Sie fordert alle zum Antworten auf und blockiert die Frequenz.
 
 ---
 
-::drill{id=m3-l7-call-departure}
+::drill{id=m3-l7-when}
 
 ---
 
-## Jetzt am Stück
-
-Ein kompletter Flug ohne Tower: rollen, starten, abfliegen, zurückkommen, landen. Zwischendurch meldet
-sich ein anderer Flight – hör genau hin, ob du etwas sagen musst.
+::drill{id=m3-l7-radio-check}
 
 ---
 
-::scenario{id=m3-s3-ohne-atc}
+::drill{id=m3-l7-tap-hear series}
+
+---
+
+::hangar{id=ein-platz-eine-frequenz}
 
 ---
 
 ## Merke
 
 :::example
-**„[Platz] Traffic – Rufzeichen – Position und Absicht – [Platz]“**
+**Angesagt wird:** vor dem Rollen, vor dem Aufrollen, etwa zehn Meilen vor dem Platz, beim Einflug in den
+Gegenanflug, im Queranflug, im Endanflug und nach dem Verlassen der Piste.
 
-Ohne Tower sagst du an, statt zu fragen. Platzname vorn und hinten, keine Antwort erwartet, nie
-„please advise“. Angesagt wird beim Rollen, vor dem Start, beim Verlassen, im Anflug und wenn die
-Bahn frei ist.
+**In der Runde:** „left downwind runway …, touch-and-go“ – „left base runway …“ – „final runway …, full stop“ –
+„clear of runway …“. Immer mit Platzname vorn und hinten, nie „option“, nie „please advise“.
 :::

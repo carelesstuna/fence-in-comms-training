@@ -67,7 +67,7 @@ export function useLineAudio(t: ResolvedTransmission): LineAudio | null {
     reveal: () => ctx.reveal(index),
     warm: () => audio.prefetch([ctx.request(index)], ctx.id),
     available: audio.available,
-    speaker: t.you ? 'dich' : t.speaker,
+    speaker: t.you ? 'dir' : t.speaker,
   }
 }
 

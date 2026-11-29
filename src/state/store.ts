@@ -182,7 +182,8 @@ export const useApp = create<AppState>()(
       name: STORE_KEY,
       version: STORE_VERSION,
       // Ältere Stände ergänzen (v2: checkrides, v3: reviews und daily, v4: stats und achievements,
-      // v5: memory und modulesDone) …
+      // v5: memory und modulesDone, v6: Lehrplan nach Flugschul-Logik, v7: mistakes; das Original sichert vorher
+      // createSafeStorage) …
       migrate: (persisted, version) => migratePersisted(persisted, version, STORE_DEFAULTS) as PersistedState,
       // … und jeden geladenen Stand prüfen: Standardwerte ergänzen, Ungültiges ersetzen (vorher sichern).
       // Nur die gespeicherten Felder übernehmen – gespeicherte Daten dürfen keine Aktionen überschreiben.

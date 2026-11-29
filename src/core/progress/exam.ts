@@ -5,11 +5,21 @@
  */
 import type { ContentIndex } from '../content/index'
 import type { Drill, Module } from '../content/schema'
+import { meetsRequirement } from '../content/aircraft'
 import { matchesProfile, type ProfileFilter } from '../drills/resolve'
 import type { Rng } from '../random/rng'
+import { drillLessonId } from './progress'
 
-/** Höchstens so viele Fragen je Lektion in einer Prüfung. */
+/** Höchstens so viele Fragen je Lektion in einer Prüfung (mehr nur bei zu wenigen Lektionen, siehe `maxPerLesson`). */
 export const MAX_PER_LESSON = 2
+
+/**
+ * Höchstzahl je Lektion: `MAX_PER_LESSON` – außer das Modul hat zu wenige Lektionen für die Sollgröße (Modul 3 hat
+ * vorerst nur eine), dann so viele, dass die Prüfung voll wird.
+ */
+export function maxPerLesson(lessons: number, size: number): number {
+  return Math.max(MAX_PER_LESSON, Math.ceil(size / Math.max(1, lessons)))
+}
 /**
  * Mindestens so viele Produktionsaufgaben je Prüfung (U2-01, P1-10), sofern der Pool sie hergibt: Die Kernkompetenz
  * ist, einen Funkspruch selbst zu sagen – nicht, ihn wiederzuerkennen.
@@ -74,13 +84,29 @@ export function hasExam(index: ContentIndex, moduleId: string): boolean {
 }
 
 /**
+ * Fragen des Einstufungstests für ein Profil, in Lehrplan-Reihenfolge. Wie bei `pickExam` bleiben Fragen draußen, die
+ * nicht zum Profil passen (Sim, Flugzeug) oder aus Lektionen stammen, die für das Profil nur optional sind
+ * (`requiredFor`, z. B. der Crew Chief ohne Jet). Ohne Profil: alle.
+ */
+export function placementDrills(index: ContentIndex, moduleId: string, profile?: ProfileFilter): string[] {
+  const m = index.modules.get(moduleId)
+  return (m?.placement?.drills ?? []).filter((id) => {
+    if (!profile) return true
+    const d = index.drills.get(id)
+    const lesson = index.lessons.get(drillLessonId(index, id, moduleId) ?? '')
+    return !!d && matchesProfile(d, profile) && meetsRequirement(lesson?.requiredFor, profile.aircraft, index.aircraftTypes)
+  })
+}
+
+/**
  * Stellt eine Prüfung zusammen:
  * 1. bis zu `MIN_PRODUCTION` Produktionsaufgaben (`isProductionDrill`), möglichst aus verschiedenen Lektionen – eine
  *    zweite aus derselben Lektion nur, wenn danach noch jede Lektion eine Frage bekommt;
  * 2. eine Frage je Lektion, die noch keine hat;
  * 3. (in zufälliger Lektionsfolge) eine zweite, bis die Sollgröße erreicht ist.
- * Höchstens `MAX_PER_LESSON` je Lektion. Passt eine Frage nicht zum Profil (Sim, Flugzeug), bleibt sie draußen. Am Ende
- * sind die Fragen gemischt, damit man nicht Lektion für Lektion durchgeht.
+ * Höchstens `maxPerLesson` je Lektion. Passt eine Frage nicht zum Profil (Sim, Flugzeug), bleibt sie draußen, ebenso
+ * Lektionen, die für das Profil nur optional sind (`requiredFor`). Am Ende sind die Fragen gemischt, damit man nicht
+ * Lektion für Lektion durchgeht.
  */
 export function pickExam(index: ContentIndex, moduleId: string, rng: Rng, profile?: ProfileFilter): ExamQuestion[] {
   const m = index.modules.get(moduleId)
@@ -88,10 +114,12 @@ export function pickExam(index: ContentIndex, moduleId: string, rng: Rng, profil
   const size = m.exam.size
   const candidates = new Map<string, string[]>()
   for (const [lid, ids] of examPool(index, moduleId)) {
+    if (profile && !meetsRequirement(index.lessons.get(lid)?.requiredFor, profile.aircraft, index.aircraftTypes)) continue
     const ok = ids.filter((id) => !profile || matchesProfile(index.drills.get(id)!, profile))
     if (ok.length > 0) candidates.set(lid, rng.shuffle(ok))
   }
   const lessons = [...candidates.keys()]
+  const cap = maxPerLesson(lessons.length, size)
   const picked: ExamQuestion[] = []
   const used = new Set<string>()
   const count = (lid: string) => picked.filter((q) => q.lessonId === lid).length
@@ -107,7 +135,7 @@ export function pickExam(index: ContentIndex, moduleId: string, rng: Rng, profil
   // 1. Produktionsaufgaben
   const productive = rng.shuffle(lessons.filter((lid) => candidates.get(lid)!.some(isProduction)))
   let production = 0
-  for (let round = 0; round < MAX_PER_LESSON; round++) {
+  for (let round = 0; round < cap; round++) {
     for (const lid of productive) {
       if (production >= MIN_PRODUCTION || picked.length >= size) break
       if (count(lid) !== round) continue
@@ -123,7 +151,7 @@ export function pickExam(index: ContentIndex, moduleId: string, rng: Rng, profil
     if (count(lid) === 0) take(lid)
   }
   // 3. Auffüllen
-  for (let round = 1; round < MAX_PER_LESSON && picked.length < size; round++) {
+  for (let round = 1; round < cap && picked.length < size; round++) {
     for (const lid of rng.shuffle(lessons)) {
       if (picked.length >= size) break
       if (count(lid) <= round) take(lid)

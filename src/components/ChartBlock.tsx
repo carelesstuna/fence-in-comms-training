@@ -80,7 +80,7 @@ function ExploreChart({ data }: { data: ChartData }) {
   return (
     <div className="space-y-2.5">
       <Chart data={data} explore={explore} />
-      <div className="mx-auto flex max-w-[560px] flex-wrap items-center gap-1.5 text-xs">
+      <div className="mx-auto flex max-w-[clamp(560px,42vw,820px)] flex-wrap items-center gap-1.5 text-xs">
         <span className="mr-1 text-muted">Fahr über die blauen Punkte oder tippe:</span>
         {order.map((id) => {
           const on = active === id

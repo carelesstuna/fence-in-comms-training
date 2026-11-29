@@ -49,7 +49,7 @@ Das Verb sagt dir, was du tun sollst:
 
 „monitor“ gibt es auch als Brevity-Wort mit anderem Sinn: **MONITOR(ING)** heißt, die Aufmerksamkeit des Sensors
 auf eine Gruppe oder ein Objekt zu richten, und wichtige Änderungen werden gemeldet (ATP 1-02.1). Dann bleibt
-eine Gruppe in deiner Verantwortung, solange du sie noch auf dem Sensor hast (Modul 5, Picture). Mit dem
+eine Gruppe in deiner Verantwortung, solange du sie noch auf dem Sensor hast (Modul E1, Picture). Mit dem
 Frequenzwechsel hat das nichts zu tun, der Zusammenhang zeigt, welches gemeint ist.
 
 ## Zusatzstellen beim Militär
@@ -93,11 +93,14 @@ Entfernung des Initial) schwanken je nach Quelle und Platz. Was an deinem Platz 
 
 ## Wo dir das begegnet
 
-- [Wer ruft wen?](/lesson/m1-l1) (Modul 1): Ground und Tower in den ersten Funksprüchen.
-- [Zahlen im Funk](/lesson/m1-l3) (Modul 1): Höhen bei ATC, „contact departure“.
+- [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): die CTAF, wenn kein Tower besetzt ist, und Höhen in
+  Fuß wie bei ATC.
+- [In der Runde ansagen](/lesson/m3-l7) (Modul 1): ohne Tower sagt jeder in der Platzrunde selbst an, wo er ist.
+- [Die militärische Runde: Overhead Break](/lesson/g1-overhead) (Modul 1): der Overhead mit und ohne Tower.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): der Frequenzfahrplan.
 - [Platz- und Anflugkarten lesen](/lesson/m2-l7) (Modul 2): der Funkblock der Karte.
-- [Ground](/lesson/m3-l3) (Modul 3): Clearance Delivery, Rollen, hold short.
-- [Tower](/lesson/m3-l5) (Modul 3): line up and wait, Startfreigabe.
-- [Departure](/lesson/m3-l6) (Modul 3): contact oder monitor.
-- [Ohne Tower](/lesson/m3-l7) (Modul 3): CTAF, Platzrunde und Overhead.
+- [Roger ist nicht Wilco](/lesson/m1-l5) (Modul 2): Anfragen an Ground und Tower, roger und wilco.
+- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): „contact departure“ – eine neue Frequenz liest du zurück.
+- [Ground](/lesson/m3-l3) (Modul 2): Clearance Delivery, Rollen, hold short.
+- [Tower](/lesson/m3-l5) (Modul 2): line up and wait, Startfreigabe.
+- [Departure](/lesson/m3-l6) (Modul 2): contact oder monitor.

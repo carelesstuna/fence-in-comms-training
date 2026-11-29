@@ -69,7 +69,7 @@ Betrieb (AIM). Wo du auf den Gleitpfad kommst und wo du entscheidest, steht auf 
 - **DME** misst die Entfernung. Eine TACAN hat sie schon eingebaut.
 - **NDB** (Funkfeuer): Die Nadel des Funkkompass zeigt zur Station. Gewitter und die Nacht stören die Anzeige (AIM). Ältere
   und östliche Muster und die Warbirds nutzen sie noch. Im Warbird-Funkmenü heißt der Kanal dafür „Homing“, die
-  Peilstationen am Boden sind ein eigener Kanal (Modul W, Lektion 1).
+  Peilstationen am Boden sind ein eigener Kanal (Modul Z2, Lektion 1).
 
 :::tip
 Alle Radiale und Kurse beziehen sich auf **magnetisch** Nord. Warum Karte und Cockpit manchmal ein paar Grad
@@ -78,7 +78,7 @@ auseinanderliegen, steht in der Hangar-Karte „Zwei Norden“.
 
 ## Wo dir das begegnet
 
-- [Kanäle, Comm Card und „push“](/lesson/m2-l2) (Modul 2): der TACAN-Kanal im BMS-Kasten.
+- [Kanäle, Comm Card und „push“](/lesson/m2-l2) (Modul 4): der TACAN-Kanal im BMS-Kasten.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): TACAN und ILS auf der Platzkarte.
 - [Platz- und Anflugkarten lesen](/lesson/m2-l7) (Modul 2): Navigationshilfe im Kopf der Anflugkarte, Bausteine der Karte.
 - [Die Karte in deiner Sim lesen](/lesson/m2-l8) (Modul 2): TACAN, ILS und NDB im Flugplatzfenster.

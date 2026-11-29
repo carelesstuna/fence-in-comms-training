@@ -14,12 +14,27 @@ import {
 } from '../content/schema'
 import { createRng, type Rng } from '../random/rng'
 import { fillTemplate, spokenPlaceholders, type Value } from '../random/template'
-import { numOf, resolveVars, type ResolveEnv } from '../random/vars'
+import { resolveVars, type ResolveEnv } from '../random/vars'
 import type { GeoPicture } from '../random/geo'
 import type { ChartData } from '../charts/chart'
+import { patternSceneOf, resolvePatternScene, sketchWind } from '../charts/block'
+import { patternMeta, type PatternPos, type PatternSide } from '../charts/pattern'
+import { patternExample } from '../charts/pattern-example'
 import { normalizeTokens } from '../phraseology/normalize'
 import { runGenerator } from './generators'
-import type { HearProbe, MemorySet, RadioTaskFrame, ResolvedDrill, ResolvedExchange, ResolvedScenario, ResolvedSegment, ResolvedTransmission, WhereMap } from './types'
+import { initialOrder } from './match'
+import type {
+  HearProbe,
+  MemorySet,
+  PatternScene,
+  RadioTaskFrame,
+  ResolvedDrill,
+  ResolvedExchange,
+  ResolvedScenario,
+  ResolvedSegment,
+  ResolvedTransmission,
+  WhereMap,
+} from './types'
 import type { RadioStation } from '../scoring/tune'
 import { isFillerText, misplacedIssue, orderMatters } from '../scoring/score'
 import type { CasArea } from '../random/cas'
@@ -115,7 +130,7 @@ function applyVars(x: Exchange, vars: Record<string, Value>, station?: string, s
 }
 
 /**
- * Eigenes Rufzeichen aus einem Pool (C-F5): Wer im Profil „Viper“ heißt, ist in der A-10-Spur „Hawg“. Der Name
+ * Eigenes Rufzeichen aus einem Pool (C-F5): Wer im Profil „Viper“ heißt, ist im CAS-Modul mit der A-10 „Hawg“. Der Name
  * hängt nur vom eigenen Rufzeichen ab, damit ein Durchlauf (Lektion, Szenario) durchgehend denselben hat.
  */
 export function envForPool(env: ResolveEnv, pool: string | undefined): ResolveEnv {
@@ -125,11 +140,37 @@ export function envForPool(env: ResolveEnv, pool: string | undefined): ResolveEn
   return { ...env, self: { ...env.self, name } }
 }
 
-export function resolveExchange(x: Exchange, env: ResolveEnv, opts: { as?: string; extra?: Record<string, VarSpec> } = {}): ResolvedExchange {
+export function resolveExchange(
+  x: Exchange,
+  env: ResolveEnv,
+  opts: {
+    as?: string
+    extra?: Record<string, VarSpec>
+    /**
+     * Vorab feste Werte, z. B. Platz, Piste und Seite einer Zeichnung (Platzrunden-Schema): Sie ersetzen die
+     * gleichnamigen Variablen des Funkspruchs. Ein Flugplatz-Wert mit Daten (`data` mit `id`) legt auch den gewürfelten
+     * Platz fest, damit abhängige Variablen (Wetter, Höhe über dem Platz, Comm Plan) zu ihm passen.
+     */
+    values?: Record<string, Value>
+  } = {},
+): ResolvedExchange {
   const station = chooseStation(x, opts.as, env.rng)
   const e = envForStation(envForPool(env, x.callsignPool), station)
-  const vars = resolveVars({ ...x.vars, ...opts.extra }, e)
+  const specs = pinAirfields({ ...x.vars, ...opts.extra }, opts.values)
+  const vars = { ...resolveVars(specs, e), ...opts.values }
   return applyVars(x, vars, station, e.self.size)
+}
+
+/** Flugplatz-Variablen mit festem Wert auf genau diesen Platz einschränken (siehe resolveExchange, values). */
+function pinAirfields(specs: Record<string, VarSpec>, values: Record<string, Value> | undefined): Record<string, VarSpec> {
+  if (!values) return specs
+  const out = { ...specs }
+  for (const [name, v] of Object.entries(values)) {
+    const spec = out[name]
+    const id = (v.data as { id?: unknown } | undefined)?.id
+    if (spec && 'pool' in spec && spec.pool === 'airfields' && typeof id === 'string') out[name] = { ...spec, where: { id } }
+  }
+  return out
 }
 
 function defaultTransmission(x: ResolvedExchange, index: number | undefined): number {
@@ -139,6 +180,21 @@ function defaultTransmission(x: ResolvedExchange, index: number | undefined): nu
 }
 
 const same = (a: string, b: string) => normalizeTokens(a).join(' ') === normalizeTokens(b).join(' ')
+
+/**
+ * Bausteine eines Baukastens (T-04): Lösung plus Störbausteine, gemischt. Störbausteine, die einem Teil der Lösung oder
+ * einer seiner Varianten (`alt`) gleichen, fallen weg, ebenso doppelte. Mit `pick` zieht jeder Durchlauf so viele aus
+ * dem Pool – wer die Übung wiederholt, sieht andere. Ohne `pick` kommen alle (und der Wurf bleibt wie bisher).
+ */
+function buildTiles(segments: readonly BuildSegment[], pool: readonly string[], pick: number | undefined, rng: Rng) {
+  const distractors: string[] = []
+  for (const d of pool) {
+    if (segments.some((s) => tileMatches(d, s)) || distractors.some((x) => same(x, d))) continue
+    distractors.push(d)
+  }
+  const chosen = pick === undefined ? distractors : rng.sample(distractors, pick)
+  return rng.shuffle([...segments.map((s) => s.text), ...chosen]).map((text, i) => ({ key: `t${i}`, text }))
+}
 
 /** Funkspruch + Variablen einer Übung auflösen (Übungs-Variablen überschreiben die des Funkspruchs). */
 function withCall(drill: Drill & { call?: string; as?: string }, env: ResolveEnv) {
@@ -191,6 +247,39 @@ function hearOf(
   return { exchange, transmission: drill.transmission ?? 0, noAudio: drill.noAudio && f(drill.noAudio) }
 }
 
+/**
+ * Hörprobe einer pattern-tap-Übung: der Funkspruch der Stelle (wie im Erklärkärtchen des Schemas, pattern-example.ts)
+ * mit Platz und Piste der Zeichnung. Funkt ein anderer Pilot, bekommt er ein eigenes Rufzeichen aus dem Pool, und
+ * seine Übertragung ist nicht „Du“. Piste, Seite und Anflugrichtung kommen aus patternMeta – ohne die Zeichnung, deren
+ * Suche (kreuzende Bahnen) hier beim Würfeln aller Übungen vorab nur Zeit kostete.
+ */
+function patternHear(
+  drill: Extract<Drill, { type: 'pattern-tap' }>,
+  side: PatternSide,
+  spot: { at: PatternPos; call?: string },
+  scene: PatternScene,
+  env: ResolveEnv,
+  own: string | undefined,
+): HearProbe {
+  const layout = patternMeta({ runways: scene.airfield.runways, runway: scene.runway, side, variant: drill.variant })
+  let other: string | undefined
+  if (drill.from === 'other') {
+    const ownName = own?.replace(/ \d+-\d+$/, '')
+    const names = (env.content.callsigns.fighter ?? []).filter((n) => n !== ownName && !/\d/.test(n))
+    other = `${env.rng.pick(names.length ? names : ['Viper'])} ${env.rng.int(2, 9)}-1`
+  }
+  const x = patternExample(
+    { pos: spot.at, variant: drill.variant, atc: drill.atc, airfield: scene.airfield, layout, vars: other ? { callsign: other } : undefined, exchange: spot.call },
+    env,
+  )
+  if (!x) throw new Error(`Übung "${drill.id}": An der Stelle "${spot.at}" funkt niemand`)
+  const exchange: ResolvedExchange = other
+    ? { ...x, transmissions: x.transmissions.map((t) => (t.you ? { ...t, you: false, speaker: other } : t)) }
+    : x
+  const transmission = exchange.transmissions.findIndex((t) => !t.skip && (other ? t.speaker === other : t.you))
+  return { exchange, transmission: Math.max(0, transmission) }
+}
+
 /** Rahmenleiste und Lage (call, build, cloze): Rufzeichen, Ort, Funk – Ort und Funk der Übung ersetzen die des Funkspruchs. */
 function radioFrame(
   drill: { situation?: string; place?: string; freq?: string; self?: string },
@@ -231,7 +320,8 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
     case 'match': {
       const { f } = withCall(drill, env)
       const pairs = rng.shuffle(drill.pairs)
-      const rightOrder = rng.shuffle(pairs.map((_, i) => i))
+      // Rechts liegt von Anfang an neben jeder Zeile eine Karte – höchstens eine davon schon richtig
+      const rightOrder = initialOrder(pairs.length, rng)
       return {
         kind: 'match',
         id: drill.id,
@@ -253,9 +343,9 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       if (drill.type === 'cloze') {
         return { ...base, ...frame, kind: 'cloze', prompt: f(drill.prompt ?? 'Fülle die Lücken im Funkspruch.'), blanks: [...drill.blanks].sort((a, b) => a - b) }
       }
-      const solution = exchange!.transmissions[transmission].segments.map((s) => s.text)
-      const distractors = drill.distractors.map(f).filter((d) => !solution.some((s) => same(s, d)))
-      const tiles = rng.shuffle([...solution, ...distractors]).map((text, i) => ({ key: `t${i}`, text }))
+      const segments = exchange!.transmissions[transmission].segments
+      const solution = segments.map((s) => s.text)
+      const tiles = buildTiles(segments, drill.distractors.map(f), drill.pick, rng)
       return { ...base, ...frame, kind: 'build', prompt: f(drill.prompt ?? 'Bring die Bausteine in die richtige Reihenfolge.'), tiles, solution }
     }
     case 'memory': {
@@ -332,6 +422,36 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
         t === 'rwy:active' ? `rwy:${chart.activeEnd}` : t,
       )
       return { kind: 'chart-tap', id: drill.id, prompt: f(drill.prompt), explain: drill.explain && f(drill.explain), chart, targets }
+    }
+    case 'pattern-tap': {
+      const { vars, f } = withCall(drill, env)
+      // Flugplatz-Variable der Übung (Piste aus ihrem Wetter), sonst Flugplatz-ID oder gewürfelt
+      const af = drill.airfield ? vars[drill.airfield] : undefined
+      let scene: PatternScene
+      if (af?.data) {
+        const wx = Object.entries(drill.vars ?? {}).find(([, s]) => 'weather' in s && s.airfield === drill.airfield)?.[0]
+        scene = patternSceneOf(af, wx ? vars[wx] : undefined)
+      } else scene = resolvePatternScene(drill.airfield, env)
+      const side = drill.side === 'any' ? env.rng.pick(['left', 'right'] as const) : drill.side
+      // Hörprobe: eine der Stellen würfeln, ihr Funkspruch steht über dem Schema
+      const heard = drill.hear ? env.rng.pick(drill.hear) : undefined
+      const spot = typeof heard === 'string' ? { at: heard } : heard
+      const targets = spot ? [spot.at] : [...new Set(Array.isArray(drill.target) ? drill.target : drill.target ? [drill.target] : [])]
+      const explain = spot?.explain ?? drill.explain
+      return {
+        kind: 'pattern-tap',
+        id: drill.id,
+        prompt: f(drill.prompt),
+        explain: explain && f(explain),
+        scene,
+        variant: drill.variant,
+        side,
+        atc: drill.atc,
+        targets,
+        multi: targets.length > 1,
+        callsign: vars.callsign?.text ?? '',
+        ...(spot && { hear: patternHear(drill, side, spot, scene, env, vars.callsign?.text) }),
+      }
     }
     case 'sequence': {
       const { exchange, f } = withCall(drill, env)
@@ -468,8 +588,7 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
       ? (() => {
           const t = { ...tr(st.you.transmission), you: true }
           const solution = t.segments.map((s) => s.text)
-          const distractors = st.you.distractors.map(f).filter((d) => !solution.some((s) => same(s, d)))
-          const tiles = env.rng.shuffle([...solution, ...distractors]).map((text, i) => ({ key: `t${i}`, text }))
+          const tiles = buildTiles(t.segments, st.you.distractors.map(f), st.you.pick, env.rng)
           const full = solution.join(', ')
           const options = env.rng.shuffle([full, ...(st.you.wrong ?? []).map(f)])
           return { mode: st.you.mode, transmission: t, tiles, options, correct: options.indexOf(full), hint: st.you.hint && f(st.you.hint) }
@@ -481,6 +600,7 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
         ? {
             name: f(st.tune.name),
             freq: f(st.tune.freq),
+            ...(st.tune.alsoFreq && f(st.tune.alsoFreq) ? { alsoFreq: f(st.tune.alsoFreq) } : {}),
             channel: st.tune.channel && f(st.tune.channel),
             where: fillWhere(st.tune.where, f) ?? fillWhere(sc.kneeboard?.where, f),
           }
@@ -514,9 +634,9 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
       sketch = {
         airfield: af.data as Airfield,
         runway: af.fields?.runway?.text,
-        wind: wx?.fields?.windSpeed
-          ? { dir: numOf(wx.fields.windDir) ?? 0, speed: numOf(wx.fields.windSpeed) ?? 0, text: wx.fields.wind.text }
-          : undefined,
+        wind: sketchWind(wx),
+        kind: sc.sketch.kind,
+        ...(sc.sketch.kind === 'pattern' ? { variant: sc.sketch.variant ?? 'rect', side: sc.sketch.side ?? 'left', atc: sc.sketch.atc ?? 'none' } : {}),
       }
     }
   }

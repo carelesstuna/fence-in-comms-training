@@ -25,7 +25,7 @@ der Schritt davor – damit du auf einem Server voller echter Menschen klingst, 
   AM-, FM- und Intercom-Klang) laufen auf Wunsch komplett auf deinem eigenen Rechner.
 - **Für alle Sims.** Erst die offizielle Phraseologie, dann die Praxis der Community, dann die Besonderheiten der
   einzelnen Sims (DCS, BMS, IL-2, SRS) – gefiltert nach den Sims und Flugzeugen in deinem Profil.
-- **Hangar und Glossar.** 60 Hintergrundkarten zu Geschichte, Technik und Physik, dazu über 200 Brevity-Codes,
+- **Hangar und Glossar.** 62 Hintergrundkarten zu Geschichte, Technik und Physik, dazu über 200 Brevity-Codes,
   Standardwörter und das Funkalphabet.
 
 <p>
@@ -35,16 +35,25 @@ der Schritt davor – damit du auf einem Server voller echter Menschen klingst, 
 
 ### Lehrplan
 
+Der Lehrplan folgt dem Weg einer Flugschule: erst die Platzrunde, dann Überlandflug, Notfälle, Verband und IFR.
+Danach kommen Zusatzqualifikationen je nach Flugzeug und die Einsatzausbildung.
+
 | | Themen | Stand |
 |---|---|---|
-| Modul 1 – Grundausbildung | Aufbau eines Funkspruchs, Alphabet, Zahlen, Rufzeichen, Funk und Physik, Standardwörter, Readback | verfügbar |
-| Modul 2 – Funkgeräte & Comm Plan | UHF/VHF/FM, Presets, „push“, Guard, Funkdisziplin, SRS, Karten und Frequenzquellen, Bullseye und Missweisung | verfügbar |
-| Modul 3 – Am Boden & Bodencrew | Crew Chief, ATIS, Startup, Taxi, Arming, Tower, Departure | verfügbar |
-| Modul 4 – Im Verband | Lead und Wingman, Fence in/out, Ops Check, Joker/Bingo, lost wingman, NORDO | verfügbar |
-| Modul 5 – AWACS-Grundlagen | Check-in, Bullseye, BRAA und Bogey Dope, Picture, Declare, CAP-Station | verfügbar |
-| Spur C – Mud Moving / CAS | JTAC-Check-in, 9-Line, Talk-on, In/Off, Cleared Hot | verfügbar |
-| Spur W – Warbirds & Kalter Krieg | Kanäle statt Presets, IL-2 ohne Funkgerät, Leitstelle statt AWACS | verfügbar |
-| Später | Air Force Ops, Navy und Träger, Crew-Intercom, Luftkampf, Gesamtmissionen, BMS Korea | geplant |
+| **Grundausbildung** | | |
+| Modul 1 – Platzrunde ohne Tower | Selbstansage, Funkgerät, Zahlen, Alphabet, Platzrunde und ihre Ansagen, Funk und Physik, Overhead Break | verfügbar |
+| Modul 2 – Überlandflug mit ATC | Karten, Frequenzfahrplan, ATIS, Crew Chief, roger und wilco, Readback, Ground, Tower, Departure | verfügbar |
+| Modul 3 – Guard & Notfälle | Guard, Mayday und Pan-Pan; weitere Notfälle folgen | teilweise |
+| Modul 4 – Im Verband | Rufzeichen im Flight, Lead und Wingman, zwei Funkgeräte, Comm Card, push, Formationsfunk, Treibstoff, lost wingman | verfügbar |
+| Modul 5 – IFR | Freigabe, Abflug, Center, Anflug, RAPCON und PAR, Lost Comms | geplant |
+| **Zusatzqualifikationen** | | |
+| Modul Z2 – Warbirds & Kalter Krieg | Kanäle statt Presets, IL-2 ohne Funkgerät, Leitstelle statt AWACS | verfügbar |
+| Modul Z1, Z3, Z4 | Mehrsitzer-Crew, Luftbetankung, Trägerbetrieb | geplant |
+| **Einsatzausbildung** | | |
+| Modul E1 – AWACS, Bullseye & Brevity | Fence in/out, Check-in, Bullseye, BRAA und Bogey Dope, Picture, Declare, CAP-Station | verfügbar |
+| Modul E2 – Luftkampf im Verband | BVR/WVR-Brevity, Engaged/Support, Spiked, Fox, Splash | geplant |
+| Modul E3 – CAS mit JTAC | JTAC-Check-in, 9-Line, Talk-on, In/Off, Cleared Hot | verfügbar |
+| **Gesamtmissionen** | Kaltstart → Mission → Landung, gewürfelt und modulübergreifend | geplant |
 
 ## Installation (Windows)
 
@@ -68,7 +77,7 @@ kannst ihn exportieren und importieren.
 ## Mit KI gebaut – auf den Schultern von Tausenden
 
 Gleich vorweg: Fast alles in diesem Repository hat eine KI geschrieben (Claude von Anthropic) – der Code, die
-48 Lektionen, die gut 500 Übungen, das Glossar, die Hangar-Geschichten, die Tests und, ja, auch dieses README.
+52 Lektionen, die gut 600 Übungen, das Glossar, die Hangar-Geschichten, die Tests und, ja, auch dieses README.
 Mein eigener Anteil: der Bedarf („Ich will auf SRS nicht mehr klingen wie ein Tourist“), viel Lenken und
 Gegensteuern („Nein, so redet kein Wingman“), Testen – und deutlich öfter die Sprechtaste drücken als jeder echte
 Pilot. Ich bin hier also weniger Autor als ein Flight Lead, dessen Wortschatz vor allem aus „push two“,
@@ -86,7 +95,7 @@ sich dann ausführlich (das kann sie wirklich gut) und korrigiert es.
 
 ## Stand und Rückmeldung
 
-Version 0.3 – eine frühe öffentliche Fassung. Fehler, falsche Phraseologie, Ideen: bitte ein
+Version 0.4 – eine frühe öffentliche Fassung. Fehler, falsche Phraseologie, Ideen: bitte ein
 [Issue](https://github.com/carelesstuna/fence-in-comms-training/issues) aufmachen. Korrekturen von echten
 Pilotinnen und Piloten, Lotsen, JTACs und erfahrenen Simmern sind besonders willkommen. Wie du beitragen kannst:
 [CONTRIBUTING.md](CONTRIBUTING.md) (auf Englisch).
@@ -96,7 +105,7 @@ Pilotinnen und Piloten, Lotsen, JTACs und erfahrenen Simmern sind besonders will
 - **Gesprochene Zahlen: „Ziffer für Ziffer“ lässt sich nicht prüfen.** Die Spracherkennung (Whisper) schreibt Zahlen
   immer als Ziffern – „three five zero decimal five“ und „three hundred fifty point five“ werden beide „350.5“. Die
   App kann nur den Wert prüfen, beides zählt als richtig. Sprich Zahlen trotzdem Ziffer für Ziffer, wie im Funk. Getippt
-  müssen Zahlen in Worten stehen (außer in Spur C und bei Rechenaufgaben) – dort wird die Form geprüft.
+  müssen Zahlen in Worten stehen (außer in Modul E3 und bei Rechenaufgaben) – dort wird die Form geprüft.
 - „five one“ schreibt Whisper als „5.1“, „5-1“, „51“ und anders; die App liest das als „five one“, wenn so die
   erwartete Zahl herauskommt, und zeigt erkannte Zahlen in Worten.
 

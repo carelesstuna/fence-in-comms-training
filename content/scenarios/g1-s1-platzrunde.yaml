@@ -1,0 +1,273 @@
+# Modul 1, Checkride (g1-checkride): eine ganze Platzrunde ohne Tower – Rollen, Start, eine Runde mit touch-and-go,
+# eine Runde mit full stop, Piste verlassen. Ein anderer Pilot kommt von außen dazu und fragt nach deiner Position.
+# Gewürfelt: Platz, Wind (daraus die Piste), Rufzeichen und Richtung des anderen, seine Höhe.
+# Alle Schritte werden getippt (auch im Checkride-Modus ohne Hilfen spielbar). Linksrunde.
+# Grundlage: FAA AIM 4-1-9 g.8 und h.2, AIM 4-3-3, AC 90-66C.
+id: g1-s1-platzrunde
+title: Platzrunden in {af.name}
+summary: Ohne Tower vom Vorfeld über zwei Platzrunden zurück – mit einem anderen Piloten, der dazukommt.
+sources:
+  - title: "FAA AIM 4-1-9 – Traffic Advisory Practices at Airports Without Operating Control Towers"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html
+  - title: "FAA AC 90-66C – Non-Towered Airport Flight Operations (2023)"
+    url: https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_90-66C.pdf
+vars:
+  af: { pool: airfields }
+  # kein Windstille-Wurf: die Piste soll sich aus dem Wind ergeben
+  wx: { weather: true, airfield: af, sky: vmc, wind: light }
+  oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+  othNum: { int: [1, 9] }
+  dirIn: { oneOf: [north, east, south, west] }
+  altO: { number: altitude, range: [2500, 3500], step: 500, above: { airfield: af, add: 2000 } }
+place: "{af.name}"
+sketch: { airfield: af, weather: wx, kind: pattern, side: left, variant: rect }
+kneeboard:
+  title: "Briefing {af.name} – ohne Tower"
+  rows:
+    - { label: "Platzfrequenz ({af.name} Traffic)", value: "{af.ctaf}" }
+    - { label: Wind, value: "{wx.windShort}" }
+    - { label: Platzrunde, value: Linksrunde }
+  airfield: af
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Als Platzfrequenz dient hier die ATC-Frequenz des Platzes – die zeigt auch das Flugplatzfenster der F10-Karte."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard. Als Platzfrequenz dient hier die Tower-Frequenz des Platzes (UHF-Preset 3)."
+    il2: "IL-2 hat keine Frequenzen zum Einstellen. Auf Servern mit SRS steht der Kanal für den Platzverkehr in den Server-Regeln bzw. im Briefing."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing oder Comm Card."
+steps:
+  - stage: Rollen
+    pos: parking
+    tune: { name: "{af.name} Traffic", freq: "{af.twr}", alsoFreq: "{af.twrAlt}" }
+    situation: >-
+      Auf {af.name} sitzt heute niemand im Tower. Laut Missionsbriefing sagen sich alle auf der Platzfrequenz selbst an.
+      Du stehst allein und angelassen auf dem Vorfeld und willst Platzrunden fliegen. Wind und Pisten stehen im
+      Kneeboard.
+    task: Stell die Platzfrequenz ein und sag dich vor dem Rollen an.
+    you:
+      mode: type
+      hint: Platz Traffic – Rufzeichen – (wo du stehst) – was du tust – Platzname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: on the ramp, role: position, optional: true, alt: ["at the ramp", "on the apron", "at the apron", "at parking"] }
+          - text: "taxiing to runway {wx.runway|spoken}"
+            role: intent
+            critical: true
+            note: Die Piste wählst du selbst – gegen den Wind ({wx.wind}).
+          - { text: "{af.name}", role: info }
+    explain: >-
+      Wind {wx.wind} – dagegen liegt Piste {wx.runway}. Niemand antwortet, und das ist richtig so: Eine Selbstansage ist
+      eine Information, keine Anfrage.
+
+  - stage: Rollen
+    pos: taxi
+    situation: Du rollst zur Piste **{wx.runway}**.
+    task: Reagiere auf den Funkspruch.
+    hear:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee }
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+          - { text: "ten miles {dirIn}", role: position }
+          - { text: "{altO|spoken}", role: value }
+          - { text: descending, role: intent }
+          - { text: landing, role: intent }
+          - { text: "{af.name}", role: info }
+    silence: true
+    explain: >-
+      Nichts sagen ist richtig – {oth} {othNum}-1 informiert nur. Für dich heißt das: Da kommt jemand aus Richtung
+      {dirIn} in die Runde. In ein paar Minuten ist er im Gegenanflug.
+
+  - stage: Start
+    pos: holdshort
+    situation: >-
+      Du stehst vor der Haltelinie von Piste **{wx.runway}**. Du hast in den Endanflug geschaut, auch aus der
+      Gegenrichtung: frei. {oth} {othNum}-1 ist noch draußen. Nach dem Start bleibst du in der Runde.
+    task: Sag deinen Start an, bevor du auf die Piste rollst.
+    you:
+      mode: type
+      hint: Platz Traffic – Rufzeichen – Start von Piste … – was danach – Platzname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "departing runway {wx.runway|spoken}", role: intent, critical: true }
+          - { text: remaining in the pattern, role: intent, critical: true }
+          - { text: "{af.name}", role: info }
+    explain: >-
+      „departing runway {wx.runway|spoken}, remaining in the pattern“ – so steht es im FAA AIM. {oth} {othNum}-1 weiß
+      jetzt, dass er dich gleich in der Runde vor sich hat.
+
+  - stage: Runde 1
+    pos: downwind
+    place: "Platzrunde {af.name}"
+    situation: >-
+      Du bist nach dem Start in den Querabflug und dann in den Gegenanflug gedreht, auf Rundenhöhe. Am Ende dieser Runde
+      willst du aufsetzen und gleich wieder starten.
+    task: Sag dich im Gegenanflug an.
+    you:
+      mode: type
+      hint: Platz Traffic – Rufzeichen – wo – Piste – was du vorhast – Platzname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: left downwind, role: position, critical: true, alt: ["downwind", "on left downwind", "on the left downwind"] }
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true }
+          - { text: touch-and-go, role: intent }
+          - { text: "{af.name}", role: info }
+    reply:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee }
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+          - { text: entering left downwind, role: position }
+          - { text: "runway {wx.runway|spoken}", role: value }
+          - { text: full stop, role: intent }
+          - { text: "{af.name}", role: info }
+    explain: >-
+      Mit „touch-and-go“ weiß jeder hinter dir, dass die Piste gleich wieder frei ist. {oth} {othNum}-1 ist jetzt
+      ebenfalls im Gegenanflug – hinter dir.
+
+  - stage: Runde 1
+    pos: base
+    situation: >-
+      Du drehst in den Queranflug. {oth} {othNum}-1 ist hinter dir in den Gegenanflug eingeflogen und sucht dich.
+    task: Antworte ihm.
+    hear:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+          - { text: say position, role: request }
+    you:
+      mode: type
+      hint: (sein Rufzeichen) – dein Rufzeichen – wo du bist – Piste
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{oth} {othNum|spoken} one", role: addressee, optional: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: left base, role: position, critical: true, alt: ["base", "on left base", "turning left base"] }
+          - { text: "runway {wx.runway|spoken}", role: value, optional: true }
+    reply:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+          - { text: traffic in sight, role: info }
+    explain: >-
+      Er fragt dich direkt, also antwortest du kurz: wo du bist. „traffic in sight“ heißt: Er sieht dich und reiht sich
+      hinter dir ein. Ohne Tower ist Nachfragen ausdrücklich erwünscht.
+
+  - stage: Runde 1
+    pos: final
+    situation: Du bist im Endanflug auf Piste **{wx.runway}**. Du setzt gleich auf und startest sofort wieder.
+    task: Sag dich im Endanflug an.
+    you:
+      mode: type
+      hint: Platz Traffic – Rufzeichen – wo – Piste – was du vorhast – Platzname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: final, role: position, critical: true, alt: ["on final"] }
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true }
+          - { text: touch-and-go, role: intent }
+          - { text: "{af.name}", role: info }
+    explain: Nach dem touch-and-go bist du wieder im Abflug der Runde – geradeaus bis hinter das Pistenende.
+
+  - stage: Runde 2
+    pos: downwind
+    situation: >-
+      Nach dem touch-and-go bist du wieder im Gegenanflug. {oth} {othNum}-1 ist vor dir. Diesmal willst du landen und
+      abrollen.
+    task: Reagiere auf den Funkspruch und sag dich im Gegenanflug an.
+    hear:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee }
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+          - { text: final, role: position }
+          - { text: "runway {wx.runway|spoken}", role: value }
+          - { text: full stop, role: intent }
+          - { text: "{af.name}", role: info }
+    you:
+      mode: type
+      hint: Platz Traffic – Rufzeichen – wo – Piste – was du vorhast – Platzname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: left downwind, role: position, critical: true, alt: ["downwind", "on left downwind", "on the left downwind"] }
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true }
+          - { text: full stop, role: intent }
+          - { text: "{af.name}", role: info }
+    explain: >-
+      Auf seine Ansage antwortest du nicht – du sagst nur deine eigene. Er landet vor dir; bis du im Endanflug bist,
+      muss er die Piste verlassen haben.
+
+  - stage: Runde 2
+    pos: base
+    situation: Du drehst in den Queranflug.
+    task: Reagiere auf den Funkspruch und sag dich im Queranflug an.
+    hear:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee }
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+          - { text: "clear of runway {wx.runway|spoken}", role: info }
+          - { text: "{af.name}", role: info }
+    you:
+      mode: type
+      hint: Platz Traffic – Rufzeichen – wo – Piste – Platzname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: left base, role: position, critical: true, alt: ["base", "on left base"] }
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true }
+          - { text: "{af.name}", role: info }
+    explain: Die Piste ist frei – {oth} {othNum}-1 hat es gesagt. Jetzt kannst du landen.
+
+  - stage: Runde 2
+    pos: final
+    situation: Du bist im Endanflug auf Piste **{wx.runway}** und landest.
+    task: Sag dich im Endanflug an.
+    you:
+      mode: type
+      hint: Platz Traffic – Rufzeichen – wo – Piste – was du vorhast – Platzname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: final, role: position, critical: true, alt: ["on final"] }
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true }
+          - { text: full stop, role: intent }
+          - { text: "{af.name}", role: info }
+    explain: Kein „for the option“ und keine Landereihenfolge – nur, was du tust.
+
+  - stage: Landung
+    pos: clear
+    place: "{af.name}"
+    situation: Du bist gelandet und über einen Rollweg hinter die Haltelinie gerollt.
+    task: Sag an, dass die Piste frei ist.
+    you:
+      mode: type
+      hint: Platz Traffic – Rufzeichen – Piste frei – Platzname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "clear of runway {wx.runway|spoken}", role: info, critical: true, alt: ["clear runway {wx.runway|spoken}"] }
+          - { text: "{af.name}", role: info }
+    explain: >-
+      Damit weiß jeder am Rollhalt und im Anflug: Die Piste ist frei. Das war eine ganze Platzrunde ohne Tower – zweimal.

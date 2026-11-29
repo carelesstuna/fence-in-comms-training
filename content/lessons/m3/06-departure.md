@@ -1,7 +1,7 @@
 ---
 id: m3-l6
-module: m3
-order: 6
+module: g2
+order: 13
 title: Departure – raus aus der Platzzone
 summary: Wechsel zu Departure, Erstanruf mit Höhen, contact oder monitor, ein Squawk für den Flight und Flight Levels.
 minutes: 9
@@ -26,7 +26,7 @@ sources:
 ## Vom Tower zu Departure
 
 Kurz nach dem Start gibt dich der Tower an **:term[Departure]** ab, die Radarstelle für den Abflug. An
-USAF-Plätzen heißt sie oft **RAPCON** (Radar Approach Control). Den Wechsel kennst du aus Modul 1:
+USAF-Plätzen heißt sie oft **RAPCON** (Radar Approach Control). Den Wechsel kennst du aus Modul 2, Lektion 8:
 
 ::call{id=m1-frequency-change}
 
@@ -56,7 +56,7 @@ Bei jedem Frequenzwechsel sagt dir das Verb, was du auf der neuen Frequenz tun s
 - **remain this frequency**: bleib, wo du bist, auch wenn du einen Wechsel erwartet hast.
 - **change to my frequency** (Frequenz): derselbe Lotse, nur eine andere Frequenz (FAA).
 
-Nicht verwechseln mit **push** aus Modul 2: Das ist die Brevity im eigenen Flight. Der Flight wechselt
+Nicht verwechseln mit **push** (Modul 4): Das ist die Brevity im eigenen Flight. Der Flight wechselt
 ohne Antwort, und der Lead prüft auf der neuen Frequenz mit „check“, ob alle da sind.
 
 ---
@@ -157,4 +157,4 @@ airborne“). Departure antwortet mit einem Kurs und „resume own navigation“
 auf Tactical (UHF 6). Approach und Departure teilen sich in BMS eine Frequenz (UHF 4).
 :::
 
-Damit bist du in der Luft. Was im Verband passiert – Check-in, :term[Fence in], Ops Check –, kommt in Modul 4.
+Damit bist du in der Luft. Was im Verband passiert – Check-in und Ops Check –, kommt in Modul 4, :term[Fence in] in Modul E1.

@@ -1,5 +1,5 @@
 /**
- * Hinweis unter einem Eingabefeld, wie Zahlen getippt zählen: in Worten, so wie man sie spricht – oder (Spur C, Rechen-
+ * Hinweis unter einem Eingabefeld, wie Zahlen getippt zählen: in Worten, so wie man sie spricht – oder (CAS-Modul E3, Rechen-
  * und Einstell-Aufgaben) auch in Ziffern. Gesprochen gelten immer beide Formen.
  */
 export function TypedNumbersNote({

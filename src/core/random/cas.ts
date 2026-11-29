@@ -1,5 +1,5 @@
 /**
- * Einsatzraum-Generator für CAS (Spur C, Wunsch C-F1).
+ * Einsatzraum-Generator für CAS (Modul E3, Wunsch C-F1).
  *
  * Ein 9-Line ist nur glaubwürdig, wenn alle Zeilen aus einer Lage folgen. Deshalb würfelt der Generator eine
  * schematische Lage – Ziel, Freundkräfte mit JTAC, Bedrohung, IP, Gelände, Tageszeit, Waffe – und rechnet daraus

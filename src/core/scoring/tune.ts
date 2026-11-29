@@ -13,6 +13,8 @@ export interface RadioStation {
   name: string
   /** Frequenz als Text, z. B. "251.25". */
   freq: string
+  /** Eine zweite Frequenz derselben Station, die auch gilt (VHF neben UHF für Warbirds). */
+  alsoFreq?: string
   /** Kanal (Preset) als Text, z. B. "4" – oder ein Buchstabe der Warbird-Funkgeräte ("A"–"D"). */
   channel?: string
 }
@@ -96,6 +98,7 @@ export function checkTune(input: string, target: RadioStation, stations: readonl
   }
   if (parsed.freq !== undefined) {
     if (sameFreq(parsed.freq, Number(target.freq))) return { correct: true, tuned: target.freq }
+    if (target.alsoFreq && sameFreq(parsed.freq, Number(target.alsoFreq))) return { correct: true, tuned: target.alsoFreq }
     const reached = stations.find((s) => sameFreq(Number(s.freq), parsed.freq!))
     // Anzeige wie auf dem Funkgerät: mindestens eine Nachkommastelle ("312" → "312.0")
     const tuned = reached?.freq ?? (Number.isInteger(parsed.freq) ? parsed.freq.toFixed(1) : String(parsed.freq))

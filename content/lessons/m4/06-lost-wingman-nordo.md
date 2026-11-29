@@ -1,7 +1,7 @@
 ---
 id: m4-l7
-module: m4
-order: 6
+module: g4
+order: 8
 title: Wenn etwas schiefgeht – lost wingman, beide blind, NORDO
 summary: "Anschluss verloren, beide blind, Funk ausgefallen: Was zuerst kommt, was der Lead sagt und wann ein Wingman wieder heran darf."
 minutes: 12
@@ -88,7 +88,7 @@ getrennt ist.
 
 ## Beide blind
 
-In Lektion 5 hast du „blind“ gelernt: ich sehe dich nicht, plus Höhe auf hundert Fuß. Was passiert, wenn
+In Lektion 6 hast du „blind“ gelernt: ich sehe dich nicht, plus Höhe auf hundert Fuß. Was passiert, wenn
 **auch der Lead blind** ist?
 
 Beide rufen „blind“ mit der Höhe. Dann ist der **Lead direktiv**: Er weist Höhen und Flugrichtung zu.

@@ -1,7 +1,7 @@
 ---
 id: m5-l2
-module: m5
-order: 2
+module: e1
+order: 4
 title: Bullseye – ein Punkt für alle
 summary: Positionen als Peilung und Entfernung vom Bullseye – eine Ansage, die für jeden Jäger gilt.
 minutes: 10
@@ -22,7 +22,7 @@ sources:
 
 ## Der Bullseye
 
-Die Grundlagen – lesen, Richtung, Missweisung – kennst du aus Modul 2, Lektion 9. Hier geht es darum, wie der
+Die Grundlagen – lesen, Richtung, Missweisung – kennst du aus Lektion 3. Hier geht es darum, wie der
 AWACS mit dem Bullseye arbeitet. Zur Erinnerung: Der **Bullseye** ist ein Punkt, den alle im Einsatz vorher bekommen – aus dem Missionsbriefing, im
 Navigationssystem gespeichert. Jede Position wird von dort aus angegeben:
 
@@ -39,7 +39,7 @@ So meldet der AWACS eine einzelne Gruppe:
 Die Reihenfolge ist fest: **Bullseye – Höhe – Track – Identität**. Die Höhe heißt bei Kontakten
 „thousand“, der **Track** ist die Flugrichtung der Gruppe als Himmelsrichtung. Das Wort „picture“ steht
 nicht in der Antwort – das sagt nur, wer danach fragt. Wie der AWACS mehrere Gruppen auf einmal ansagt,
-kommt in Lektion 4.
+kommt in Lektion 6.
 
 :::tip
 Bullseye und BRAA werden auf volle Grad und volle Meilen gerundet. Die ATP 3-52.4 spricht sie als Peilung
@@ -90,7 +90,7 @@ Auf der Karte heißt das: Den Strahl am Bullseye anlegen, nicht am eigenen Flugz
 
 Mit einem **Alpha Check** fragst du nach deiner eigenen Position. Der AWACS antwortet im
 Bullseye-Format: von dort zu dir. Zeigt dein Bullseye-Cursor dasselbe, stimmt deine Navigation. Beim Check-in
-(Lektion 1) gehört er fest dazu: „request alpha check bullseye“ – der Wortlaut steht so in der ATP 3-52.4.
+(Lektion 2) gehört er fest dazu: „request alpha check bullseye“ – der Wortlaut steht so in der ATP 3-52.4.
 
 ::call{id=m5-alpha-check}
 

@@ -1,4 +1,4 @@
-# Szenario S1 (Modul 3): Kaltstart mit Crew Chief – vom kalten Cockpit bis zur Rollfreigabe.
+# Szenario S1 (Modul 2): Kaltstart mit Crew Chief – vom kalten Cockpit bis zur Rollfreigabe.
 # Gewürfelt: Flugplatz, Wetter (Runway gegen den Wind), ATIS-Buchstabe und -Zeit, Comm Plan, Rollwege, Rufzeichen,
 # Flight-Größe (steht in der Situation und auf dem Kneeboard).
 # Der Wortlaut mit dem Crew Chief ist Staffelpraxis (Ablauf belegt durch F-4E- und F-16-Checklisten in DCS).
@@ -42,7 +42,8 @@ steps:
     task: Prüf zuerst die Verbindung zum Crew Chief.
     you:
       mode: build
-      distractors: ["{af.name} Ground", radio check]
+      distractors: ["{af.name} Ground", radio check, loud and clear, ready for engine start, request startup]
+      pick: 3
       transmission:
         speaker: Pilot
         channel: intercom
@@ -121,7 +122,7 @@ steps:
           - { text: "{wx.pressure.word} {wx.pressure|spoken}", role: value, critical: true, weak: ["{wx.pressure.other} {wx.pressure|spoken}"], weakNote: "In der {af.phraseology.form} heißt der Luftdruck „{wx.pressure.word}“" }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
     explain: >-
-      Den Höhenmesser liest du immer zurück (Modul 1, Lektion 6) – mit einem Zahlendreher stimmt später jede
+      Den Höhenmesser liest du immer zurück (Modul 2, Lektion 8) – mit einem Zahlendreher stimmt später jede
       Höhenangabe nicht. Die Freigabe selbst darfst du mitlesen, Pflicht ist der Wert.
 
   - stage: Anlassen

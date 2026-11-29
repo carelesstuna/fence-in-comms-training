@@ -3,6 +3,111 @@
 What changed for users, newest first. The release workflow copies the section of the tagged version into the
 GitHub release ("What's new"). Deutsch jeweils darunter.
 
+## 0.4.0 – 2026-11-29
+
+**New**
+
+- The course now follows the order of a flight school: basic training (module 1 traffic pattern without a tower,
+  then cross-country with ATC, guard and emergencies, formation, IFR), additional qualifications and mission training.
+  The old tracks are gone. Nothing is locked: every module can be opened directly, the path only recommends.
+- New module 1 "Platzrunde ohne Tower" (traffic pattern without a tower): self-announcements on the CTAF, taxiing and
+  the hold short line, the traffic pattern, joining from outside, a checkride flying a whole pattern, and the overhead
+  break.
+- Interactive traffic pattern diagram: hover over or tap a leg and a card explains it, with a sample call that matches
+  the drawn runway – playable and in colored parts. Hold short bars are drawn at every taxiway entrance and crossing.
+- New exercise: hear a call from another pilot and tap where that aircraft is – in the pattern, inbound, outbound or
+  on the ground. Each round rolls a different call.
+- Learning mechanics: series (a rolled exercise repeats until you get three in a row), a short warm-up from earlier
+  lessons and a quick check before the summary.
+- Review list ("Zum Nacharbeiten"): every mistake from lessons, exams and drills lands on a list. Open the
+  explanation, practise the exercise again or practise all of them; an entry disappears once you solve it.
+- Keyboard: Enter or → continues, ← goes back, focus moves to "Next" and to the top of the page, and the tappable spots
+  on charts and diagrams can be reached with Tab.
+- Demo mode (settings → "Demo-Modus starten"): one example of every kind of learning material and exercise to click
+  through and show – skip any of them, roll new values, nothing is recorded.
+
+**Changed**
+
+- Your progress carries over to the new structure: finished lessons stay finished, and modules you had played stay
+  open.
+- Matching exercises: swap cards by dragging, by clicking two cards or with the keyboard; after checking, each row shows
+  ✓ or ✗ and the correct partner.
+- Build-the-call exercises draw their distractors from a pool of similar phrases, so they differ each round.
+- Airport chart: radio frequencies in arrival order (ATIS, approach, tower, ground, delivery, departure), clickable
+  markers, cleaner taxiways; exercises in module 1 show a full randomized comm plan.
+- Speech input: the airfield name goes to the recognizer, and names count when the recognizer only wrote what they
+  sound like ("UZ" or "UC" for Uzi, "Ozen" for Osan, "So San" for Seosan, "spring fuel" for Springfield). A correctly
+  recognized wrong name, a filler word or a forgotten name still counts as wrong.
+- Traffic pattern frequency without a tower: briefing and kneeboard show UHF and VHF where an airfield has both, and
+  either one counts when you tune the radio – for warbirds with VHF only.
+- Modules that are still being built (module 3 "Guard & Notfälle") are marked as such and stay open for lessons
+  added later.
+- Before an update converts your progress, the app keeps a backup of the previous state.
+
+**Fixed**
+
+- A missing "point zero" now counts as a mistake ("three seven one" for 371.0).
+- Speech input: "texting to" counts as "taxiing to"; a wrong position ("at the ramp" on a taxiway) counts as a mistake.
+- Going back after the debriefing no longer scores a lesson a second time; "show explanation" in lessons with a
+  warm-up counts as a full run.
+- Traffic pattern diagram: tapping the lined-up aircraft no longer selects final; labels stay off a parallel runway.
+- Content: the hold short line without a tower (check the runway is clear, no "line up and wait"), ramp and apron
+  explained, SRS lesson and its error exercise reworked, sources and wording checked again (AC 90-66C, AIM), answer
+  options of similar length.
+
+### Deutsch
+
+**Neu**
+
+- Die Ausbildung folgt jetzt der Reihenfolge einer Flugschule: Grundausbildung (Modul 1 Platzrunde ohne Tower, dann
+  Überlandflug mit ATC, Guard und Notfälle, Verband, IFR), Zusatzqualifikationen und Einsatzausbildung. Die Spuren
+  entfallen. Gesperrt ist nichts: Jedes Modul lässt sich direkt öffnen, der Weg gibt nur Empfehlungen.
+- Neues Modul 1 „Platzrunde ohne Tower“: Selbstansagen auf der Platzfrequenz, Rollen und Haltelinie, die Platzrunde,
+  von außen dazukommen, ein Checkride über eine ganze Runde und der Overhead Break.
+- Interaktives Platzrunden-Schema: Über einen Abschnitt fahren oder ihn antippen, und ein Kärtchen erklärt ihn – mit
+  einem Beispiel-Funkspruch passend zur gezeichneten Piste, abspielbar und in farbigen Bausteinen. Haltebalken an jeder
+  Einmündung und Kreuzung von Rollweg und Piste.
+- Neue Übung: einen Funkspruch aus einem anderen Flugzeug hören und antippen, wo es ist – in der Runde, inbound,
+  outbound oder am Boden. Jede Runde würfelt einen anderen Funkspruch.
+- Lern-Mechaniken: Serien (eine gewürfelte Übung kommt wieder, bis sie dreimal in Folge sitzt), ein kurzes Aufwärmen
+  mit früheren Lektionen und ein Kurz-Check vor „Merke“.
+- Seite „Zum Nacharbeiten“: Jeder Fehler aus Lektionen, Prüfungen und Funk-Drill landet auf einer Liste. Erklärung
+  ansehen, die Übung neu üben oder alle üben; ein Eintrag verschwindet, sobald du ihn richtig löst.
+- Tastatur: Enter oder → geht weiter, ← zurück, der Fokus springt auf „Weiter“ und an den Seitenanfang, und die
+  antippbaren Stellen in Karten und Schema sind per Tab erreichbar.
+- Demo-Modus (Einstellungen → „Demo-Modus starten“): je ein Beispiel jeder Art von Lernmaterial und Übung zum
+  Durchklicken und Vorführen – jedes überspringbar, neu würfelbar, ohne Aufzeichnung.
+
+**Geändert**
+
+- Dein Fortschritt zieht in die neue Gliederung um: Erledigte Lektionen bleiben erledigt, gespielte Module bleiben
+  offen.
+- Zuordnen-Übungen: Karten per Ziehen, durch Anklicken zweier Karten oder per Tastatur tauschen; nach dem Prüfen
+  zeigt jede Zeile ✓ oder ✗ und die richtige Karte.
+- Baukasten-Übungen ziehen ihre Stolpersteine aus einem Pool ähnlicher Wendungen und sehen jede Runde anders aus.
+- Platzkarte: Frequenzen in Anflug-Reihenfolge (ATIS, Approach, Tower, Ground, Delivery, Departure), anklickbare
+  Punkte, sauberere Rollwege; Übungen in Modul 1 mit vollständigem gewürfeltem Comm Plan.
+- Spracheingabe: Der Platzname geht an die Erkennung, und Namen gelten auch, wenn die Erkennung nur schreibt, wie sie
+  klingen („UZ“ oder „UC“ für Uzi, „Ozen“ für Osan, „So San“ für Seosan, „spring fuel“ für Springfield). Ein richtig
+  erkannter falscher Name, ein Füllwort oder ein vergessener Name bleibt falsch.
+- Platzfrequenz ohne Tower: Briefing und Kneeboard zeigen UHF und VHF, wo ein Platz beides hat, und beim Einstellen
+  gilt beides – für Warbirds, die nur VHF haben.
+- Module, die noch im Aufbau sind (Modul 3 „Guard & Notfälle“), sind gekennzeichnet und bleiben für später
+  dazukommende Lektionen offen.
+- Bevor ein Update deinen Fortschritt umstellt, legt die App eine Sicherung des alten Stands an.
+
+**Behoben**
+
+- Ein fehlendes „point zero“ zählt jetzt als Fehler („three seven one“ für 371.0).
+- Spracheingabe: „texting to“ gilt als „taxiing to“; ein falscher Standort („at the ramp“ am Rollweg) zählt als Fehler.
+- Zurück nach dem Debriefing wertet eine Lektion nicht noch einmal; „Erklärung ansehen“ in Lektionen mit Aufwärmen
+  zählt als vollständiger Durchgang.
+- Platzrunden-Schema: Antippen des aufgerollten Flugzeugs wählt nicht mehr den Endanflug; Beschriftungen liegen nicht
+  auf einer Parallelbahn.
+- Inhalte: Haltelinie ohne Tower (prüfen, ob die Piste frei ist, kein „line up and wait“), Vorfeld (ramp/apron)
+  erklärt, SRS-Lektion und ihre Fehlerübung überarbeitet, Quellen und Formulierungen noch einmal geprüft (AC 90-66C,
+  AIM), Antwortmöglichkeiten ähnlich lang.
+
 ## 0.3.0 – 2026-11-24
 
 **New**

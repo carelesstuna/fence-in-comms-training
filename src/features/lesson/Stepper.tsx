@@ -1,9 +1,15 @@
 /**
  * Gemeinsame Bausteine für Lektionen und Einstufungstests.
  */
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { KeyHint } from '../../components/KeyHint'
+import { focusStepStart, useFocusWhenReady } from '../../ui/step-keys'
 
 export function StepHeader({ title, sub, step, total, onExit }: { title: string; sub: string; step: number; total: number; onExit: () => void }) {
+  // Nach jedem Seitenwechsel beginnt Tab beim ersten Feld der neuen Seite: Der Fokus sitzt auf der Fortschrittsleiste
+  // hinter „Abbrechen“, so führt der erste Tab in den Inhalt (und Enter verlässt nicht versehentlich die Lektion)
+  const bar = useRef<HTMLDivElement>(null)
+  useEffect(() => focusStepStart(bar.current), [step])
   return (
     <div className="mb-5">
       <div className="flex items-start justify-between gap-3">
@@ -15,7 +21,7 @@ export function StepHeader({ title, sub, step, total, onExit }: { title: string;
           Abbrechen
         </button>
       </div>
-      <div className="mt-3 flex gap-1" aria-label={`Schritt ${step + 1} von ${total}`}>
+      <div ref={bar} tabIndex={-1} className="mt-3 flex gap-1 outline-none" aria-label={`Schritt ${step + 1} von ${total}`}>
         {Array.from({ length: total }, (_, i) => (
           <div key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? 'bg-phosphor' : i === step ? 'bg-phosphor/60' : 'bg-white/10'}`} />
         ))}
@@ -39,9 +45,12 @@ export function StepFooter({
   onNext: () => void
   hint?: ReactNode
 }) {
+  const next = useRef<HTMLButtonElement>(null)
+  useFocusWhenReady(next, canNext)
   return (
     <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4">
       <button
+        data-step-back
         onClick={onBack}
         disabled={!canBack}
         className="rounded-lg px-3 py-2 text-sm text-muted hover:text-text disabled:invisible"
@@ -49,13 +58,18 @@ export function StepFooter({
         ← Zurück
       </button>
       <span className="text-sm text-muted">{hint}</span>
-      <button
-        onClick={onNext}
-        disabled={!canNext}
-        className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-30"
-      >
-        {last ? 'Abschließen' : 'Weiter →'}
-      </button>
+      <span className="flex items-center gap-2">
+        {canNext && <KeyHint />}
+        <button
+          ref={next}
+          data-step-next
+          onClick={onNext}
+          disabled={!canNext}
+          className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          {last ? 'Abschließen' : 'Weiter →'}
+        </button>
+      </span>
     </div>
   )
 }

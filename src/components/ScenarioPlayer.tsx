@@ -12,8 +12,10 @@ import { InlineMarkdown } from './Markdown'
 import { DrillView } from './Drills'
 import { CallFeedback, CallInput, type CallResult } from './CallInput'
 import { SegmentDetail, TransmissionLine } from './CallAnatomy'
-import { ExchangeAudio, PrefetchAudio } from './audio/ExchangeAudio'
+import { ExchangeAudio, PlayAllButton, PrefetchAudio } from './audio/ExchangeAudio'
 import { AirfieldSketch } from './AirfieldSketch'
+import { PatternSketch } from './PatternSketch'
+import { isPatternPos } from '../core/charts/pattern'
 import { Kneeboard, WhereHint } from './Kneeboard'
 import { ScoreRing } from '../features/lesson/Stepper'
 import { scenarioScore } from '../ui/scoring'
@@ -22,6 +24,19 @@ import { useApp } from '../state/store'
 import { scenarioLog } from '../ui/scenarioLog'
 import { NineLineForm, NineLineResultList } from './NineLine'
 import { RefTag } from './RefTag'
+import { KeyHint } from './KeyHint'
+import { focusStepStart, useFocusWhenReady } from '../ui/step-keys'
+
+/** „Weiter“ im Szenario: bekommt den Fokus, sobald der Schritt beantwortet ist – dann führt Enter direkt weiter. */
+function StepNextButton({ ready, children, ...rest }: { ready: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const ref = useRef<HTMLButtonElement>(null)
+  useFocusWhenReady(ref, ready)
+  return (
+    <button ref={ref} data-step-next disabled={!ready} {...rest}>
+      {children}
+    </button>
+  )
+}
 import { FrameBar, SituationTask } from './RadioFrame'
 import type { NineLineResult } from '../core/scoring/nineline'
 
@@ -177,7 +192,12 @@ export function ScenarioPlayer({
   const [showKneeboard, setShowKneeboard] = useState(false)
   const [finished, setFinished] = useState(false)
   const [sel, setSel] = useState<[string, number] | null>(null)
+  // Nach jedem Schritt beginnt Tab wieder oben im Szenario (Enter/→ = Weiter, siehe ui/step-keys.ts)
+  const stepTop = useRef<HTMLDivElement>(null)
+  useEffect(() => focusStepStart(stepTop.current), [step, briefed])
   const st = scenario.steps[step]
+  // Position in der Skizze: die des Schritts, sonst die zuletzt genannte
+  const sketchPos = st?.pos ?? [...scenario.steps.slice(0, step)].reverse().find((s) => s.pos)?.pos
   const hintContext = useMemo(() => hintContextForScenario(scenario), [scenario])
   const typedDigits = typedDigitsFor({ scenarioId: scenario.id })
   const tuned = !st?.tune || tunes[step] !== undefined
@@ -251,9 +271,12 @@ export function ScenarioPlayer({
           </>
         )}
         <PrefetchAudio transmissions={scenario.steps[0]?.hear ?? []} cast={castId} />
-        <button onClick={() => setBriefed(true)} className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink">
-          {checkride ? 'Checkride starten →' : 'Los geht’s →'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button data-step-next onClick={() => setBriefed(true)} className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink">
+            {checkride ? 'Checkride starten →' : 'Los geht’s →'}
+          </button>
+          <KeyHint />
+        </div>
         <RefTag parts={[...refParts, scenario.id, 'Briefing']} seed={seed} />
       </div>
     )
@@ -311,7 +334,8 @@ export function ScenarioPlayer({
       : null
 
   return (
-    <div className="space-y-4">
+    // data-step-busy: Solange das Szenario läuft, blättert ← nicht aus der Lektion zurück
+    <div ref={stepTop} tabIndex={-1} data-step-busy className="space-y-4 outline-none">
       {/* Stufenleiste und Kneeboard-Knopf */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ol className="flex flex-wrap gap-1.5" aria-label="Ablauf">
@@ -348,16 +372,20 @@ export function ScenarioPlayer({
         idle={!radio && !st.freq}
       />
 
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px]">
+      {/* Das Platzrunden-Schema hat mehr Beschriftung als die Platzskizze – etwas breiter, damit sie lesbar bleibt */}
+      <div
+        className={`grid gap-4 ${scenario.sketch?.kind === 'pattern' ? 'md:grid-cols-[minmax(0,1fr)_300px]' : 'md:grid-cols-[minmax(0,1fr)_260px]'}`}
+      >
         <div className="min-w-0 space-y-3">
           <SituationTask situation={st.situation} task={st.task} />
 
           {/* Funk-Log */}
           <div className="scanlines overflow-hidden rounded-xl border border-line bg-panel">
+            <ExchangeAudio transmissions={logTransmissions} cast={castId} listen autoplay upcoming={upcoming}>
             <div className="flex items-center justify-between gap-3 border-b border-line bg-panel-2 px-4 py-2">
               <span className="text-sm font-semibold">Funk-Log</span>
+              <PlayAllButton />
             </div>
-            <ExchangeAudio transmissions={logTransmissions} cast={castId} listen autoplay upcoming={upcoming}>
             <div ref={logRef} className="max-h-[360px] space-y-2.5 overflow-y-auto px-4 py-3">
               {log.length === 0 && <p className="text-sm text-muted">Noch ist es still auf der Frequenz.</p>}
               {log.map((e) =>
@@ -462,9 +490,10 @@ export function ScenarioPlayer({
                 )}
               </>
             )}
-            <div className="flex justify-end">
-              <button
-                disabled={!answered}
+            <div className="flex items-center justify-end gap-2">
+              {answered && <KeyHint />}
+              <StepNextButton
+                ready={answered}
                 onClick={() => {
                   setSel(null)
                   if (step === scenario.steps.length - 1) {
@@ -484,14 +513,26 @@ export function ScenarioPlayer({
                 className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-30"
               >
                 {step === scenario.steps.length - 1 ? 'Abschließen' : 'Weiter →'}
-              </button>
+              </StepNextButton>
             </div>
           </div>
         </div>
 
         {scenario.sketch && (
           <aside className="space-y-2">
-            <AirfieldSketch sketch={scenario.sketch} pos={st.pos ?? [...scenario.steps.slice(0, step)].reverse().find((s) => s.pos)?.pos} />
+            {scenario.sketch.kind === 'pattern' ? (
+              <PatternSketch
+                airfield={scenario.sketch.airfield}
+                runway={scenario.sketch.runway}
+                wind={scenario.sketch.wind}
+                variant={scenario.sketch.variant}
+                side={scenario.sketch.side}
+                atc={scenario.sketch.atc}
+                pos={isPatternPos(sketchPos) ? sketchPos : undefined}
+              />
+            ) : (
+              <AirfieldSketch sketch={scenario.sketch} pos={sketchPos} />
+            )}
             {(scenario.sketch.runway || scenario.sketch.wind) && (
               <div className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-xs text-muted">
                 {scenario.sketch.runway && (

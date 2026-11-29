@@ -1,0 +1,287 @@
+# Übungen für Modul 1 (Platzrunde ohne Tower): Die Platzrunde (g1-runde), Von außen dazukommen (g1-einflug),
+# Overhead Break (g1-overhead). Übungen am Platzrunden-Schema (pattern-tap) stehen in g1-pattern.yaml, Prüfungsfragen in
+# exam-g1.yaml. Grundlage: FAA AIM 4-1-9, 4-3, 5-4-27; AC 90-66C.
+
+# ------------------------------------------------------------ g1-runde: Die Platzrunde
+- id: g1-runde-match-legs
+  type: match
+  prompt: Ordne die Abschnitte der Platzrunde zu.
+  pairs:
+    - [upwind, Abflug – nach dem Start geradeaus in Startrichtung]
+    - [crosswind, Querabflug – quer zur Piste hinter ihrem Ende]
+    - [downwind, Gegenanflug – parallel zur Piste gegen die Landerichtung]
+    - [base, Queranflug – quer vor dem Anfang der Piste]
+    - [final, Endanflug – auf der verlängerten Pistenachse bis zur Piste]
+  explain: >-
+    Zusammen ergeben die fünf Abschnitte ein Rechteck um die Piste. Auf Deutsch heißen sie Abflug, Querabflug,
+    Gegenanflug, Queranflug und Endanflug.
+
+- id: g1-runde-legs-order
+  type: sequence
+  prompt: In welcher Reihenfolge fliegst du die Abschnitte, wenn du nach dem Start in der Runde bleibst?
+  items:
+    - Abflug (upwind)
+    - Querabflug (crosswind)
+    - Gegenanflug (downwind)
+    - Queranflug (base)
+    - Endanflug (final)
+  explain: Start, zweimal quer, einmal parallel zurück, und am Ende wieder auf die Piste zu – ein Rechteck.
+
+- id: g1-runde-height
+  type: choice
+  vars:
+    af: { pool: airfields, require: [elevationFt] }
+    patJet: { number: altitude, range: [1500, 1500], step: 100, above: { airfield: af, add: 1500 } }
+  prompt: >-
+    Du fliegst einen Jet und bleibst in der Platzrunde von {af.name}. Der Platz liegt {af.elevation} hoch. Auf welcher
+    Höhe fliegst du die Runde?
+  options:
+    - "Mindestens 1.500 ft über dem Platz – auf dem Höhenmesser etwa {patJet} ft"
+    - "1.000 ft über dem Platz – wie die Propellerflugzeuge"
+    - "500 ft über dem Platz – je tiefer, desto besser sieht man die Piste"
+    - "Genau 1.500 ft auf dem Höhenmesser, ganz egal, wie hoch der Platz liegt"
+  answer: 0
+  explain: >-
+    Große und Turbinenflugzeuge fliegen die Runde mindestens 1.500 ft über dem Platz, Propellerflugzeuge auf 1.000 ft
+    (FAA AIM 4-3-3). Der Höhenmesser zeigt die Höhe über dem Meer – also rechnest du die Platzhöhe dazu.
+
+- id: g1-runde-call-remain
+  type: call
+  call: g1-traffic-remain
+  situation: >-
+    Kein Tower besetzt, alle sagen sich auf der Platzfrequenz an. Du stehst am Rollhalt von Piste **{wx.runway}**, der
+    Endanflug ist in beiden Richtungen frei. Du willst Platzrunden fliegen.
+  prompt: Sag deinen Start an, bevor du auf die Piste rollst.
+  hint: Platz Traffic – Rufzeichen – Start von Piste … – was danach – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, departing runway {wx.runway|spoken}, remaining in the pattern, {af.name}.“
+    So steht es im FAA AIM (4-1-9).
+
+- id: g1-runde-turn-out
+  type: choice
+  prompt: Die Platzrunde ist eine Linksrunde. Du startest und verlässt die Runde. Wie fliegst du nach dem Start?
+  options:
+    - Bis hinter das Pistenende geradeaus, auf Rundenhöhe dann geradeaus oder 45° nach links
+    - Gleich nach dem Abheben 90° nach rechts, um möglichst schnell aus der Runde zu kommen
+    - Über Querabflug und Gegenanflug noch einmal ganz herum, dann über dem Platz abfliegen
+    - Über dem Platz kreisen, bis du die Höhe für den Abflug erreicht hast, dann auf Kurs gehen
+  answer: 0
+  explain: >-
+    So beschreiben es das FAA AIM (4-3-3) und das Rundschreiben AC 90-66C: erst geradeaus hinter das Pistenende, dann –
+    sobald du Rundenhöhe erreicht hast – geradeaus oder mit 45° zur Seite der Runde hinaus. Vorher schaust du, ob jemand
+    gerade einfliegt.
+
+- id: g1-runde-right
+  type: choice
+  prompt: Woher weißt du, dass an einem Platz eine Rechtsrunde geflogen wird?
+  options:
+    - Aus Karte oder Briefing („RP“ auf US-Karten) oder vom Signalkreis am Boden
+    - Gar nicht ohne Tower – Rechtsrunden gibt es nur, wenn ein Tower sie anweist
+    - Das entscheidet jeder Pilot selbst, je nachdem, aus welcher Richtung er kommt
+    - Eine Rechtsrunde gilt immer dann, wenn der Wind von rechts auf die Piste weht
+  answer: 0
+  explain: >-
+    Standard ist die Linksrunde. Abweichungen stehen in den Unterlagen des Platzes (auf US-Karten „RP“ mit der
+    Pistennummer) und werden am Boden mit dem Signalkreis angezeigt. In der Sim gilt, was Missionsbriefing oder
+    Platzkarte sagen.
+
+# ------------------------------------------------------------ g1-einflug: Von außen dazukommen
+- id: g1-einflug-call-inbound
+  type: call
+  call: g1-traffic-inbound
+  situation: >-
+    Kein Tower besetzt. Du kommst von außen zurück: etwa **10 NM {dir}** vom Platz, auf **{alt} ft**, im Sinkflug. Du
+    willst landen.
+  prompt: Sag dich auf der Platzfrequenz an.
+  hint: Platz Traffic – Rufzeichen – wo – Höhe – (sinkend) – was du vorhast – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, ten miles {dir}, {alt|spoken}, descending, landing, {af.name}.“ Die Höhe
+    sprichst du in Fuß, so wie sie der Höhenmesser zeigt.
+
+- id: g1-einflug-entry
+  type: choice
+  prompt: Wie fliegst du ohne Tower in die Platzrunde ein?
+  options:
+    - Auf Rundenhöhe unter 45° in den Gegenanflug, etwa querab der Pistenmitte
+    - Im Sinkflug direkt in den Queranflug – das spart Zeit und Treibstoff
+    - Von oben über der Piste in Kreisen herunter, bis Rundenhöhe erreicht ist
+    - Gerade von hinten in den Endanflug – wer so kommt, hat immer Vorrang
+  answer: 0
+  explain: >-
+    So zeigt es das FAA AIM (4-3-3): weit außerhalb der Runde auf Rundenhöhe sinken, dann im Horizontalflug unter 45° in
+    den Gegenanflug, querab der Pistenmitte. Wer gerade von hinten anfliegt (straight-in), hat keinen Vorrang – die FAA rät davon ab.
+
+- id: g1-einflug-call-entering
+  type: call
+  call: g1-traffic-entering
+  situation: >-
+    Kein Tower besetzt. Du bist weit draußen auf Rundenhöhe gesunken und fliegst gerade unter 45° in den Gegenanflug
+    ein. Heute fliegt man eine **{side}**, die Piste ist **{wx.runway}**. Du willst landen und abrollen.
+  prompt: Sag deinen Einflug an.
+  hint: Platz Traffic – Rufzeichen – wo – Piste – was du vorhast – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, entering {side|spoken} downwind runway {wx.runway|spoken}, full stop,
+    {af.name}.“ So steht es fast wörtlich im FAA AIM (4-1-9); die Seite der Runde nennt das Rundschreiben AC 90-66C.
+
+- id: g1-einflug-input-pressure
+  type: input
+  vars:
+    af: { pool: airfields }
+    p: { number: pressure, airfield: af }
+  prompt: >-
+    Laut Missionsbriefing gilt in {af.name} der Luftdruck **{p} {p.unit}**. Wie heißt er im Funk? Tippe ihn mit dem
+    passenden Stichwort.
+  accept: ["{p.word} {p|spoken}"]
+  hint: Jede Ziffer einzeln, ohne den Punkt.
+  explain: >-
+    „{p.word} {p|spoken}“. In der US-Form (FAA) heißt der Luftdruck „altimeter“ und steht in Zoll Quecksilbersäule
+    (inHg), nach ICAO „QNH“ in Hektopascal. Welche Form die App spricht, stellst du in den Einstellungen ein.
+
+- id: g1-einflug-match-words
+  type: match
+  prompt: Welches Standardwort passt? Ordne zu.
+  pairs:
+    - [affirm, "Ein anderer Pilot fragt „confirm runway …“ – die Piste stimmt."]
+    - [negative, "Er fragt „confirm full stop?“ – du machst aber ein touch-and-go."]
+    - [say again, Seine Position ist im Rauschen untergegangen.]
+    - [correction, Du hast gerade die falsche Höhe gesagt und berichtigst sie sofort.]
+    - [standby, "Er fragt etwas, und du musst erst auf die Anzeige schauen."]
+    - [roger, Er hat dir seine Position gesagt – du hast sie verstanden.]
+  explain: >-
+    affirm = ja, negative = nein, say again = bitte wiederholen (nie „repeat“), correction = richtig ist …, standby =
+    Moment, ich melde mich gleich, roger = verstanden – und nicht mehr.
+
+- id: g1-einflug-input-say-again
+  type: input
+  prompt: >-
+    Ein anderer Pilot sagt sich an, aber seine Höhe geht im Rauschen unter. Bitte nur um die Wiederholung der Höhe –
+    ohne Rufzeichen.
+  accept: [say again altitude]
+  placeholder: …
+  explain: >-
+    „say again“ und dahinter das, was fehlt. Dann muss er nur diesen Teil wiederholen. Niemals „repeat“ – das ist in
+    der Feuerunterstützung das Kommando, noch einmal zu schießen.
+
+- id: g1-einflug-confirm-negative
+  type: choice
+  vars:
+    af: { pool: airfields }
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [1, 9] }
+  prompt: >-
+    Du bist im Gegenanflug und hast „touch-and-go“ angesagt. {oth} {othNum}-1 fragt: „{callsign|spoken}, {oth}
+    {othNum|spoken} one, confirm full stop?“ Was antwortest du?
+  options:
+    - "negative, touch-and-go, {callsign|spoken}"
+    - "roger, touch-and-go, {callsign|spoken}"
+    - "affirm, touch-and-go, {callsign|spoken}"
+    - "wilco, full stop, {callsign|spoken}"
+  answer: 0
+  explain: >-
+    Die Frage ist falsch, also „negative“ – und gleich danach das Richtige. „roger“ hieße nur „verstanden“ und
+    beantwortet die Frage nicht. „affirm“ hieße „ja, full stop“ und widerspräche dem touch-and-go dahinter. „wilco“ ist
+    eine Zusage, eine Anweisung auszuführen – er hat dich aber nur gefragt.
+
+- id: g1-einflug-build-correction
+  type: build
+  call: g1-correction-altitude
+  situation: >-
+    Kein Tower besetzt. Du bist etwa 10 NM {dir} vom Platz auf **{a2} ft** und sagst dich an. Dabei sagst du aus
+    Versehen „{a1|spoken}“.
+  prompt: Korrigiere dich im selben Funkspruch.
+  distractors: [sorry, disregard, I say again, negative, "{af.name} Tower", request landing]
+  pick: 4
+  explain: >-
+    „correction“ und sofort der richtige Wert. „disregard“ nähme den ganzen Funkspruch zurück – dann müsstest du neu
+    ansetzen. Ohne Tower bleibt es eine Ansage an „Traffic“: „landing“, nicht „request landing“.
+
+- id: g1-einflug-standby
+  type: choice
+  vars:
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [1, 9] }
+  prompt: >-
+    {oth} {othNum}-1 fragt dich, wie viele Runden du noch fliegst. Du musst erst auf die Treibstoffanzeige schauen. Was
+    sagst du sofort?
+  options:
+    - "{callsign|spoken}, standby"
+    - "{callsign|spoken}, negative"
+    - "{callsign|spoken}, roger"
+    - Nichts – er merkt schon, dass du beschäftigt bist.
+  answer: 0
+  explain: >-
+    „standby“ heißt: Moment, ich melde mich gleich. Es ist weder ja noch nein – und du schuldest danach eine Antwort.
+
+- id: g1-einflug-roger
+  type: choice
+  vars:
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [1, 9] }
+  prompt: >-
+    Du hast {oth} {othNum}-1 gebeten, seine Position zu wiederholen. Er antwortet: „{callsign|spoken}, {oth}
+    {othNum|spoken} one, five miles south, landing.“ Du siehst ihn noch nicht. Was sagst du?
+  options:
+    - "roger, {callsign|spoken}"
+    - "wilco, {callsign|spoken}"
+    - "affirm, {callsign|spoken}"
+    - "traffic in sight, {callsign|spoken}"
+  answer: 0
+  explain: >-
+    „roger“ heißt „verstanden“ – genau das. Es sagt nichts darüber, ob du ihn siehst oder etwas tust. Erst wenn du ihn
+    siehst, passt „traffic in sight“. „wilco“ wäre eine Zusage, eine Anweisung auszuführen, „affirm“ die Antwort auf
+    eine Frage.
+
+# ------------------------------------------------------------ g1-overhead: Overhead Break (Praxis ohne Tower: community)
+- id: g1-overhead-height
+  type: choice
+  prompt: Auf welcher Höhe fliegst du den Overhead im Vergleich zur normalen Platzrunde?
+  options:
+    - Mindestens 500 ft höher als die normale Runde
+    - Genau auf der Höhe der normalen Runde
+    - 500 ft tiefer, damit du unter dem Rundenverkehr bleibst
+    - So hoch wie möglich, die Höhe ist egal
+  answer: 0
+  explain: >-
+    Das FAA-Glossar (Pilot/Controller Glossary, „Overhead Maneuver“) nennt mindestens 500 ft über der normalen Runde.
+    Wer in der Rechteckrunde fliegt, bleibt so unter dir, bis du im Break heruntergekurvt bist.
+
+- id: g1-overhead-order
+  type: sequence
+  prompt: Bring die Abschnitte eines Overhead Break in die richtige Reihenfolge.
+  items:
+    - Initial – geradeaus in Landerichtung auf die Piste zu
+    - Break – über der Piste eine 180°-Kurve
+    - Gegenanflug – Fahrwerk raus (Praxis)
+    - Base – eine 180°-Kurve in den Endanflug, „gear down“
+    - Endanflug – ausrollen spätestens ¼ NM vor der Schwelle
+  explain: >-
+    Zwei 180°-Kurven statt eines Rechtecks: Initial, Break, Gegenanflug, Kurve in den Endanflug. So zeigt es die
+    Abbildung im FAA AIM (5-4-27). Das Fahrwerk steht dort nicht: Im Gegenanflug fährt man es in der Praxis aus, die
+    Meldung „gear down“ zu Beginn der Kurve in den Endanflug verlangt die US Air Force (AFMAN 11-2F-16, Band 3, 3.16).
+
+- id: g1-overhead-call-initial
+  type: call
+  call: g1-overhead-initial
+  layer: community
+  situation: >-
+    Kein Tower besetzt. Du fliegst auf dem Initial, geradeaus in Landerichtung auf Piste **{wx.runway}** zu, auf der
+    Höhe der Overhead-Runde. Gleich kommt der Break.
+  prompt: Sag an, wo du bist.
+  hint: Platz Traffic – Rufzeichen – wo und welche Piste – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, initial runway {wx.runway|spoken}, {af.name}.“ Einen festen Wortlaut gibt
+    es ohne Tower nicht; der Aufbau folgt den Selbstansagen, „initial“ ist der Begriff aus dem Verfahren mit Tower.
+
+- id: g1-overhead-gear
+  type: choice
+  layer: community
+  prompt: Wann kommt beim Overhead die Meldung „gear down“?
+  options:
+    - Beim Beginn der Kurve in den Endanflug (base)
+    - Gleich auf dem Initial, bevor du die Piste überfliegst
+    - Erst nach dem Aufsetzen
+    - Gar nicht – ohne Tower meldet man das Fahrwerk nie
+  answer: 0
+  explain: >-
+    Die US Air Force verlangt „gear down“ zu Beginn der Kurve in den Endanflug (AFMAN 11-2F-16, Band 3, 3.16). Ohne Tower sagst du es auf der Platzfrequenz mit an, etwa „base, gear down, full stop“ –
+    das ist Praxis, kein festgeschriebener Wortlaut.

@@ -1,7 +1,7 @@
 ---
 id: m2-l4
-module: m2
-order: 4
+module: g2
+order: 12
 title: Funkdisziplin auf vollen Frequenzen
 summary: Stepped on, blocked, stuck mic – warum eine Frequenz nur einem gehört und wie man sie sauber teilt.
 minutes: 7

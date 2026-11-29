@@ -53,7 +53,7 @@ export function Scope({
   return (
     <svg
       viewBox={`${-R - 14} ${-R - 14} ${2 * R + 28} ${2 * R + 28}`}
-      className={`w-full max-w-[460px] rounded-xl border border-line bg-[#06120c] ${onPick ? 'cursor-crosshair' : ''}`}
+      className={`w-full max-w-[clamp(460px,32vw,640px)] rounded-xl border border-line bg-[#06120c] ${onPick ? 'cursor-crosshair' : ''}`}
       onClick={click}
       role="img"
       aria-label="Bullseye-Karte"

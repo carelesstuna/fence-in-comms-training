@@ -4,7 +4,16 @@
  */
 import { useId, type ReactNode } from 'react'
 import type { ChartData, ChartFreq } from '../core/charts/chart'
-import { AIRPORT_VIEW, airportLayout, APPROACH_VIEW, chartZones, type Box, type ChartZone } from './chart-geometry'
+import {
+  AIRPORT_VIEW,
+  airportHeadingLabels,
+  airportHoldBars,
+  airportLayout,
+  APPROACH_VIEW,
+  chartZones,
+  type Box,
+  type ChartZone,
+} from './chart-geometry'
 import { formatAltitude, formatFrequency, formatHeading } from '../core/phraseology/spoken'
 
 export type ChartMark = 'right' | 'wrong' | 'sel'
@@ -13,6 +22,8 @@ const PAPER = '#f3efe4'
 const INK = '#1d1d1b'
 const FAINT = '#8a8577'
 const MAGENTA = '#a3195b'
+/** Haltelinien: gelb wie im Platzrunden-Schema, mit dunklem Rand auf dem hellen Papier. */
+const HOLD_BAR = '#f2c14e'
 
 interface TapProps {
   id: string
@@ -22,16 +33,38 @@ interface TapProps {
   h: number
   onTap?: (id: string) => void
   marks?: Record<string, ChartMark>
+  /** Name für Bildschirmleser, wo das Ziel keinen Text enthält (nur ein Symbol). */
+  label?: string
+  /**
+   * Weiteres Ziel für ein Element, das schon an anderer Stelle antippbar ist (FAF und Fehlanflug auch in Draufsicht und
+   * Profil): mit Maus und Finger antippbar, für Tastatur und Bildschirmleser nur einmal da.
+   */
+  twin?: boolean
   children: ReactNode
 }
 
-function Tap({ id, x, y, w, h, onTap, marks, children }: TapProps) {
+function Tap({ id, x, y, w, h, onTap, marks, label, twin, children }: TapProps) {
   const mark = marks?.[id]
   const stroke = mark === 'right' ? '#15803d' : mark === 'wrong' ? '#dc2626' : mark === 'sel' ? '#2563eb' : 'transparent'
   return (
     <g
       onClick={onTap ? () => onTap(id) : undefined}
-      className={onTap ? 'cursor-pointer [&>rect]:hover:fill-[#2563eb22]' : undefined}
+      // Per Tastatur erreichbar: Tab zum Ziel, Enter oder Leertaste wählt es
+      tabIndex={onTap ? (twin ? -1 : 0) : undefined}
+      role={onTap ? 'button' : undefined}
+      aria-label={onTap ? label : undefined}
+      aria-hidden={onTap && twin ? true : undefined}
+      onKeyDown={
+        onTap
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onTap(id)
+              }
+            }
+          : undefined
+      }
+      className={onTap ? 'chart-tap cursor-pointer [&>rect]:hover:fill-[#2563eb22]' : undefined}
       data-id={id}
     >
       <rect x={x} y={y} width={w} height={h} rx={2} fill="transparent" stroke={stroke} strokeWidth={mark ? 1.6 : 0} />
@@ -100,6 +133,21 @@ function ZoneLayer({ zones, explore, view }: { zones: ChartZone[]; explore: Char
           onClick={() => explore.pick(z.id)}
         />
       ))}
+      {/* Die Punkte selbst lösen ebenfalls aus – sie liegen oft am Rand oder neben ihrem Bereich */}
+      {zones.map((z) => (
+        <circle
+          key={`dot-${z.id}`}
+          cx={z.dot.x}
+          cy={z.dot.y}
+          r={9}
+          fill="transparent"
+          className="cursor-help"
+          data-zone-dot={z.id}
+          onMouseEnter={() => explore.hover(z.id)}
+          onMouseLeave={explore.leave}
+          onClick={() => explore.pick(z.id)}
+        />
+      ))}
     </g>
   )
 }
@@ -156,9 +204,13 @@ function AirportDiagram({
   zones?: ChartZone[]
   explore?: ChartExplore
 }) {
-  const { rw, main, taxiOffset, t1, t2, apron, shown } = airportLayout(data)
+  const { rw, main, reach, t1, t2, apron, shown } = airportLayout(data)
+  const holds = airportHoldBars(data)
+  const headings = airportHeadingLabels(data)
+  // Rollweg-Buchstaben nicht auf die Abzweigung zum Vorfeld (Mitte) und nicht auf die Bahnanschlüsse (Enden)
+  const letterSlots = [0.27, 0.73, 0.15, 0.85, 0.38, 0.62]
   return (
-    <svg viewBox="0 0 420 320" className="w-full rounded-lg" style={{ background: PAPER }} role="img" aria-label={`Platzkarte ${data.name}`}>
+    <svg viewBox="0 0 420 320" className="w-full rounded-lg" style={{ background: PAPER }} role={onTap ? 'group' : 'img'} aria-label={`Platzkarte ${data.name}`}>
       <rect x={4} y={4} width={412} height={312} fill="none" stroke={INK} strokeWidth={1} />
       <text x={12} y={20} fontSize={11} fontWeight={700} fill={INK} fontFamily="monospace">
         {data.icao ?? ''} {data.name.toUpperCase()}
@@ -206,18 +258,19 @@ function AirportDiagram({
         </text>
       </g>
 
-      {/* Vorfeld und Rollweg */}
+      {/* Rollweg, Anschlüsse an die Bahnen und Weg zum Vorfeld – unter den Bahnen und unter dem Vorfeld */}
+      <line x1={t1.x} y1={t1.y} x2={t2.x} y2={t2.y} stroke="#b9b19b" strokeWidth={5} strokeLinecap="round" />
+      {[t1, t2].map((t, i) => (
+        <line key={i} x1={t.x} y1={t.y} x2={t.x + main.left.x * reach} y2={t.y + main.left.y * reach} stroke="#b9b19b" strokeWidth={4} strokeLinecap="round" />
+      ))}
+      <line x1={apron.x} y1={apron.y} x2={(t1.x + t2.x) / 2} y2={(t1.y + t2.y) / 2} stroke="#b9b19b" strokeWidth={4} />
+      {/* Vorfeld obenauf, damit der Weg an seinem Rand endet und die Beschriftung frei bleibt */}
       <rect x={apron.x - 24} y={apron.y - 12} width={48} height={24} fill="#d9d3c3" stroke={INK} strokeWidth={0.6} />
       <text x={apron.x} y={apron.y + 3} fontSize={6.5} fill={INK} textAnchor="middle" fontFamily="monospace">
         APRON
       </text>
-      <line x1={t1.x} y1={t1.y} x2={t2.x} y2={t2.y} stroke="#b9b19b" strokeWidth={5} strokeLinecap="round" />
-      {[t1, t2].map((t, i) => (
-        <line key={i} x1={t.x} y1={t.y} x2={t.x + main.left.x * (taxiOffset - 4)} y2={t.y + main.left.y * (taxiOffset - 4)} stroke="#b9b19b" strokeWidth={4} />
-      ))}
-      <line x1={apron.x} y1={apron.y} x2={(t1.x + t2.x) / 2} y2={(t1.y + t2.y) / 2} stroke="#b9b19b" strokeWidth={4} />
       {data.taxi?.map((name, i) => {
-        const f = (i + 1) / ((data.taxi?.length ?? 1) + 1)
+        const f = letterSlots[i % letterSlots.length]
         const p = { x: t1.x + (t2.x - t1.x) * f, y: t1.y + (t2.y - t1.y) * f }
         return (
           <g key={name + i}>
@@ -228,6 +281,13 @@ function AirportDiagram({
           </g>
         )
       })}
+      {/* Haltelinien: vor jeder Bahn, die ein Rollweg kreuzt oder an der er endet (FAA AIM 2-3-8 b.1, 2-3-5) */}
+      {holds.map((h, i) => (
+        <g key={`hold${i}`}>
+          <line x1={h.a.x} y1={h.a.y} x2={h.b.x} y2={h.b.y} stroke={INK} strokeWidth={2.8} strokeLinecap="round" />
+          <line x1={h.a.x} y1={h.a.y} x2={h.b.x} y2={h.b.y} stroke={HOLD_BAR} strokeWidth={1.4} strokeLinecap="round" />
+        </g>
+      ))}
 
       {/* Bahnen */}
       {rw.map((r, i) => (
@@ -244,9 +304,10 @@ function AirportDiagram({
               </text>
             </Tap>
           ))}
+          {/* Kurs an der Außenseite der Bahn, nicht auf Rollweg oder Haltelinie (airportHeadingLabels) */}
           <text
-            x={(r.a.x + r.b.x) / 2 + r.left.x * 12}
-            y={(r.a.y + r.b.y) / 2 + r.left.y * 12}
+            x={headings[i].x}
+            y={headings[i].y + 2}
             fontSize={6}
             fill={FAINT}
             textAnchor="middle"
@@ -322,7 +383,7 @@ function ApproachChart({
   const py = (ftAgl: number) => 404 - ftAgl * (46 / Math.max(1, ap.fafAlt - (elev ?? 0)))
 
   return (
-    <svg viewBox="0 0 420 470" className="w-full rounded-lg" style={{ background: PAPER }} role="img" aria-label={`Anflugkarte ${data.name}`}>
+    <svg viewBox="0 0 420 470" className="w-full rounded-lg" style={{ background: PAPER }} role={onTap ? 'group' : 'img'} aria-label={`Anflugkarte ${data.name}`}>
       <rect x={4} y={4} width={412} height={462} fill="none" stroke={INK} strokeWidth={1} />
       <text x={12} y={20} fontSize={11} fontWeight={700} fill={INK} fontFamily="monospace">
         {data.icao ?? ''} {data.name.toUpperCase()}
@@ -386,16 +447,17 @@ function ApproachChart({
       <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" stroke={INK} strokeWidth={0.6} />
       <line x1={iaf.x} y1={iaf.y} x2={thr.x} y2={thr.y} stroke={INK} strokeWidth={1.4} />
       <line x1={thr.x} y1={thr.y} x2={rwyEnd.x} y2={rwyEnd.y} stroke={INK} strokeWidth={6} />
-      <Tap id="missed" x={Math.min(rwyEnd.x, missedEnd.x) - 6} y={Math.min(rwyEnd.y, missedEnd.y) - 6} w={Math.abs(missedEnd.x - rwyEnd.x) + 12} h={Math.abs(missedEnd.y - rwyEnd.y) + 12} onTap={onTap} marks={marks}>
+      {/* Fehlanflug und FAF sind schon im Briefing-Streifen per Tastatur erreichbar – hier nur für Maus und Finger (twin) */}
+      <Tap id="missed" twin x={Math.min(rwyEnd.x, missedEnd.x) - 6} y={Math.min(rwyEnd.y, missedEnd.y) - 6} w={Math.abs(missedEnd.x - rwyEnd.x) + 12} h={Math.abs(missedEnd.y - rwyEnd.y) + 12} onTap={onTap} marks={marks}>
         <line x1={rwyEnd.x} y1={rwyEnd.y} x2={missedEnd.x} y2={missedEnd.y} stroke={INK} strokeWidth={1} strokeDasharray="4 3" markerEnd="url(#chartArrow)" />
       </Tap>
-      <Tap id="faf" x={faf.x - 8} y={faf.y - 8} w={16} h={16} onTap={onTap} marks={marks}>
+      <Tap id="faf" twin x={faf.x - 8} y={faf.y - 8} w={16} h={16} onTap={onTap} marks={marks}>
         <path d={`M${faf.x - 4},${faf.y - 4} L${faf.x + 4},${faf.y + 4} M${faf.x + 4},${faf.y - 4} L${faf.x - 4},${faf.y + 4}`} stroke={MAGENTA} strokeWidth={2} />
       </Tap>
       <text x={faf.x + 8} y={faf.y - 6} fontSize={6.5} fill={INK} fontFamily="monospace">
         FAF {ap.fafNm} NM
       </text>
-      <Tap id="iaf" x={iaf.x - 8} y={iaf.y - 8} w={16} h={16} onTap={onTap} marks={marks}>
+      <Tap id="iaf" label={`Initial Approach Fix (IAF), ${formatAltitude(ap.iafAlt)} ft`} x={iaf.x - 8} y={iaf.y - 8} w={16} h={16} onTap={onTap} marks={marks}>
         <path d={`M${iaf.x},${iaf.y - 5} L${iaf.x + 5},${iaf.y + 4} L${iaf.x - 5},${iaf.y + 4} Z`} fill="none" stroke={INK} strokeWidth={1.2} />
       </Tap>
       <text x={iaf.x + 8} y={iaf.y + 3} fontSize={6.5} fill={INK} fontFamily="monospace">
@@ -425,7 +487,7 @@ function ApproachChart({
       <line x1={20} y1={404} x2={400} y2={404} stroke={INK} strokeWidth={1} />
       <line x1={20} y1={py(ap.fafAlt - (elev ?? 0))} x2={px(ap.fafNm)} y2={py(ap.fafAlt - (elev ?? 0))} stroke={INK} strokeWidth={1.2} />
       <line x1={px(ap.fafNm)} y1={py(ap.fafAlt - (elev ?? 0))} x2={px(0)} y2={py(50)} stroke={INK} strokeWidth={1.4} />
-      <Tap id="faf" x={px(ap.fafNm) - 30} y={py(ap.fafAlt - (elev ?? 0)) - 22} w={60} h={30} onTap={onTap} marks={marks}>
+      <Tap id="faf" twin x={px(ap.fafNm) - 30} y={py(ap.fafAlt - (elev ?? 0)) - 22} w={60} h={30} onTap={onTap} marks={marks}>
         <path
           d={`M${px(ap.fafNm) - 4},${py(ap.fafAlt - (elev ?? 0)) - 4} L${px(ap.fafNm) + 4},${py(ap.fafAlt - (elev ?? 0)) + 4} M${px(ap.fafNm) + 4},${py(ap.fafAlt - (elev ?? 0)) - 4} L${px(ap.fafNm) - 4},${py(ap.fafAlt - (elev ?? 0)) + 4}`}
           stroke={MAGENTA}
@@ -480,7 +542,7 @@ export function Chart({
   const zones = explore ? chartZones(data).filter((z) => explore.notes[z.id]) : undefined
   const active = zones?.find((z) => z.id === explore?.active)
   return (
-    <div className="mx-auto w-full max-w-[560px]">
+    <div className="mx-auto w-full max-w-[clamp(560px,42vw,820px)]">
       <div className="relative">
         {isApproach ? (
           <ApproachChart data={data} onTap={onTap} marks={marks} zones={zones} explore={explore} />

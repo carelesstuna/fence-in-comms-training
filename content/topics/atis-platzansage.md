@@ -38,7 +38,7 @@ sagt die Ansage dann „the weather is better than five thousand and five“.
 Nach ICAO klingen zwei Werte anders: die Sicht in Kilometern bzw. Metern und der Luftdruck als „QNH“ in Hektopascal.
 Die App spricht standardmäßig überall die US-Form. Mit der Einstellung „Kartenabhängig“ in den [Einstellungen](/einstellungen/flugprofil) richtet
 sie sich nach dem Platz: In Nevada, auf Guam und in Korea hörst du die US-Form, in Georgien und am Golf die ICAO-Form
-(Modul 3, Lektion 1).
+(Modul 2, Lektion 5).
 
 ::call{id=m3-atis}
 
@@ -98,8 +98,8 @@ und rechts.
 
 ## Wo dir das begegnet
 
-- [Wer ruft wen?](/lesson/m1-l1) (Modul 1): „information Romeo“ im ersten Beispielfunkspruch.
-- [Alfa, Bravo, Charlie](/lesson/m1-l2) (Modul 1): Der Kennbuchstabe läuft durchs Alphabet.
+- [Rollen zur Piste](/lesson/m1-l2) (Modul 1): das Alphabet, durch das der Kennbuchstabe läuft.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): Die ATIS steht am Anfang des Frequenzfahrplans.
 - [Platz- und Anflugkarten lesen](/lesson/m2-l7) (Modul 2): die ATIS-Frequenz im Funkblock der Karte.
-- [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 3): Werte mitschreiben, Erstanruf, veraltete Ausgabe.
+- [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 2): Werte mitschreiben, Erstanruf, veraltete Ausgabe.
+- [Roger ist nicht Wilco](/lesson/m1-l5) (Modul 2): „information …“ in der Anfrage zum Anlassen bei Ground.

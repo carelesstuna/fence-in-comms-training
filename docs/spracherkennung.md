@@ -158,12 +158,26 @@ wegen der Erkennung:
 - **Namen** (Rufzeichen, Stationen) und Buchstabierwörter dürfen ab 4 Buchstaben einen Fehler haben
   („cold“ für Colt, „gulf“ für Golf). Unter den Rufzeichen-Namen der Inhalte liegen keine zwei so nah
   beieinander. Brevity und Standardwörter bleiben streng.
+- **Namen nach Klang** (seit 28.11., `sound.ts`): Rufzeichen, Stationen und Platznamen gelten auch, wenn die
+  Erkennung sie nur so schreibt, wie sie klingen – ein grober Klangschlüssel (g/k, d/t, b/p, z/s, v/f gleich,
+  „ch“ = „j“, jede Vokalgruppe ein Vokal), höchstens ein Unterschied, kurze Wörter auch buchstabiert gelesen.
+  Beispiele: „UZ“, „UC“, „Ozy“, „Boozy“ für Uzi; „Ozen“, „ozone“ für Osan; „So San“ für Seosan; „Guangzhou“ für
+  Gwangju; „degu“ für Daegu; „spring fuel“ für Springfield; „copolytic“ für Kobuleti. In Silben zerlegte Namen
+  („Ba-tu-mi“, „Gun San“) werden zusammengezogen. Sicherungen (nach dem Review zu 0.4.0 verschärft): Liegt ein
+  anderer bekannter Name gleich nah oder näher, gilt der erwartete nicht – ein richtig erkannter fremder Name
+  („Seosan“ statt Osan) bleibt falsch. Häufige Wörter und Funkwörter („is“, „okay“, „roger“) zählen nie als Name und
+  werden nie mit einem bekannten Namen zusammengezogen („this is Hawg“ ist kein Uzi); steckt ein Füllwort in einem
+  zusammengezogenen Namen („So San“), muss er genau so klingen. Kurze Namen unter vier Lauten (Uzi) nur mit genauem
+  Klang, ein bis zwei Buchstaben nur buchstabiert gelesen. An einer anderen als der erwarteten Stelle zählt nur die
+  Schreibung. Gegenproben in `speech.test.ts` (alle Namen gegeneinander, auch mit „this is“, „the“, „so“, „okay“
+  davor). Nachgerechnet mit der Messreihe vom 21.11.: weiterhin 0 von 44 falsch angenommen.
 - **„the“, „a“, „of“** dürfen fehlen.
 
 ### Was übrig bleibt
 
-Echte Verhörer: „For your kin“ (Four, you're clean), „Booby Dop“ (bogey dope), „Raiden“ (Raven),
-„request data“ (request startup), „spring fuel“ (Springfield). Ein größeres Modell hilft etwas (unten).
+Echte Verhörer: „For your kin“ (Four, you're clean), „Booby Dop“ (bogey dope), „request data“ (request startup).
+„Raiden“ (Raven) und „spring fuel“ (Springfield) fängt seit 28.11. der Klangvergleich. Ein größeres Modell hilft
+etwas (unten).
 
 ## Grafikkarte (Vulkan)
 

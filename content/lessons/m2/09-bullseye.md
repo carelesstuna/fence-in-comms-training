@@ -1,7 +1,7 @@
 ---
 id: m2-l10
-module: m2
-order: 9
+module: e1
+order: 3
 title: Bullseye – Positionen im Funk
 summary: Positionen als Peilung und Entfernung vom gemeinsamen Bezugspunkt angeben und verstehen – und den Linealwert der Karte in die magnetische Peilung für den Funk umrechnen.
 minutes: 16
@@ -31,7 +31,7 @@ ATP 1-02.1 nennt ihn einen festgelegten Bezugspunkt. Von dort aus gibt man die P
   er als Wegpunkt im Navigationssystem.
 - **Was man damit angibt:** Kontakte, die eigene Position, Treffpunkte, Tanker- und CAP-Punkte – alles, was
   mehrere Flugzeuge an verschiedenen Orten gleich verstehen sollen.
-- **Wer ihn benutzt:** AWACS und Leitstellen für das Lagebild (Modul 5) und Flights untereinander (Modul 4).
+- **Wer ihn benutzt:** AWACS und Leitstellen für das Lagebild (die folgenden Lektionen) und Flights untereinander (Modul 4).
   Tower, Ground und Approach nicht – die arbeiten mit Flugplätzen, Funkfeuern und Meldepunkten.
 
 ::sketch{kind=bullseye}
@@ -58,7 +58,7 @@ dieselbe Meldung für jeden auf der Frequenz.
 :::warn
 **„bull“ sagt man nie.** Die ATP 3-52.4 verbietet die Abkürzung, weil sie sich wie :term[BRAA] anhört – und BRAA
 meint etwas anderes: Peilung und Entfernung **von einem bestimmten Flugzeug aus**, nur für dieses Flugzeug
-(Modul 5, Lektion 3).
+(Lektion 5).
 :::
 
 ---
@@ -96,7 +96,7 @@ minus 20“ (045 → 245 → 225) bzw. „minus 200, plus 20“ (300 → 100 →
 
 Auf der Karte misst du Richtungen gegen **geografisch Nord** (rechtweisend, englisch *true*). Der Kompass zeigt
 nach **magnetisch Nord**. Der Winkel zwischen beiden heißt :term[Missweisung] (englisch *magnetic variation*).
-Woher er kommt, erklärt die Hangar-Karte „Zwei Norden“ (Modul 2, Lektion 8).
+Woher er kommt, erklärt die Hangar-Karte „Zwei Norden“ (Modul 2, Lektion 1).
 
 Für den Funk zählt vor allem eins: **Bullseye-Peilungen sind magnetisch.** So steht es in der ATP 1-02.1 und der
 ATP 3-52.4.
@@ -173,7 +173,7 @@ Das ist mehr, als im Luftkampf verziehen wird:
 - Eine :term[GROUP] sind laut ATP 1-02.1 Kontakte, die höchstens 3 NM auseinander liegen. Mit 5 NM Fehler sucht
   der andere an der falschen Stelle – oder hält deinen Kontakt für eine zweite Gruppe.
 - Beim **Alpha Check** mit dem AWACS gilt deine Position bis 3 NM Abweichung als bestätigt (ATP 3-52.4,
-  Modul 5, Lektion 2).
+  Lektion 4).
 
 Je weiter ein Objekt vom Bullseye weg ist, desto teurer wird jeder Grad.
 
@@ -227,7 +227,7 @@ BRAA (einstellbar).
 
 :::sim{sim=il2}
 **IL-2:** Einen Bullseye gibt es dort nicht. Positionen gibst du über Planquadrate und Landmarken an
-(Modul 2, Lektion 8).
+(Modul 2, Lektion 1).
 :::
 
 ---
@@ -240,7 +240,7 @@ BRAA (einstellbar).
 
 Die Reihenfolge ist fest: **bullseye – Peilung – Entfernung**. Danach kommt, was der andere sonst noch braucht,
 meist die Höhe. So klingt das im eigenen Flight: Der Lead fragt mit :term[POSIT] nach deiner Position (mehr dazu
-in Modul 4, Lektion 5), du antwortest mit dem Bullseye.
+in Modul 4, Lektion 6), du antwortest mit dem Bullseye.
 
 ::call{id=m2-posit-bullseye}
 

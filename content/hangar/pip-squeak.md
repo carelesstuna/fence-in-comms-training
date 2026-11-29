@@ -29,4 +29,4 @@ Ab Anfang 1940 war das System weit verbreitet. Es brauchte keinen einzigen Funks
 und doch wusste der Controller, wo er war.
 
 Heute fragt man das selbst ab: mit **POSIT** im Flight (diese Lektion) oder mit einem **Alpha Check**
-beim AWACS (Modul 5). Und den Rest erledigen Transponder und Datenlink.
+beim AWACS (Modul E1). Und den Rest erledigen Transponder und Datenlink.

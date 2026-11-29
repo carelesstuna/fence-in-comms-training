@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
 import type { ContentIndex } from './content/index'
 import { createRng } from './random/rng'
-import { examLessonId, examPool, hasExam, isProductionDrill, MAX_PER_LESSON, MIN_PRODUCTION, pickExam } from './progress/exam'
+import { examLessonId, examPool, hasExam, isProductionDrill, MAX_PER_LESSON, maxPerLesson, MIN_PRODUCTION, pickExam, placementDrills } from './progress/exam'
 import type { Drill } from './content/schema'
-import { applyExamResult, applyPlacementResult, doneVia, EMPTY_PROGRESS, examXp, isModuleDone, moduleState, type ProgressState } from './progress/progress'
+import { applyExamResult, applyPlacementResult, doneVia, drillLessonId, EMPTY_PROGRESS, examXp, isModuleDone, moduleState, type ProgressState } from './progress/progress'
 import { migratePersisted, sanitizePersisted } from '../state/persisted'
 import { STORE_DEFAULTS } from '../state/store'
 
@@ -22,14 +22,16 @@ function fake(opts: { size: number; pool: Record<string, { sims?: string[]; type
     list.forEach((d, i) => drills.set(`${lid}-x-${i}`, { id: `${lid}-x-${i}`, type: 'choice', exam: true, ...d }))
   }
   const m = { id: 'mx', code: 'X', title: 'Test', status: 'available', group: 'core', lessons, exam: { size: opts.size, passScore: 0.8 } }
-  return { modules: new Map([['mx', m]]), drills } as unknown as ContentIndex
+  const lessonMap = new Map(lessons.map((id) => [id, { id }]))
+  return { modules: new Map([['mx', m]]), lessons: lessonMap, drills, aircraftTypes: [] } as unknown as ContentIndex
 }
 
 describe('Modulprüfung: Pool', () => {
-  it('Modul 1 und 2 haben eine Prüfung', () => {
-    expect(hasExam(index, 'm1')).toBe(true)
-    expect(hasExam(index, 'm2')).toBe(true)
-    expect(hasExam(index, 'track-a')).toBe(false)
+  it('Modul 1, 2 und 3 haben eine Prüfung, geplante Module nicht', () => {
+    expect(hasExam(index, 'g1')).toBe(true)
+    expect(hasExam(index, 'g2')).toBe(true)
+    expect(hasExam(index, 'g3')).toBe(true)
+    expect(hasExam(index, 'z-crew')).toBe(false)
   })
 
   for (const m of examModules) {
@@ -74,8 +76,9 @@ describe('Modulprüfung: Pool', () => {
 })
 
 describe('Modulprüfung: Auswahl', () => {
-  it.each(examModules.map((m) => m.id))('%s: höchstens Sollgröße, höchstens zwei je Lektion, keine Doppelten', (moduleId) => {
+  it.each(examModules.map((m) => m.id))('%s: höchstens Sollgröße, höchstens zwei je Lektion (bei zu wenigen Lektionen mehr), keine Doppelten', (moduleId) => {
     const m = index.modules.get(moduleId)!
+    const cap = maxPerLesson(examPool(index, moduleId).size, m.exam!.size)
     for (let i = 0; i < 40; i++) {
       const picked = pickExam(index, moduleId, createRng(`pick${i}`))
       expect(picked.length).toBeLessThanOrEqual(m.exam!.size)
@@ -86,28 +89,45 @@ describe('Modulprüfung: Auswahl', () => {
         expect(q.lessonId).toBe(examLessonId(m, q.id))
         perLesson.set(q.lessonId, (perLesson.get(q.lessonId) ?? 0) + 1)
       }
-      for (const n of perLesson.values()) expect(n).toBeLessThanOrEqual(MAX_PER_LESSON)
+      for (const n of perLesson.values()) expect(n).toBeLessThanOrEqual(cap)
       // Jede Lektion mit Fragen ist vertreten
       expect(perLesson.size).toBe(examPool(index, moduleId).size)
     }
   })
 
+  it('zwei je Lektion, außer das Modul hat zu wenige Lektionen für die Sollgröße', () => {
+    expect(maxPerLesson(6, 12)).toBe(MAX_PER_LESSON)
+    expect(maxPerLesson(13, 15)).toBe(MAX_PER_LESSON)
+    expect(maxPerLesson(1, 4)).toBe(4)
+    expect(maxPerLesson(2, 5)).toBe(3)
+    // Modul 3 hat vorerst nur die Guard-Lektion: die ganze Prüfung kommt aus ihr
+    const g3 = index.modules.get('g3')!
+    const picked = pickExam(index, 'g3', createRng('g3'))
+    expect(picked).toHaveLength(g3.exam!.size)
+    expect(new Set(picked.map((q) => q.lessonId))).toEqual(new Set(g3.lessons))
+  })
+
   it('gleicher Seed, gleiche Prüfung; andere Seeds, andere Zusammenstellung', () => {
-    const a = pickExam(index, 'm1', createRng('abc')).map((q) => q.id)
-    expect(pickExam(index, 'm1', createRng('abc')).map((q) => q.id)).toEqual(a)
-    const sets = new Set(Array.from({ length: 12 }, (_, i) => pickExam(index, 'm1', createRng(`s${i}`)).map((q) => q.id).sort().join(',')))
+    const a = pickExam(index, 'g1', createRng('abc')).map((q) => q.id)
+    expect(pickExam(index, 'g1', createRng('abc')).map((q) => q.id)).toEqual(a)
+    const sets = new Set(Array.from({ length: 12 }, (_, i) => pickExam(index, 'g1', createRng(`s${i}`)).map((q) => q.id).sort().join(',')))
     expect(sets.size).toBeGreaterThan(6)
   })
 
   it('ohne Prüfungseintrag im Lehrplan gibt es keine Fragen', () => {
-    expect(pickExam(index, 'track-a', createRng('x'))).toEqual([])
+    expect(pickExam(index, 'z-crew', createRng('x'))).toEqual([])
     expect(pickExam(index, 'gibt-es-nicht', createRng('x'))).toEqual([])
   })
 
   it('Randfälle: weniger Fragen als Soll, Soll kleiner als die Zahl der Lektionen, Profil-Filter', () => {
     const small = fake({ size: 10, pool: { 'mx-l1': [{}, {}, {}], 'mx-l2': [{}] } })
-    // Pool: 3 + 1, aber höchstens zwei je Lektion → 3 Fragen
-    expect(pickExam(small, 'mx', createRng('a')).length).toBe(3)
+    // Pool: 3 + 1 bei Soll 10 – zu wenige Lektionen, also mehr als zwei je Lektion → alle 4 Fragen
+    expect(pickExam(small, 'mx', createRng('a')).length).toBe(4)
+    // Genug Lektionen für die Sollgröße: höchstens zwei je Lektion
+    const even = fake({ size: 4, pool: { 'mx-l1': [{}, {}, {}], 'mx-l2': [{}, {}, {}] } })
+    const both = pickExam(even, 'mx', createRng('a'))
+    expect(both.filter((q) => q.lessonId === 'mx-l1')).toHaveLength(2)
+    expect(both.filter((q) => q.lessonId === 'mx-l2')).toHaveLength(2)
     const few = fake({ size: 4, pool: { 'mx-l1': [{}, {}], 'mx-l2': [{}, {}], 'mx-l3': [{}, {}], 'mx-l4': [{}, {}], 'mx-l5': [{}, {}] } })
     expect(pickExam(few, 'mx', createRng('a')).length).toBe(4)
     const filtered = fake({ size: 6, pool: { 'mx-l1': [{ sims: ['dcs'] }, { sims: ['bms'] }, {}], 'mx-l2': [{ sims: ['dcs'] }, {}] } })
@@ -116,6 +136,49 @@ describe('Modulprüfung: Auswahl', () => {
       expect(ids).not.toContain('mx-l1-x-0')
       expect(ids).not.toContain('mx-l2-x-0')
     }
+  })
+})
+
+describe('Modulprüfung: Lektionen nur für bestimmte Flugzeuge (requiredFor)', () => {
+  const optional = index.modules.get('g2')!.lessons.filter((id) => index.lessons.get(id)!.requiredFor)
+  const fromOptional = (aircraft: string[], seed: string) =>
+    pickExam(index, 'g2', createRng(seed), { sims: [], aircraft }).filter((q) => optional.includes(q.lessonId))
+
+  it('Crew Chief und EOR sind nur für Jets Pflicht', () => {
+    expect(optional).toEqual(['m3-l2', 'm3-l4'])
+  })
+
+  it('ohne Jet im Profil fragt die Prüfung sie nicht ab, mit Jet schon – ohne Flugzeug im Profil auch (leer = alles)', () => {
+    for (let i = 0; i < 20; i++) {
+      expect(fromOptional(['p51'], `o${i}`)).toEqual([])
+      expect(fromOptional(['ah64'], `o${i}`)).toEqual([])
+    }
+    for (const aircraft of [['f16'], []]) {
+      const asked = Array.from({ length: 20 }, (_, i) => fromOptional(aircraft, `o${i}`)).flat()
+      expect(new Set(asked.map((q) => q.lessonId)), aircraft.join() || 'leer').toEqual(new Set(optional))
+    }
+  })
+})
+
+describe('Einstufung: Lektionen nur für bestimmte Flugzeuge (requiredFor)', () => {
+  const g2 = index.modules.get('g2')!
+  const crewChief = g2.placement!.drills.filter((id) => drillLessonId(index, id, 'g2') === 'm3-l2')
+
+  it('ohne Jet fragt die Einstufung den Crew Chief nicht ab, mit Jet und ohne Flugzeug schon', () => {
+    expect(crewChief.length).toBeGreaterThan(0)
+    const rest = g2.placement!.drills.filter((id) => !crewChief.includes(id))
+    for (const aircraft of [['p51'], ['ah64']]) {
+      const ids = placementDrills(index, 'g2', { sims: [], aircraft })
+      for (const id of crewChief) expect(ids, aircraft.join()).not.toContain(id)
+      // alles andere bleibt, in derselben Reihenfolge (BMS-Fragen nur ohne Sim-Filter)
+      expect(ids).toEqual(rest)
+    }
+    expect(placementDrills(index, 'g2', { sims: [], aircraft: ['f16'] })).toEqual(g2.placement!.drills)
+    expect(placementDrills(index, 'g2', { sims: [], aircraft: [] })).toEqual(g2.placement!.drills)
+    expect(placementDrills(index, 'g2')).toEqual(g2.placement!.drills)
+    // Fragen, die nicht zum Sim passen, bleiben ebenfalls draußen
+    expect(placementDrills(index, 'g2', { sims: ['dcs'], aircraft: [] })).not.toContain('m2-l9-bms-tower')
+    expect(placementDrills(index, 'gibt-es-nicht')).toEqual([])
   })
 })
 
@@ -140,9 +203,11 @@ describe('Modulprüfung: Produktionsaufgaben (U2-01, P1-10)', () => {
   })
 
   it.each(examModules.map((m) => m.id))('%s: mindestens drei Produktionsaufgaben, soweit der Pool sie hat', (moduleId) => {
-    // Höchstens zwei je Lektion: mehr als das kann die Prüfung aus einer Lektion nicht ziehen
+    // Höchstens zwei je Lektion (bei zu wenigen Lektionen mehr): mehr kann die Prüfung aus einer Lektion nicht ziehen
+    const pool = examPool(index, moduleId)
+    const cap = maxPerLesson(pool.size, index.modules.get(moduleId)!.exam!.size)
     let capacity = 0
-    for (const ids of examPool(index, moduleId).values()) capacity += Math.min(MAX_PER_LESSON, ids.filter((id) => isProductionDrill(index.drills.get(id)!)).length)
+    for (const ids of pool.values()) capacity += Math.min(cap, ids.filter((id) => isProductionDrill(index.drills.get(id)!)).length)
     const want = Math.min(MIN_PRODUCTION, capacity)
     for (let i = 0; i < 40; i++) {
       const picked = pickExam(index, moduleId, createRng(`prod${i}`))
@@ -181,60 +246,60 @@ describe('Modulprüfung: Produktionsaufgaben (U2-01, P1-10)', () => {
 })
 
 describe('Modulprüfung: Fortschritt', () => {
-  const m1 = index.modules.get('m1')!
+  const g1 = index.modules.get('g1')!
 
   it('bestanden: Modul erledigt, XP nur beim ersten Bestehen, Ergebnis bleibt', () => {
-    const first = applyExamResult(index, EMPTY_PROGRESS, 'm1', 0.9)
+    const first = applyExamResult(index, EMPTY_PROGRESS, 'g1', 0.9)
     expect(first.passed).toBe(true)
-    expect(first.xpGained).toBe(examXp(index, 'm1'))
+    expect(first.xpGained).toBe(examXp(index, 'g1'))
     expect(first.xpGained).toBeGreaterThan(0)
-    expect(isModuleDone(m1, first.progress)).toBe(true)
-    expect(first.progress.exams.m1).toMatchObject({ score: 0.9, bestScore: 0.9, attempts: 1, passed: true })
-    expect(first.progress.exams.m1.passedAt).toBeDefined()
+    expect(isModuleDone(index, g1, first.progress)).toBe(true)
+    expect(first.progress.exams.g1).toMatchObject({ score: 0.9, bestScore: 0.9, attempts: 1, passed: true })
+    expect(first.progress.exams.g1.passedAt).toBeDefined()
     // Noch ein Mal bestanden: keine XP mehr; diesmal durchgefallen: bleibt bestanden
-    const again = applyExamResult(index, first.progress, 'm1', 0.95)
+    const again = applyExamResult(index, first.progress, 'g1', 0.95)
     expect(again.xpGained).toBe(0)
-    const failed = applyExamResult(index, again.progress, 'm1', 0.4)
+    const failed = applyExamResult(index, again.progress, 'g1', 0.4)
     expect(failed.passed).toBe(false)
-    expect(failed.progress.exams.m1).toMatchObject({ score: 0.4, bestScore: 0.95, attempts: 3, passed: true })
-    expect(isModuleDone(m1, failed.progress)).toBe(true)
+    expect(failed.progress.exams.g1).toMatchObject({ score: 0.4, bestScore: 0.95, attempts: 3, passed: true })
+    expect(isModuleDone(index, g1, failed.progress)).toBe(true)
   })
 
   it('nicht bestanden: Modul bleibt offen, keine XP; Grenze ist die Mindestpunktzahl', () => {
-    const fail = applyExamResult(index, EMPTY_PROGRESS, 'm1', 0.79)
+    const fail = applyExamResult(index, EMPTY_PROGRESS, 'g1', 0.79)
     expect(fail.passed).toBe(false)
     expect(fail.xpGained).toBe(0)
-    expect(isModuleDone(m1, fail.progress)).toBe(false)
-    expect(applyExamResult(index, EMPTY_PROGRESS, 'm1', 0.8).passed).toBe(true)
+    expect(isModuleDone(index, g1, fail.progress)).toBe(false)
+    expect(applyExamResult(index, EMPTY_PROGRESS, 'g1', 0.8).passed).toBe(true)
   })
 
   it('Module ohne Prüfung: nie bestanden', () => {
-    expect(applyExamResult(index, EMPTY_PROGRESS, 'track-a', 1).passed).toBe(false)
+    expect(applyExamResult(index, EMPTY_PROGRESS, 'z-crew', 1).passed).toBe(false)
   })
 
   it('weiß, womit ein Modul erledigt ist (P1-19: Einstufung ist nicht „per Lektionen“)', () => {
-    expect(doneVia(m1, EMPTY_PROGRESS)).toBeNull()
-    expect(doneVia(m1, applyPlacementResult(index, EMPTY_PROGRESS, 'm1', 1).progress)).toBe('placement')
-    expect(doneVia(m1, applyExamResult(index, EMPTY_PROGRESS, 'm1', 1).progress)).toBe('exam')
-    const lessons = Object.fromEntries(m1.lessons.map((id) => [id, { completedAt: '', bestScore: 1, attempts: 1 }]))
-    expect(doneVia(m1, { ...EMPTY_PROGRESS, lessons })).toBe('lessons')
+    expect(doneVia(index, g1, EMPTY_PROGRESS)).toBeNull()
+    expect(doneVia(index, g1, applyPlacementResult(index, EMPTY_PROGRESS, 'g1', 1).progress)).toBe('placement')
+    expect(doneVia(index, g1, applyExamResult(index, EMPTY_PROGRESS, 'g1', 1).progress)).toBe('exam')
+    const lessons = Object.fromEntries(g1.lessons.map((id) => [id, { completedAt: '', bestScore: 1, attempts: 1 }]))
+    expect(doneVia(index, g1, { ...EMPTY_PROGRESS, lessons })).toBe('lessons')
     // Nicht bestanden zählt nicht
-    expect(doneVia(m1, applyPlacementResult(index, EMPTY_PROGRESS, 'm1', 0.2).progress)).toBeNull()
+    expect(doneVia(index, g1, applyPlacementResult(index, EMPTY_PROGRESS, 'g1', 0.2).progress)).toBeNull()
   })
 
   it('eine bestandene Prüfung öffnet das nächste Kernmodul', () => {
-    expect(moduleState(index, EMPTY_PROGRESS, 'm2')).toBe('locked')
-    const p = applyExamResult(index, EMPTY_PROGRESS, 'm1', 1).progress
-    expect(moduleState(index, p, 'm1')).toBe('done')
-    expect(moduleState(index, p, 'm2')).toBe('available')
+    expect(moduleState(index, EMPTY_PROGRESS, 'g2')).toBe('locked')
+    const p = applyExamResult(index, EMPTY_PROGRESS, 'g1', 1).progress
+    expect(moduleState(index, p, 'g1')).toBe('done')
+    expect(moduleState(index, p, 'g2')).toBe('available')
   })
 
   it('gespeicherte Prüfungen überstehen das Laden, kaputte Einträge werden repariert', () => {
-    const good: ProgressState = applyExamResult(index, EMPTY_PROGRESS, 'm1', 0.9).progress
-    const stored = { onboarded: true, profile: STORE_DEFAULTS.profile, progress: { ...good, exams: { ...good.exams, m2: { at: 5, score: 'x', passed: 'ja', attempts: -1 } } } }
+    const good: ProgressState = applyExamResult(index, EMPTY_PROGRESS, 'g1', 0.9).progress
+    const stored = { onboarded: true, profile: STORE_DEFAULTS.profile, progress: { ...good, exams: { ...good.exams, g2: { at: 5, score: 'x', passed: 'ja', attempts: -1 } } } }
     const { state } = sanitizePersisted(migratePersisted(stored, 4, STORE_DEFAULTS), STORE_DEFAULTS)
-    expect(state.progress.exams.m1).toMatchObject({ score: 0.9, passed: true })
-    expect(state.progress.exams.m2.passed).toBe(false)
+    expect(state.progress.exams.g1).toMatchObject({ score: 0.9, passed: true })
+    expect(state.progress.exams.g2.passed).toBe(false)
     // Alter Stand ohne Prüfungen: leere Liste
     const { state: old } = sanitizePersisted({ onboarded: true, profile: STORE_DEFAULTS.profile, progress: { xp: 5, lessons: {}, placements: {} } }, STORE_DEFAULTS)
     expect(old.progress.exams).toEqual({})

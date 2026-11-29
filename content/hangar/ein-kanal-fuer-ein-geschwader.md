@@ -28,5 +28,5 @@ angels two-zero“ schickte die Staffel auf Kurs 090 und 20.000 Fuß – in vier
 Das ist der Kern dessen, was du in Modul 4 übst: **Ein Kanal, viele Zuhörer – also nur das
 Nötigste.** Die Nummer statt „roger, wilco“, „push“ ohne Antwort, „blind“ mit Höhe.
 
-Mehr zu den alten Codewörtern steht auf der Karte „Engel über Südengland“ (Modul 1, Lektion 3), mehr zum
-Vier-Kanal-Nachfolger auf der Karte „Vier Knöpfe für den ganzen Krieg“ (Modul 2, Lektion 2).
+Mehr zu den alten Codewörtern steht auf der Karte „Engel über Südengland“ (Modul E1, Lektion 2), mehr zum
+Vier-Kanal-Nachfolger auf der Karte „Vier Knöpfe für den ganzen Krieg“ (Modul 4, Lektion 4).

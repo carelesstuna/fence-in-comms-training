@@ -66,8 +66,9 @@ Wo ein Wort anders gebraucht wird, steht es im Briefing oder in den SOPs.
 
 ## Wo dir das begegnet
 
-- [Zahlen im Funk](/lesson/m1-l3) (Modul 1): „cherubs“ ist ein Brevity-Wort für den taktischen Funk.
-- [Roger ist nicht Wilco](/lesson/m1-l5) (Modul 1): die festen Standardwörter.
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 2): uniform, victor und fox mike.
+- [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): die ersten Standardwörter – affirm, negative, say again,
+  standby.
+- [Roger ist nicht Wilco](/lesson/m1-l5) (Modul 2): die festen Standardwörter.
+- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): uniform, victor und fox mike.
 - [Kommen alle mit?](/lesson/m4-l2) (Modul 4): push, check, pushing, ROLEX.
-- [Anmelden beim AWACS](/lesson/m5-l1) (Modul 5): „contact“ im Check-in.
+- [Anmelden beim AWACS](/lesson/m5-l1) (Modul E1): „contact“ im Check-in und „cherubs“ für sehr niedrige Höhen.

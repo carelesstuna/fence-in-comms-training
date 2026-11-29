@@ -1,7 +1,7 @@
 ---
 id: m4-l5
-module: m4
-order: 5
+module: g4
+order: 6
 title: Formationsfunk – visual, blind, posit, check
 summary: Sofort „blind“ mit Höhe melden, Positionen nach der Uhr verstehen, mit CHECK drehen und auf POSIT antworten.
 minutes: 9
@@ -58,7 +58,7 @@ Sicht). Wer „no joy“ meint und „blind“ sagt – oder umgekehrt –, schi
 ## Und wenn beide blind sind?
 
 Dann ist der **Lead direktiv** und ordnet die Höhen. Das Verfahren dazu – zusammen mit :term[Lost Wingman] (ein
-Wingman verliert den Anschluss) und Funkausfall – lernst du in Lektion 6, direkt vor dem Checkride.
+Wingman verliert den Anschluss) und Funkausfall – lernst du in Lektion 8, direkt vor dem Checkride.
 
 ---
 
@@ -101,7 +101,7 @@ Statt einen neuen Kurs zu nennen, sagt der Lead nur, **um wie viel** gedreht wir
 ::call{id=m4-check-turn}
 
 **CHECK** heißt laut ATP 1-02.1: um die genannte Zahl an Grad nach links oder rechts drehen und den
-neuen Kurs halten. (Nicht verwechseln mit dem „check“ aus Lektion 2: Dort ist es die Funkprobe, bei der
+neuen Kurs halten. (Nicht verwechseln mit dem „check“ aus Lektion 5: Dort ist es die Funkprobe, bei der
 sich alle der Reihe nach melden.) „Check left three zero“ bei Kurs 090 ergibt also Kurs **060** – nicht Kurs 030!
 
 Rechts heißt plus, links heißt minus. Über Norden hinweg rechnest du einfach mit 360 weiter: 350 +
@@ -125,7 +125,7 @@ sich auf einen Punkt, den beide kennen – etwa einen Flugplatz – und enthält
 ::call{id=m4-posit}
 
 Mit einem **Bullseye** – einem gemeinsamen Bezugspunkt aus dem Briefing – geht das noch schneller:
-„Two, bullseye 270/30, angels 20“ (Modul 2, Lektion 9).
+„Two, bullseye 270/30, angels 20“ (Modul E1, Lektion 3).
 
 :::layer{layer=community}
 Zum Wiederaufschließen funkt der Lead oft „rejoin“, und der Wingman meldet sich, wenn er wieder in

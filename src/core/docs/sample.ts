@@ -106,10 +106,10 @@ export function buildSampleDoc(kind: SampleDocKind, env: ResolveEnv): SampleDoc 
     case 'frag': {
       const target =
         mission.code === 'CAS'
-          ? { value: `JTAC ${v.jtac.text}, Raum Bullseye ${capBrg}/${capDist}`, hint: 'Wer dich am Boden einweist, und wo: Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul 2, Lektion 9)' }
+          ? { value: `JTAC ${v.jtac.text}, Raum Bullseye ${capBrg}/${capDist}`, hint: 'Wer dich am Boden einweist, und wo: Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul E1, Lektion 3)' }
           : mission.code === 'DCA'
-            ? { value: `CAP-Station Bullseye ${capBrg}/${capDist}`, hint: 'Wo du kreist und den Luftraum sicherst: Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul 2, Lektion 9)' }
-            : { value: `Zielraum Bullseye ${capBrg}/${capDist}`, hint: 'Wohin der Auftrag führt: Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul 2, Lektion 9)' }
+            ? { value: `CAP-Station Bullseye ${capBrg}/${capDist}`, hint: 'Wo du kreist und den Luftraum sicherst: Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul E1, Lektion 3)' }
+            : { value: `Zielraum Bullseye ${capBrg}/${capDist}`, hint: 'Wohin der Auftrag führt: Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul E1, Lektion 3)' }
       return {
         kind,
         title: 'Frag – deine Zeile aus der ATO',
@@ -147,7 +147,7 @@ export function buildSampleDoc(kind: SampleDocKind, env: ResolveEnv): SampleDoc 
         rows: [
           { label: 'Bullseye', value: bullseye, hint: 'Codename des Bezugspunkts für alle Positionsangaben' },
           { label: 'Check-in', value: `${v.awacs.text} auf ${aw.channel === '–' ? aw.freq : `Kanal ${aw.channel}`}: Mission, Rufzeichen, Anzahl, Höhe, Auftrag – „as fragged“, wenn alles wie geplant`, hint: 'Wie und wo du dich anmeldest' },
-          { label: 'Fence in', value: `An der Linie ${rng.pick(['PHASE LINE RED', 'PHASE LINE AXE', 'LINE ALPHA'])}: Checkliste FENCE (Waffen, Emitter und IFF, Navigation, Chaff/Flare, Master Arm)`, hint: 'Ab wo und wie du in den Einsatzraum einfliegst (Modul 4)' },
+          { label: 'Fence in', value: `An der Linie ${rng.pick(['PHASE LINE RED', 'PHASE LINE AXE', 'LINE ALPHA'])}: Checkliste FENCE (Waffen, Emitter und IFF, Navigation, Chaff/Flare, Master Arm)`, hint: 'Ab wo und wie du in den Einsatzraum einfliegst (Modul E1)' },
           { label: 'Abbruch', value: `Codewort ${rng.pick(ABORT_WORDS)} – alle Flights brechen den Auftrag ab`, hint: 'Gemeinsames Codewort für den Abbruch' },
           { label: 'Guard', value: '243.0 nur für Notfälle und Notrufe', hint: 'Wofür die Notfrequenz da ist' },
           { label: 'Tanker', value: `${v.tanker.text} auf ${tk.channel === '–' ? tk.freq : `Kanal ${tk.channel}`}`, hint: 'Rufzeichen und Kanal des Tankers' },

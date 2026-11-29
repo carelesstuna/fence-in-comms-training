@@ -61,10 +61,14 @@ export function ruleProgress(index: ContentIndex, p: ProgressState, rule: Achiev
   if (rule.lessons) return counted(Object.keys(p.lessons).length, rule.lessons)
   if (rule.module) {
     const m = index.modules.get(rule.module)
-    return { done: !!m && isModuleDone(m, p) }
+    return { done: !!m && isModuleDone(index, m, p) }
   }
   if (rule.placement) return { done: Object.values(p.placements ?? {}).some((x) => x.passed) }
-  if (rule.exams) return counted(Object.values(p.exams ?? {}).filter((x) => x.passed).length, rule.exams)
+  if (rule.exams) {
+    // Nur Prüfungen der heutigen Module – alte Einträge (m1 … m5 vor dem Umbau des Lehrplans) zählen nicht doppelt
+    const passed = Object.entries(p.exams ?? {}).filter(([id, x]) => x.passed && !!index.modules.get(id)?.exam).length
+    return counted(passed, rule.exams)
+  }
   if (rule.rank) {
     const ranks = index.curriculum.ranks
     const want = ranks.findIndex((r) => r.id === rule.rank)

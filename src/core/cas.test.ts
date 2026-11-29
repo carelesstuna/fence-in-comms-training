@@ -300,7 +300,7 @@ describe('9-Line-Decoder: Bewertung je Zeile', () => {
   })
 })
 
-describe('Spur C in den Inhalten', () => {
+describe('CAS-Modul (E3) in den Inhalten', () => {
   it('nineline-Übungen und Szenarien mit decode lösen sich auf', () => {
     for (const d of index.drills.values()) {
       if (d.type !== 'nineline') continue

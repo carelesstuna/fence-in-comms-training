@@ -35,10 +35,13 @@ export function splitPages(body: string): string[] {
   return pages.filter((p) => p.length > 0)
 }
 
-/** Parst Direktiven-Attribute wie `id=foo repeat=3 label="Text mit Leerzeichen"`. */
+/**
+ * Parst Direktiven-Attribute wie `id=foo repeat=3 label="Text mit Leerzeichen"`. Attribute ohne Wert (`annotate`)
+ * kommen als "" an – wie in der Darstellung (remark-directive).
+ */
 export function parseAttributes(attrs: string): Record<string, string> {
   const result: Record<string, string> = {}
-  const re = /([a-zA-Z][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+))/g
+  const re = /([a-zA-Z][\w-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+)))?/g
   let m: RegExpExecArray | null
   while ((m = re.exec(attrs)) !== null) {
     result[m[1]] = m[2] ?? m[3] ?? m[4] ?? ''

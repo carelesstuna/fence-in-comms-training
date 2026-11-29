@@ -1,7 +1,7 @@
-# Annotierte Funksprüche für Modul 3 (Am Boden & Bodencrew) – ENTWURF, Modul ist noch „planned“.
+# Annotierte Funksprüche zu den Lektionen m3-l1 bis m3-l6 (Am Boden & Bodencrew) – heute in Modul 2.
 # Platzhalter und Rollen: siehe content/README.md
 
-# ------------------------------------------------------------ Lektion 1: ATIS
+# ------------------------------------------------------------ m3-l1 (Modul 2): ATIS
 - id: m3-atis
   title: Eine ATIS-Ausgabe
   context: >-
@@ -106,7 +106,7 @@
         - text: "{callsign|spoken}"
           role: callsign
 
-# ------------------------------------------------------------ Lektion 2: Crew Chief
+# ------------------------------------------------------------ m3-l2 (Modul 2): Crew Chief
 - id: m3-crew-chief-start
   title: Anlassen mit dem Crew Chief
   layer: community
@@ -258,7 +258,7 @@
           role: instruction
           note: Jetzt darfst du Steuerflächen, Speedbrake und Bremsen bewegen. Er sieht von außen, ob alles ausschlägt.
 
-# ------------------------------------------------------------ Lektion 4: EOR
+# ------------------------------------------------------------ m3-l4 (Modul 2): EOR
 - id: m3-eor-intercom
   title: Am Bahnende – Gespräch mit der EOR-Crew
   layer: community
@@ -296,7 +296,7 @@
             Die Crew ist fertig und tritt zurück. Jetzt kommt deine Before-Takeoff-Checkliste. Danach rufst
             du den Tower.
 
-# ------------------------------------------------------------ Lektion 3: Ground
+# ------------------------------------------------------------ m3-l3 (Modul 2): Ground
 - id: m3-ifr-clearance
   title: IFR-Freigabe bei Clearance Delivery
   context: >-
@@ -495,7 +495,7 @@
         - text: "{callsign|spoken}"
           role: callsign
 
-# ------------------------------------------------------------ Lektion 5: Tower
+# ------------------------------------------------------------ m3-l5 (Modul 2): Tower
 - id: m3-ready-departure
   title: Am Rollhalt – ready for departure
   context: >-
@@ -583,7 +583,7 @@
         - text: "{callsign|spoken}"
           role: callsign
 
-# ------------------------------------------------------------ Lektion 6: Departure
+# ------------------------------------------------------------ m3-l6 (Modul 2): Departure
 - id: m3-departure-checkin
   title: Erstanruf bei Departure
   context: >-

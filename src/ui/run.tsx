@@ -28,12 +28,19 @@ export interface Run {
   envFor: (label: string | number) => ResolveEnv
 }
 
-export function makeRun(profileIn: Profile, seed = newSeed()): Run {
-  lastSeed = seed
-  // Veraltete Flugzeug-IDs fallen weg – so filtern Übungen genauso wie die Flugzeug-Kästen (`AircraftNote`)
-  const profile: Profile = contentResult.index
+/**
+ * Profil, wie ein Durchlauf es nutzt: Veraltete Flugzeug-IDs fallen weg – so filtern Übungen genauso wie die
+ * Flugzeug-Kästen (`AircraftNote`).
+ */
+export function runProfile(profileIn: Profile): Profile {
+  return contentResult.index
     ? { ...profileIn, aircraft: knownAircraft(profileIn.aircraft, contentResult.index.aircraftTypes) as Profile['aircraft'] }
     : profileIn
+}
+
+export function makeRun(profileIn: Profile, seed = newSeed()): Run {
+  lastSeed = seed
+  const profile = runProfile(profileIn)
   const base = createRng(seed)
   // Ohne Inhalte gibt es keine Rufzeichen zum Würfeln – dann das feste aus dem Profil
   const self: SelfCallsign =

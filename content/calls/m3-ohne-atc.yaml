@@ -1,18 +1,31 @@
-# Selbstansagen ohne ATC („Traffic“-Calls) – Modul 3, S3.
-# Grundlage: FAA AIM 4-1-9 (Traffic Advisory Practices at Airports Without Operating Control Towers).
-# In Sim-Staffeln ohne menschlichen Tower ist das gängige Praxis (layer: community).
+# Selbstansagen ohne Tower („Traffic“-Calls) – Modul 1 (Platzrunde ohne Tower): Rollen, Abflug, anderer Verkehr.
+# Die Ansagen in der Runde stehen in content/calls/g1.yaml.
+# Grundlage: FAA AIM 4-1-9 g.8 (Selbstansagen) und h.2, AC 90-66C (Betrieb ohne Tower). Wortlaut wie in den
+# AIM-Beispielen: Platz + „traffic“, Rufzeichen, Position und Absicht, Platz; Pisten mit Nummer.
 
 - id: m3-traffic-taxi
   title: Selbstansage vor dem Rollen
-  layer: community
   context: >-
-    Heute gibt es keinen Tower. Alle Piloten sprechen auf derselben Platzfrequenz und sagen selbst an,
-    was sie tun. Bevor du losrollst, sagst du dich an.
-  freq: "Platzfrequenz · {af.twr} {af.twr.band}"
+    Auf {af.name} ist heute kein Tower besetzt. Alle Piloten sprechen auf derselben Platzfrequenz und sagen selbst an,
+    was sie tun. Du stehst angelassen {spot} und rollst gleich zur Piste.
+  freq: "Platzfrequenz · {af.ctaf}"
   place: "{af.name}"
   vars:
     af: { pool: airfields }
     wx: { weather: true, airfield: af }
+    # Wo du stehst: auf dem Vorfeld oder an einem Rollweg. Geschrieben steht der Ort auf Deutsch mit dem Buchstaben,
+    # gesprochen mit dem Buchstabierwort (Modul 1, Lektion 4). Die Flugplatzdaten kennen keine Rollwege, darum ein Pool.
+    # `ramp: true` = Vorfeld: Nur dort gelten „on/at the ramp“, „on/at the apron“ und „at parking“ (Positionsteil unten).
+    spot:
+      oneOf:
+        - { text: auf dem Vorfeld, spoken: on the ramp, ramp: true }
+        - { text: auf dem Vorfeld, spoken: on the ramp, ramp: true }
+        - { text: am Rollweg A, spoken: at taxiway Alfa }
+        - { text: am Rollweg B, spoken: at taxiway Bravo }
+        - { text: am Rollweg C, spoken: at taxiway Charlie }
+        - { text: am Rollweg D, spoken: at taxiway Delta }
+        - { text: am Rollweg E, spoken: at taxiway Echo }
+        - { text: am Rollweg F, spoken: at taxiway Foxtrot }
   transmissions:
     - speaker: "{callsign}"
       you: true
@@ -20,57 +33,85 @@
         - text: "{af.name} Traffic"
           role: addressee
           note: >-
-            Adressat sind alle, die auf dieser Frequenz zuhören. Der Platzname steht vorn, damit jeder
-            sofort weiß, um welchen Platz es geht.
+            Wen rufst du? Alle, die auf dieser Frequenz zuhören – „Traffic“ heißt der Verkehr am Platz. Der Platzname
+            steht vorn, damit jeder sofort weiß, um welchen Platz es geht.
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
-          note: Wer spricht – damit die anderen dich später wiedererkennen.
-        - text: "flight of {flightSize|spoken}"
-          role: info
-          note: Wie viele Flugzeuge gleich rollen. Wer nach dir kommt, weiß dann, wie lange die Bahn belegt ist.
+          note: Wer du bist – damit die anderen dich bei deiner nächsten Ansage wiedererkennen.
+        # Der Ort hat zwei Fassungen: Auf dem Vorfeld gibt es mehrere gleichwertige Wörter, an einem Rollweg nur dessen
+        # Buchstaben – „at the ramp“ wäre dort ein falscher Ort.
+        - text: "{spot|spoken}"
+          role: position
+          optional: true
+          when: spot.ramp
+          alt: ["at the ramp", "on the apron", "at the apron", "at parking"]
+          note: >-
+            Wo du am Platz stehst. Das FAA AIM sieht hier den Ort am Platz vor: „on the ramp“ heißt auf dem Vorfeld.
+            „Ramp“ und „apron“ meinen dieselbe Fläche – im US-Funk hört man meist „ramp“. Wer den Ort weglässt, wird
+            trotzdem verstanden.
+        - text: "{spot|spoken}"
+          role: position
+          optional: true
+          when: "!spot.ramp"
+          note: >-
+            Wo du am Platz stehst. Das FAA AIM sieht hier den Ort am Platz vor: An einem Rollweg nennst du dessen
+            Buchstaben im Alphabet („at taxiway Bravo“). Wer den Ort weglässt, wird trotzdem verstanden – ein falscher
+            Ort dagegen schickt die anderen an die falsche Stelle.
         - text: "taxiing to runway {wx.runway|spoken}"
           role: intent
           critical: true
-          note: Was du vorhast. Die Runway wählst du selbst – gegen den Wind, wie es die ATIS bzw. der Windsack zeigt.
+          note: >-
+            Was du tust: Du rollst zu dieser Piste. Du bittest um nichts, du sagst es an. Die Piste wählst du selbst – die,
+            die am besten gegen den Wind liegt, und dieselbe wie der Verkehr, der schon da ist.
         - text: "{af.name}"
           role: info
           note: >-
-            Der Platzname noch einmal am Ende. Benachbarte Plätze nutzen oft dieselbe Frequenz – wer den
-            Anfang verpasst hat, hört so trotzdem, welcher Platz gemeint ist.
+            Der Platzname noch einmal am Ende. Benachbarte Plätze nutzen oft dieselbe Frequenz – wer den Anfang verpasst
+            hat, hört so trotzdem, welcher Platz gemeint ist.
 
 - id: m3-traffic-departure
-  title: Selbstansage vor dem Start
-  layer: community
-  context: Du stehst am Rollhalt. Bevor du auf die Bahn rollst, sagst du an, dass du startest.
-  freq: "Platzfrequenz · {af.twr} {af.twr.band}"
+  title: Start ansagen – die Runde verlassen
+  context: >-
+    Du stehst am Rollhalt und hast in den Endanflug geschaut, auch aus der Gegenrichtung: frei. Bevor du auf die Piste
+    rollst, sagst du an, dass du startest und in welche Richtung du die Platzrunde verlässt.
+  freq: "Platzfrequenz · {af.ctaf}"
   place: "{af.name}"
   vars:
     af: { pool: airfields }
     wx: { weather: true, airfield: af }
     dir: { oneOf: [north, east, south, west] }
+    # Steighöhe nach dem Abflug, in Fuß über dem Meer: deutlich über der Platzrunde (mindestens 2.500 ft über Platz)
+    alt: { number: altitude, range: [3500, 5500], step: 500, above: { airfield: af, add: 2500 } }
   transmissions:
     - speaker: "{callsign}"
       you: true
       segments:
         - { text: "{af.name} Traffic", role: addressee }
         - { text: "{callsign|spoken}", role: callsign, critical: true }
-        - { text: "flight of {flightSize|spoken}", role: info, optional: true }
         - text: "departing runway {wx.runway|spoken}"
           role: intent
           critical: true
-          note: Die wichtigste Information für alle anderen – ab jetzt ist die Bahn belegt.
-        - text: "to the {dir}"
+          note: Die wichtigste Information für alle anderen – ab jetzt ist die Piste belegt.
+        - text: "departing the pattern to the {dir}"
           role: intent
+          alt: ["to the {dir}", "departing to the {dir}"]
+          note: >-
+            Wohin du nach dem Start fliegst. Wer im Anflug ist, weiß dann, wo er dich suchen muss. Bleibst du in der
+            Runde, heißt es stattdessen „remaining in the pattern“.
+        - text: "climbing to {alt|spoken}"
+          role: value
           optional: true
-          note: Wohin du nach dem Start abfliegst – dann weiß jeder im Anflug, wo er dich suchen muss.
+          alt: ["climbing {alt|spoken}"]
+          note: >-
+            Auf welche Höhe du steigst, in Fuß über dem Meer. So steht es im Beispiel des FAA AIM (4-1-9) – wer einfliegt,
+            weiß dann, ob er dich über oder unter sich suchen muss. Ohne die Höhe wirst du auch verstanden.
         - { text: "{af.name}", role: info }
 
 - id: m3-traffic-inbound
-  title: Ein anderer Flight im Anflug
-  layer: community
-  context: Ein anderer Flight sagt sich an. Er spricht nicht mit dir – er informiert alle.
-  freq: "Platzfrequenz · {af.twr} {af.twr.band}"
+  title: Ein anderer Pilot im Anflug
+  context: Ein anderer Pilot sagt sich zehn Meilen vor dem Platz an. Er spricht nicht mit dir – er informiert alle.
+  freq: "Platzfrequenz · {af.ctaf}"
   place: "{af.name}"
   vars:
     af: { pool: airfields }
@@ -78,18 +119,18 @@
     oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
     othNum: { int: [1, 9] }
     dir: { oneOf: [north, east, south, west] }
+    alt: { number: altitude, range: [2500, 3500], step: 500, above: { airfield: af, add: 2000 } }
   transmissions:
-    - speaker: "{oth} {othNum}"
+    - speaker: "{oth} {othNum}-1"
       segments:
         - { text: "{af.name} Traffic", role: addressee }
-        - text: "{oth} {othNum|spoken}"
-          role: callsign
-          note: Ein Flight – ohne Position dahinter, weil der Lead für alle spricht.
+        - { text: "{oth} {othNum|spoken} one", role: callsign, note: Sein Rufzeichen – so erkennst du ihn bei seiner nächsten Ansage wieder. }
         - text: "ten miles {dir}"
           role: position
-          note: Wo er ist. Etwa zehn Meilen vor dem Platz ist ein typischer Ansagepunkt.
-        - text: "inbound for the overhead"
+          note: Wo er ist. Etwa zehn Meilen vor dem Platz ist der Ansagepunkt für alle, die von außen kommen.
+        - { text: "{alt|spoken}", role: value, note: Seine Höhe in Fuß über dem Meer. }
+        - { text: descending, role: intent, note: Er sinkt – auf die Höhe der Platzrunde. }
+        - text: landing
           role: intent
-          note: Was er vorhat – er kommt zur Landung über den Platz (Overhead Break – erst geradeaus auf die Bahn zu, dann am Break-Punkt die erste 180-Grad-Kurve in die Platzrunde).
-        - { text: "runway {wx.runway|spoken}", role: value }
+          note: Was er vorhat. Gleich fliegt er in die Platzrunde ein und landet.
         - { text: "{af.name}", role: info }

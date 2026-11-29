@@ -1,7 +1,7 @@
 ---
 id: m4-l3
-module: m4
-order: 3
+module: e1
+order: 1
 title: Fence in, fence out
 summary: Ein Wort, eine ganze Schalter-Checkliste – dazu feet wet und feet dry und der Battle Damage Check nach dem Einsatz.
 minutes: 9

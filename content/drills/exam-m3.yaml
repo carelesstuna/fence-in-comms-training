@@ -1,17 +1,19 @@
-# Prüfungsfragen für Modul 3 (Am Boden & Bodencrew) – Pool der Modulprüfung (S-15).
+# Prüfungsfragen zu den Lektionen m3-l1 bis m3-l7 (Am Boden & Bodencrew) – Pool der Modulprüfung (S-15) des Moduls, in
+# dem die Lektion heute steht (m3-l1 bis m3-l6: Modul 2, m3-l7: Modul 1). Am Ende zwei Fragen zu Modul 1, deren Stoff
+# früher in m3-l7 stand und heute in m1-l1 bzw. m1-l2 steht.
 # Jede Frage trägt `exam: true`, steht in keiner Lektion und keiner Einstufung. Die Lektion ergibt sich aus der ID
 # (m3-l4-x-… gehört zu m3-l4). Weitere Prüfungsfragen stehen als `exam: true` in m3.yaml und m3-ohne-atc.yaml:
-#   L1: m3-l1-atis-runway, m3-l1-why-letter, m3-l1-anatomy-instruction
-#   L2: m3-l2-channel, m3-l2-anatomy-clear, m3-l2-after-disconnect
-#   L3: m3-l3-clearance-items, m3-l3-progressive, m3-l3-anatomy-turn, m3-l3-hold-vs-short
-#   L4: m3-l4-hands, m3-l4-order
-#   L5: m3-l5-interval, m3-l5-ack-clearance
-#   L6: m3-l6-flight-level, m3-l6-formation-squawk
-#   L7: m3-l7-please-advise, m3-l7-order
+#   m3-l1: m3-l1-atis-runway, m3-l1-why-letter, m3-l1-anatomy-instruction
+#   m3-l2: m3-l2-channel, m3-l2-anatomy-clear, m3-l2-after-disconnect
+#   m3-l3: m3-l3-clearance-items, m3-l3-progressive, m3-l3-anatomy-turn, m3-l3-hold-vs-short
+#   m3-l4: m3-l4-hands, m3-l4-order
+#   m3-l5: m3-l5-interval, m3-l5-ack-clearance
+#   m3-l6: m3-l6-flight-level, m3-l6-formation-squawk
+#   m3-l7: m3-l7-please-advise, m3-l7-order
 # Funkspruch produzieren (U2-01, getippt oder gebaut): m3-l1-x-build-initial, m3-l3-x-giving-way,
 # m3-l3-x-clearance-readback, m3-l5-x-lineup-readback, m3-l5-x-takeoff-readback, m3-l6-x-fl-readback.
 
-# ------------------------------------------------------------ Lektion 1: ATIS
+# ------------------------------------------------------------ m3-l1 (Modul 2): ATIS
 - id: m3-l1-x-attention-all
   type: choice
   exam: true
@@ -39,7 +41,14 @@
   transmission: 1
   situation: Du stehst kalt auf dem Vorfeld und hast eben die ATIS gehört.
   prompt: Ruf Ground und bitte ums Anlassen.
-  distractors: ["{airfield.name} Tower", request takeoff, "information {atis} received"]
+  distractors:
+    - "{airfield.name} Tower"
+    - request takeoff
+    - "information {atis} received"
+    - request taxi
+    - startup approved
+    - "{airfield.name} information {atis}"
+  pick: 3
   explain: >-
     Adressat Ground, dein Rufzeichen, der ATIS-Buchstabe und die Anfrage. Das Anlassen gehört zu Ground, nicht zum
     Tower – und vom Start bist du noch weit entfernt.
@@ -50,7 +59,7 @@
   generator: number-to-spoken
   params: { kind: altimeter }
 
-# ------------------------------------------------------------ Lektion 2: Crew Chief
+# ------------------------------------------------------------ m3-l2 (Modul 2): Crew Chief
 - id: m3-l2-x-pre-start
   type: choice
   exam: true
@@ -87,7 +96,7 @@
     Die Rollfreigabe gibt Ground, nicht der Crew Chief. Sein Zeichen sagt nur, dass der Weg aus der Parkposition frei ist.
     Beides brauchst du. Die Startfreigabe kommt erst viel später vom Tower.
 
-# ------------------------------------------------------------ Lektion 3: Ground
+# ------------------------------------------------------------ m3-l3 (Modul 2): Ground
 - id: m3-l3-x-giving-way
   type: call
   exam: true
@@ -110,12 +119,21 @@
     Du stehst noch auf dem Vorfeld. Für den Flug nach Instrumentenflugregeln hast du die Streckenfreigabe angefragt,
     Clearance hat sie dir eben gegeben.
   prompt: Lies die Freigabe vollständig zurück.
-  distractors: [readback correct, "hold short of runway {airfield.runway|spoken}", roger]
+  distractors:
+    - readback correct
+    - "hold short of runway {airfield.runway|spoken}"
+    - roger
+    - "cleared to {airfield.name} airport"
+    - cleared for takeoff
+    - request taxi
+    - "{airfield.descend} {alt|spoken}"
+  pick: 4
   explain: >-
-    Ziel, Route, Höhe, Abflugfrequenz und Squawk in der Reihenfolge der Freigabe, dein Rufzeichen am Ende. Ein „roger“
-    reicht bei einer Streckenfreigabe nie, und „readback correct“ sagt der Lotse, nicht du.
+    Ziel, Route, Höhe, Abflugfrequenz und Squawk in der Reihenfolge der Freigabe, dein Rufzeichen am Ende. Ziel ist
+    {dest.name}, nicht der Platz, auf dem du stehst. Ein „roger“ reicht bei einer Streckenfreigabe nie. „readback
+    correct“ sagt der Lotse, nicht du.
 
-# ------------------------------------------------------------ Lektion 4: EOR
+# ------------------------------------------------------------ m3-l4 (Modul 2): EOR
 - id: m3-l4-x-after-landing
   type: choice
   exam: true
@@ -152,7 +170,7 @@
     Pilot und Bodencrew sprechen normalerweise per Intercom, auch bei den EOR-Checks (AFMAN 11-2F-16 V3, Abs. 3.2). Fällt es
     aus, bleiben Sichtzeichen. Einen Funkspruch für den Halt am Bahnende gibt es in den Vorschriften nicht.
 
-# ------------------------------------------------------------ Lektion 5: Tower
+# ------------------------------------------------------------ m3-l5 (Modul 2): Tower
 - id: m3-l5-x-ready-why
   type: choice
   exam: true
@@ -192,7 +210,7 @@
   hint: Runway – Freigabe – Rufzeichen
   explain: Bahn und „cleared for takeoff“, dann dein Rufzeichen. Den Wind musst du nicht zurücklesen.
 
-# ------------------------------------------------------------ Lektion 6: Departure
+# ------------------------------------------------------------ m3-l6 (Modul 2): Departure
 - id: m3-l6-x-checkin-cloze
   type: cloze
   exam: true
@@ -249,8 +267,8 @@
     In den USA liegt die Übergangshöhe einheitlich bei 18.000 ft (14 CFR 91.121). Darunter stellst du den Luftdruck vom Platz
     ein (Altimeter aus der ATIS) und sprichst Höhen in Fuß. In Europa ist die Übergangshöhe von Platz zu Platz verschieden.
 
-# ------------------------------------------------------------ Lektion 7: Ohne Tower
-- id: m3-l7-x-parts
+# ------------------------------------------------------------ Modul 1: Selbstansage (m1-l1) und Rollen (m1-l2), früher m3-l7
+- id: m1-l1-x-parts
   type: match
   exam: true
   layer: community
@@ -264,7 +282,7 @@
     So beschreibt das FAA AIM (4-1-9) die Selbstansage: Platzname und „Traffic“, Rufzeichen, Position und Absicht, Platzname
     noch einmal am Ende. Niemand antwortet, es ist eine Information und keine Frage.
 
-- id: m3-l7-x-cloze-taxi
+- id: m1-l2-x-cloze-taxi
   type: cloze
   exam: true
   layer: community
@@ -273,7 +291,7 @@
   blanks: [0, 3]
   situation: >-
     Heute ist kein Tower besetzt: Alle Piloten sprechen auf derselben Frequenz und sagen selbst an, was sie tun. Du
-    stehst angelassen auf dem Vorfeld und willst zur Bahn **{wx.runway}** rollen.
+    stehst angelassen {spot} und willst zur Bahn **{wx.runway}** rollen.
   prompt: Ergänze die Lücken in deiner Selbstansage.
   explain: >-
     Adressat ist „Traffic“, nicht „Tower“: Du sprichst zu allen, die zuhören. Und du bittest um nichts. Statt „request taxi“

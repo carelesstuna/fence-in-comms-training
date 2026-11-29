@@ -1,6 +1,6 @@
 ---
 id: w-l3
-module: track-w
+module: z-warbirds
 order: 3
 title: Leitstelle statt AWACS
 summary: Wenn ein Radar am Boden führt – Scramble, Vector, Angels, Buster, Bogey Dope und Pancake. Dieselben Wörter wie heute, aber ein Radar, das weniger sieht.
@@ -23,9 +23,9 @@ sources:
 
 ## Wer dich führt, wenn kein AWACS fliegt
 
-In modernen Szenarien führt dich ein AWACS (Modul 5) – ein Radarflugzeug hoch über dem Geschehen. Radarflugzeuge, die Jäger
+In modernen Szenarien führt dich ein AWACS (Modul E1) – ein Radarflugzeug hoch über dem Geschehen. Radarflugzeuge, die Jäger
 führen, gab es vereinzelt schon 1944/45; im großen Stil und im Luftkampf über Feindgebiet erst ab dem Vietnamkrieg
-(Hangar-Karte „Big Eye“ in Modul 5, Lektion 1). Davor, und auf vielen Servern mit Weltkriegs- oder
+(Hangar-Karte „Big Eye“ in Modul E1, Lektion 2). Davor, und auf vielen Servern mit Weltkriegs- oder
 Kalter-Krieg-Szenario bis heute, führt eine **Leitstelle am Boden**, auf Englisch **GCI** (Ground Controlled
 Intercept), oft mit Frühwarnradaren (**EWR**).
 
@@ -72,7 +72,7 @@ AWACS und Leitstelle am Boden können beide alles – den Unterschied macht die 
   entscheidest du.
 - **Close Control** – die Leitstelle führt dich direkt: Kurs, Höhe und Tempo, bis zum Gegner.
 
-In Modul 5 hast du vor allem die ersten beiden erlebt. Ohne Datenlink lief die Führung im Kalten Krieg oft als Close
+In Modul E1 geht es vor allem um die ersten beiden. Ohne Datenlink lief die Führung im Kalten Krieg oft als Close
 Control – die Leitstelle rechnet von deiner Position aus und gibt dir einen **Abfangkurs** vor, der vorhält, wohin
 die Gruppe fliegt.
 
@@ -90,7 +90,7 @@ nicht.
 ## Was ein Radar am Boden nicht sieht
 
 Ein Radar am Boden schaut nur bis zum **Horizont** – genau wie dein Funk (Funkhorizont, Hangar-Karte in Modul 1,
-Lektion 5). Hohe Ziele sieht es weit, tief fliegende erst spät, weil ihr eigener Horizont klein ist. Ein AWACS
+Lektion 8). Hohe Ziele sieht es weit, tief fliegende erst spät, weil ihr eigener Horizont klein ist. Ein AWACS
 fliegt deshalb so hoch.
 
 Für dich heißt das: Ein **CLEAN** von der Leitstelle bedeutet nur, dass ihr Radar nichts sieht – nicht,

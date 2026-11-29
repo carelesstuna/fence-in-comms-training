@@ -3,6 +3,7 @@
  * Bereiche für Leseseiten (::chart{… annotate}). Koordinaten im viewBox-System der jeweiligen Karte.
  */
 import type { ChartData } from '../core/charts/chart'
+import { holdBars, segmentGap, type HoldBar } from '../core/charts/hold-bars'
 
 export interface Pt {
   x: number
@@ -54,7 +55,7 @@ export function runwayGeometry(pairs: string[], cx: number, cy: number, half: nu
     const left = { x: d.y, y: -d.x }
     const side = ends[0].match(/[LRC]$/)?.[0]
     // "left" zeigt in Blickrichtung des ersten Bahnendes nach links: L liegt dort, R gegenüber
-    const off = side === 'L' ? 14 : side === 'R' ? -14 : 0
+    const off = side === 'L' ? 16 : side === 'R' ? -16 : 0
     const c = { x: cx + left.x * off, y: cy + left.y * off }
     return {
       ends,
@@ -73,16 +74,87 @@ export function airportLayout(data: ChartData) {
   const rw = runwayGeometry(data.runways, 140, 175, 92)
   const main = rw.find((r) => r.ends.includes(data.activeEnd ?? '')) ?? rw[0]
   // Rollweg und Vorfeld rechts neben der äußersten parallelen Bahn (nicht unter einer anderen Bahn)
-  const outer = Math.min(
-    ...rw.filter((r) => r.d.x === main.d.x && r.d.y === main.d.y).map((r) => r.off),
-  )
+  const offs = rw.filter((r) => r.d.x === main.d.x && r.d.y === main.d.y).map((r) => r.off)
+  const outer = Math.min(...offs)
+  const far = Math.max(...offs)
   const taxiOffset = 26 + (main.off - outer)
   const t1 = { x: main.a.x + main.left.x * -taxiOffset, y: main.a.y + main.left.y * -taxiOffset }
   const t2 = { x: main.b.x + main.left.x * -taxiOffset, y: main.b.y + main.left.y * -taxiOffset }
+  // Die Verbindungen an den Bahnenden reichen bis zur fernsten Parallelbahn, damit jede Bahn angebunden ist
+  // (auch wenn die aktive Bahn die äußere ist); sie liegen unter den Bahnen wie echte Kreuzungen.
+  const reach = 26 + (far - outer)
   const apronOff = outer - 66
   const apron = { x: 140 + main.left.x * apronOff, y: 175 + main.left.y * apronOff }
   const shown = data.freqs.filter((f) => f.id !== 'departure' || f.mhz !== undefined)
-  return { rw, main, taxiOffset, t1, t2, apron, shown }
+  return { rw, main, taxiOffset, reach, t1, t2, apron, shown }
+}
+
+/** Halbe Breite der gezeichneten Bahnen und Rollwege in der Platzkarte (Chart.tsx). */
+export const AIRPORT_RUNWAY_HALF = 4.5
+export const AIRPORT_TAXI_HALF = 2.5
+
+/**
+ * Rollwege der Platzkarte als Punktfolgen: Parallelrollweg, die Verbindungen an beiden Bahnenden (bis zur
+ * Mittellinie der fernsten Parallelbahn) und der Weg zum Vorfeld.
+ */
+export function airportTaxiways(data: ChartData): Pt[][] {
+  const { main, reach, t1, t2, apron } = airportLayout(data)
+  const end = (t: Pt) => ({ x: t.x + main.left.x * reach, y: t.y + main.left.y * reach })
+  return [[t1, t2], [t1, end(t1)], [t2, end(t2)], [apron, { x: (t1.x + t2.x) / 2, y: (t1.y + t2.y) / 2 }]]
+}
+
+/** Abstand eines achsparallelen Rechtecks (Mitte c, halbe Breite hw, halbe Höhe hh) von einer Strecke a–b. */
+function boxGap(c: Pt, hw: number, hh: number, a: Pt, b: Pt): number {
+  const corners = [
+    { x: c.x - hw, y: c.y - hh },
+    { x: c.x + hw, y: c.y - hh },
+    { x: c.x + hw, y: c.y + hh },
+    { x: c.x - hw, y: c.y + hh },
+  ]
+  const inside = (p: Pt) => Math.abs(p.x - c.x) <= hw && Math.abs(p.y - c.y) <= hh
+  if (inside(a) || inside(b)) return 0
+  let min = Infinity
+  for (let i = 0; i < 4; i++) {
+    const g = segmentGap(a, b, corners[i], corners[(i + 1) % 4])
+    if (g === 0) return 0
+    min = Math.min(min, g)
+  }
+  return min
+}
+
+/**
+ * Lage der Kursangaben an den Bahnen (Mitte des Texts): an der Außenseite der Bahn – bei Parallelbahnen nicht in den
+ * Spalt dazwischen – und im ersten Drittel statt in der Mitte, wo sich kreuzende Bahnen treffen. Liegt dort ein
+ * Rollweg, eine Haltelinie oder eine andere Bahn, rückt der Text weiter (anderes Drittel, bei einzelnen Bahnen auch auf
+ * die andere Seite).
+ */
+export function airportHeadingLabels(data: ChartData): Pt[] {
+  const { rw } = airportLayout(data)
+  const taxiways = airportTaxiways(data)
+  const holds = airportHoldBars(data)
+  const obstacles: { a: Pt; b: Pt; half: number; runway?: number }[] = [
+    ...taxiways.flatMap((t) => t.slice(1).map((p, i) => ({ a: t[i], b: p, half: AIRPORT_TAXI_HALF }))),
+    ...holds.map((h) => ({ a: h.a, b: h.b, half: 1.5 })),
+    ...rw.map((r, i) => ({ a: r.a, b: r.b, half: AIRPORT_RUNWAY_HALF, runway: i })),
+  ]
+  return rw.map((r, i) => {
+    const sides = r.off < 0 ? [-12] : r.off > 0 ? [12] : [12, -12]
+    const spots = [0.3, 0.7, 0.2, 0.8, 0.4, 0.6].flatMap((f) =>
+      sides.map((s) => ({ x: r.a.x + (r.b.x - r.a.x) * f + r.left.x * s, y: r.a.y + (r.b.y - r.a.y) * f + r.left.y * s })),
+    )
+    const free = (p: Pt) => obstacles.every((o) => o.runway === i || boxGap(p, 8, 3.5, o.a, o.b) > o.half + 1)
+    return spots.find(free) ?? spots[0]
+  })
+}
+
+/** Haltelinien der Platzkarte: an jeder Kreuzung und Einmündung von Rollweg und Bahn (holdBars). */
+export function airportHoldBars(data: ChartData): HoldBar[] {
+  const { rw } = airportLayout(data)
+  return holdBars(
+    airportTaxiways(data),
+    rw.map((r) => ({ a: r.a, b: r.b, half: AIRPORT_RUNWAY_HALF })),
+    { margin: 4, barHalf: 5, tail: AIRPORT_TAXI_HALF + 1 },
+  )
 }
 
 /** Erklärbare Bereiche der Platzkarte: Funkblock, Bahnen, Rollweg mit Vorfeld, Platzhöhe/TACAN. */
@@ -112,7 +184,8 @@ export function airportZones(data: ChartData): ChartZone[] {
       id: 'runways',
       d: rwyPolys.map(polyPath).join(''),
       box: boxOf(rwyPolys.flat()),
-      dot: { x: main.b.x + main.d.x * 27, y: main.b.y + main.d.y * 27 },
+      // weit genug hinter der Bahnnummer, damit der pulsierende Ring sie nicht überdeckt (auch „27R“)
+      dot: { x: main.b.x + main.d.x * 34, y: main.b.y + main.d.y * 34 },
     },
     {
       id: 'taxi',

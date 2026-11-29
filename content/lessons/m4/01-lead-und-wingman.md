@@ -1,7 +1,7 @@
 ---
 id: m4-l1
-module: m4
-order: 1
+module: g4
+order: 2
 title: Lead und Wingman – wer spricht, wer bestätigt
 summary: Der Lead führt und spricht nach außen, die Wingmen bestätigen mit ihrer Nummer – und jeder darf „knock it off“ rufen.
 minutes: 9
@@ -21,7 +21,7 @@ sources:
 
 ## Einer führt, alle hören zu
 
-In Modul 1 hast du gelernt, wie ein Flight aufgebaut ist: **1-1** ist der Lead, **1-2** sein Wingman,
+In Lektion 1 hast du gelernt, wie ein Flight aufgebaut ist: **1-1** ist der Lead, **1-2** sein Wingman,
 **1-3** und **1-4** das zweite Element. Jetzt geht es darum, wie dieser Flight miteinander funkt.
 
 Die Arbeitsteilung ist klar:
@@ -46,7 +46,7 @@ Warum so knapp? Auf derselben Frequenz hören oft noch andere Flights mit. Vier 
 wilco“ blockiert die Frequenz zehn Sekunden lang. Vier Nummern dauern eine.
 
 Die Nummer ist aber nur die **Antwort auf einen Ruf des Leads**. Wer von sich aus funkt – oder erst
-verspätet antwortet –, beginnt mit dem **vollen Flight-Rufzeichen**, z. B. „{two|spoken}, joker“ (der gebriefte Treibstoffstand ist erreicht, mehr in Lektion 4). So
+verspätet antwortet –, beginnt mit dem **vollen Flight-Rufzeichen**, z. B. „{two|spoken}, joker“ (der gebriefte Treibstoffstand ist erreicht, mehr in Lektion 7). So
 wissen auch andere Flights auf der Frequenz, dass sie nicht gemeint sind. Taktische oder persönliche
 Rufzeichen und „man erkennt mich an der Stimme“ gelten dabei nicht.
 
@@ -76,8 +76,8 @@ Gewöhn dir das volle Rufzeichen an.
 
 Auf **push** antwortet niemand. Laut ATP 1-02.1 ist bei einem Frequenzwechsel keine Bestätigung
 nötig. Jeder dreht sofort am Funkgerät, und die Bestätigung ist der **Check** auf der neuen Frequenz.
-Im Checkride gilt diese Form. In deiner Mission kann das Briefing eine Bestätigung vereinbaren (Modul 2,
-Lektion 2).
+Im Checkride gilt diese Form. In deiner Mission kann das Briefing eine Bestätigung vereinbaren
+(Lektion 4).
 
 ::call{id=m4-push-net}
 
@@ -97,12 +97,12 @@ dreht im selben Moment am Funkgerät.
 ## Wenn der Wingman von sich aus funkt
 
 Ungefragt spricht ein Wingman nur, wenn der Lead etwas wissen **muss**. Typische Fälle lernst du in
-diesem Modul: Treibstoff (**:term[joker]**, **:term[bingo]**; Lektion 4) und Sichtkontakt (**:term[blind]**, den Freund nicht mehr sehen; Lektion 5). Dafür gilt das **volle
+diesem Modul: Treibstoff (**:term[joker]**, **:term[bingo]**; Lektion 7) und Sichtkontakt (**:term[blind]**, den Freund nicht mehr sehen; Lektion 6). Dafür gilt das **volle
 Flight-Rufzeichen**, denn niemand hat dich gerufen. So klingt das:
 
 ::call{id=m4-joker}
 
-Der Lead antwortet knapp mit „copy“ und beendet das laufende Ereignis (mehr in Lektion 4). ⚠ „copy“ ist
+Der Lead antwortet knapp mit „copy“ und beendet das laufende Ereignis (mehr in Lektion 7). ⚠ „copy“ ist
 informell, aber weit verbreitet. Manche Verbände antworten nur mit „One“. Das ist keine belegte Vorgabe,
 sondern Praxis nach SOP.
 

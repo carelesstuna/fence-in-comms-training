@@ -30,6 +30,30 @@ body {
   background: rgba(125, 216, 125, 0.3);
 }
 
+/* Tastaturfokus gut sichtbar – nur bei Tastaturbedienung (:focus-visible), nicht beim Klicken. Textfelder haben
+   ihren eigenen Rahmen; Elemente mit tabIndex -1 (Seitenanfang nach „Weiter“) und SVG-Teile bekommen keinen. */
+:where(button, a[href], summary, select, input[type='checkbox'], input[type='radio'], input[type='range'], [role='button'], [tabindex]:not([tabindex='-1'])):not(svg *):focus-visible {
+  outline: 2px solid var(--color-phosphor);
+  outline-offset: 2px;
+}
+/* Antippbare Stellen in Karten (Platz- und Anflugkarte): Rahmen um das Ziel statt Umriss */
+.chart-tap {
+  outline: none;
+}
+.chart-tap:focus-visible > rect {
+  stroke: #2563eb;
+  stroke-width: 1.6;
+  fill: #2563eb22;
+}
+
+/* Auswahllisten nie breiter als ihr Platz – lange Einträge werden im geschlossenen Feld gekürzt,
+   die aufgeklappte Liste zeigt sie ganz. */
+select {
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
 /* Markdown-Inhalte */
 .md {
   line-height: 1.65;
@@ -37,6 +61,16 @@ body {
 }
 .md > * + * {
   margin-top: 0.85em;
+}
+/* Fließtext bleibt lesbar breit, auch wenn der Inhaltsbereich auf großen Fenstern wächst (Layout.tsx);
+   Bilder, Karten, Tabellen und Übungen nutzen die ganze Breite. */
+.md > p,
+.md > ul,
+.md > ol,
+.md > blockquote,
+.md > h2,
+.md > h3 {
+  max-width: 58rem;
 }
 .md h1,
 .md h2,

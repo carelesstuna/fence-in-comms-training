@@ -15,6 +15,12 @@ export type ChartKind = 'airport' | 'approach'
 export const FREQ_IDS = ['atis', 'clearance', 'ground', 'tower', 'approach', 'departure'] as const
 export type FreqId = (typeof FREQ_IDS)[number]
 
+/**
+ * Reihenfolge im Funkblock der Platzkarte: wie auf FAA-Karten in der Reihenfolge der Ankunft – ATIS, Approach,
+ * Tower, Ground, Clearance (FAA Chart Users' Guide, Briefing Strip der Anflugkarte); Departure zuletzt.
+ */
+export const FREQ_ORDER: readonly FreqId[] = ['atis', 'approach', 'tower', 'ground', 'clearance', 'departure']
+
 export const FREQ_LABELS: Record<FreqId, string> = {
   atis: 'ATIS',
   clearance: 'CLNC DEL',
@@ -111,7 +117,7 @@ export function buildChart(kind: ChartKind, a: Airfield, opts: ChartOptions): Ch
     departure: freqOf(opts.commplan, 'departure') ?? a.freqs?.departure,
   }
   const pick = (id: FreqId) => (source === 'real' ? a.realFreqs?.[id] : simFreq[id])
-  const freqs: ChartFreq[] = FREQ_IDS.filter((id) => id !== 'clearance' || pick(id) !== undefined).map((id) => ({
+  const freqs: ChartFreq[] = FREQ_ORDER.filter((id) => id !== 'clearance' || pick(id) !== undefined).map((id) => ({
     id,
     label: FREQ_LABELS[id],
     mhz: pick(id),

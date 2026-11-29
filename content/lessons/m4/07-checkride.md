@@ -1,7 +1,7 @@
 ---
 id: m4-l6
-module: m4
-order: 7
+module: g4
+order: 9
 title: "Checkride: Ein Flug im Verband"
 summary: Ein ganzer Einsatz am Stück – erst als Two im Checkride, dann als Lead, der die Anweisungen gibt.
 minutes: 15
@@ -24,7 +24,7 @@ echten Checkride findest du danach auf dem Ausbildungsweg: ohne Hilfen, mit Best
 gewürfelt. Wer ihn besteht und genug XP hat, wird **Wingman**. Durchgefallen ist, wer „blind“ ohne die
 genaue Höhe meldet oder einen Pflichtteil vergisst. Wer nach „push“ noch antwortet, verliert Punkte.
 
-Alles, was du brauchst, kennst du aus den Lektionen 1 bis 5 (Lektion 6 mit lost wingman und NORDO ist Zusatzwissen, im Checkride kommt sie nicht vor):
+Alles, was du brauchst, kennst du aus den Lektionen 1 bis 7, fence in/out aus Lektion 5 (ausführlich in Modul E1, Lektion 1). Lektion 8 mit lost wingman und NORDO ist Zusatzwissen, im Checkride kommt sie nicht vor:
 
 - auf **push** schweigen, beim **Check** die Nummer
 - auf **fence in** und **fence out** die Nummer

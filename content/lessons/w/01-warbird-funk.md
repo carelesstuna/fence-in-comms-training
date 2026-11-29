@@ -1,6 +1,6 @@
 ---
 id: w-l1
-module: track-w
+module: z-warbirds
 order: 1
 title: Vier Knöpfe – Funk im Warbird
 summary: Feste Kanäle statt Presets, Senden nur mit der Sprechtaste, Tower und Heimweg über das Funkmenü – und der Notruf über dem Wasser.
@@ -103,7 +103,7 @@ noch so.
 :::sim{sim=il2}
 IL-2 hat keine Funkfrequenzen. Den Heimatplatz rufst du über das **Befehlsmenü** (Rollen, Start, Landung
 anfragen) – eine KI-Platzkontrolle, die nur Menübefehle versteht. Mitspieler hören davon nichts; wie du dich im
-Multiplayer zusätzlich auf SRS ansagst, zeigt Lektion 2 dieser Spur.
+Multiplayer zusätzlich auf SRS ansagst, zeigt Lektion 2 dieses Moduls.
 :::
 
 ---
@@ -128,7 +128,7 @@ Vorher Höhe gewinnen, wenn es geht: Höhe bringt Reichweite, und die Peilstelle
 
 ::call{id=w-mayday-warbird}
 
-Das Muster kennst du aus Modul 2: Der heutige Notruf auf Guard folgt derselben Idee – erst „mayday“,
+Das Muster kennst du aus Modul 3: Der heutige Notruf auf Guard folgt derselben Idee – erst „mayday“,
 dann wer, wo und was.
 
 ---

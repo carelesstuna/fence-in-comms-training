@@ -177,7 +177,7 @@ export function CallsignFields() {
           <span className="font-semibold">Bei jeder Übung neu würfeln</span> <span className="text-xs text-phosphor">empfohlen</span>
           <span className="block text-sm text-muted">
             Du bist mal Uzi 3-1, mal Hawg 7-1 – so gewöhnst du dich an wechselnde Rufzeichen wie im Multiplayer. „3-1“ heißt: Flight 3, Position 1
-            (der Lead); mehr dazu in Modul 1.
+            (der Lead); mehr dazu in Modul 4.
           </span>
         </span>
       </label>

@@ -1,8 +1,10 @@
-# Übungen zu Selbstansagen ohne ATC (Modul 3, S3). Grundlage: FAA AIM 4-1-9.
+# Übungen zu Selbstansagen ohne Tower – Modul 1 (Platzrunde ohne Tower). Grundlage: FAA AIM 4-1-9, AC 90-66C.
+# Die IDs stammen aus der früheren Lektion „Ohne Tower“ (m3-l7) und bleiben, damit Wiederholungskarten gültig bleiben.
+# Eingebunden in: m1-l1 (why-name-twice), m1-l2 (build-taxi), g1-runde (call-departure), m3-l7 (Rest).
+# Übungen für die Ansagen in der Runde, den Einflug und den Overhead stehen in g1.yaml und g1-pattern.yaml.
 
 - id: m3-l7-why-name-twice
   type: choice
-  layer: community
   prompt: Warum steht in einer Selbstansage der Platzname am Anfang **und** am Ende?
   options:
     - Plätze teilen sich oft eine Frequenz – wer den Anfang verpasst, hört am Ende, welcher gemeint ist.
@@ -11,45 +13,66 @@
     - Das ist ein Fehler – der Name gehört nur an den Anfang.
   answer: 0
   explain: >-
-    Das FAA AIM empfiehlt genau das: Platzname vorn und hinten. In Multiplayer-Missionen hören oft
-    mehrere Plätze auf derselben Frequenz mit.
+    Das FAA AIM empfiehlt genau das: Platzname vorn und hinten. Auch in Multiplayer-Missionen hören oft mehrere Plätze
+    auf derselben Frequenz mit.
 
 - id: m3-l7-build-taxi
   type: build
   call: m3-traffic-taxi
+  vars:
+    # Andere Rollwege als im Beispiel der Lektion (dort Vorfeld oder Rollweg A–F): So baut man nicht einfach den
+    # Funkspruch nach, den man gerade gesehen hat, sondern muss den Ort aus der Lage übernehmen („on the ramp“ als Falle).
+    spot:
+      oneOf:
+        - { text: am Rollweg G, spoken: at taxiway Golf }
+        - { text: am Rollweg H, spoken: at taxiway Hotel }
+        - { text: am Rollweg K, spoken: at taxiway Kilo }
+        - { text: am Rollweg L, spoken: at taxiway Lima }
+        - { text: am Rollweg M, spoken: at taxiway Mike }
+        - { text: am Rollweg N, spoken: at taxiway November }
   situation: >-
     Heute ist kein Tower besetzt: Alle Piloten sprechen auf derselben Frequenz und sagen selbst an, was sie tun. Du
-    stehst angelassen auf dem Vorfeld und willst zur Bahn **{wx.runway}** rollen.
+    stehst angelassen {spot} und willst zur Piste **{wx.runway}** rollen.
   prompt: Bau deine Selbstansage, bevor du losrollst.
-  distractors: ["{af.name} Tower", request taxi, please advise]
+  distractors:
+    - "{af.name} Tower"
+    - request taxi
+    - please advise
+    - on the ramp
+    - "departing runway {wx.runway|spoken}"
+    - "clear of runway {wx.runway|spoken}"
+  pick: 3
   explain: >-
-    Ohne Tower bittest du um nichts – du sagst an. Deshalb „taxiing“ statt „request taxi“, und der
-    Adressat ist „Traffic“, nicht „Tower“.
+    Ohne Tower bittest du um nichts – du sagst an. Deshalb „taxiing“ statt „request taxi“, und der Adressat ist
+    „Traffic“, nicht „Tower“. Wo du stehst, sagst du mit dem Rollweg im Alphabet: „{spot|spoken}“ – „on the ramp“ hieße
+    auf dem Vorfeld. Den Start sagst du erst an der Haltelinie an, und „clear of runway“ meldest du nach der Landung.
 
 - id: m3-l7-call-departure
   type: call
   call: m3-traffic-departure
   situation: >-
-    Heute ist kein Tower besetzt, jeder sagt selbst an, was er tut. Du stehst am Rollhalt von Bahn **{wx.runway}**
-    und willst nach dem Start Richtung „{dir}“ abfliegen.
-  prompt: Sag deinen Start an, bevor du auf die Bahn rollst.
-  hint: Platz Traffic – Rufzeichen – departing runway … – Platzname
-  explain: Kurz, mit Platzname am Anfang und am Ende. Eine Antwort erwartest du nicht.
+    Heute ist kein Tower besetzt, jeder sagt selbst an, was er tut. Du stehst am Rollhalt von Piste **{wx.runway}**,
+    der Endanflug ist frei. Nach dem Start verlässt du die Platzrunde Richtung **{dir}** und steigst auf **{alt} ft**.
+  prompt: Sag deinen Start an, bevor du auf die Piste rollst.
+  hint: Platz Traffic – Rufzeichen – Start – Richtung – (Höhe) – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, departing runway {wx.runway|spoken}, departing the pattern to the {dir},
+    climbing to {alt|spoken}, {af.name}.“ Kurz, mit Platzname am Anfang und am Ende. Die Höhe darfst du weglassen. Eine
+    Antwort erwartest du nicht.
 
 - id: m3-l7-silence-inbound
   type: call
   call: m3-traffic-inbound
   expect: silence
-  situation: Heute ist kein Tower besetzt. Du stehst noch auf dem Vorfeld, als sich ein anderer Flight ansagt.
+  situation: Heute ist kein Tower besetzt. Du stehst noch auf dem Vorfeld, als sich ein anderer Pilot ansagt.
   prompt: Was antwortest du?
   explain: >-
-    Nichts. Selbstansagen sind keine Fragen. Du merkst dir: Da kommt ein Flight zur Bahn {wx.runway}
-    herein – also schaust du beim Auffahren auf die Bahn besonders genau in den Anflug.
+    Nichts. Selbstansagen sind keine Fragen. Du merkst dir: Da kommt jemand aus Richtung {dir} zur Landung – also
+    schaust du vor dem Aufrollen besonders genau in den Endanflug.
 
 - id: m3-l7-please-advise
   type: choice
   exam: true
-  layer: community
   vars:
     af: { pool: airfields }
   prompt: Ein Mitspieler funkt „{af.name} Traffic, any traffic in the area, please advise“. Was ist daran falsch?
@@ -60,34 +83,129 @@
     - Er hätte „{af.name} Tower“ rufen müssen.
   answer: 0
   explain: >-
-    Das FAA AIM verbietet die Formulierung ausdrücklich. Wer wissen will, wer unterwegs ist, hört zu.
-    Jeder sagt sich selbst an – deshalb braucht niemand zu fragen.
+    Das FAA AIM erkennt die Formulierung ausdrücklich nicht an: Sie soll nie benutzt werden. Wer wissen will, wer
+    unterwegs ist, hört zu. Jeder sagt sich selbst an – und wer auf der Frequenz ist, meldet sich von sich aus.
 
 - id: m3-l7-when
   type: choice
-  layer: community
   prompt: Wann sagst du dich ohne Tower an? (Alles Zutreffende)
   options:
     - Bevor du losrollst
-    - Bevor du auf die Bahn rollst bzw. startest
+    - Bevor du auf die Piste rollst
     - Etwa zehn Meilen vor dem Platz
-    - In der Platzrunde bzw. beim Overhead
-    - Nach dem Verlassen der Bahn
+    - Beim Einflug in den Gegenanflug, im Queranflug und im Endanflug
+    - Nach dem Verlassen der Piste
     - Jede Minute, damit alle wissen, dass du noch da bist
   answer: [0, 1, 2, 3, 4]
   explain: >-
-    Angesagt wird an den Punkten, an denen du anderen in die Quere kommen kannst. Dauernde Meldungen
-    blockieren nur die Frequenz.
+    Das sind die Ansagepunkte aus der Tabelle des FAA AIM (4-1-9): an jeder Stelle, an der du anderen in die Quere
+    kommen kannst. Dazwischen ist Ruhe auf der Frequenz.
 
 - id: m3-l7-order
   type: sequence
   exam: true
-  layer: community
-  prompt: Bring die Selbstansagen einer Platzrunde in die richtige Reihenfolge.
+  prompt: Bring die Selbstansagen einer Platzrunde mit Landung in die richtige Reihenfolge.
   items:
     - taxiing to runway …
-    - departing runway …
-    - ten miles …, inbound for the overhead
-    - initial runway …
+    - departing runway …, remaining in the pattern
+    - left downwind runway …, full stop
+    - left base runway …
+    - final runway …, full stop
     - clear of runway …
-  explain: Rollen, Start, Rückkehr, Anflug, Bahn frei – jede Ansage an einem Punkt, an dem andere dich kennen müssen.
+  explain: >-
+    Rollen, Start, dann die Runde: Gegenanflug, Queranflug, Endanflug – und zum Schluss die Meldung, dass die Piste
+    wieder frei ist.
+
+# ------------------------------------------------------------ In der Runde ansagen (m3-l7)
+- id: m3-l7-call-downwind
+  type: call
+  call: g1-traffic-downwind
+  situation: >-
+    Kein Tower besetzt. Du bist gestartet, in der Runde geblieben und drehst gerade in den Gegenanflug. Die Runde ist
+    heute eine **{side}**, die Piste **{wx.runway}**. Am Ende der Runde willst du aufsetzen und gleich wieder starten.
+  prompt: Sag dich im Gegenanflug an.
+  hint: Platz Traffic – Rufzeichen – wo – Piste – was du vorhast – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, {side|spoken} downwind runway {wx.runway|spoken}, touch-and-go, {af.name}.“
+    Die Seite der Runde darfst du weglassen, die Pistennummer nicht.
+
+- id: m3-l7-call-base
+  type: call
+  call: g1-traffic-base
+  situation: Kein Tower besetzt. Du drehst gerade in den Queranflug. Die Runde ist heute eine **{side}**, die Piste **{wx.runway}**.
+  prompt: Sag dich im Queranflug an.
+  hint: Platz Traffic – Rufzeichen – wo – Piste – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, {side|spoken} base runway {wx.runway|spoken}, {af.name}.“ Wer am Rollhalt
+    steht, weiß jetzt: Gleich kommt jemand in den Endanflug.
+
+- id: m3-l7-build-final
+  type: build
+  call: g1-traffic-final
+  situation: Kein Tower besetzt. Du bist im Endanflug auf Piste **{wx.runway}** und willst landen und abrollen.
+  prompt: Bau deine Ansage im Endanflug.
+  distractors: [for the option, number two, active runway, touch-and-go, base, "{af.name} Tower"]
+  pick: 4
+  explain: >-
+    „final runway …, full stop“. „for the option“ gibt es nur mit Tower. Eine Landereihenfolge („number two“) legt nur
+    ein Tower fest. „active runway“ sagt niemandem, welche Piste gemeint ist. Du willst landen und abrollen – also
+    „full stop“, nicht „touch-and-go“.
+
+- id: m3-l7-intent-match
+  type: match
+  prompt: Was bedeutet welche Ansage? Ordne zu.
+  pairs:
+    - [full stop, Landen und von der Piste abrollen]
+    - [touch-and-go, Aufsetzen und ohne Halt gleich wieder starten]
+    - [low approach, Tief über die Piste fliegen und durchstarten – ohne aufzusetzen]
+    - [going around, Durchstarten – der Anflug wird abgebrochen]
+  explain: >-
+    full stop, touch-and-go und low approach sind Absichten, die du an den Gegenanflug- oder Endanflug-Call hängst.
+    „going around“ planst du nicht – du sagst es an, wenn du einen Anflug abbrichst. „for the option“ (der Pilot wählt
+    selbst) gibt es nur an Plätzen mit Tower – der muss die Wahl genehmigen.
+
+- id: m3-l7-go-around
+  type: choice
+  layer: community
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+  prompt: >-
+    Im Endanflug auf Piste **{wx.runway}** siehst du: Auf der Piste rollt noch ein anderes Flugzeug. Du startest durch.
+    Was sagst du an?
+  options:
+    - "{af.name} Traffic, {callsign|spoken}, going around runway {wx.runway|spoken}, {af.name}"
+    - "{af.name} Traffic, {callsign|spoken}, request go-around runway {wx.runway|spoken}, {af.name}"
+    - "{af.name} Tower, {callsign|spoken}, going around"
+    - Nichts – durchstarten muss man nicht ansagen.
+  answer: 0
+  explain: >-
+    Du bittest um nichts und rufst keinen Tower. Für die Ansage gibt es im FAA AIM kein Beispiel; sie folgt dem
+    gewohnten Aufbau. Nach dem Durchstarten fliegst du geradeaus bis hinter das Pistenende und achtest auf den Verkehr
+    in der Runde.
+
+- id: m3-l7-call-clear
+  type: call
+  call: g1-traffic-clear
+  situation: Kein Tower besetzt. Du bist auf Piste **{wx.runway}** gelandet und über einen Rollweg hinter die Haltelinie gerollt.
+  prompt: Sag an, dass die Piste frei ist.
+  hint: Platz Traffic – Rufzeichen – Piste frei – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, clear of runway {wx.runway|spoken}, {af.name}.“ Ohne Tower ist das die
+    Meldung, auf die alle am Rollhalt warten.
+
+- id: m3-l7-radio-check
+  type: choice
+  prompt: >-
+    Du bist auf der Platzfrequenz und willst wissen, ob dein Funkgerät sendet. Kein Tower ist besetzt. Was ist die beste
+    Lösung?
+  options:
+    - Einfach die erste Ansage machen und hören, ob andere darauf reagieren.
+    - „Any traffic, radio check, please advise“ auf der Platzfrequenz funken.
+    - Jede Minute einen Radio Check senden, bis irgendjemand darauf antwortet.
+    - Erst rollen, wenn jemand auf der Platzfrequenz deine Ansage bestätigt hat.
+  answer: 0
+  explain: >-
+    Das FAA AIM kennt auf der Platzfrequenz keinen Radio Check zwischen Piloten, und die Frequenz soll Ansagen
+    vorbehalten bleiben, die für die Sicherheit zählen. Ob du gehört wirst, merkst du, wenn andere auf dich reagieren.
+    Den Radio Check mit Lesbarkeit machst du mit einer Bodenstelle – das lernst du mit Lotsen.

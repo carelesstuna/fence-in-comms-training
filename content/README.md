@@ -35,15 +35,17 @@ kaputte Querverweise. Dazu gehören fehlende Übungen, unbekannte Platzhalter un
   markiert. Quellen werden zusammengefasst, nicht kopiert.
 - **Rhythmus:** Theorie und Übung wechseln sich ab. Nach spätestens zwei Leseseiten kommt eine Übung.
   Pro Lektion gibt es mindestens eine Hangar-Wissen-Karte (Technik, Physik, Geschichte, Hintergrund).
-- **Querverweise:** Auf Lektionen verweist du mit „Modul N, Lektion M“. M zählt die Position im Modul wie die App,
-  nicht die ID (`m4-l7` steht an Position 6). Hangar-Karten nennst du mit Titel und Ort, Spuren ohne Lektionen
-  mit „später geplant“. Ein Test (`src/core/querverweise.test.ts`) prüft Lektionsnummern und Spur-Hinweise.
+- **Querverweise:** Auf Lektionen verweist du mit „Modul N, Lektion M“. N ist der Code aus `curriculum.yaml` (1–5,
+  Z1–Z4, E1–E3, GM), M zählt die Position im Modul wie die App, nicht die ID (`m3-l1` steht in Modul 2 an
+  Position 5). Hangar-Karten nennst du mit Titel und Ort. Geplante Module ohne Lektionen stehen immer mit „später
+  geplant“ davor („im später geplanten Modul Z4 (Trägerbetrieb)“). Ein Test (`src/core/querverweise.test.ts`) prüft
+  Lektionsnummern und diese Hinweise.
 
 ## Ordner
 
 | Pfad | Inhalt |
 |---|---|
-| `curriculum.yaml` | Ränge, Module (Kern, Spuren, später), Reihenfolge der Lektionen, Einstufungstests |
+| `curriculum.yaml` | Ränge, Module in vier Gruppen (Grundausbildung, Zusatzqualifikationen, Einsatzausbildung, Gesamtmissionen), Reihenfolge der Lektionen, Einstufungstests |
 | `achievements.yaml` | Abzeichen mit Bedingung (siehe „Abzeichen“) |
 | `lessons/<modul>/*.md` | Lektionen: Markdown mit YAML-Frontmatter |
 | `hangar/*.md` | Hangar-Wissen-Karten: Markdown mit YAML-Frontmatter |
@@ -64,7 +66,7 @@ kaputte Querverweise. Dazu gehören fehlende Übungen, unbekannte Platzhalter un
 ```markdown
 ---
 id: m1-l1                # eindeutig, a-z0-9 und Bindestriche
-module: m1               # muss zum Modul in curriculum.yaml passen
+module: g1               # muss zum Modul in curriculum.yaml passen (Modul-ID, nicht der Code „1“)
 order: 1
 title: Wer ruft wen?
 summary: Ein Satz für die Übersicht.
@@ -92,8 +94,8 @@ Text …
 ```
 
 - Eine Zeile `---` beginnt eine **neue Seite**.
-- Eine Seite, die nur aus `::drill{id=…}` besteht, ist eine **Übungsseite**. Mit
-  `::drill{id=… repeat=3}` wird die Übung dreimal gestellt, was bei gewürfelten Übungen sinnvoll ist.
+- Eine Seite, die nur aus `::drill{id=…}` besteht, ist eine **Übungsseite**. Mit `::drill{id=… series}` wird
+  sie zur **Serie** (siehe unten). Das ältere `::drill{id=… repeat=3}` legt die Übung einfach dreimal hintereinander an.
 - Eine Seite, die nur aus `::hangar{id=…}` besteht, zeigt eine **Hangar-Wissen-Karte**.
 - Eine Seite, die nur aus `::scenario{id=…}` besteht, spielt ein **Szenario** (siehe unten).
 - Alle anderen Seiten sind **Leseseiten** (Markdown). Darin sind diese Bausteine erlaubt:
@@ -113,9 +115,41 @@ Text …
 | `:term[tally]` | Begriff im Fließtext (Brevity oder Standardwort): antippen zeigt die Bedeutung, mit Link ins Glossar. Muss in `glossary/brevity.yaml`, `prowords.yaml` oder `basics.yaml` stehen (Wort oder `aliases`). |
 | `[Text](/wissen/<id>)` | Verweis innerhalb der App, öffnet im selben Fenster (Zurück-Taste führt zur Lektion zurück). Erlaubt: `/wissen/<id>` (Themenseite), `/wissen`, `/lesson/<id>`, `/hangar`, `/glossary`, `/fortschritt`, `/einstellungen/<bereich>` (`flugprofil`, `hoeren`, `sprechen`; z. B. für Einstellungen wie die Phraseologie). Der Validator prüft das Ziel. |
 
+### Serien, Aufwärmen und Kurz-Check
+
+Drei Mechaniken für besseres Behalten – zwei davon fügt der Lektionsspieler selbst ein:
+
+- **Serie** (`::drill{id=… series}` oder `series=2/4`): Die Übung kommt mit jedes Mal neu gewürfelten Werten, bis
+  3 (bzw. das Ziel) **in Folge** richtig sind oder 5 (bzw. die Höchstzahl) Runden gespielt sind; erst dann geht es
+  weiter. Punkte zeigen die richtigen in Folge. Für die Wertung der Lektion zählt der Anteil richtiger Runden, für die
+  Wiederholungskarte nur die erste Runde. Erlaubt nur bei Übungen, die beim Würfeln neue Werte bekommen (`vars`,
+  ein Funkspruch mit `vars`, `generated`, `nineline`, `pattern-tap` ohne festen Platz) – sonst meldet der Validator
+  einen Fehler, ebenso bei Ziel > Höchstzahl, Ziel < 1, mehr als 10 Runden oder `series` zusammen mit `repeat`. Gut
+  geeignet: Zahlen, Frequenzen, Pistennummern, Buchstabieren.
+- **Aufwärmen** („was weißt du noch?“): vor der ersten Seite 2 Übungen (ab vier früheren Lektionen mit passenden
+  Übungen 3) aus **früheren Lektionen desselben Moduls** (Reihenfolge laut `curriculum.yaml`), neu gewürfelt, aus
+  verschiedenen Lektionen, bevorzugt aus schon gespielten und bevorzugt Produktionsübungen (tippen, sprechen, bauen).
+  Nicht bei der ersten Lektion eines Moduls, nicht bei Lektionen aus nur einem Szenario (Checkride). Überspringbar.
+- **Kurz-Check** („ohne Nachschauen“): vor der Seite, die mit der Überschrift `## Merke` beginnt (sonst vor der
+  letzten Seite), 2 Übungen von **früheren Übungsseiten dieser Lektion** – nicht von den letzten zwei Seiten davor.
+  Nur bei Lektionen mit mindestens 4 Übungsschritten.
+
+Aufwärmen und Kurz-Check lassen Prüfungsfragen (`exam: true`), Gedächtnis-Übungen, 9-Line und Formulare aus, ebenso
+Übungen, die nicht zum Profil passen, und Lektionen mit unpassendem `requiredFor`. Sie zählen nicht für Wertung und
+XP der Lektion, aktualisieren aber die Wiederholungskarten (Funk-Drill des Tages). Abschalten im Frontmatter:
+
+```yaml
+warmup: false   # kein Aufwärmen am Anfang
+recap: false    # kein Kurz-Check vor „Merke“
+```
+
+Für Autoren heißt das wie beim Funk-Drill: Der `prompt` einer Übung muss für sich allein verständlich sein – sie kann
+im Aufwärmen einer späteren Lektion ohne ihre Leseseiten auftauchen.
+
 Lektionen werden im Modul über `lessons: [m1-l1, m1-l2, …]` in `curriculum.yaml` eingehängt.
 IDs bestehender Lektionen nie ändern – der Fortschritt hängt daran. Eine neue Lektion in einem bestehenden Modul
-bekommt eine neue ID, auch wenn sie mittendrin steht (z. B. `m2-l10` an Position 9). Wer das Modul schon über alle
+bekommt eine neue ID, auch wenn sie mittendrin steht. Zieht eine Lektion in ein anderes Modul um, behält sie ihre ID
+(z. B. `m3-l1`, heute Modul 2, Lektion 5; Frontmatter `module` und `order` ziehen mit). Wer das Modul schon über alle
 Lektionen erledigt hatte, behält es erledigt (`progress.modulesDone`); die neue Lektion steht dann offen, sperrt aber
 nichts wieder.
 
@@ -159,7 +193,7 @@ nicht (die gibt es nur als ganze Lektionsseite).
 
 ## Wo dir das begegnet
 
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 1): Der Squawk gehört zu den Dingen, die du zurückliest.
+- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Der Squawk gehört zu den Dingen, die du zurückliest.
 ```
 
 **Schreiben:**
@@ -356,6 +390,7 @@ des Funkspruchs**. Eine gleichnamige Übungs-Variable überschreibt die des Funk
 | `{ letter: true }` | Buchstabe als Wort („Golf“), Unterfeld `letter` = „G“ |
 | `{ oneOf: [a, b, c] }` | einer der Texte |
 | `{ oneOf: [{ text: "1+30", spoken: "one plus three zero" }] }` | mit eigener Sprechform |
+| `{ oneOf: [{ text: auf dem Vorfeld, spoken: on the ramp, ramp: true }, …] }` | Standort am Platz; Unterfeld `ramp` („yes“/„no“, sobald ein Wert es angibt) für Teile mit `when: spot.ramp` bzw. `when: "!spot.ramp"` |
 | `{ number: heading }` | Zahl im Funkformat (Zahlenarten siehe unten) |
 | `{ number: altitude, range: [3000, 9000], step: 500 }` | Zahl in eigenem Bereich |
 | `{ number: pressure, airfield: af }` | Luftdruck in der gesprochenen Form am Platz: 29.92 („altimeter“) oder 1013 („QNH“), siehe „Phraseologie je Karte“ |
@@ -432,7 +467,7 @@ verschiedene Richtungen → je Gruppe, auch ohne Bullseye. Core Information und 
 
 ### Einsatzraum (`casArea`)
 
-Für CAS (Spur C) würfelt `{ casArea: true }` eine ganze Lage: Ziel, Freundkräfte mit JTAC, Bedrohung, IP, Gelände,
+Für CAS (Modul E3) würfelt `{ casArea: true }` eine ganze Lage: Ziel, Freundkräfte mit JTAC, Bedrohung, IP, Gelände,
 Tageszeit und Waffe. Daraus werden alle Werte des 9-Line berechnet, damit sie zueinander passen
 (`src/core/random/cas.ts`, die Regeln stehen dort).
 
@@ -509,6 +544,62 @@ echten Frequenzen. `::chart{kind=approach annotate}` macht die Karte erkundbar: 
 (Funkblock, Bahnen, Kopf, Profil …), wird er hervorgehoben, und ein Kärtchen erklärt ihn mit den Werten genau
 dieser Karte. Die Texte stehen in `src/components/ChartBlock.tsx`.
 
+### Platzrunden-Schema (`::pattern`, Szenario-`kind: pattern`, `pattern-tap`)
+
+Schematische Platzrunde zur aktiven Piste eines Flugplatzes: zivile Rechteckrunde (`variant: rect`, Standard) oder
+militärische Overhead-Runde (`overhead`), Links- (`side: left`, Standard) oder Rechtsrunde (`right`). Die Piste
+liegt gegen den gewürfelten Wind. Positionen je Variante:
+
+| Variante | Positionen |
+| --- | --- |
+| beide (Boden) | `parking`, `taxi`, `holdshort`, `runway` (aufgerollt), `landed`, `clear` (Piste verlassen) |
+| `rect` | `upwind`, `crosswind`, `downwind`, `base`, `final`, `entry` (45° in die Mitte des Gegenanflugs), `inbound` (Anflug von außen) |
+| `overhead` | `initial`, `break`, `downwind`, `base` (durchgehende Kurve), `final`, `closed` |
+
+Begriffe, Erklärungen, Beispiel-Ansagen (Platzhalter `{af}`, `{callsign}`, `{runway}`, `{side}`, `{apronSide}`,
+`{from}`, `{alt}`, `{atis}`) und die Rundenhöhen stehen gesammelt in `src/core/charts/pattern.ts` (`PATTERN_TEXT`,
+`OVERHEAD_TEXT`, `PATTERN_ALTITUDE`). Erklärung und Beispiel gibt es je Stelle zweimal, gewählt mit `atc`: `none`
+(Standard, ohne Tower – Selbstansagen auf der Platzfrequenz; wo niemand funkt, sagt das Kärtchen das) und `tower`
+(mit Tower). Die Overhead-Ansagen ohne Tower sind als Praxis gekennzeichnet.
+
+- **Leseseite:** `::pattern{variant=rect side=left atc=none pos=downwind annotate}` – alle Attribute optional. `pos` setzt das
+  eigene Flugzeug, `annotate` macht das Schema erkundbar (Hervorheben beim Überfahren, Antippen oder per Tab, Kärtchen
+  mit Erklärung und Beispiel-Ansage). `airfield=<id>` zeigt einen festen Platz, sonst wird gewürfelt (Knopf „anderer
+  Platz“). Unbekannte Attribute und Positionen, die es in der Variante nicht gibt, meldet der Validator.
+- **Szenario:** `sketch: { airfield: af, weather: wx, kind: pattern, variant: rect, side: left, atc: none }` zeigt das Schema
+  statt der Platzskizze (`kind: airfield`, Standard). Schritt-`pos` nimmt dann die Positionen der Variante.
+- **Übung:** Auf die Stelle tippen, Beschriftungen ausgeblendet; danach erscheinen sie mit dem Erklärkärtchen.
+  Eine Liste als `target` ist Mehrfachauswahl (alles antippen, dann prüfen), wie `answer` als Liste bei `choice`.
+- **Hörübung (`hear` statt `target`):** Je Durchlauf wird eine der Stellen gewürfelt. Über dem Schema steht ihr
+  Funkspruch – derselbe wie im Erklärkärtchen, mit Platz, Piste und Seite der Zeichnung –, abspielbar und in Bausteinen;
+  gesucht ist die Stelle. `from: other` (Standard, ein anderer Pilot mit gewürfeltem Rufzeichen) oder `self` (deine
+  Ansage). Stellen, an denen im Schema niemand funkt, brauchen einen eigenen Funkspruch (`call`). `side: any` würfelt
+  Links- oder Rechtsrunde. Gut als Serie (`::drill{id=… series}`): mehrere verschiedene Funksprüche hintereinander.
+
+```yaml
+- id: g1-runde-tap-downwind
+  type: pattern-tap
+  prompt: Tippe auf den Gegenanflug.
+  target: downwind                # oder Liste: [base, final] = Mehrfachauswahl
+  variant: rect                   # optional (rect | overhead)
+  side: left                      # optional (left | right)
+  atc: none                       # optional (none | tower): Funk im Erklärkärtchen nach der Antwort
+  airfield: batumi                # optional: Flugplatz-ID oder Flugplatz-Variable aus vars (Piste aus deren Wetter);
+                                  # ohne Angabe gewürfelt
+  explain: …
+
+- id: m3-l7-tap-hear
+  type: pattern-tap
+  prompt: Ein anderer Pilot funkt. Tippe, wo du ihn suchen musst.
+  side: any                       # je Durchlauf Links- oder Rechtsrunde
+  from: other                     # optional (other | self)
+  hear:                           # je Durchlauf eine Stelle; ihr Funkspruch steht über dem Schema
+    - downwind                    # kurz: Funkspruch der Stelle aus dem Schema
+    - at: holdshort               # lang: mit eigenem Funkspruch und eigener Erklärung
+      call: m3-traffic-departure
+      explain: …
+```
+
 ### Zahlenarten (`number`)
 
 | Art | Beispiel geschrieben → gesprochen | Standardbereich |
@@ -545,7 +636,7 @@ dieser Karte. Die Texte stehen in `src/components/ChartBlock.tsx`.
 
 | Variable | Felder |
 |---|---|
-| Flugplatz (`pool: airfields`) | `name` (Funkname), `alias` (erster Alias, z. B. Kunsan), `code` (ICAO-Kennung, z. B. UGKO), `map`, `uhf`, `vhf`, `twr`, `gnd`, `app`, `dep` (je mit `.band`; Tower UHF, sonst VHF; Ground aus `freqs.ground`, sonst Tower; Approach/Departure aus `freqs`, sonst gewürfelt), `hf`, `vhfLow`, `runway`, `tacan`, `parking`, `taxi`, `arming`, `atis`, `ground`, `departure`, `approach`, `elevation`, `charts`, `real.tower` / `real.ground` / `real.atis` / `real.approach` / `real.departure` / `real.clearance`, `real.source`; Phraseologie (gesprochene Form nach Profil-Einstellung und Karte): `phraseology` („FAA“/„ICAO“, `.form` „US-Form (FAA)“/„ICAO-Form“, `.here` dieselbe Form mit Hinweis, wenn sie von der Karte abweicht, `.map` die Form der Karte mit `.map.form`), `faa`/`icao` („yes“ oder leer, für `when:`), `climb`, `descend` (mit `.ing`, `.other`, `.otherIng`) |
+| Flugplatz (`pool: airfields`) | `name` (Funkname), `alias` (erster Alias, z. B. Kunsan), `code` (ICAO-Kennung, z. B. UGKO), `map`, `uhf`, `vhf`, `twr`, `gnd`, `app`, `dep` (je mit `.band`; Tower UHF, sonst VHF; Ground aus `freqs.ground`, sonst Tower; Approach/Departure aus `freqs`, sonst gewürfelt), `ctaf` (Platzfrequenz ohne Tower mit Band, bei UHF und VHF beide: „260.000 UHF / 132.000 VHF“), `twrAlt` (VHF neben UHF zum Einstellen, sonst leer – für `tune.alsoFreq`), `hf`, `vhfLow`, `runway`, `tacan`, `parking`, `taxi`, `arming`, `atis`, `ground`, `departure`, `approach`, `elevation`, `charts`, `real.tower` / `real.ground` / `real.atis` / `real.approach` / `real.departure` / `real.clearance`, `real.source`; Phraseologie (gesprochene Form nach Profil-Einstellung und Karte): `phraseology` („FAA“/„ICAO“, `.form` „US-Form (FAA)“/„ICAO-Form“, `.here` dieselbe Form mit Hinweis, wenn sie von der Karte abweicht, `.map` die Form der Karte mit `.map.form`), `faa`/`icao` („yes“ oder leer, für `when:`), `climb`, `descend` (mit `.ing`, `.other`, `.otherIng`) |
 | Träger (`pool: carriers`) | `name`, `short`, `hull`, `class`, `tacan` (gewürfelt), `icls` (gewürfelt), `brc` (gewürfelt) |
 | Flugzeug (`pool: aircraft`) | `type`, `radio`, `id` |
 
@@ -734,7 +825,10 @@ aller Formate stehen in `drills/beispiele-format.yaml`.
   type: build
   call: m1-startup-request
   transmission: 0          # optional, Standard: erste Übertragung mit you: true
-  distractors: ["{wingman|spoken}", request taxi]
+  # Störbausteine als Pool: knapp daneben und in dieser Lage klar falsch (andere Station, andere Fläche, Anfrage statt
+  # Ansage, falsches Standardwort), selbst aber echte Phraseologie – nie eine Variante (alt) der Lösung.
+  distractors: ["{wingman|spoken}", request taxi, "{airfield.name} Tower", request takeoff, "information {atis} received"]
+  pick: 3                  # optional: so viele je Durchlauf, zufällig gezogen; ohne pick erscheinen alle
 
 # Anatomie – auf das Segment mit der gesuchten Rolle tippen
 - id: m1-l1-anatomy-request
@@ -750,7 +844,7 @@ aller Formate stehen in `drills/beispiele-format.yaml`.
 # nur in Worten ("{f|spoken}"), ist die Funk-Form gefragt – "301.25" abtippen gilt nicht. Sollen Ziffern gelten
 # (Rechenaufgaben, Kanal), eine Variante mit Ziffern dazunehmen ("{f}"). Gesprochen gilt beides: Die Erkennung
 # schreibt Zahlen immer als Ziffern. Dieselbe Regel gilt für Segmente von Funksprüchen (text/alt/weak) und Lückentexte:
-# Ziffern-Varianten neben "{x|spoken}" nur in Modulen mit `typedDigits: true` (Spur C), sonst gar nicht (ein Test prüft
+# Ziffern-Varianten neben "{x|spoken}" nur in Modulen mit `typedDigits: true` (Modul E3), sonst gar nicht (ein Test prüft
 # das). Jede Übung zeigt unter dem Feld, was getippt gilt: Zahlen in Worten oder auch als Ziffern.
 - id: m1-l3-input-heading
   type: input
@@ -812,7 +906,7 @@ aller Formate stehen in `drills/beispiele-format.yaml`.
   as: two
   expect: silence
 
-# 9-Line-Decoder (Spur C): Brief nacheinander zeigen, Zeile für Zeile mitschreiben, dann zurücklesen
+# 9-Line-Decoder (Modul E3): Brief nacheinander zeigen, Zeile für Zeile mitschreiben, dann zurücklesen
 - id: beispiel-nineline
   type: nineline
   call: track-c-nineline      # der Brief mit einer casArea-Variable
@@ -897,7 +991,8 @@ steps:
   - stage: Taxi                   # Name in der Stufenleiste (gleiche Namen hintereinander = eine Stufe)
     pos: taxi                     # Position in der Skizze: parking, taxi, holdshort, runway, airborne, pattern, final, landed
     tune: { name: "{af.name} Ground", freq: "{cp.ground.freq}", channel: "{cp.ground.channel}" }
-                                  # Funkgerät selbst einstellen (siehe unten); channel optional
+                                  # Funkgerät selbst einstellen (siehe unten); channel optional,
+                                  # alsoFreq optional: zweite gültige Frequenz (z. B. "{af.twrAlt}", VHF für Warbirds)
     freq: "Crew Chief · Intercom" # nur Anzeige ohne Einstellen (z. B. Intercom); bleibt bis zur nächsten
     place: Unterwegs zur CAP      # optional: neuer Ort ab diesem Schritt (gilt, bis ein Schritt einen neuen nennt)
     situation: Lage – was gerade passiert und was du weißt (Markdown), ohne Rufzeichen.
@@ -906,7 +1001,8 @@ steps:
     you:                          # dein Zug (weglassen = nur zuhören)
       mode: type                  # type (tippen, Slot-Bewertung) | build (Baukasten) | choice (Auswahl)
       transmission: { speaker: "{callsign}", segments: [ … ] }
-      distractors: [ … ]          # build: Störbausteine
+      distractors: [ … ]          # build: Störbausteine (Pool)
+      pick: 3                     # build, optional: so viele Störbausteine je Durchlauf aus dem Pool
       wrong: [ … ]                # choice: falsche Alternativen als ganze Funksprüche
       hint: …                     # optional
     silence: false                # true = die richtige Antwort ist, nichts zu sagen (dann ohne you)
@@ -976,7 +1072,8 @@ exam:
 Der Pool besteht aus **Übungen mit `exam: true`**. Sie kommen in keiner Lektion und keiner Einstufung vor (der
 Validator prüft das). Jede Prüfung zieht mindestens drei **Produktionsübungen** (Funkspruch tippen, bauen oder
 zurücklesen; `MIN_PRODUCTION` in `src/core/progress/exam.ts`), wenn der Pool sie hat – je Modul also mindestens drei,
-auf mindestens zwei Lektionen verteilt. Die Lektion steht am Anfang der ID (`m3-l5-x-ready` gehört zu `m3-l5`). Neue Fragen liegen in `drills/exam-<modul>.yaml`, ältere
+auf mindestens zwei Lektionen verteilt. Die Lektion steht am Anfang der ID (`m3-l5-x-ready` gehört zu `m3-l5` und damit in die Prüfung des Moduls, in dem
+`m3-l5` heute steht). Neue Fragen liegen in `drills/exam-<modul>.yaml`, ältere
 Übungen, die in keiner Lektion eingebunden waren, tragen das Flag einfach in `<modul>.yaml`.
 
 ```yaml
@@ -1011,7 +1108,7 @@ ranks:
     description: …
     checkride:
       scenario: m4-s-checkride     # ein normales Szenario aus scenarios/
-      requires: [m4]               # Module oder Lektionen, die vorher erledigt sein müssen
+      requires: [g4, m4-l3]        # Module oder Lektionen, die vorher erledigt sein müssen
       passScore: 0.8               # Standard 0.8
       noCritical: true             # Standard true: kein kritischer Fehler erlaubt
 ```

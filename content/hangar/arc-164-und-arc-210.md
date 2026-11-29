@@ -20,7 +20,7 @@ anderem in F-16, A-10 und vielen anderen Mustern.
 - **Presets:** 20 gespeicherte Frequenzen.
 - **Zweiter Empfänger nur für Guard:** Er hört 243.0 MHz ständig mit, egal welche Frequenz gerade
   eingestellt ist.
-- **HAVE QUICK II:** Frequenzsprungverfahren gegen Störsender (mehr dazu in Modul 2, Lektion 2).
+- **HAVE QUICK II:** Frequenzsprungverfahren gegen Störsender (mehr dazu in Modul 4, Lektion 4).
 
 ### AN/ARC-210 – ein Gerät für (fast) alles
 

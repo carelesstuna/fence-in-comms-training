@@ -294,6 +294,14 @@ function bandFreq(mhz: number): Value {
   return { ...freqVal(mhz), num: mhz, fields: { band: value(bandOf(mhz)) } }
 }
 
+/** Tower-Frequenz mit Band, bei Plätzen mit UHF und VHF beide: „260.000 UHF / 132.000 VHF“. */
+function bothBands(a: Airfield): Value {
+  const twr = towerMhz(a)!
+  const main = bandFreq(twr)
+  if (a.atc.uhf === undefined || a.atc.vhf === undefined) return value(`${main.text} ${bandOf(twr)}`, main.spoken, main.fields)
+  return value(`${formatFrequency(a.atc.uhf)} UHF / ${formatFrequency(a.atc.vhf)} VHF`, main.spoken, main.fields)
+}
+
 /** Tower-Frequenz in der Sim: UHF, sonst VHF (manche DCS-Plätze haben nur VHF). */
 export function towerMhz(a: Airfield): number | undefined {
   return a.atc.uhf ?? a.atc.vhf
@@ -367,6 +375,10 @@ function airfieldFields(
     vhfLow: a.atc.vhfLow === undefined ? value('—', 'not available') : value(a.atc.vhfLow.toFixed(3), spokenFrequency(a.atc.vhfLow)),
     // Platzfrequenzen mit Band ({af.twr.band}): Tower (UHF, sonst VHF), Ground, Approach, Departure
     twr: twr === undefined ? value('—', 'not available') : bandFreq(twr),
+    // Platzfrequenz ohne Tower für alle Funkgeräte: beide Bänder, wenn der Platz beide hat („260.000 UHF / 132.000 VHF“) –
+    // Warbirds haben oft nur VHF. twrAlt: die zweite Frequenz zum Einstellen (VHF neben UHF), sonst leer.
+    ctaf: twr === undefined ? value('—', 'not available') : bothBands(a),
+    twrAlt: a.atc.uhf !== undefined && a.atc.vhf !== undefined ? freqVal(a.atc.vhf) : value(''),
     gnd: gnd === undefined ? value('—', 'not available') : bandFreq(gnd),
     app: bandFreq(app),
     dep: bandFreq(dep),
@@ -795,7 +807,10 @@ export function resolveSpec(
   }
   if ('oneOf' in spec) {
     const item = rng.pick(spec.oneOf)
-    return { value: typeof item === 'string' ? value(item) : value(item.text, item.spoken) }
+    if (typeof item === 'string') return { value: value(item) }
+    // Vorfeld oder nicht: Sobald ein Wert `ramp` angibt, haben alle das Unterfeld – fehlt die Angabe, ist es „no“
+    const flagged = spec.oneOf.some((i) => typeof i !== 'string' && i.ramp !== undefined)
+    return { value: value(item.text, item.spoken, flagged ? { ramp: value(item.ramp ? 'yes' : 'no') } : undefined) }
   }
   if ('number' in spec) {
     if (spec.number === 'pressure') {

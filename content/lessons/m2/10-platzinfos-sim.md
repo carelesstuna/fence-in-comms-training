@@ -1,7 +1,7 @@
 ---
 id: m2-l9
-module: m2
-order: 10
+module: g2
+order: 3
 title: Platzinfos und Verfahren in deiner Sim
 summary: Woher in DCS, BMS und IL-2 die Frequenzen und Platzverfahren kommen – und welcher Quelle du trauen kannst.
 minutes: 8
@@ -67,7 +67,7 @@ Die Kästen unten zeigen die Sims aus deinem Profil.
 :::sim{sim=dcs}
 **DCS World**
 - **Platz-ATC:** pro Flugplatz nur **eine Frequenz je Band** für Ground, Tower und Approach zusammen –
-  genau das zeigt die Zeile „ATC“ im F10-Flugplatzfenster (Lektion 8). Eine ATIS gibt es standardmäßig
+  genau das zeigt die Zeile „ATC“ im F10-Flugplatzfenster (Lektion 1). Eine ATIS gibt es standardmäßig
   nicht. Getrennte Frequenzen gibt es nur, wenn eine Mission sie per
   Skript baut oder Menschen die Lotsen spielen.
 - **Tanker, AWACS, JTAC, Flight:** legt der Missionsbauer fest. Du findest sie nur im **Briefing**,
@@ -145,7 +145,7 @@ im Text-Chat fragen, nicht auf Guard.
 
 ---
 
-## Merke – und Abschluss von Modul 2
+## Merke
 
 :::example
 **Missionsunterlagen vor Sim-Daten vor echter Welt.** DCS: Briefing und Kneeboard, eine ATC-Frequenz
@@ -153,5 +153,5 @@ je Platz. BMS: Comm Ladder → DTC → UFC, raus 2-3-4. IL-2: Befehlsmenü,
 in Korea GCI und Funkfeuer-Tabellen.
 :::
 
-Damit weißt du, welche Geräte du hast, wie Kanäle und Comm Plan funktionieren – und woher die
-Frequenzen kommen. In **Modul 3** geht es ans Fliegen: vom Kaltstart bis zum Abflug.
+Damit weißt du, woher die Frequenzen kommen. In der nächsten Lektion machst du daraus deinen Frequenzfahrplan,
+danach geht es ans Fliegen: vom Kaltstart bis zum Abflug.

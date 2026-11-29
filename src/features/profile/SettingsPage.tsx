@@ -1,6 +1,7 @@
 /**
  * Einstellungen in drei Reitern: Flugprofil (Sims, Flugzeuge, Rufzeichen, Phraseologie), Hören (Sprachausgabe,
  * Empfang) und Sprechen (Mikrofon, Erkennung). Der Reiter steht in der Adresse: /einstellungen/hoeren.
+ * Unter allen Reitern: Demo-Modus (#/demo) und Lizenzen.
  */
 import { Link, NavLink, useParams } from 'react-router'
 import { CallsignFields, PhraseologyField, SimFields } from './ProfileFields'
@@ -52,6 +53,16 @@ export function SettingsPage() {
       )}
       {tab === 'hoeren' && <AudioSettings />}
       {tab === 'sprechen' && <SpeechSettings />}
+      <section className="rounded-xl border border-line bg-panel p-5">
+        <h3 className="mb-1 font-semibold">Demo-Modus</h3>
+        <p className="mb-3 text-sm text-muted">
+          Alle Arten von Lernmaterial und Übungen mit je einem Beispiel zum Durchklicken – etwa um die App vorzuführen. Übungen
+          lassen sich beantworten, aber nichts wird gespeichert: kein Fortschritt, keine XP, keine Wiederholungen.
+        </p>
+        <Link to="/demo" className="inline-block rounded-lg border border-phosphor/50 px-3 py-1.5 text-sm text-phosphor hover:bg-phosphor/10">
+          Demo-Modus starten
+        </Link>
+      </section>
       <p className="text-sm text-muted">
         <Link to="/lizenzen" className="underline hover:text-text">
           Lizenzen und rechtliche Hinweise

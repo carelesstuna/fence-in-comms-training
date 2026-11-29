@@ -5,6 +5,7 @@ import { checkrideStatus, rankFor } from '../core/progress/progress'
 import { currentStreak } from '../core/progress/review'
 import { AchievementToasts } from './Achievements'
 import { content } from '../ui/run'
+import { useStepKeys } from '../ui/step-keys'
 
 export function RankBar({ compact = false }: { compact?: boolean }) {
   const p = useApp((s) => s.progress)
@@ -79,13 +80,24 @@ export function RankBar({ compact = false }: { compact?: boolean }) {
   )
 }
 
+/**
+ * Inhaltsbreite: wächst stufenlos mit dem Fenster – 80 % der Fensterbreite, mindestens 56rem (896 px), höchstens
+ * 96rem (1536 px). Stufen an festen Fensterbreiten griffen bei Windows-Skalierung (150–200 % auf großen Bildschirmen)
+ * kaum, weil die Breite in CSS-Pixeln gemessen wird. Die volle Breite großer Bildschirme bleibt bewusst ungenutzt.
+ * Kopfzeile und Inhalt teilen sich denselben Wert, damit beide bündig bleiben. Fließtext begrenzt index.css (.md)
+ * zusätzlich auf eine gut lesbare Zeilenlänge.
+ */
+const CONTENT_WIDTH = 'max-w-[clamp(56rem,80vw,96rem)]'
+
 export function Layout({ children }: { children: ReactNode }) {
+  // Enter / → = Weiter, ← = Zurück auf allen Seiten mit Schritten
+  useStepKeys()
   const nav = ({ isActive }: { isActive: boolean }) =>
     `rounded-md px-2.5 py-1.5 text-sm transition ${isActive ? 'bg-phosphor/10 text-phosphor' : 'text-muted hover:text-text'}`
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-line bg-ink/85 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-2.5">
+        <div className={`mx-auto flex ${CONTENT_WIDTH} items-center gap-3 px-4 py-2.5`}>
           <Link to="/" className="flex items-center gap-2">
             <img src="/icon.svg" alt="" className="h-7 w-7" />
             <span className="hidden font-mono text-sm font-semibold tracking-[0.14em] whitespace-nowrap text-phosphor md:inline">FENCE IN COMMS TRAINING</span>
@@ -113,7 +125,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
+      <main className={`mx-auto ${CONTENT_WIDTH} px-4 py-6`}>{children}</main>
       <AchievementToasts />
     </div>
   )

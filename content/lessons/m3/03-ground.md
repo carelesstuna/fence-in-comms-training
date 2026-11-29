@@ -1,7 +1,7 @@
 ---
 id: m3-l3
-module: m3
-order: 3
+module: g2
+order: 9
 title: Ground – Rollen ohne Umwege
 summary: IFR-Freigabe, Rollfreigabe für den Flight, progressive taxi auf fremden Plätzen, hold position und give way.
 minutes: 11
@@ -72,7 +72,7 @@ Auch die BMS-KI kennt keine Streckenfreigabe: Nach dem Anlassen rufst du direkt 
 
 ## Die Rollfreigabe – kurz wiederholt
 
-Aus Modul 1 kennst du den Rollantrag für den Flight und den Readback mit „hold short“. Hier noch einmal
+Aus Lektion 8 kennst du den Rollantrag für den Flight und den Readback mit „hold short“. Hier noch einmal
 zum Auffrischen. Achte darauf, dass du als Lead für alle sprichst:
 
 ::call{id=m1-taxi-request}

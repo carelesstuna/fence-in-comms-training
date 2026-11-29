@@ -1,7 +1,7 @@
 /**
  * Übungskomponenten: Multiple Choice, Zuordnen, Baukasten, Anatomie, Freitext.
  */
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type {
   AnatomyDrill,
   BuildDrill,
@@ -13,6 +13,7 @@ import type {
   HearProbe,
   InputDrill,
   MatchDrill,
+  PatternTapDrill,
   PlotDrill,
   ResolvedDrill,
   ResolvedTransmission,
@@ -21,6 +22,8 @@ import type {
 } from '../core/drills/types'
 import { evaluateBuild, explainForBuild, tileMatches, type BuildTileStatus } from '../core/drills/resolve'
 import { restatesSolution } from '../core/drills/solution'
+import { gradeMatch, matchKey, matchStep, startUi, type MatchAction, type MatchUi } from '../core/drills/match'
+import { gradePatternTap } from '../core/drills/grade'
 import { containsNumber, matchAny, matchTyped, normalizeTokens, sameToken, segmentAnswers, typedNeedsWords, type SpellingFix } from '../core/phraseology/normalize'
 import { InlineMarkdown } from './Markdown'
 import { RadioPanel, RoleLegend, SegmentDetail, TransmissionLine } from './CallAnatomy'
@@ -39,9 +42,11 @@ import { useApp } from '../state/store'
 import { useRadioAudio } from '../platform/audio-context'
 import { Scope, ScopeLegend, type ScopeMarker } from './Scope'
 import { Chart, type ChartMark } from './Chart'
+import { PatternSketch } from './PatternSketch'
+import { patternText, type PatternPos } from '../core/charts/pattern'
 import { NineLineDrillView } from './NineLine'
 import { MemoryDrillView } from './MemoryDrill'
-import { ExchangeAudio } from './audio/ExchangeAudio'
+import { ExchangeAudio, PlayAllButton } from './audio/ExchangeAudio'
 import { useLineAudio } from './audio/exchange-audio'
 import { quotedCalls } from '../core/audio/quoted'
 
@@ -73,6 +78,8 @@ export function DrillView({ drill, onAnswered }: { drill: ResolvedDrill; onAnswe
       return <PlotDrillView drill={drill} onAnswered={onAnswered} />
     case 'chart-tap':
       return <ChartTapView drill={drill} onAnswered={onAnswered} />
+    case 'pattern-tap':
+      return <PatternTapView drill={drill} onAnswered={onAnswered} />
     case 'nineline':
       return <NineLineDrillView drill={drill} onAnswered={onAnswered} />
   }
@@ -190,8 +197,11 @@ function QuotedCallsProbe({ prompt }: { prompt: string }) {
   if (!audio.enabled || lines.length === 0) return null
   return (
     <div className="-mt-2 mb-4 rounded-lg border border-line bg-black/20 px-3 py-2">
-      <div className="mb-1 text-xs text-muted">Zum Anhören:</div>
       <ExchangeAudio transmissions={lines}>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span className="text-xs text-muted">Zum Anhören:</span>
+          <PlayAllButton />
+        </div>
         <div className="space-y-1.5">
           {lines.map((t, i) => (
             <TransmissionLine key={i} t={t} neutral />
@@ -264,73 +274,258 @@ function Choice({ drill, onAnswered }: { drill: ChoiceDrill; onAnswered: Answer 
 
 // ---------------------------------------------------------------------------
 
-const PAIR_COLORS = ['bg-sky-400', 'bg-amber-400', 'bg-violet-400', 'bg-teal-400', 'bg-pink-400', 'bg-lime-400', 'bg-orange-400', 'bg-red-400']
+/** Griff (zwei mal drei Punkte): Die Karte lässt sich ziehen. */
+function GripDots() {
+  return (
+    <svg aria-hidden viewBox="0 0 6 10" className="h-3.5 w-2 shrink-0 fill-current text-muted">
+      {[1, 5].map((cx) => [1, 5, 9].map((cy) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={1} />))}
+    </svg>
+  )
+}
 
+/** Gezogene Karte: aus welcher Zeile, wie weit verschoben, über welcher Zeile. */
+interface MatchDrag {
+  from: number
+  dx: number
+  dy: number
+  over: number | null
+}
+
+/** Gedrückter Zeiger auf einer Karte; `drag` erst, wenn er sich ein paar Pixel bewegt hat (sonst ist es ein Klick). */
+interface MatchPress {
+  row: number
+  id: number
+  x: number
+  y: number
+  drag: MatchDrag | null
+  /** Mit Esc abgebrochen: Loslassen legt nichts ab. */
+  cancelled?: boolean
+}
+
+/**
+ * Zuordnen: Die linke Spalte steht fest, rechts liegt von Anfang an neben jeder Zeile eine Karte (höchstens eine schon
+ * richtig, siehe `initialOrder`). Tauschen: Karte auf eine andere ziehen, zwei Karten nacheinander anklicken oder per
+ * Tastatur (Enter/Leertaste nimmt auf, ↑/↓ wählt das Ziel, Enter/Leertaste tauscht, Esc legt zurück). „Prüfen“ geht
+ * jederzeit; gewertet wird alles oder nichts. Die Logik steht in src/core/drills/match.ts.
+ */
 function Match({ drill, onAnswered }: { drill: MatchDrill; onAnswered: Answer }) {
-  const [assign, setAssign] = useState<Record<number, number>>({})
-  const [activeLeft, setActiveLeft] = useState<number | null>(null)
+  const [ui, setUi] = useState(() => startUi(drill.left.map((_, i) => i)))
   const [checked, setChecked] = useState(false)
-  const leftOfRight = (r: number) => Number(Object.keys(assign).find((l) => assign[Number(l)] === r) ?? -1)
-  const allSet = Object.keys(assign).length === drill.left.length
-  const correct = drill.left.every((_, i) => assign[i] === drill.solution[i])
+  const [drag, setDrag] = useState<MatchDrag | null>(null)
+  const [flash, setFlash] = useState<readonly [number, number] | null>(null)
+  const [say, setSay] = useState('')
+  const hintId = useId()
+  const listRef = useRef<HTMLDivElement>(null)
+  const cards = useRef<(HTMLButtonElement | null)[]>([])
+  const slots = useRef<(HTMLDivElement | null)[]>([])
+  const press = useRef<MatchPress | null>(null)
+  const swallowClick = useRef(false)
+  const grade = gradeMatch(ui.order, drill.solution, drill.right)
+  const cardText = (order: readonly number[], row: number) => drill.right[order[row]]
 
-  const pickRight = (r: number) => {
-    if (checked || activeLeft === null) return
-    const next = { ...assign }
-    const prev = leftOfRight(r)
-    if (prev >= 0) delete next[prev]
-    next[activeLeft] = r
-    setAssign(next)
-    const open = drill.left.findIndex((_, i) => next[i] === undefined)
-    setActiveLeft(open >= 0 ? open : null)
+  /** Aktion anwenden, für Screenreader ansagen und getauschte Zeilen kurz aufleuchten lassen. */
+  const act = (a: MatchAction): MatchUi => {
+    const next = matchStep(ui, a)
+    setUi(next)
+    if (next.swapped && next.swapped !== ui.swapped) {
+      const pair = next.swapped
+      setSay(`Getauscht. Zeile ${pair[0] + 1}: „${cardText(next.order, pair[0])}“, Zeile ${pair[1] + 1}: „${cardText(next.order, pair[1])}“.`)
+      setFlash(pair)
+      window.setTimeout(() => setFlash((f) => (f === pair ? null : f)), 600)
+    } else if (next.picked !== null && ui.picked === null) {
+      setSay(`„${cardText(next.order, next.picked)}“ aufgenommen. Pfeil hoch oder runter wählt das Ziel, Enter tauscht, Escape legt zurück.`)
+    } else if (next.picked === null && ui.picked !== null) {
+      setSay('Zurückgelegt.')
+    }
+    return next
+  }
+
+  /** Zeile unter dem Zeiger – nur nach der Höhe, damit auch ein Ablegen neben der Karte (auf der linken Seite) zählt. */
+  const rowAt = (x: number, y: number): number | null => {
+    const box = listRef.current?.getBoundingClientRect()
+    if (!box || x < box.left - 48 || x > box.right + 48 || y < box.top - 24 || y > box.bottom + 24) return null
+    let best: number | null = null
+    let dist = Infinity
+    slots.current.forEach((el, row) => {
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      const d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0
+      if (d < dist) {
+        dist = d
+        best = row
+      }
+    })
+    return best
+  }
+
+  const onPointerDown = (row: number, e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (checked || e.button !== 0 || !e.isPrimary) return
+    swallowClick.current = false
+    press.current = { row, id: e.pointerId, x: e.clientX, y: e.clientY, drag: null }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const p = press.current
+    if (!p || p.id !== e.pointerId || p.cancelled) return
+    const dx = e.clientX - p.x
+    const dy = e.clientY - p.y
+    if (!p.drag && Math.hypot(dx, dy) < 6) return
+    // Wer zieht, legt eine per Klick aufgenommene Karte stillschweigend zurück
+    if (!p.drag) setUi((s) => matchStep(s, { type: 'cancel' }))
+    p.drag = { from: p.row, dx, dy, over: rowAt(e.clientX, e.clientY) }
+    setDrag(p.drag)
+  }
+
+  const onPointerEnd = (e: ReactPointerEvent<HTMLButtonElement>, drop: boolean) => {
+    const p = press.current
+    if (!p || p.id !== e.pointerId) return
+    press.current = null
+    if (!p.drag) return
+    // Auf das Loslassen folgt ein Klick auf die Karte – der soll nicht noch einmal aufnehmen
+    swallowClick.current = true
+    window.setTimeout(() => {
+      swallowClick.current = false
+    }, 0)
+    setDrag(null)
+    const to = rowAt(e.clientX, e.clientY)
+    if (drop && !p.cancelled && to !== null && to !== p.row) act({ type: 'drop', from: p.row, to })
+  }
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    // Esc beim Ziehen: Karte springt zurück, das Loslassen danach tauscht nichts
+    const p = press.current
+    if (e.key === 'Escape' && p?.drag && !p.cancelled) {
+      e.preventDefault()
+      p.cancelled = true
+      setDrag(null)
+      setSay('Ziehen abgebrochen.')
+      return
+    }
+    const a = matchKey(e, ui.picked !== null)
+    if (!a) return
+    // Kein Seitenscrollen; `stepKeyAction` lässt verarbeitete Tasten in Ruhe
+    e.preventDefault()
+    const next = act(a)
+    if (next.cursor !== null) cards.current[next.cursor]?.focus()
   }
 
   return (
     <div>
       <Prompt text={drill.prompt} kind="Zuordnen" />
-      <p className="mb-3 text-sm text-muted">Erst links wählen, dann rechts das Passende antippen.</p>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="grid content-start gap-2">
-          {drill.left.map((l, i) => {
-            const pairColor = assign[i] !== undefined ? PAIR_COLORS[i % PAIR_COLORS.length] : ''
-            const verdict = checked ? (assign[i] === drill.solution[i] ? 'border-emerald-400' : 'border-red-400') : activeLeft === i ? 'border-phosphor' : 'border-line'
-            return (
-              <button
-                key={i}
-                disabled={checked}
-                onClick={() => setActiveLeft(i)}
-                className={`flex items-center gap-2 rounded-lg border bg-panel-2 px-3 py-2 text-left font-mono ${verdict}`}
-              >
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${pairColor || 'bg-white/10'}`} />
-                {l}
-              </button>
-            )
-          })}
+      {!checked && (
+        <div className="-mt-2 mb-3 text-sm text-muted">
+          <p>Neben jeder Zeile liegt rechts eine Karte. Ziehe eine Karte auf eine andere, dann tauschen beide die Plätze – oder klicke zwei Karten nacheinander an.</p>
+          <p id={hintId} className="mt-0.5 text-xs">
+            Tastatur: Enter oder Leertaste nimmt eine Karte auf, ↑ ↓ wählt das Ziel, Enter tauscht, Esc legt zurück.
+          </p>
         </div>
-        <div className="grid content-start gap-2">
-          {drill.right.map((r, ri) => {
-            const l = leftOfRight(ri)
-            return (
-              <button
-                key={ri}
-                disabled={checked}
-                onClick={() => pickRight(ri)}
-                className="flex items-center gap-2 rounded-lg border border-line bg-panel-2 px-3 py-2 text-left text-[0.95rem] hover:border-phosphor-dim"
+      )}
+      {/* data-own-arrows: ←/→ blättern hier nicht (src/ui/step-keys.ts), Enter auf einer Karte löst die Karte aus */}
+      <div
+        ref={listRef}
+        data-own-arrows
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setUi((s) => matchStep(s, { type: 'focus', row: null }))
+        }}
+        className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-2 gap-y-2"
+      >
+        {drill.left.map((l, row) => {
+          const text = cardText(ui.order, row)
+          const ok = grade.rows[row]
+          const dragged = drag?.from === row
+          const picked = !checked && ui.picked === row
+          const target = !checked && (drag ? drag.over === row && drag.from !== row : ui.picked !== null && ui.picked !== row && ui.cursor === row)
+          const flashing = flash !== null && flash.includes(row)
+          const over = drag && dragged && drag.over !== null && drag.over !== row ? cardText(ui.order, drag.over) : null
+          // Rahmen und Hintergrund nur je Zustand setzen (wie bei der Auswahl): zwei Rahmenfarben entscheidet sonst Tailwind
+          const cardState = checked
+            ? ok
+              ? 'border-emerald-400 bg-emerald-500/10'
+              : 'border-red-400 bg-red-500/10'
+            : dragged
+              ? 'z-20 cursor-grabbing border-amber-hud bg-panel shadow-xl shadow-black/60'
+              : picked
+                ? 'border-amber-hud bg-amber-hud/10'
+                : target
+                  ? 'border-dashed border-amber-hud bg-amber-hud/5'
+                  : `border-line ${flashing ? 'bg-amber-hud/15' : 'bg-panel-2'} ${ui.picked !== null ? 'hover:border-dashed hover:border-amber-hud' : 'hover:border-phosphor-dim'}`
+          const leftState = checked ? (ok ? 'border-emerald-400/60' : 'border-red-400/60') : picked || target ? 'border-amber-hud/50' : 'border-line'
+          return (
+            <Fragment key={row}>
+              {/* Kurze Einträge (Funksprüche, Begriffe) in Mono, ganze Sätze in normaler Schrift – lesbarer */}
+              <div className={`flex items-center rounded-lg border bg-panel-2 px-3 py-2 ${l.length > 48 ? 'text-[0.95rem]' : 'font-mono'} ${leftState}`}>{l}</div>
+              <div aria-hidden className={`flex items-center font-mono ${checked ? (ok ? 'text-emerald-300' : 'text-red-300') : 'text-muted'}`}>
+                {checked ? (ok ? '✓' : '✗') : '→'}
+              </div>
+              <div
+                ref={(el) => {
+                  slots.current[row] = el
+                }}
+                className={`relative flex flex-col rounded-lg ${dragged ? 'outline-1 outline-amber-hud/40 outline-dashed' : ''}`}
               >
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${l >= 0 ? PAIR_COLORS[l % PAIR_COLORS.length] : 'bg-white/10'}`} />
-                {r}
-              </button>
-            )
-          })}
-        </div>
+                {/* Vorschau beim Ziehen: Diese Karte käme hierher */}
+                {over && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center rounded-lg px-3 py-2 pl-7 text-[0.95rem] text-muted opacity-70">
+                    {over}
+                  </div>
+                )}
+                <button
+                  ref={(el) => {
+                    cards.current[row] = el
+                  }}
+                  type="button"
+                  disabled={checked}
+                  aria-pressed={checked ? undefined : picked}
+                  aria-label={`„${text}“ neben „${l}“${checked ? (ok ? ' – richtig' : ' – falsch') : ''}`}
+                  aria-describedby={checked ? undefined : hintId}
+                  onClick={() => {
+                    if (swallowClick.current) {
+                      swallowClick.current = false
+                      return
+                    }
+                    act({ type: 'activate', row })
+                  }}
+                  onFocus={() => setUi((s) => matchStep(s, { type: 'focus', row }))}
+                  onKeyDown={onKeyDown}
+                  onPointerDown={(e) => onPointerDown(row, e)}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={(e) => onPointerEnd(e, true)}
+                  onPointerCancel={(e) => onPointerEnd(e, false)}
+                  onLostPointerCapture={(e) => onPointerEnd(e, false)}
+                  style={dragged && drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
+                  className={`relative flex flex-1 touch-none items-center gap-2 rounded-lg border px-3 py-2 text-left text-[0.95rem] transition-[background-color] duration-300 select-none ${checked ? '' : dragged ? '' : 'cursor-grab'} ${cardState}`}
+                >
+                  {!checked && <GripDots />}
+                  <span className="flex-1">{text}</span>
+                  {(picked || target) && (
+                    <span aria-hidden className="absolute -top-2 right-2 rounded bg-ink px-1 font-mono text-[10px] tracking-wider text-amber-hud uppercase">
+                      {picked ? 'aufgenommen' : '⇄ tauschen'}
+                    </span>
+                  )}
+                </button>
+                {checked && !ok && (
+                  <p className="mt-1 px-1 text-sm text-emerald-300">
+                    <span className="text-muted">richtig: </span>
+                    {drill.right[drill.solution[row]]}
+                  </p>
+                )}
+              </div>
+            </Fragment>
+          )
+        })}
       </div>
+      <p className="sr-only" aria-live="polite">
+        {say}
+      </p>
       {!checked && (
         <div className="mt-4">
           <Btn
-            disabled={!allSet}
             onClick={() => {
+              press.current = null
+              setDrag(null)
               setChecked(true)
-              onAnswered(correct)
+              onAnswered(grade.correct)
             }}
           >
             Prüfen
@@ -338,15 +533,11 @@ function Match({ drill, onAnswered }: { drill: MatchDrill; onAnswered: Answer })
         </div>
       )}
       {checked && (
-        <Feedback correct={correct} explain={drill.explain}>
-          {!correct && (
-            <ul className="mt-2 space-y-0.5 text-sm">
-              {drill.left.map((l, i) => (
-                <li key={i}>
-                  <span className="font-mono">{l}</span> → {drill.right[drill.solution[i]]}
-                </li>
-              ))}
-            </ul>
+        <Feedback correct={grade.correct} explain={drill.explain}>
+          {!grade.correct && (
+            <p className="mt-1 text-sm">
+              {grade.right} von {grade.total} richtig. In den roten Zeilen steht, welche Karte dorthin gehört.
+            </p>
           )}
         </Feedback>
       )}
@@ -578,7 +769,7 @@ function Input({ drill, onAnswered }: { drill: InputDrill; onAnswered: Answer })
   const speak = useSpeakMode()
   const inputRef = useRef<HTMLInputElement>(null)
   useTypeToFocus(inputRef, speak && !checked)
-  // Getippt: Zahlen in Worten, außer in Spur C oder wo die Antwort selbst Ziffern zulässt (Rechen- und Einstell-Aufgaben)
+  // Getippt: Zahlen in Worten, außer im CAS-Modul E3 oder wo die Antwort selbst Ziffern zulässt (Rechen- und Einstell-Aufgaben)
   const digitsOk = typedDigitsFor({ drillId: drill.id })
   const words = !digitsOk && typedNeedsWords(drill.accept)
   const check = (t: string, bySpeech: boolean) => (bySpeech ? matchSpoken(t, drill.accept) : digitsOk ? matchAny(t, drill.accept) : matchTyped(t, drill.accept))
@@ -711,7 +902,7 @@ function Cloze({ drill, onAnswered }: { drill: ClozeDrill; onAnswered: Answer })
   const [values, setValues] = useState<Record<number, string>>({})
   const [checked, setChecked] = useState(false)
   // Neben dem Segmenttext gelten auch seine gleichwertigen Formulierungen (`alt`), wie bei der Funkspruch-Bewertung.
-  // Zahlen in Worten zählen getippt nur in Worten (`matchTyped`) – außer in Spur C
+  // Zahlen in Worten zählen getippt nur in Worten (`matchTyped`) – außer im CAS-Modul E3
   const digitsOk = typedDigitsFor({ drillId: drill.id })
   const matchOf = (i: number) => (digitsOk ? matchAny : matchTyped)(values[i] ?? '', segmentAnswers(t.segments[i]))
   const blankAnswers = drill.blanks.map((b) => segmentAnswers(t.segments[b]))
@@ -849,9 +1040,18 @@ function SequenceBody({ drill, onAnswered }: { drill: SequenceDrill; onAnswered:
   const byKey = (k: string) => drill.items.find((i) => i.key === k)!
   const pool = drill.items.filter((i) => !order.includes(i.key))
   const correct = order.length === drill.solution.length && order.every((k, i) => k === drill.solution[i])
+  // Die gelegte Reihenfolge anhören – nie die Lösung (die spielte „Alle abspielen“ in Funkspruch-Reihenfolge)
+  const heard = drill.exchange
+    ? order.map((k) => byKey(k).t).flatMap((t) => (t ? [drill.exchange!.transmissions.indexOf(t)] : [])).filter((i) => i >= 0)
+    : []
   return (
     <div>
       <Prompt text={drill.prompt} kind="Reihenfolge" />
+      {heard.length >= 2 && (
+        <div className="mb-1.5 flex justify-end">
+          <PlayAllButton order={heard} label="Deine Reihenfolge anhören" />
+        </div>
+      )}
       <div className="min-h-14 space-y-1.5 rounded-lg border border-dashed border-phosphor-dim/60 bg-black/20 p-2">
         {order.length === 0 && <p className="px-1 py-1 text-sm text-muted">Tippe die Einträge unten in der richtigen Reihenfolge an …</p>}
         {order.map((k, i) => {
@@ -1109,7 +1309,7 @@ function PlotDrillView({ drill, onAnswered }: { drill: PlotDrill; onAnswered: An
         </div>
       )}
       <div className="flex flex-col items-start gap-4 lg:flex-row">
-        <div className="w-full max-w-[460px]">
+        <div className="w-full max-w-[clamp(460px,32vw,640px)]">
           <Scope
             picture={p}
             showGroups={showGroups}
@@ -1226,6 +1426,73 @@ const ELEMENT_LABELS: Record<string, string> = {
 
 function chartElementLabel(id: string): string {
   return id.startsWith('rwy:') ? `Runway ${id.slice(4)}` : (ELEMENT_LABELS[id] ?? id)
+}
+
+/**
+ * Platzrunden-Schema: auf die gesuchte Stelle tippen (Beschriftungen ausgeblendet). Mehrere Ziele = Mehrfachauswahl mit
+ * „Prüfen“. Danach erscheinen die Namen, Richtiges grün, falsch Gewähltes rot, und das Kärtchen erklärt die Stellen.
+ */
+function PatternTapView({ drill, onAnswered }: { drill: PatternTapDrill; onAnswered: Answer }) {
+  const [picked, setPicked] = useState<PatternPos[]>([])
+  const [done, setDone] = useState(false)
+  const submit = (sel: PatternPos[]) => {
+    setPicked(sel)
+    setDone(true)
+    onAnswered(gradePatternTap(drill.targets, sel).correct)
+  }
+  const name = (p: PatternPos) => {
+    const t = patternText(p, drill.variant)
+    return `${t.de} (${t.en})`
+  }
+  const { correct: right, wrong } = gradePatternTap(drill.targets, picked)
+  const correct = done && right
+  return (
+    <div>
+      <Prompt text={drill.prompt} kind={drill.multi ? 'Platzrunde · Mehrfachauswahl' : 'Platzrunde'} />
+      {drill.hear && <HearProbeView hear={drill.hear} />}
+      {!done && (
+        <p className="-mt-2 mb-3 text-sm text-muted">
+          {drill.multi ? 'Tippe alle zutreffenden Stellen im Schema an, dann prüfen.' : 'Tippe auf die passende Stelle im Schema.'}
+        </p>
+      )}
+      <PatternSketch
+        airfield={drill.scene.airfield}
+        runway={drill.scene.runway}
+        wind={drill.scene.wind}
+        variant={drill.variant}
+        side={drill.side}
+        atc={drill.atc}
+        hideLabels={!done}
+        annotate={done}
+        note={drill.targets[0]}
+        picked={picked}
+        correct={done ? drill.targets : undefined}
+        vars={drill.callsign ? { callsign: drill.callsign } : undefined}
+        onPick={
+          done
+            ? undefined
+            : (p) => (drill.multi ? setPicked((s) => (s.includes(p) ? s.filter((x) => x !== p) : [...s, p])) : submit([p]))
+        }
+      />
+      {drill.multi && !done && (
+        <div className="mt-4">
+          <Btn disabled={picked.length === 0} onClick={() => submit(picked)}>
+            Prüfen
+          </Btn>
+        </div>
+      )}
+      {done && (
+        <Feedback correct={correct} explain={drill.explain}>
+          {!correct && (
+            <p className="mt-1 text-sm">
+              {wrong.length > 0 && <>Du hast {wrong.map((p) => `„${name(p)}“`).join(', ')} gewählt. </>}
+              Richtig: {drill.targets.map(name).join(' und ')} (grün markiert).
+            </p>
+          )}
+        </Feedback>
+      )}
+    </div>
+  )
 }
 
 function ChartTapView({ drill, onAnswered }: { drill: ChartTapDrill; onAnswered: Answer }) {

@@ -1,7 +1,7 @@
-# Übungen für Modul 3 (Am Boden & Bodencrew) – ENTWURF, Modul ist noch „planned“.
+# Übungen zu den Lektionen m3-l1 bis m3-l6 (Am Boden & Bodencrew) – heute in Modul 2.
 # Typen: choice, match, build, anatomy, input, generated – siehe content/README.md
 
-# ------------------------------------------------------------ Lektion 1: ATIS
+# ------------------------------------------------------------ m3-l1 (Modul 2): ATIS
 - id: m3-l1-atis-letter
   type: input
   vars:
@@ -122,8 +122,17 @@
   transmission: 1
   situation: Du stehst kalt auf dem Vorfeld und hast eben die ATIS gehört.
   prompt: Ruf Ground und bitte ums Anlassen.
-  distractors: ["{airfield.name} Tower", request takeoff]
-  explain: Ground ist für das Anlassen zuständig, nicht der Tower. Und vom Start bist du noch weit entfernt.
+  distractors:
+    - "{airfield.name} Tower"
+    - request takeoff
+    - request taxi
+    - startup approved
+    - "{airfield.name} information {atis}"
+    - "{wingman|spoken}"
+  pick: 3
+  explain: >-
+    Ground ist für das Anlassen zuständig, nicht der Tower. Rollen und Start kommen erst später. Den Platznamen vor
+    „information …“ sagt nur die ATIS selbst – du nennst nur den Buchstaben.
 
 - id: m3-l1-update
   type: choice
@@ -206,7 +215,7 @@
     nach „Zulu“ kommt wieder „Alfa“. Deine „X-ray“ ist zwei Ausgaben alt: Du hörst die ATIS neu oder lässt dir die Werte
     geben.
 
-# ------------------------------------------------------------ Lektion 2: Crew Chief
+# ------------------------------------------------------------ m3-l2 (Modul 2): Crew Chief
 - id: m3-l2-channel
   type: choice
   exam: true
@@ -267,10 +276,14 @@
     Du sitzt im Cockpit, das Triebwerk ist noch aus. Der Crew Chief steht vorn links am Flugzeug, deine Checks sind
     durch.
   prompt: Sag dem Crew Chief, dass du anlassen willst.
-  distractors: [request taxi, "{airfield}"]
+  distractors: [request taxi, "{airfield}", request startup, intercom check, clear to start, starting engine]
+  pick: 3
   vars:
     airfield: { oneOf: [Ground, Tower] }
-  explain: Kurz und direkt auf dem Intercom. Ground und Tower haben mit dem Anlassen am Kabel nichts zu tun.
+  explain: >-
+    Kurz und direkt auf dem Intercom. Ground und Tower haben mit dem Anlassen am Kabel nichts zu tun. „request startup“
+    gehört auf die Funkfrequenz. „clear to start“ sagt der Crew Chief. „starting engine“ kommt erst nach seiner
+    Antwort.
 
 - id: m3-l2-after-disconnect
   type: choice
@@ -333,7 +346,7 @@
     Nach AFMAN 11-2F-16 V3 (Abs. 3.2) bedienst du kein System, das die Bodencrew gefährdet, bevor du eine
     Quittung hast. Ground und Tower sind dafür nicht zuständig.
 
-# ------------------------------------------------------------ Lektion 3: Ground
+# ------------------------------------------------------------ m3-l3 (Modul 2): Ground
 - id: m3-l3-build-clearance-readback
   type: build
   call: m3-ifr-clearance
@@ -342,10 +355,18 @@
     Du stehst noch auf dem Vorfeld. Für den Flug nach Instrumentenflugregeln hast du die Streckenfreigabe angefragt,
     Clearance hat sie dir eben gegeben.
   prompt: Lies die Freigabe zurück.
-  distractors: [request taxi, "hold short of runway {airfield.runway|spoken}"]
+  distractors:
+    - request taxi
+    - "hold short of runway {airfield.runway|spoken}"
+    - readback correct
+    - "cleared to {airfield.name} airport"
+    - cleared for takeoff
+    - "{airfield.descend} {alt|spoken}"
+  pick: 4
   explain: >-
     Die Freigabe kommt in fester Reihenfolge – Ziel, Route, Höhe, Abflugfrequenz, Squawk – und genau so
-    liest du sie zurück, dein Rufzeichen am Ende. Rollen und Rollhalt kommen erst danach von Ground.
+    liest du sie zurück, dein Rufzeichen am Ende. Ziel ist {dest.name}, nicht der Platz, auf dem du stehst. Rollen
+    und Rollhalt kommen erst danach von Ground, die Startfreigabe vom Tower.
 
 - id: m3-l3-memory-clearance
   type: memory
@@ -405,8 +426,11 @@
     Du stehst angelassen auf dem Vorfeld und hast die ATIS-Ausgabe **{atis.letter}** gehört. Du bist zum ersten Mal
     auf diesem Platz und kennst die Rollwege nicht.
   prompt: Bitte Ground um eine Führung über den Platz.
-  distractors: [request startup, "{airfield.name} Tower"]
-  explain: Adressat, Rufzeichen, ATIS, dann der Hinweis, dass du fremd bist, und die Bitte.
+  distractors: [request startup, "{airfield.name} Tower", request taxi, "{turn} on {twA}", "{wingman|spoken}"]
+  pick: 3
+  explain: >-
+    Adressat, Rufzeichen, ATIS, dann der Hinweis, dass du fremd bist, und die Bitte. Mit „request taxi“ bekämst du
+    nur eine normale Rollfreigabe, die du ohne Ortskenntnis nicht abrollen kannst. Wo du abbiegst, sagt dir Ground.
 
 - id: m3-l3-anatomy-turn
   type: anatomy
@@ -438,12 +462,17 @@
 - id: m3-l3-build-giveway
   type: build
   call: m3-give-way
+  vars:
+    # Wie am Funkspruch; dazu ein anderes Flugzeug als Störbaustein.
+    other: { oneOf: [tanker, C-130, two-ship of Eagles, Hornet] }
+    otherX: { oneOf: [tanker, C-130, two-ship of Eagles, Hornet], distinctFrom: [other] }
   situation: Du rollst zur Startbahn. An der nächsten Kreuzung kommt ein anderes Flugzeug, Ground lässt dich warten.
   prompt: Bestätige, dass du dem anderen Flugzeug Vorfahrt gibst.
-  distractors: [roger, wilco]
+  distractors: [roger, wilco, affirm, "giving way to the {otherX}", holding position]
+  pick: 3
   explain: >-
     Zurücklesen statt „roger“: Mit dem Flugzeugtyp zeigst du, dass du das richtige Flugzeug gefunden
-    hast.
+    hast – genau das, das Ground genannt hat.
 
 - id: m3-l3-hold-vs-short
   type: choice
@@ -461,7 +490,7 @@
     „hold short“ ist ein Haltepunkt vor einer Bahn, „hold position“ ein Halt auf der Stelle. Beides
     liest du zurück.
 
-# ------------------------------------------------------------ Lektion 4: EOR
+# ------------------------------------------------------------ m3-l4 (Modul 2): EOR
 - id: m3-l4-no-intercom
   type: choice
   prompt: >-
@@ -546,7 +575,7 @@
     - [Arming, Waffen scharf machen]
     - [De-Arming, Waffen nach der Landung wieder sichern]
 
-# ------------------------------------------------------------ Lektion 5: Tower
+# ------------------------------------------------------------ m3-l5 (Modul 2): Tower
 - id: m3-l5-match-tower
   type: match
   prompt: Was darfst du nach welcher Anweisung?
@@ -580,7 +609,14 @@
     Dein Flight hat **{flightSize}** Flugzeuge. Ihr steht am Rollhalt von Bahn **{airfield.runway}**, alle Checks
     sind durch.
   prompt: Melde euch beim Tower abflugbereit.
-  distractors: [ready for takeoff, "{airfield.name} Ground"]
+  distractors:
+    - ready for takeoff
+    - "{airfield.name} Ground"
+    - flight of three
+    - line up and wait
+    - "departing runway {airfield.runway|spoken}"
+    - request taxi
+  pick: 3
   explain: >-
     „ready for departure“, nicht „ready for takeoff“ – das Wort „takeoff“ bleibt der Freigabe
     vorbehalten. Und am Rollhalt sprichst du schon mit dem Tower.
@@ -590,8 +626,11 @@
   call: m3-takeoff-clearance
   situation: Du stehst ausgerichtet auf der Bahn. Der Tower gibt dir die Startfreigabe.
   prompt: Lies die Startfreigabe zurück.
-  distractors: [roger, "wind {wx.wind|spoken}"]
-  explain: Bahn und „cleared for takeoff“, dann dein Rufzeichen. Den Wind musst du nicht zurücklesen.
+  distractors: [roger, "wind {wx.wind|spoken}", line up and wait, cleared to land, ready for departure]
+  pick: 3
+  explain: >-
+    Bahn und „cleared for takeoff“ – genau die Freigabe, die du bekommen hast –, dann dein Rufzeichen. Den Wind musst
+    du nicht zurücklesen.
 
 - id: m3-l5-input-takeoff
   type: input
@@ -675,7 +714,7 @@
     Tower-Freigaben auf die Bahn wie „on to hold“ oder „cleared for takeoff“ werden immer quittiert. In BMS
     und DCS spricht ATC dagegen nur mit dem Lead.
 
-# ------------------------------------------------------------ Lektion 6: Departure
+# ------------------------------------------------------------ m3-l6 (Modul 2): Departure
 - id: m3-l6-build-checkin
   type: build
   call: m3-departure-checkin
@@ -684,8 +723,17 @@
     Du steigst nach dem Start durch **{altA}.000 ft** und bist auf **{altB}.000 ft** freigegeben. Der Tower hat dich
     eben abgegeben.
   prompt: Mach deinen Erstanruf bei Departure.
-  distractors: ["{airfield.name} Tower", request startup]
-  explain: Adressat, Rufzeichen, aktuelle Höhe, freigegebene Höhe. Den Tower hast du schon verlassen.
+  distractors:
+    - "{airfield.name} Tower"
+    - request startup
+    - "descending to {altB|spoken} thousand"
+    - "leaving {altB|spoken} thousand"
+    - "angels {altB|spoken}"
+    - radar contact
+  pick: 3
+  explain: >-
+    Adressat, Rufzeichen, aktuelle Höhe, freigegebene Höhe. Den Tower hast du schon verlassen. „radar contact“ sagt
+    Departure in der Antwort. „angels“ ist das Höhenformat für taktische Stellen, nicht für die Flugsicherung.
 
 - id: m3-l6-radar-contact
   type: choice

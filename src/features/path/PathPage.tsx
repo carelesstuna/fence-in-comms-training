@@ -1,23 +1,29 @@
 import { Link } from 'react-router'
-import type { Module } from '../../core/content/schema'
+import type { Module, ModuleGroup, RequiredFor } from '../../core/content/schema'
 import {
   checkridesRequiring,
   checkrideStatus,
+  doneVia,
   isModuleSkipped,
-  isOpenedBySkip,
+  lessonDuty,
   lessonState,
+  modulePrerequisites,
   moduleState,
   nextLesson,
+  openedBy,
+  profileLessons,
   rankFor,
-  trackPrerequisites,
   type ModuleState,
 } from '../../core/progress/progress'
 import { hasExam } from '../../core/progress/exam'
 import { currentStreak, dailyPlan, doneToday, formatDue } from '../../core/progress/review'
+import { openMistakes } from '../../core/progress/mistakes'
+import { MISTAKES_PATH, practiceMistakesUrl } from '../mistakes/links'
 import { useApp } from '../../state/store'
 import { content } from '../../ui/run'
 import { aircraftLabel } from '../../core/content/aircraft'
 import { RankBar } from '../../components/Layout'
+import { BUILDING_DONE, BUILDING_TITLE, OPENED_BY_UPDATE, OPENED_BY_UPDATE_TITLE } from '../../ui/labels'
 import { SkipToModule } from './SkipToModule'
 
 const STATE_BADGE: Record<string, [string, string]> = {
@@ -29,14 +35,56 @@ const STATE_BADGE: Record<string, [string, string]> = {
 
 const TAG = 'rounded border px-1.5 py-0.5 text-[11px]'
 
-/** Wann eine gesperrte Spur aufgeht: nach dem ganzen Kern oder (Spur W) schon nach einem bestimmten Modul. */
-function trackLockedText(m: Module): string {
-  const req = trackPrerequisites(content, m.id)
-  const all = content.curriculum.modules.filter((x) => x.group === 'core' && x.status === 'available')
-  if (req.length >= all.length) return 'Öffnet sich, wenn alle Kernmodule erledigt sind.'
-  const codes = req.map((x) => x.code)
-  const list = codes.length > 1 ? `${codes.slice(0, -1).join(', ')} und ${codes[codes.length - 1]}` : codes[0]
-  return `Öffnet sich, wenn Modul ${list} erledigt ${codes.length > 1 ? 'sind' : 'ist'} – per Lektionen, Einstufung oder Modulprüfung.`
+const list = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}` : items.join(''))
+
+/** Für wen eine Lektion mit `requiredFor` Pflicht ist – für die Hinweise an optionalen Lektionen. */
+const REQUIRED_FOR_LABEL: Record<RequiredFor, string> = { jets: 'Jets' }
+
+/** Die vier Abschnitte des Ausbildungswegs. */
+const SECTIONS: { group: ModuleGroup; title: string; intro: string }[] = [
+  {
+    group: 'core',
+    title: 'Grundausbildung',
+    intro:
+      'Der Weg einer Flugschule – von der Platzrunde ohne Tower über den Überlandflug bis zum Verband. Modul für Modul, die Lektionen darin in freier Wahl. Was du schon kannst, überspringst du per Einstufungstest (jederzeit und beliebig oft) oder bewusst mit „Direkt zu Modul …“.',
+  },
+  {
+    group: 'extra',
+    title: 'Zusatzqualifikationen',
+    intro:
+      'Was bestimmte Muster zusätzlich brauchen – je nach Flugzeug empfohlen. Sie bringen XP und Abzeichen, sind aber keine Voraussetzung für Checkrides. Jedes Modul sagt, wonach es empfohlen ist; öffnen lässt es sich jederzeit.',
+  },
+  {
+    group: 'ops',
+    title: 'Einsatzausbildung',
+    intro: 'Funk im Einsatz – mit AWACS, im Luftkampf und mit dem JTAC. Jedes Modul sagt, wonach es empfohlen ist; öffnen lässt es sich jederzeit.',
+  },
+  { group: 'final', title: 'Gesamtmissionen', intro: 'Komplette Missionen, in denen alles Gelernte zusammenkommt.' },
+]
+
+/** Hinweis, wenn ein Modul außerhalb der Grundausbildung gesperrt ist: wonach es empfohlen ist. */
+function lockedText(m: Module): string {
+  const req = modulePrerequisites(content, m.id)
+  const many = req.length > 1
+  return `Empfohlen nach Modul ${list(req.map((x) => x.code))} – öffnet sich, wenn ${many ? 'sie' : 'es'} erledigt ${many ? 'sind' : 'ist'} (per Lektionen, Einstufung oder Modulprüfung), oder gleich mit „Direkt zu Modul ${m.code}“.`
+}
+
+/**
+ * Wann ein übersprungenes Modul als erledigt zählt – nur mit den Wegen, die es hat (G3 z. B. hat keine Einstufung, aber
+ * eine Prüfung). Lektionen nur für bestimmte Flugzeuge (`requiredFor`) zählen dafür nie mit.
+ */
+function skippedText(m: Module): string {
+  const special = [...new Set(m.lessons.flatMap((id) => content.lessons.get(id)?.requiredFor ?? []))]
+  const lessons = `alle Pflichtlektionen gespielt sind${special.length ? ` (die Lektionen nur für ${list(special.map((r) => REQUIRED_FOR_LABEL[r]))} zählen nicht mit)` : ''}`
+  const tests = [m.placement && 'die Einstufung', hasExam(content, m.id) && 'die Modulprüfung'].filter((x): x is string => !!x)
+  const or = tests.length ? ` oder ${tests.join(' oder ')} bestanden ist` : ''
+  return `Ein späteres Modul ist schon erreicht. Dieses zählt erst als erledigt, wenn ${lessons}${or}.`
+}
+
+/** Hinweis, wenn ein Modul zu den Flugzeugen im Profil passt – damit man es findet (P3-01). */
+function aircraftTag(m: Module, profileAircraft: readonly string[]): string | null {
+  if (m.group === 'core' || !profileAircraft.some((a) => m.aircraft.includes(a))) return null
+  return 'empfohlen für dein Flugzeug'
 }
 
 /** Knopf zum Einstufungstest – Beschriftung je nach bisherigen Versuchen. */
@@ -89,21 +137,30 @@ function ExamButton({ m, state, lessonsDone }: { m: Module; state: ModuleState; 
 function ModuleCard({ m }: { m: Module }) {
   const progress = useApp((s) => s.progress)
   const profileAircraft = useApp((s) => s.profile.aircraft)
-  // Spur passt zu den Flugzeugen im Profil (z. B. Warbirds) – damit man sie findet (P3-01)
-  const matchesProfile = m.group === 'track' && profileAircraft.some((a) => m.aircraft.includes(a))
+  const fitsAircraft = aircraftTag(m, profileAircraft)
   const state = moduleState(content, progress, m.id)
-  const [badge, badgeCls] = STATE_BADGE[state]
-  const doneCount = m.lessons.filter((id) => progress.lessons[id]).length
+  // Im Aufbau und über die Lektionen erledigt: nur bis neue Lektionen dazukommen
+  const [badge, badgeCls] =
+    state === 'done' && m.building && doneVia(content, m, progress) === 'lessons' ? [BUILDING_DONE, STATE_BADGE.done[1]] : STATE_BADGE[state]
+  // Fortschritt zählt die Lektionen, die für dieses Profil Pflicht sind (mit Jet z. B. auch den Crew Chief)
+  const counted = profileLessons(content, m, profileAircraft)
+  const doneCount = counted.filter((id) => progress.lessons[id]).length
   const placed = progress.placements?.[m.id]?.passed
   const examined = progress.exams?.[m.id]?.passed
   const skipped = isModuleSkipped(content, progress, m.id)
-  const unlocked = !skipped && isOpenedBySkip(content, progress, m.id)
-  const next = nextLesson(content, progress, m.id)
+  // Nur dank einer Freischaltung offen: selbst mit „Direkt zu …“ oder von der Umstellung auf den neuen Lehrplan
+  const opened = skipped ? null : openedBy(content, progress, m.id)
+  const next = nextLesson(content, progress, m.id, profileAircraft)
   const active = state === 'available' || state === 'done'
   const core = content.curriculum.modules.filter((x) => x.group === 'core' && x.status === 'available')
-  const before = core[core.findIndex((x) => x.id === m.id) - 1]
-  // Für welchen noch offenen Checkride dieses Modul erledigt sein muss – passend zur Checkride-Karte
-  const checkrides = state === 'done' || state === 'planned' ? [] : checkridesRequiring(content, m.id).filter((r) => !progress.checkrides?.[r.id]?.passed)
+  const before = m.group === 'core' ? core[core.findIndex((x) => x.id === m.id) - 1] : undefined
+  // Für welchen noch offenen Checkride dieses Modul erledigt sein muss – passend zur Checkride-Karte – bzw. welche
+  // seiner Lektionen der Checkride verlangt (die zählen auch nach Einstufung oder Prüfung erst, wenn sie gespielt sind)
+  const rides = state === 'planned' ? [] : checkridesRequiring(content, m.id).filter((r) => !progress.checkrides?.[r.id]?.passed)
+  const checkrides = state === 'done' ? [] : rides.filter((r) => r.checkride?.requires.includes(m.id))
+  const rideLessons = rides.flatMap((r) =>
+    (r.checkride?.requires ?? []).filter((id) => m.lessons.includes(id) && !progress.lessons[id]).map((id) => ({ rank: r, lessonId: id })),
+  )
   return (
     <section className={`rounded-xl border bg-panel ${active ? 'border-line' : 'border-line/60'}`}>
       <div className="flex items-start gap-4 p-4">
@@ -116,24 +173,31 @@ function ModuleCard({ m }: { m: Module }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className={`text-lg font-semibold ${active ? 'text-white' : 'text-white/70'}`}>{m.title}</h3>
             <span className={`${TAG} ${badgeCls}`}>{badge}</span>
-            {placed && <span className={`${TAG} border-amber-hud/40 text-amber-hud`}>eingestuft</span>}
+            {m.building && state !== 'planned' && (
+              <span className={`${TAG} border-line text-muted`} title={BUILDING_TITLE}>
+                im Aufbau
+              </span>
+            )}
+            {placed &&<span className={`${TAG} border-amber-hud/40 text-amber-hud`}>eingestuft</span>}
             {examined && <span className={`${TAG} border-amber-hud/40 text-amber-hud`}>geprüft</span>}
             {skipped && (
-              <span
-                className={`${TAG} border-line text-muted`}
-                title="Ein späteres Modul ist schon erreicht. Dieses zählt erst als erledigt, wenn alle Lektionen gespielt sind oder die Einstufung bestanden ist."
-              >
+              <span className={`${TAG} border-line text-muted`} title={skippedText(m)}>
                 übersprungen
               </span>
             )}
-            {unlocked && <span className={`${TAG} border-line text-muted`}>direkt freigeschaltet</span>}
-            {matchesProfile && <span className={`${TAG} border-violet-400/40 text-violet-200`}>passt zu deinen Flugzeugen</span>}
+            {opened === 'skip' && <span className={`${TAG} border-line text-muted`}>direkt freigeschaltet</span>}
+            {opened === 'update' && (
+              <span className={`${TAG} border-line text-muted`} title={OPENED_BY_UPDATE_TITLE}>
+                {OPENED_BY_UPDATE}
+              </span>
+            )}
+            {fitsAircraft && <span className={`${TAG} border-violet-400/40 text-violet-200`}>{fitsAircraft}</span>}
           </div>
           <p className="text-sm text-muted">{m.subtitle}</p>
-          {state === 'locked' && m.group === 'track' && <p className="mt-1 text-sm text-muted">{trackLockedText(m)}</p>}
+          {state === 'locked' && m.group !== 'core' && <p className="mt-1 text-sm text-muted">{lockedText(m)}</p>}
           {state === 'locked' && before && (
             <p className="mt-1 text-sm text-muted">
-              Öffnet sich, wenn Modul {before.code} erledigt ist – oder sofort mit bestandenem Einstufungstest.
+              Öffnet sich, wenn Modul {before.code} erledigt ist{m.placement ? ' – oder sofort mit bestandenem Einstufungstest' : ''}.
             </p>
           )}
           {checkrides.length > 0 && (
@@ -141,10 +205,16 @@ function ModuleCard({ m }: { m: Module }) {
               Voraussetzung für den Checkride zum {checkrides.map((r) => r.name).join(' und ')}: alle Lektionen spielen oder Einstufung bzw. Modulprüfung bestehen.
             </p>
           )}
+          {rideLessons.length > 0 && (
+            <p className="mt-1 text-sm text-amber-hud/90">
+              Voraussetzung für den Checkride zum {list([...new Set(rideLessons.map((x) => x.rank.name))])}: die Lektion
+              {rideLessons.length > 1 ? 'en' : ''} {list(rideLessons.map((x) => `„${content.lessons.get(x.lessonId)?.title ?? x.lessonId}“`))}.
+            </p>
+          )}
           {m.lessons.length > 0 && active && (
             <>
               <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/5">
-                <div className="h-full bg-phosphor" style={{ width: `${(doneCount / m.lessons.length) * 100}%` }} />
+                <div className="h-full bg-phosphor" style={{ width: `${counted.length ? (doneCount / counted.length) * 100 : 0}%` }} />
               </div>
               <ol className="mt-3 space-y-1">
                 {m.lessons.map((id, i) => {
@@ -152,12 +222,28 @@ function ModuleCard({ m }: { m: Module }) {
                   const ls = lessonState(content, progress, id)
                   const recommended = state !== 'done' && id === next
                   const icon = ls === 'done' ? '✓' : recommended ? '▸' : '○'
+                  const duty = lessonDuty(content, id, profileAircraft)
+                  const dutyFor = l?.requiredFor ? REQUIRED_FOR_LABEL[l.requiredFor] : ''
+                  const dutyTag =
+                    duty === 'aircraft' ? (
+                      <span
+                        className={`${TAG} border-violet-400/40 font-normal text-violet-200`}
+                        title={`Pflicht für ${dutyFor} – zählt für deinen Fortschritt, aber nicht dafür, ob das Modul erledigt ist.`}
+                      >
+                        Pflicht für dein Flugzeug
+                      </span>
+                    ) : duty === 'optional' ? (
+                      <span className={`${TAG} border-line font-normal text-muted`} title={`Pflicht für ${dutyFor} – mit den Flugzeugen in deinem Profil freiwillig.`}>
+                        optional
+                      </span>
+                    ) : null
                   return (
                     <li key={id}>
                       {ls === 'locked' ? (
                         <span className="flex items-center gap-2 py-1 text-sm text-muted">
                           <span className="w-4 text-center font-mono">·</span>
                           {i + 1}. {l?.title}
+                          {dutyTag}
                         </span>
                       ) : (
                         <Link
@@ -169,6 +255,7 @@ function ModuleCard({ m }: { m: Module }) {
                             {i + 1}. {l?.title}
                           </span>
                           {recommended && <span className={`${TAG} border-phosphor/50 font-normal text-phosphor`}>empfohlen</span>}
+                          {dutyTag}
                           <span className="hidden text-xs font-normal text-muted group-hover:inline">· {l?.minutes} min</span>
                         </Link>
                       )}
@@ -176,7 +263,7 @@ function ModuleCard({ m }: { m: Module }) {
                   )
                 })}
               </ol>
-              {state === 'available' && doneCount < m.lessons.length && m.lessons.length > 1 && (
+              {state === 'available' && doneCount < counted.length && m.lessons.length > 1 && (
                 <p className="mt-1 text-xs text-muted">Jede Lektion ist frei wählbar – die empfohlene folgt der Reihenfolge.</p>
               )}
             </>
@@ -192,7 +279,7 @@ function ModuleCard({ m }: { m: Module }) {
                 </Link>
               )}
               <PlacementButton m={m} state={state} />
-              <ExamButton m={m} state={state} lessonsDone={m.lessons.length > 0 && doneCount === m.lessons.length} />
+              <ExamButton m={m} state={state} lessonsDone={counted.length > 0 && doneCount === counted.length} />
               <SkipToModule moduleId={m.id} />
             </div>
           )}
@@ -233,6 +320,34 @@ function DailyCard() {
         )}
         <Link to="/daily?frei" className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim">
           Freies Training
+        </Link>
+      </div>
+    </section>
+  )
+}
+
+/** Zum Nacharbeiten: falsch beantwortete Übungen, bis sie einmal richtig sind – nur, wenn etwas offen ist. */
+function MistakesCard() {
+  const progress = useApp((s) => s.progress)
+  const profile = useApp((s) => s.profile)
+  const open = openMistakes(content, progress, profile).length
+  if (open === 0) return null
+  return (
+    <section className="rounded-xl border border-line bg-panel p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">Fehler</span>
+        <h3 className="font-semibold text-white">Zum Nacharbeiten · {open}</h3>
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        {open === 1 ? 'Eine Übung, die' : `${open} Übungen, die`} noch nicht saß{open === 1 ? '' : 'en'} – mit der Erklärung aus der Lektion und neu
+        gewürfelt zum Üben. Einmal richtig, und sie {open === 1 ? 'ist' : 'sind'} von der Liste.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Link to={MISTAKES_PATH} className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim">
+          Liste ansehen
+        </Link>
+        <Link to={practiceMistakesUrl()} className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim">
+          Alle üben
         </Link>
       </div>
     </section>
@@ -282,12 +397,16 @@ function CheckrideCard() {
   )
 }
 
-function TrackCard({ m }: { m: Module }) {
+/** Kleine Kachel für ein Modul in Vorbereitung (außerhalb der Grundausbildung). */
+function PlannedCard({ m }: { m: Module }) {
+  const profileAircraft = useApp((s) => s.profile.aircraft)
+  const fitsAircraft = aircraftTag(m, profileAircraft)
   return (
     <div className="rounded-xl border border-line/70 bg-panel p-4 opacity-80">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-md border border-line font-mono font-semibold text-muted">{m.code}</span>
         <h3 className="font-semibold text-white">{m.title}</h3>
+        {fitsAircraft && <span className={`${TAG} border-violet-400/40 text-violet-200`}>{fitsAircraft}</span>}
       </div>
       <p className="mt-2 text-sm text-muted">{m.subtitle}</p>
       {m.aircraft.length > 0 && (
@@ -299,7 +418,7 @@ function TrackCard({ m }: { m: Module }) {
           ))}
         </div>
       )}
-      {/* plannedFor ist Projektplanung („Iteration 6+“) und bleibt intern (E5-11, U1-15, U2-18) */}
+      {/* plannedFor ist Projektplanung („Etappe 5“) und bleibt intern (E5-11, U1-15, U2-18) */}
       <p className="mt-2 text-xs text-muted">In Vorbereitung</p>
     </div>
   )
@@ -307,57 +426,41 @@ function TrackCard({ m }: { m: Module }) {
 
 export function PathPage() {
   const modules = content.curriculum.modules
-  const core = modules.filter((m) => m.group === 'core')
-  const tracks = modules.filter((m) => m.group === 'track')
-  // Spuren mit Lektionen bekommen die volle Modulkarte, geplante bleiben kleine Kacheln.
-  const playableTracks = tracks.filter((m) => m.status === 'available')
-  const plannedTracks = tracks.filter((m) => m.status !== 'available')
-  const later = modules.filter((m) => m.group === 'later')
   return (
     <div className="space-y-8">
       <div className="space-y-3">
         <RankBar />
         <DailyCard />
+        <MistakesCard />
         <CheckrideCard />
       </div>
-      <div>
-        <h2 className="mb-1 text-lg font-semibold">Gemeinsamer Kern</h2>
-        <p className="mb-3 text-sm text-muted">
-          Die Grundlagen für jeden Piloten – Modul für Modul, die Lektionen darin in freier Wahl. Was du schon kannst, überspringst du per
-          Einstufungstest (jederzeit und beliebig oft) oder bewusst mit „Direkt zu Modul …“.
-        </p>
-        <div className="space-y-3">
-          {core.map((m) => (
-            <ModuleCard key={m.id} m={m} />
-          ))}
-        </div>
-      </div>
-      <div>
-        <h2 className="mb-1 text-lg font-semibold">Spuren</h2>
-        <p className="mb-3 text-sm text-muted">
-          Spezialisierungen für bestimmte Einsätze und Muster – du wählst frei, in welche Richtung es geht. Jede Spur sagt, ab wann sie offen ist.
-        </p>
-        {playableTracks.length > 0 && (
-          <div className="mb-3 space-y-3">
-            {playableTracks.map((m) => (
-              <ModuleCard key={m.id} m={m} />
-            ))}
+      {SECTIONS.map(({ group, title, intro }) => {
+        const inGroup = modules.filter((m) => m.group === group)
+        if (inGroup.length === 0) return null
+        // Spielbare Module bekommen die volle Modulkarte, geplante außerhalb der Grundausbildung kleine Kacheln
+        const cards = group === 'core' ? inGroup : inGroup.filter((m) => m.status === 'available')
+        const tiles = group === 'core' ? [] : inGroup.filter((m) => m.status !== 'available')
+        return (
+          <div key={group}>
+            <h2 className="mb-1 text-lg font-semibold">{title}</h2>
+            <p className="mb-3 text-sm text-muted">{intro}</p>
+            {cards.length > 0 && (
+              <div className="mb-3 space-y-3">
+                {cards.map((m) => (
+                  <ModuleCard key={m.id} m={m} />
+                ))}
+              </div>
+            )}
+            {tiles.length > 0 && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {tiles.map((m) => (
+                  <PlannedCard key={m.id} m={m} />
+                ))}
+              </div>
+            )}
           </div>
-        )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {plannedTracks.map((m) => (
-            <TrackCard key={m.id} m={m} />
-          ))}
-        </div>
-      </div>
-      <div>
-        <h2 className="mb-3 text-lg font-semibold">Später</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {later.map((m) => (
-            <TrackCard key={m.id} m={m} />
-          ))}
-        </div>
-      </div>
+        )
+      })}
     </div>
   )
 }

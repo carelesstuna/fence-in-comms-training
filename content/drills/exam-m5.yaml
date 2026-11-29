@@ -1,4 +1,4 @@
-# Prüfungsfragen für Modul 5 (AWACS-Grundlagen). Die Fragen kommen nur in der Modulprüfung vor (`exam: true`), in keiner
+# Prüfungsfragen zu den Lektionen m5-l1 bis m5-l6 (heute Modul E1, AWACS, Bullseye & Brevity). Die Fragen kommen nur in der Modulprüfung vor (`exam: true`), in keiner
 # Lektion und keiner Einstufung. Die Lektion einer Frage steht am Anfang der ID (m5-l3-x-… gehört zu m5-l3).
 # Dazu zählen auch drei Übungen in content/drills/m5.yaml, die mit `exam: true` markiert sind: m5-l2-anatomy-track,
 # m5-l3-why-braa und m5-l3-clean.
@@ -6,7 +6,7 @@
 # Communication“ (2021); ANCHOR und die Aspekt-Winkel: ATP 1-02.1. Die Funksprüche stehen in content/calls/m5.yaml.
 # Gewürfelt wird, was nichts an der Antwort ändert (Rufzeichen, Zahlen, Lage) oder was die Antwort mitrechnet.
 
-# ------------------------------------------------------------ Lektion 1: Anmelden beim AWACS
+# ------------------------------------------------------------ m5-l1: Anmelden beim AWACS
 - id: m5-l1-x-mnpopca-match
   type: match
   exam: true
@@ -58,7 +58,24 @@
     Die Höhe eines Freundes – hier deine eigene – heißt „angels“, danach Ziffer für Ziffer: angels {ang|spoken}. „Thousand“
     sagst du nur bei der Höhe von Kontakten.
 
-# ------------------------------------------------------------ Lektion 2: Bullseye
+# Früher in m1-l3 („Zahlen im Funk“) – angels gehört heute zu m5-l1.
+- id: m5-l1-x-angels-meaning
+  type: choice
+  exam: true
+  vars:
+    ang: { number: angels }
+  prompt: Ein Flight meldet „angels {ang|spoken}“. Wie hoch fliegt er?
+  options:
+    - "{ang}.000 Fuß über dem Meer"
+    - "{ang}00 Fuß über Grund"
+    - "{ang}.000 Meter über dem Meer"
+    - "{ang}.000 Fuß über dem Platz"
+  answer: 0
+  explain: >-
+    „angels“ heißt Tausend Fuß über dem Meer, wie der Höhenmesser mit QNH. Danach kommen nur die Tausender, Ziffer für
+    Ziffer – kein „thousand“ mehr dahinter. Hundert Fuß über Grund wären „cherubs“.
+
+# ------------------------------------------------------------ m5-l2: Bullseye
 - id: m5-l2-x-plot-place
   type: plot
   exam: true
@@ -107,7 +124,7 @@
     Die Peilung zeigt immer **vom** Bullseye **zur** Gruppe. Stehst du am Bullseye, ist {gb} direkt dein Kurs; den
     Gegenkurs brauchst du nur, wenn du **zum** Bullseye fliegen willst.
 
-# ------------------------------------------------------------ Lektion 3: BRAA und Bogey Dope
+# ------------------------------------------------------------ m5-l3: BRAA und Bogey Dope
 - id: m5-l3-x-read-braa
   type: form
   exam: true
@@ -182,7 +199,7 @@
     Adressat, dein Rufzeichen, „bogey dope“ und der Gruppenname. Ohne Namen bekommst du das BRAA zur nächsten Gruppe;
     mit Namen zu genau dieser (ATP 3-52.4, S. 22).
 
-# ------------------------------------------------------------ Lektion 4: Picture
+# ------------------------------------------------------------ m5-l4: Picture
 - id: m5-l4-x-plot-ladder-trail
   type: plot
   exam: true
@@ -254,7 +271,7 @@
     „Faded“ gilt nur für Gegner. Fehlen Sensordaten zu einem Freund, heißt es „negative contact“ (ATP 3-52.4, S. 64).
     „Vanished“ passt nur zu einer Gegnergruppe, die nach einem erfolgreichen Schuss gestrichen wurde.
 
-# ------------------------------------------------------------ Lektion 5: Declare
+# ------------------------------------------------------------ m5-l5: Declare
 - id: m5-l5-x-call-declare
   type: call
   exam: true
@@ -317,7 +334,7 @@
     Code antwortet, ist aber falsch) sagen nur etwas über die IFF-Antwort – „bogey paints“ bleibt ein Bogey. bandit,
     hostile und furball sind dagegen Declarations.
 
-# ------------------------------------------------------------ Lektion 6: Auf CAP-Station
+# ------------------------------------------------------------ m5-l6: Auf CAP-Station
 - id: m5-l6-x-plot-vic-trail
   type: plot
   exam: true

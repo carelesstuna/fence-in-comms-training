@@ -11,6 +11,7 @@
  * so funktioniert die Bewertung auch für Sprach-Transkripte ohne Kommas.
  */
 import { matchAny, normalizeTokens, normalizeTokensWithDigits, type SpellingFix } from '../phraseology/normalize'
+import { NameSounds } from './sound'
 
 export interface ScoreSegment {
   text: string
@@ -302,9 +303,10 @@ const collapseDoubles = (w: string) => w.replace(/(.)\1+/g, '$1')
 /**
  * Wie genau ein Wort passen muss.
  * - `strict`: Brevity und Standardwörter – nur die genaue Schreibung, locked ≠ blocked, state ≠ skate.
- * - `name`: Rufzeichen und Stationen beim Sprechen – die Erkennung verhört sich bei Namen leichter, als man
- *   sich vertippt („cold“ für Colt, „range“ für Rage). Unter den Rufzeichen-Namen der Inhalte liegen keine
- *   zwei so nah beieinander, ein falsches Rufzeichen bleibt also falsch.
+ * - `name`: Rufzeichen, Stationen und Platznamen beim Sprechen – die Erkennung verhört sich bei Namen leichter, als
+ *   man sich vertippt („cold“ für Colt, „range“ für Rage). Unter den Rufzeichen- und Flugplatznamen der Inhalte liegen
+ *   keine zwei so nah beieinander, ein falscher Name bleibt also falsch (Gegenprobe in speech.test.ts). Mit den
+ *   bekannten Namen (`ScoreOptions.names`) zählt auch, was nur so klingt („Ozen“ für Osan, „UZ“ für Uzi; sound.ts).
  * - sonst Tippfehler-tolerant.
  */
 type Leniency = 'strict' | 'typo' | 'name'
@@ -313,12 +315,13 @@ type Leniency = 'strict' | 'typo' | 'name'
  * Doppelte Buchstaben egal („Pappa“); ab 5 Buchstaben 1 Fehler (Namen: ab 4), ab 9 Buchstaben 2.
  * Mehr nicht: „field“ für Enfield ist kein Verhörer des Namens, sondern ein verschluckter Teil.
  */
-function wordMatch(expected: string, got: string, leniency: Leniency): 'exact' | 'typo' | null {
+function wordMatch(expected: string, got: string, leniency: Leniency, sounds?: NameSounds): 'exact' | 'typo' | null {
   if (expected === got) return 'exact'
   if (leniency === 'strict') return null
   if (collapseDoubles(expected) === collapseDoubles(got)) return 'typo'
   const allowed = expected.length >= 9 ? 2 : expected.length >= (leniency === 'name' ? 4 : 5) ? 1 : 0
-  return allowed > 0 && editDistance(expected, got) <= allowed ? 'typo' : null
+  if (allowed > 0 && editDistance(expected, got) <= allowed) return 'typo'
+  return leniency === 'name' && sounds?.matches(expected, got) ? 'typo' : null
 }
 
 function numDiff(a: number, b: number, tolerance: number | undefined): number {
@@ -350,8 +353,15 @@ const JOINERS = new Set(['at'])
  * die Bahn. Das gilt als richtig, mit Hinweis auf den vollständigen Wortlaut.
  */
 const DROPPABLE_BEFORE_NUMBER = new Set(['runway'])
+/**
+ * Kleine Wörter, die die Erkennung gern verhört („and taxiway Delta“ für „at taxiway Delta“) – gesprochen zählen sie in
+ * einem erlaubten Teil nicht als Widerspruch.
+ */
+const SMALL_WORDS = new Set(['and', 'add', 'that', 'an', 'it', 'is', 'as'])
 /** Kleine Wörter verschluckt die Spracherkennung gern – beim Sprechen dürfen sie fehlen („flight four“). */
 const ARTICLES = new Set(['the', 'a', 'an', 'of'])
+/** Wörter, mit denen eine Ortsangabe beginnt – „on the apron“ und „at taxiway Delta“ sind beides Ortsangaben. */
+const PLACE_WORDS = new Set(['at', 'on', 'in'])
 /**
  * Buchstabieralphabet: Unter den 26 Wörtern liegen keine zwei nah beieinander, beim Sprechen darf
  * die Erkennung also etwas daneben liegen („information gulf“).
@@ -365,6 +375,8 @@ interface MatchRules {
   spoken: boolean
   /** Getippt: Zahlen, die der Funkspruch in Worten hat, gelten nur in Worten. */
   numbersInWords: boolean
+  /** Gesprochen, mit bekannten Namen: Namen dürfen auch nur so klingen. */
+  sounds?: NameSounds
 }
 
 function matchAt(seg: Item[], user: Item[], start: number, used: boolean[], rules: MatchRules): Match | null {
@@ -389,7 +401,8 @@ function matchAt(seg: Item[], user: Item[], start: number, used: boolean[], rule
     if (!u || used[j]) return null
     if (s.kind === 'word') {
       if (u.kind !== 'word') return null
-      const w = wordMatch(s.w, u.w, rules.spoken && leniency === 'typo' && ALPHABET.has(s.w) ? 'name' : leniency)
+      const alphabet = rules.spoken && leniency === 'typo' && ALPHABET.has(s.w)
+      const w = alphabet ? wordMatch(s.w, u.w, 'name') : wordMatch(s.w, u.w, leniency, rules.sounds)
       if (!w) return null
       if (w === 'typo') typos.push([u.w, s.w])
       heard.push(u.w)
@@ -501,6 +514,24 @@ const STRICT_ROLES = new Set(['brevity', 'proword'])
 const NAME_ROLES = new Set(['addressee', 'callsign'])
 
 /**
+ * Welche Teile sind Namen? Adressat und Rufzeichen – und jeder andere Teil, dessen Wörter alle schon in einem davon
+ * stehen: der Platzname am Ende einer Selbstansage („Seosan Traffic, …, Seosan“, Rolle `info`) oder das eigene
+ * Rufzeichen in einer anderen Rolle. Für sie gilt beim Sprechen die Namens-Toleranz, egal welche Rolle sie haben.
+ */
+function nameSegments(segments: readonly ScoreSegment[], segItems: readonly Item[][][]): boolean[] {
+  const names = new Set<string>()
+  segments.forEach((seg, i) => {
+    if (!NAME_ROLES.has(seg.role)) return
+    for (const alt of segItems[i]) for (const it of alt) if (it.kind === 'word') names.add(it.w)
+  })
+  return segments.map((seg, i) => {
+    if (NAME_ROLES.has(seg.role)) return true
+    const words = segItems[i][0].flatMap((it) => (it.kind === 'word' ? [it.w] : []))
+    return words.length > 0 && words.every((w) => names.has(w))
+  })
+}
+
+/**
  * Beim Sprechen schreibt die Erkennung Wörter mal getrennt, mal zusammen („dark star“ / „darkstar“,
  * „stand by“ / „standby“). Passt die andere Schreibweise zu einem erwarteten Wort, gilt sie.
  */
@@ -534,6 +565,32 @@ function joinCompounds(user: Item[], segItems: Item[][][]): Item[] {
     out.push(a)
   }
   return out.map((it, i) => ({ ...it, i }))
+}
+
+/**
+ * Namen, die die Erkennung in Silben zerlegt („So San“ für Seosan, „spring fuel“ für Springfield): Zwei oder drei
+ * aufeinanderfolgende Wörter, die zusammen wie ein erwarteter Name klingen, gelten als ein Wort – nie, wenn eines davon
+ * im Funkspruch vorkommt oder ein bekannter Name ist („this is Hawg“ wird nie zu „ishawg“). Steckt ein häufiges Wort
+ * darin („so“), muss das Ganze genau wie der Name klingen.
+ */
+function joinNameParts(user: Item[], nameWords: readonly string[], expectedWords: Set<string>, sounds: NameSounds): Item[] {
+  const out: Item[] = []
+  for (let i = 0; i < user.length; i++) {
+    let joined: Item | null = null
+    for (const n of [3, 2]) {
+      const part = user.slice(i, i + n)
+      if (part.length < n || part.some((it) => it.kind !== 'word' || expectedWords.has(it.w) || sounds.isName(it.w))) continue
+      const exact = part.some((it) => it.kind === 'word' && sounds.isCommon(it.w))
+      const w = part.map((it) => (it.kind === 'word' ? it.w : '')).join('')
+      if (nameWords.some((name) => sounds.matches(name, w, exact))) {
+        joined = { kind: 'word', w, i: part[0].i }
+        i += n - 1
+        break
+      }
+    }
+    out.push(joined ?? user[i])
+  }
+  return out.map((it, k) => ({ ...it, i: k }))
 }
 
 /** Wörter, die beim Sprechen wie Ziffern klingen: „Rage for one“ ist meist „Rage four one“. */
@@ -654,6 +711,11 @@ export interface ScoreOptions {
    * 1-1“ ist dann fast richtig (halbe Punkte), aber nicht richtig. Gesprochen nie: Die Erkennung schreibt Ziffern.
    */
   numbersInWords?: boolean
+  /**
+   * Gesprochen: alle Namen der Inhalte (Rufzeichen, Stationen, Plätze samt Alternativnamen). Dann gilt ein Name auch,
+   * wenn die Erkennung ihn nur so geschrieben hat, wie er klingt – solange kein anderer dieser Namen näher liegt.
+   */
+  names?: readonly string[]
 }
 
 export function scoreCall(input: string, segments: readonly ScoreSegment[], roleLabel: (role: string) => string = (r) => r, options: ScoreOptions = {}): CallScore {
@@ -673,7 +735,11 @@ export function scoreCall(input: string, segments: readonly ScoreSegment[], role
   const expectedWords = new Set(segItems.flatMap((alts) => alts.flat()).flatMap((x) => (x.kind === 'word' ? [x.w] : [])))
   const text = spoken ? prepareSpoken(input, allExpected, expectedNums, expectedWords) : input
   const typed = splitMergedNumbers(toItems(resolveDigitCommas(text, allExpected)), expectedNums)
-  const user = spoken ? joinCompounds(typed, segItems).filter((it) => !(it.kind === 'word' && HESITATIONS.has(it.w))) : typed
+  const isName = nameSegments(segments, segItems)
+  const nameWords = [...new Set(segItems.flatMap((alts, i) => (isName[i] ? alts.flat() : [])).flatMap((x) => (x.kind === 'word' ? [x.w] : [])))]
+  const sounds = spoken && options.names?.length ? new NameSounds(options.names, [...expectedWords].filter((w) => !nameWords.includes(w))) : undefined
+  const joined = spoken ? joinCompounds(typed, segItems).filter((it) => !(it.kind === 'word' && HESITATIONS.has(it.w))) : typed
+  const user = sounds && nameWords.length ? joinNameParts(joined, nameWords, expectedWords, sounds) : joined
   const used = user.map(() => false)
   const slots: SlotResult[] = []
   const issues: string[] = []
@@ -691,10 +757,30 @@ export function scoreCall(input: string, segments: readonly ScoreSegment[], role
     }
   }
 
+  const rulesOf = (seg: ScoreSegment, index: number): MatchRules => {
+    const leniency: Leniency = STRICT_ROLES.has(seg.role) ? 'strict' : spoken && isName[index] ? 'name' : 'typo'
+    return { tol: seg.tolerance, leniency, spoken, numbersInWords: !!options.numbersInWords && !spoken, sounds }
+  }
+  /** Teil gefunden, aber mit falschem Wert – oder mit dem richtigen, nur in Ziffern getippt. */
+  const markWrongValue = (m: Match, seg: ScoreSegment, index: number) => {
+    mark(m, index)
+    if (m.digitForm && !m.wrongNumber) {
+      // Der Wert stimmt, nur die Schreibweise nicht
+      slots[index] = { index, status: 'wrong', heard: m.heard, near: true }
+      issues.push(`In Ziffern getippt: „${m.heard}“ – Zahlen tippst du in Worten, so wie du sie sprichst: „${seg.text}“.`)
+      return
+    }
+    slots[index] = { index, status: 'wrong', heard: m.heard }
+    issues.push(`Falscher Wert: „${m.heard}“ statt „${seg.text}“${seg.tolerance ? ` (Toleranz ±${seg.tolerance})` : ''}.`)
+  }
+  /**
+   * Ein erlaubter Teil, der nur aus einer Zahl besteht („{alt}“ als Höhe), sucht einen falschen Wert erst, wenn alle anderen
+   * Teile ihre Zahlen haben – sonst hielte er die Bahnnummer dahinter für eine falsche Höhe, obwohl er bloß weggelassen wurde.
+   */
+  const onlyNumber = (index: number) => segItems[index].every((alt) => alt.length > 0 && alt.every((it) => it.kind === 'num'))
   segments.forEach((seg, index) => {
     const alts = segItems[index]
-    const leniency: Leniency = STRICT_ROLES.has(seg.role) ? 'strict' : spoken && NAME_ROLES.has(seg.role) ? 'name' : 'typo'
-    const rules: MatchRules = { tol: seg.tolerance, leniency, spoken, numbersInWords: !!options.numbersInWords && !spoken }
+    const rules = rulesOf(seg, index)
     // 1. an der erwarteten Stelle (ab cursor), Zahlen korrekt
     let m = findMatch(alts, user, seg.free ? 0 : cursor, used, rules, false)
     if (m) {
@@ -704,8 +790,9 @@ export function scoreCall(input: string, segments: readonly ScoreSegment[], role
       if (isWeak(m, index)) weakIssue(m, index)
       return
     }
-    // 2. irgendwo davor → andere Reihenfolge
-    m = findMatch(alts, user, 0, used, rules, false)
+    // 2. irgendwo davor → andere Reihenfolge (Namen hier nur nach Schreibung, nicht nach Klang – sonst fände sich an
+    // irgendeiner Stelle ein Wort, das ähnlich klingt)
+    m = findMatch(alts, user, 0, used, { ...rules, sounds: undefined }, false)
     if (m) {
       mark(m, index)
       slots[index] = { index, status: 'misplaced', ...(isWeak(m, index) && { weak: true }) }
@@ -715,18 +802,11 @@ export function scoreCall(input: string, segments: readonly ScoreSegment[], role
     }
     // 3. Wörter passen, Zahl falsch – nicht bei erlaubten Zusätzen (optional und frei): Die zählen nur, wenn sie genau
     // passen, sonst schnappt sich z. B. „eight point four“ (Line 3) die 124 der Laser-Target-Line als falschen Wert.
-    m = seg.optional && seg.free ? null : findMatch(alts, user, 0, used, rules, true)
+    // Erlaubte Teile aus nur einer Zahl kommen erst in 6. dran.
+    m = seg.optional && (seg.free || onlyNumber(index)) ? null : findMatch(alts, user, 0, used, rules, true)
     if (m) {
-      mark(m, index)
       if (!seg.free && m.start >= cursor) cursor = m.end
-      if (m.digitForm && !m.wrongNumber) {
-        // Der Wert stimmt, nur die Schreibweise nicht
-        slots[index] = { index, status: 'wrong', heard: m.heard, near: true }
-        issues.push(`In Ziffern getippt: „${m.heard}“ – Zahlen tippst du in Worten, so wie du sie sprichst: „${seg.text}“.`)
-        return
-      }
-      slots[index] = { index, status: 'wrong', heard: m.heard }
-      issues.push(`Falscher Wert: „${m.heard}“ statt „${seg.text}“${seg.tolerance ? ` (Toleranz ±${seg.tolerance})` : ''}.`)
+      markWrongValue(m, seg, index)
       return
     }
     // 4. noch nicht gefunden – „fast richtig“ prüfen wir, wenn alle anderen ihre Wörter haben
@@ -747,6 +827,81 @@ export function scoreCall(input: string, segments: readonly ScoreSegment[], role
       return
     }
     issues.push(`${seg.critical ? 'Pflichtteil fehlt' : 'Es fehlt'}: „${seg.text}“ (${roleLabel(seg.role)}).`)
+  })
+
+  // 6. Übersprungene erlaubte Teile: Weglassen ist in Ordnung, falsch sagen nicht. Sonst zählte „at taxiway Bravo“ statt
+  // „at taxiway Delta“ als richtig, mit „zusätzlich gesagt“ als einzigem Hinweis. Freie Teile nicht – die dürfen überall
+  // stehen und zählen nur, wenn sie genau passen (siehe 3.).
+  const itemText = (it: Item) => (it.kind === 'word' ? it.w : it.text)
+  /** Stelle (erstes und letztes Wort) eines Teils im Gesagten. */
+  const span = (slot: number): [number, number] | undefined => {
+    const first = owner.indexOf(slot)
+    return first < 0 ? undefined : [first, owner.lastIndexOf(slot)]
+  }
+  /**
+   * Was genau an der Stelle eines übersprungenen Teils gesagt wurde (zwischen den Teilen davor und danach), ist eine
+   * falsche Fassung davon, wenn es ein Wort mit ihm gemeinsam hat und etwas darin nicht zu ihm passt: „at the ramp“ oder
+   * „on the apron“, wo „at taxiway Delta“ hingehört. Artikel und Füllwörter zählen nicht, die Ortswörter at/on/in gelten
+   * als gleich. Ein Zusatz bleibt ein Zusatz: „say again“ an der Stelle von „flight of four“ hat nichts damit gemein,
+   * „flight“ allein widerspricht nichts.
+   */
+  /**
+   * Widerspricht das Gesagte an diesen Stellen dem Teil? Es muss ein Wort mit ihm gemeinsam haben und etwas enthalten,
+   * das nicht zu ihm passt. Artikel zählen nicht, at/on/in gelten als gleich, ein einzelner Buchstabe passt zu seinem
+   * Buchstabierwort („taxiway D“ für Delta). Gesprochen zählen auch kleine Wörter nicht, die die Erkennung gern
+   * verhört („and taxiway Delta“), und Namen dürfen einen Buchstaben abweichen („on the ram“).
+   */
+  const contradictsPart = (index: number, at: number[]): boolean => {
+    const own = segItems[index].flat()
+    const sameWord = (a: string, b: string) =>
+      !!wordMatch(a, b, spoken ? 'name' : 'typo') || (PLACE_WORDS.has(a) && PLACE_WORDS.has(b)) || (b.length === 1 && ALPHABET.has(a) && a[0] === b)
+    const fits = (u: Item) => own.some((it) => (it.kind === 'word' ? u.kind === 'word' && sameWord(it.w, u.w) : u.kind === 'num' && u.n === it.n))
+    const counts = (u: Item) => u.kind === 'num' || !(ARTICLES.has(u.w) || (spoken && SMALL_WORDS.has(u.w)))
+    const counted = at.filter((k) => counts(user[k]))
+    const shares = counted.some((k) => user[k].kind === 'word' && fits(user[k]))
+    return shares && counted.some((k) => !fits(user[k]))
+  }
+  const saidInPlace = (index: number): number[] => {
+    // Nachbarn mit bekannter Stelle (freie Teile stehen irgendwo und begrenzen nichts)
+    const before = segments.slice(0, index).flatMap((s, p) => (s.free ? [] : (span(p) ?? []).slice(1)))
+    const after = segments.slice(index + 1).flatMap((s, q) => (s.free ? [] : (span(index + 1 + q) ?? []).slice(0, 1)))
+    const from = before.length ? before[before.length - 1] + 1 : 0
+    const to = after.length ? after[0] : user.length
+    const gap: number[] = []
+    for (let k = from; k < to; k++) {
+      const u = user[k]
+      if (!used[k] && !(u.kind === 'word' && FILLERS.has(u.w))) gap.push(k)
+    }
+    return contradictsPart(index, gap) ? gap : []
+  }
+  segments.forEach((seg, index) => {
+    if (slots[index].status !== 'skipped' || seg.free) return
+    // Nur eine Zahl („{alt}“): ein übrig gebliebener Wert ist ein falscher Wert – jetzt, wo alle anderen ihre Zahlen haben
+    const wrongValue = onlyNumber(index) ? findMatch(segItems[index], user, 0, used, rulesOf(seg, index), true) : null
+    if (wrongValue) {
+      markWrongValue(wrongValue, seg, index)
+      return
+    }
+    let at = saidInPlace(index)
+    if (!at.length) {
+      // Woanders gesagt? Nur, wenn es dort ebenfalls widerspricht – „on taxiway Delta“ ist eine richtige Kurzform. Das
+      // Fenster reicht bis zur Länge des Teils, damit „Bravo“ in „at taxiway Bravo“ mitzählt.
+      const m = nearMiss(segItems[index], user, used)
+      const window: number[] = []
+      if (m) {
+        const len = Math.max(...segItems[index].map((alt) => alt.length))
+        for (let k = m.start; k < user.length && (k < m.end || (window.length < len && !used[k])); k++) window.push(k)
+      }
+      if (contradictsPart(index, window)) at = window
+    }
+    if (!at.length) return
+    for (const k of at) {
+      used[k] = true
+      owner[k] = index
+    }
+    const heard = at.map((k) => itemText(user[k])).join(' ')
+    slots[index] = { index, status: 'wrong', heard }
+    issues.push(`Falsch: „${heard}“ – richtig ist „${seg.text}“ (${roleLabel(seg.role)}). Weglassen darfst du diesen Teil, falsch sagen nicht.`)
   })
 
   for (const [got, want] of typos) {

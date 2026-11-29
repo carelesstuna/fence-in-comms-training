@@ -1,6 +1,6 @@
-# Spur C – Mud Moving / CAS (JTAC mit A-10). Rollen wie in content/README.md.
-# Konzept: docs/content-plan/spur-c-cas-jtac.md. Quellen: Recherche (docs/research/01-funkverfahren.md, Abschnitt 8,
-# nach Sekundärquellen zur JP 3-09.3 – das Original war nicht lesbar), DCS-Handbücher (A-10C S. 784–788, P-51D S. 174,
+# Modul E3 – CAS mit JTAC (mit A-10). Rollen wie in content/README.md.
+# Quellen: Sekundärquellen zur JP 3-09.3 (das Original war nicht lesbar),
+# DCS-Handbücher (A-10C S. 784–788, P-51D S. 174,
 # F-5E), DCS JFO/JTAC Pilot Guide (JTG, Community), BMS-CAS-Kneeboard-Blätter, Hoggit-Wiki JTAC.
 # Alle Werte des 9-Line kommen aus einem gewürfelten Einsatzraum ({ casArea: true }), damit sie zueinander passen.
 
@@ -34,7 +34,7 @@
           critical: true
           note: >-
             Der JTAC zuerst – meist auf FM. Welches Gerät und welche Frequenz gelten, sagen Comm Plan und Übergabe; in BMS
-            liegt der JTAC auf UHF-Preset 6. Auf dem falschen Gerät hört er dich nicht (Modul 2).
+            liegt der JTAC auf UHF-Preset 6. Auf dem falschen Gerät hört er dich nicht (Modul 4).
         - text: "{callsign|spoken}"
           role: callsign
           critical: true

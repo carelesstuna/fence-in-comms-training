@@ -1,11 +1,12 @@
-# Prüfungsfragen für Modul 4 (Modulprüfung, S-15). Alle Übungen hier haben exam: true und kommen in keiner Lektion vor.
+# Prüfungsfragen zu den Lektionen m4-l1 bis m4-l7 (Modulprüfung, S-15) – heute in Modul 4, m4-l3 (fence in/out) in
+# Modul E1. Alle Übungen hier haben exam: true und kommen in keiner Lektion vor.
 # Die Lektion steht am Anfang der ID (m4-l3-x-… gehört zu m4-l3). Achtung: m4-l7 (lost wingman, beide blind, NORDO) steht in
-# der App an Position 6, m4-l6 ist der Checkride (Position 7). Weitere Prüfungsfragen für Modul 4 sind Übungen in m4.yaml,
+# der App an Position 8, m4-l6 ist der Checkride (Position 9). Weitere Prüfungsfragen für Modul 4 sind Übungen in m4.yaml,
 # die ebenfalls exam: true tragen (früher in keiner Lektion eingebunden).
 # Bewusst nicht abgefragt (wird noch geklärt): ob ein Wingman auf „push“ antwortet, BINGO/TIGER im Wortlaut, „break“,
 # „check“ als Anmeldung auf dem neuen Netz, Gruppenbegriffe (Staffel, Rotte, Flight, Sektion), Easy Comms, VHF-AM-Grenzen.
 
-# ------------------------------------------------------------ Lektion 1: Lead und Wingman
+# ------------------------------------------------------------ m4-l1 (Modul 4): Lead und Wingman
 - id: m4-l1-x-lead-speaks
   type: choice
   exam: true
@@ -51,7 +52,7 @@
     Auf eine Anweisung des Leads antwortet jeder nur mit seiner Nummer, in der Reihenfolge 2, 3, 4. Die Nummer heißt
     „verstanden, wird gemacht“ und ersetzt roger und wilco.
 
-# ------------------------------------------------------------ Lektion 2: push, check, pushing, ROLEX
+# ------------------------------------------------------------ m4-l2 (Modul 4): push, check, pushing, ROLEX
 - id: m4-l2-x-rolex-times
   type: form
   exam: true
@@ -129,7 +130,7 @@
     Du meldest für den ganzen Flight, also mit dem Flight-Rufzeichen ohne Position, und sagst „pushing“: Wir verlassen
     den festgelegten Punkt. Das ist nicht der Frequenzwechsel, der heißt „push“.
 
-# ------------------------------------------------------------ Lektion 3: Fence in, fence out
+# ------------------------------------------------------------ m4-l3 (Modul E1): Fence in, fence out
 - id: m4-l3-x-when-fence
   type: choice
   exam: true
@@ -175,7 +176,7 @@
     Jeder schaut sich seinen Element-Partner an: Four prüft Three. Du sprichst ihn an und sagst „you're clean“, also kein
     sichtbarer Schaden.
 
-# ------------------------------------------------------------ Lektion 4: Treibstoff im Verband
+# ------------------------------------------------------------ m4-l4 (Modul 4): Treibstoff im Verband
 - id: m4-l4-x-state-decode
   type: form
   exam: true
@@ -241,7 +242,7 @@
     Joker liegt über Bingo, also kommt er zuerst. Wer eine Schwelle erreicht, meldet sie ungefragt. Bei Bingo geht der ganze
     Flight nach Hause, denn der niedrigste Stand bestimmt.
 
-# ------------------------------------------------------------ Lektion 5: Formationsfunk
+# ------------------------------------------------------------ m4-l5 (Modul 4): Formationsfunk
 - id: m4-l5-x-visual-call
   type: call
   exam: true
@@ -288,7 +289,7 @@
     POSIT fragt nach der Position eines Freundes. Die Antwort nennt einen gemeinsamen Bezugspunkt und gehört mit der Höhe
     zusammen. Treibstoff und Raketen sind Sache von Ops Check und „what state“.
 
-# ------------------------------------------------------------ Lektion 6: Checkride (m4-l6)
+# ------------------------------------------------------------ m4-l6 (Modul 4): Checkride
 # Fragen zu den Regeln der App (kritische Fehler, Wiederholen) stehen als Übungen in der Lektion selbst (P1-11),
 # geprüft wird hier nur Funk.
 - id: m4-l6-x-lead-duties
@@ -322,7 +323,7 @@
     Erst wechseln und zählen, dann die Schalter fürs Einsatzgebiet. Im Gebiet kommt der Ops Check; mit Joker endet das
     laufende Ereignis. Beim Verlassen des Gebiets folgen fence out und der Battle Damage Check.
 
-# ------------------------------------------------------------ Lektion 7 (Position 6): Lost Wingman, beide blind, NORDO
+# ------------------------------------------------------------ m4-l7 (Modul 4): Lost Wingman, beide blind, NORDO
 - id: m4-l7-x-lost-order
   type: sequence
   exam: true

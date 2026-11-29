@@ -1,4 +1,6 @@
-# Annotierte Funksprüche für Modul 1 (Grundausbildung).
+# Annotierte Funksprüche aus dem früheren Modul 1. Die Lektionen stehen heute in mehreren Modulen: Radio Check,
+# Anlass- und Rollfreigabe, Approach-Zahlen und Frequenzwechsel zeigen m1-l5/m1-l6 (Modul 2), angels zeigt m5-l1
+# (Modul E1), Rufzeichen m1-l4 (Modul 4). Die Selbstansagen für Modul 1 stehen in g1.yaml und m3-ohne-atc.yaml.
 # Platzhalter: {callsign} = eingebaut, {airfield.name} usw. = über "vars" gewürfelt.
 # "|spoken" liefert die gesprochene Form (Zahlen als Wörter).
 
@@ -38,7 +40,7 @@
           role: info
           note: >-
             Die Lesbarkeit, militärisch üblich (ACP 125). Nach ICAO hieße es „read you five“, als Slang hörst du
-            „five by five“. Mehr in Modul 1, Lektion 7.
+            „five by five“. Mehr in Modul 2, Lektion 8.
 
 - id: m1-startup-request
   title: Anlassfreigabe bei Ground
@@ -59,7 +61,7 @@
           role: callsign
           note: >-
             Dein Rufzeichen: Name, Nummer deines Flights und deine Nummer im Flight (mehr dazu in
-            Modul 1, Lektion 4). Die Zahlen sprichst du Ziffer für Ziffer.
+            Modul 4, Lektion 1). Die Zahlen sprichst du Ziffer für Ziffer.
         - text: "information {atis}"
           role: info
           alt: ["with {atis}"]
@@ -81,7 +83,7 @@
           role: instruction
           note: Die Freigabe. Ein kurzes „{callsign|spoken}“ oder „roger, {callsign|spoken}“ als Bestätigung genügt.
 
-# ------------------------------------------------------------ Lektion 2: Buchstabieralphabet
+# ------------------------------------------------------------ m1-l2: Buchstabieralphabet
 - id: m1-taxi-request
   title: Rollfreigabe mit Rollwegen
   context: >-
@@ -108,7 +110,7 @@
           role: info
           note: >-
             „Wir sind zwei Flugzeuge.“ Der Lead (Nummer 1) spricht für beide, sein Wingman (Nummer 2)
-            hört mit und schweigt. Mehr dazu in Modul 1, Lektion 4.
+            hört mit und schweigt. Mehr dazu in Modul 4, Lektion 1.
         - text: "information {atis}"
           role: info
           alt: ["with {atis}"]
@@ -160,7 +162,7 @@
           role: callsign
           note: Beim Zurücklesen steht dein Rufzeichen am Ende.
 
-# ------------------------------------------------------------ Lektion 3: Zahlen im Funk
+# ------------------------------------------------------------ m1-l3: Zahlen im Funk
 - id: m1-approach-numbers
   title: Zahlen vom Approach-Lotsen
   context: >-
@@ -187,7 +189,7 @@
           note: >-
             Der Luftdruck für deinen Höhenmesser, Ziffer für Ziffer: {altim} {altim.unit} wird zu „{altim|spoken}“.
             In der US-Form (FAA) heißt er „altimeter“ in Zoll Quecksilbersäule (inHg), vier Ziffern ohne Punkt; nach
-            ICAO „QNH“ in Hektopascal (mehr in Modul 1, Lektion 3).
+            ICAO „QNH“ in Hektopascal (mehr in Modul 1, Lektion 7).
         - text: "turn left heading {hdg|spoken}"
           role: instruction
           note: Kurse sind immer dreistellig und werden Ziffer für Ziffer gesprochen – auch mit führender Null.
@@ -273,7 +275,7 @@
           alt: ["checking in as fragged", "as fragged"]
           note: >-
             „Ich melde mich an.“ Oft hörst du hier „checking in as fragged“: Du fliegst genau das, was im
-            Einsatzbefehl (Frag) steht, und der AWACS kennt deinen Auftrag schon. Mehr dazu in Modul 5.
+            Einsatzbefehl (Frag) steht, und der AWACS kennt deinen Auftrag schon.
         - text: "angels {ang|spoken}"
           role: value
           more:
@@ -292,7 +294,7 @@
           note: Der AWACS nennt sich selbst.
         - text: picture clean
           role: brevity
-          note: Brevity-Code – „im Lagebild sind keine Kontakte“. Mehr dazu in Modul 5.
+          note: Brevity-Code – „im Lagebild sind keine Kontakte“. Mehr dazu in Modul E1, Lektion 6.
 
 - id: m1-ops-check
   title: Ops Check – Treibstoff im Flight
@@ -343,7 +345,7 @@
         - { text: Four, role: callsign }
         - { text: "{f4|spoken}", role: value }
 
-# ------------------------------------------------------------ Lektion 4: Rufzeichen und Flights
+# ------------------------------------------------------------ m1-l4: Rufzeichen und Flights
 - id: m1-flight-check
   title: Check-in im eigenen Flight
   context: >-
@@ -411,9 +413,9 @@
       segments:
         - text: roger ball
           role: proword
-          note: Der LSO („Paddles“) bestätigt („roger“ = empfangen, mehr in Modul 1, Lektion 6) und übernimmt die Führung im Endanflug. Mehr dazu in der später geplanten Spur B.
+          note: Der LSO („Paddles“) bestätigt („roger“ = empfangen, mehr in Modul 2, Lektion 7) und übernimmt die Führung im Endanflug. Mehr dazu im später geplanten Modul Z4 (Trägerbetrieb).
 
-# ------------------------------------------------------------ Lektion 5: Standardwörter
+# ------------------------------------------------------------ m1-l5: Standardwörter
 - id: m1-report-wilco
   title: „Report …“ – Antwort mit wilco
   context: >-
@@ -533,7 +535,7 @@
           role: value
           note: Der richtige Wert. Nur er gilt.
 
-# ------------------------------------------------------------ Lektion 6: Readback und Radio Check
+# ------------------------------------------------------------ m1-l6: Readback und Radio Check
 - id: m1-radio-check-readability
   title: Radio Check mit Lesbarkeit
   context: >-

@@ -93,8 +93,13 @@ describe('Szenarien mit Kneeboard', () => {
         for (const st of r.steps.filter((s) => s.tune)) {
           const kb = r.kneeboard!
           expect(kb, sc.id).toBeDefined()
-          const listed = [...kb.stations.map((s) => s.freq), ...kb.rows.map((x) => x.value)]
+          // Ein Wert kann mehrere Frequenzen nennen („250.100 UHF / 126.200 VHF“ für Warbirds)
+          const listed = [...kb.stations.map((s) => s.freq), ...kb.rows.map((x) => x.value)].flatMap((v) => v.split(/[\s/]+/))
           expect(listed, `${sc.id}: ${st.tune!.name}`).toContain(st.tune!.freq)
+          if (st.tune!.alsoFreq) {
+            expect(listed, `${sc.id}: ${st.tune!.name} (VHF)`).toContain(st.tune!.alsoFreq)
+            expect(checkTune(st.tune!.alsoFreq, st.tune!, r.stations).correct).toBe(true)
+          }
           expect(checkTune(st.tune!.freq, st.tune!, r.stations).correct).toBe(true)
           if (st.tune!.channel) expect(checkTune(`Kanal ${st.tune!.channel}`, st.tune!, r.stations).correct).toBe(true)
           expect(st.tune!.where, `${sc.id}: Fundort fehlt`).toBeDefined()

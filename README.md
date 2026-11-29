@@ -28,7 +28,7 @@ belong there.
   (Kokoro-82M, with AM, FM and intercom sound) run entirely on your own PC.
 - **Sim-agnostic.** Official phraseology first, then community practice, then the details of each sim (DCS, BMS,
   IL-2, SRS) – filtered by the sims and aircraft in your profile.
-- **Hangar and glossary.** 60 background cards on history, technology and physics, plus more than 200 brevity
+- **Hangar and glossary.** 62 background cards on history, technology and physics, plus more than 200 brevity
   codes, prowords and the phonetic alphabet.
 
 <p>
@@ -38,16 +38,25 @@ belong there.
 
 ### Curriculum
 
+The curriculum follows the path of a flight school: first the traffic pattern, then cross-country, emergencies,
+formation and IFR. After that come add-on qualifications for your aircraft and mission training.
+
 | | Topics | Status |
 |---|---|---|
-| Module 1 – Basics | Structure of a call, alphabet, numbers, callsigns, radio physics, prowords, readback | available |
-| Module 2 – Radios & comm plan | UHF/VHF/FM, presets, "push", guard, radio discipline, SRS, charts and frequency sources, bullseye and magnetic variation | available |
-| Module 3 – On the ground | Crew chief, ATIS, start-up, taxi, arming, tower, departure | available |
-| Module 4 – Formation | Lead and wingman, fence in/out, ops check, joker/bingo, lost wingman, NORDO | available |
-| Module 5 – AWACS basics | Check-in, bullseye, BRAA and bogey dope, picture, declare, CAP station | available |
-| Track C – Mud moving / CAS | JTAC check-in, 9-line, talk-on, in/off, cleared hot | available |
-| Track W – Warbirds & Cold War | Channels instead of presets, IL-2 without a radio, GCI instead of AWACS | available |
-| Coming later | Air Force ops, Navy and carrier, crew intercom, air combat, full missions, BMS Korea | planned |
+| **Basic training** | | |
+| Module 1 – Traffic pattern without a tower | Self-announcing, the radio, numbers, alphabet, the pattern and its calls, radio physics, overhead break | available |
+| Module 2 – Cross-country with ATC | Charts, frequency plan, ATIS, crew chief, roger and wilco, readback, ground, tower, departure | available |
+| Module 3 – Guard & emergencies | Guard, mayday and pan-pan; more emergencies to follow | partly |
+| Module 4 – Formation | Callsigns in a flight, lead and wingman, two radios, comm card, push, formation calls, fuel, lost wingman | available |
+| Module 5 – IFR | Clearance, departure, center, approach, RAPCON and PAR, lost comms | planned |
+| **Add-on qualifications** | | |
+| Module Z2 – Warbirds & Cold War | Channels instead of presets, IL-2 without a radio, GCI instead of AWACS | available |
+| Modules Z1, Z3, Z4 | Multi-crew, air-to-air refueling, carrier operations | planned |
+| **Mission training** | | |
+| Module E1 – AWACS, bullseye & brevity | Fence in/out, check-in, bullseye, BRAA and bogey dope, picture, declare, CAP station | available |
+| Module E2 – Air combat as a flight | BVR/WVR brevity, engaged/support, spiked, fox, splash | planned |
+| Module E3 – CAS with a JTAC | JTAC check-in, 9-line, talk-on, in/off, cleared hot | available |
+| **Full missions** | Cold start → mission → landing, randomized and across modules | planned |
 
 ## Installation (Windows)
 
@@ -70,7 +79,7 @@ speech recognition fast (about one second per call); on the CPU it takes a few s
 ## Built by AI – standing on the shoulders of thousands
 
 Let's be honest up front: almost everything in this repository was written by an AI (Claude by Anthropic) – the
-code, the 48 lessons, the 500-odd drills, the glossary, the hangar stories, the tests and, yes, this README too.
+code, the 52 lessons, the 600-odd drills, the glossary, the hangar stories, the tests and, yes, this README too.
 My own contribution: the need ("I want to stop sounding like a tourist on SRS"), a lot of guiding and steering
 ("no, a wingman would never say that"), testing – and pressing the push-to-talk key far more often than any real
 pilot ever would. So think of me less as the author and more as a flight lead whose vocabulary is mostly
@@ -87,7 +96,7 @@ please open an issue. The AI will apologise profusely (it is really good at that
 
 ## Status and feedback
 
-Version 0.3 – early public release. Bugs, wrong phraseology, ideas: please open an
+Version 0.4 – early public release. Bugs, wrong phraseology, ideas: please open an
 [issue](https://github.com/carelesstuna/fence-in-comms-training/issues) and paste the small `Ref …` line shown
 below the exercise (a click copies it). Corrections from real-world pilots, controllers, JTACs and veteran simmers are
 especially welcome. How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -97,7 +106,7 @@ especially welcome. How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Spoken numbers: digit-by-digit can't be checked.** The speech recognition (Whisper) always writes numbers as
   digits – "three five zero decimal five" and "three hundred fifty point five" both become "350.5". The app can only
   check the value, so both count as correct. Say numbers digit by digit anyway, as on the radio. When typing, numbers
-  must be written in words (except in Track C and for calculation answers), so there the form is checked.
+  must be written in words (except in module E3 and for calculation answers), so there the form is checked.
 - Whisper writes "five one" as "5.1", "5-1", "51" and more; the app reads these as "five one" when that gives the
   expected number, and shows recognised numbers in words.
 

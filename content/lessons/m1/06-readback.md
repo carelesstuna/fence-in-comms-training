@@ -1,10 +1,10 @@
 ---
 id: m1-l6
-module: m1
-order: 7
+module: g2
+order: 8
 title: Readback und Radio Check
-summary: Was du zurücklesen musst, warum – und wie man sagt, wie gut man jemanden hört.
-minutes: 8
+summary: Was du zurücklesen musst, warum – Rollweg, Kurs, Höhe, Frequenz – und wie man sagt, wie gut man jemanden hört.
+minutes: 11
 xp: 90
 sources:
   - title: "ICAO Doc 4444 (PANS-ATM), 4.5.7.5 – Read-back requirements"
@@ -45,7 +45,7 @@ Zurückgelesen wird alles, was bei einem Missverständnis gefährlich wird:
   antwortet (mehr auf der Seite [Squawk, Transponder und IFF](/wissen/squawk-transponder-iff))
 
 Die :term[ICAO]-Liste ist dabei etwas länger als die der US-Flugsicherung (:term[FAA]). In Europa gehört z. B. auch
-der :term[Transition Level] dazu: das unterste Flight Level über der Übergangshöhe (Modul 1, Lektion 3).
+der :term[Transition Level] dazu: das unterste Flight Level über der Übergangshöhe (Modul 2, Lektion 13).
 
 **Nicht** zurückgelesen werden **Informationen**: Wetter, Wind und Verkehrshinweise. Was du dann sagst, hängt davon
 ab, wie sie kommen:
@@ -59,7 +59,14 @@ ab, wie sie kommen:
 Eine Ausnahme gehört trotzdem auf die Readback-Liste oben: der **Luftdruck** (altimeter bzw. QNH). Er klingt nach
 Wetter, aber eine falsche Einstellung verfälscht deine Höhe.
 
+Hier die Rollfreigabe von Ground. Die Rollwege kommen als Buchstaben im Alphabet, wie auf den Schildern am Platz
+(Modul 1, Lektion 4):
+
 ::call{id=m1-taxi-request}
+
+---
+
+::drill{id=m1-l2-taxi-letters}
 
 ---
 
@@ -82,10 +89,14 @@ Wetter, aber eine falsche Einstellung verfälscht deine Höhe.
 
 ::call{id=m1-approach-numbers}
 
+Den **Kurs** darin sprichst du wie in Modul 2, Lektion 1: dreistellig, Ziffer für Ziffer, Norden ist 360. Im Readback
+kommt die Drehrichtung dazu.
+
 :::tip
 Nicht jede Stelle will einen Readback. Im eigenen Flight quittierst du eine Anweisung des Leads nur mit
 deiner Nummer: „Two“ heißt „verstanden, mache ich“. Für Bodenziele und den Flugzeugträger gibt es
-eigene Regeln – mehr dazu in den später geplanten Spuren.
+eigene Regeln: für Bodenziele mit dem JTAC in Modul E3, für den Flugzeugträger im später geplanten Modul Z4
+(Trägerbetrieb).
 :::
 
 ---
@@ -95,6 +106,15 @@ eigene Regeln – mehr dazu in den später geplanten Spuren.
 ---
 
 ::hangar{id=hoehenmesser}
+
+---
+
+## Frequenzwechsel
+
+Auch eine neue Frequenz liest du zurück – Ziffer für Ziffer, mit „point“ oder „decimal“ wie in Modul 1, Lektion 3. Erst
+danach drehst du am Funkgerät:
+
+::call{id=m1-frequency-change}
 
 ---
 
@@ -112,8 +132,38 @@ eigene Regeln – mehr dazu in den später geplanten Spuren.
 
 ## Radio Check: Wie hörst du mich?
 
-Mit einem **Radio Check** prüfst du, ob dein Funkgerät sendet und empfängt. Die Antwort ist eine
-Zahl auf der **Lesbarkeitsskala** von 1 bis 5:
+Mit einem **Radio Check** prüfst du, ob dein Funkgerät sendet und empfängt. Auf der Platzfrequenz ohne Tower macht man
+das nicht (Modul 1, Lektion 6) – jetzt gibt es eine Stelle, die dir antwortet:
+
+::call{id=m1-radio-check}
+
+**Die Antwort folgt derselben Regel.** Achte auf die Antwort des Towers: Jetzt steht **dein** Rufzeichen vorn. Der
+Tower ruft nun dich – also bist du der Adressat. Die Regel „wen – wer – was“ dreht sich nicht um, sie gilt für beide
+Seiten. Nach dem ersten Kontakt kürzen Lotsen oft ab und lassen ihren eigenen Namen weg. Du dagegen nennst **immer**
+dein Rufzeichen.
+
+:::sim{sim=dcs}
+Wenn du in DCS über das Funkmenü (`\` bzw. die F-Tasten) eine Anfrage schickst, spricht dein virtueller Pilot genau
+diese Struktur. Hör beim nächsten Flug einmal bewusst darauf.
+:::
+
+---
+
+::drill{id=m1-l1-anatomy-addressee}
+
+---
+
+::drill{id=m1-l1-who-answers}
+
+---
+
+::drill{id=m1-l1-build-radio-check}
+
+---
+
+## Lesbarkeit 1 bis 5
+
+Die Antwort auf einen Radio Check ist eine Zahl auf der **Lesbarkeitsskala** von 1 bis 5:
 
 | Stufe | Bedeutung |
 |---|---|
@@ -147,7 +197,7 @@ So klingen die Stufen (mehr auf der Seite [Lesbarkeit 1 bis 5 zum Anhören](/wis
 
 ---
 
-## Merke – und Abschluss der Grundausbildung
+## Merke
 
 :::example
 **Readback:** Runways und hold short, Höhen, Kurse, Frequenzen, Altimeter, Squawk – Inhalt zuerst,
@@ -160,8 +210,7 @@ Rufzeichen zum Schluss. Wetter und Verkehr nur bestätigen.
 :::layer{layer=community}
 In vielen Multiplayer-Missionen gehört ein Radio Check vor dem Anlassen dazu. Beim Check im eigenen
 Flight („{flightName}, check“) zeigt jede Antwort zugleich, dass Funkgerät, Frequenz und PTT-Taste
-stimmen. Wer nicht antwortet, hat meist das falsche Funkgerät gewählt. Das schauen wir uns in Modul 2
-an.
+stimmen. Wer nicht antwortet, hat meist das falsche Funkgerät gewählt (Modul 1, Lektion 2).
 :::
 
 :::sim{sim=bms}
@@ -170,6 +219,5 @@ weil die KI keine Pause dafür lässt und Readbacks dort nur Überlagerungen erz
 SRS oder im BMS-Sprachfunk liest du trotzdem zurück. Dort zählt es.
 :::
 
-Damit hast du das Handwerkszeug: den Aufbau eines Funkspruchs, das Alphabet, Zahlen, Rufzeichen,
-Standardwörter und den Readback. In **Modul 2** geht es um die Geräte, mit denen du funkst – vom
-UHF-Funkgerät im Cockpit bis zur SRS-Oberfläche.
+Damit kannst du Anweisungen sauber bestätigen. Als Nächstes rollst du mit Ground über einen fremden Platz
+(Modul 2, Lektion 9).

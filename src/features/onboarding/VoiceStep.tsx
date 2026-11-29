@@ -14,7 +14,7 @@ import { isTauri, useSpeech } from '../../platform/speech-context'
 import { modelInfo } from '../../platform/transformers-config'
 import { TTS_DOWNLOAD_MB } from '../../platform/tts-config'
 import { whisperModel } from '../../platform/whisper-config'
-import { AudioSetup, ExchangeAudio } from '../../components/audio/ExchangeAudio'
+import { AudioSetup, ExchangeAudio, PlayAllButton } from '../../components/audio/ExchangeAudio'
 import { TransmissionLine } from '../../components/CallAnatomy'
 import { DesktopModel, MicField, MicTest } from '../profile/SpeechSettings'
 import { setSpeech, useMicList } from '../profile/speech-settings'
@@ -106,6 +106,9 @@ function ListenPart() {
           </p>
           <div className="rounded-lg border border-line bg-black/20 px-3 py-3">
             <ExchangeAudio transmissions={PROBE} cast="onboarding-hoerprobe">
+              <div className="mb-2 flex justify-end">
+                <PlayAllButton />
+              </div>
               <div className="space-y-2">
                 {PROBE.map((t, i) => (
                   <TransmissionLine key={i} t={t} neutral />

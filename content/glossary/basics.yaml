@@ -30,7 +30,7 @@
     Ein Flugzeug kann mehrere haben: das taktische Rufzeichen aus dem Einsatzbefehl (Flight-Rufzeichen „Viper 1“,
     Einzelrufzeichen „Viper 1-2“), das ATC-Rufzeichen aus dem Flugplan und am Träger die Side Number. Wer von sich aus
     funkt, beginnt mit dem vollen Rufzeichen; im eigenen Flight genügt als Antwort auf den Lead die Nummer (AFMAN
-    11-2F-16 V3, Abs. 3.30). Mehr in Modul 1, Lektion 4.
+    11-2F-16 V3, Abs. 3.30). Mehr in Modul 4, Lektion 1.
   see: [Flight, Position, Side Number, DASH]
 - word: Side Number
   meaning: >-
@@ -39,7 +39,7 @@
   aliases: [Modex, side numbers]
   note: >-
     In DCS Supercarrier beginnen alle Funksprüche mit Marshal, Tower und LSO mit der Side Number („205, Hornet ball,
-    5.6“), gesprochen Ziffer für Ziffer. Mehr in Modul 1, Lektion 4.
+    5.6“), gesprochen Ziffer für Ziffer. Mehr in Modul 4, Lektion 1.
   see: [LSO, Marshal, Rufzeichen]
 - word: LSO
   meaning: >-
@@ -265,7 +265,7 @@
   note: >-
     Bullseye- und BRAA-Peilungen, Bahnnummern und Kurse von ATC sind magnetisch, Planungskarten und ihre Lineale
     messen meist rechtweisend. Vom Lineal zum Funk: Ost abziehen, West addieren („east is least, west is best“). Den
-    Wert findest du auf der Platzkarte. Mehr in Modul 2, Lektion 9.
+    Wert findest du auf der Platzkarte. Mehr in Modul E1, Lektion 3.
   see: [BULLSEYE, BRAA]
 - word: IFR
   meaning: Instrument Flight Rules – Instrumentenflugregeln. Du fliegst nach Instrumenten auf einer freigegebenen Route und Höhe, die Flugsicherung hält dich auf Abstand zu anderem Verkehr – auch ohne Sicht.
@@ -425,7 +425,7 @@
   aliases: [progressive taxi instructions]
   note: >-
     FAA Pilot/Controller Glossary (PROGRESSIVE TAXI) und AIM 4-3-18. ATC bietet sie auch von sich aus an, etwa bei
-    Baustellen oder schlechter Sicht (JO 7110.65, 3-7-2). Mehr in Modul 3, Lektion 3.
+    Baustellen oder schlechter Sicht (JO 7110.65, 3-7-2). Mehr in Modul 2, Lektion 9.
   see: [Ground]
 - word: Platzrunde
   meaning: >-
@@ -435,7 +435,7 @@
   aliases: [traffic pattern, pattern, upwind, crosswind, downwind, base, final, Gegenanflug, Queranflug, Endanflug]
   note: >-
     Positionsmeldungen nennen den Teil, auf dem du bist („report base“, „on final“). Militärplätze nutzen dazu den
-    Overhead mit Initial und Break. FAA AIM 4-3-3 (Traffic Patterns). Mehr in Modul 3.
+    Overhead mit Initial und Break. FAA AIM 4-3-3 (Traffic Patterns). Mehr in Modul 1.
   see: [Overhead, Tower]
 - word: Standard-Formation
   meaning: Formation, in der jeder Wingman höchstens 1 NM seitlich oder längs und 100 ft in der Höhe vom Lead bleibt. Für die Flugsicherung ist sie ein einziger Verkehr.
@@ -584,7 +584,7 @@
   aliases: [Force Packages]
   note: Nicht zu verwechseln mit dem Brevity-Wort PACKAGE, einer räumlich abgesetzten Ansammlung von Gruppen im Lagebild. ATP 3-52.4 (2021), S. 15 („Force Package Accountability and Roll Call“).
   see: [PACKAGE, Comm Plan, SPINS]
-# ------------------------------------------------------------------ CAS (Spur C)
+# ------------------------------------------------------------------ CAS (Modul E3)
 - word: 9-Line
   meaning: >-
     Das Briefing des JTAC für einen CAS-Angriff in neun Zeilen: IP, Kurs und Offset, Distanz, Zielhöhe, Zielbeschreibung,
@@ -672,3 +672,19 @@
     Time on Target. Die Restriktionen werden zurückgelesen.
   aliases: [remarks and restrictions, Restriktionen]
   see: [9-Line, Final Attack Heading, Danger Close]
+- word: hold short
+  meaning: Vor einer Stelle anhalten und warten – meist vor der Haltelinie einer Piste („hold short of runway two seven“).
+  aliases: [hold short line, holding short]
+  note: >-
+    Mit Tower eine Anweisung, die du wörtlich zurückliest; auf die Piste geht es erst mit Freigabe. Die Markierung heißt
+    holding position marking, kurz hold short line; nach ICAO heißt die Stelle runway-holding position, im Funk „holding
+    point“. Ohne Tower fragst du dort nichts an, sondern sagst vor dem Aufrollen deinen Start an.
+  see: [Readback]
+- word: Vorfeld
+  meaning: >-
+    Die Fläche am Platz, auf der Flugzeuge parken, tanken und beladen werden – englisch apron, im amerikanischen Funk
+    meist ramp. Beides meint dasselbe.
+  aliases: [apron, ramp]
+  note: >-
+    In der Ansage vor dem Rollen sagst du, wo du stehst: „on the ramp“ (oder „on the apron“, „at parking“). Stehst du
+    schon an einem Rollweg, nennst du stattdessen dessen Buchstaben: „at taxiway Bravo“.

@@ -51,8 +51,8 @@ describe('Regeln und Vergabe', () => {
   })
 
   it('Module, Einstufung, Rang, Serie, Langzeitgedächtnis', () => {
-    const placed = applyPlacementResult(index, EMPTY_PROGRESS, 'm1', 1).progress
-    expect(ruleProgress(index, placed, { module: 'm1' }).done).toBe(true)
+    const placed = applyPlacementResult(index, EMPTY_PROGRESS, 'g1', 1).progress
+    expect(ruleProgress(index, placed, { module: 'g1' }).done).toBe(true)
     expect(ruleProgress(index, placed, { placement: true }).done).toBe(true)
     expect(ruleProgress(index, EMPTY_PROGRESS, { placement: true }).done).toBe(false)
 
@@ -71,18 +71,33 @@ describe('Regeln und Vergabe', () => {
 
   it('Modulprüfungen zählen nur bestandene, je Modul einmal', () => {
     expect(ruleProgress(index, EMPTY_PROGRESS, { exams: 2 })).toEqual({ done: false, current: 0, target: 2 })
-    const failed = applyExamResult(index, EMPTY_PROGRESS, 'm1', 0.5)
+    const failed = applyExamResult(index, EMPTY_PROGRESS, 'g1', 0.5)
     expect(failed.passed).toBe(false)
     expect(ruleProgress(index, failed.progress, { exams: 1 })).toEqual({ done: false, current: 0, target: 1 })
-    const once = applyExamResult(index, failed.progress, 'm1', 1)
-    const twice = applyExamResult(index, once.progress, 'm1', 1) // dieselbe Prüfung noch einmal bestanden
+    const once = applyExamResult(index, failed.progress, 'g1', 1)
+    const twice = applyExamResult(index, once.progress, 'g1', 1) // dieselbe Prüfung noch einmal bestanden
     expect(ruleProgress(index, twice.progress, { exams: 2 })).toEqual({ done: false, current: 1, target: 2 })
-    const both = applyExamResult(index, twice.progress, 'm2', 1)
+    const both = applyExamResult(index, twice.progress, 'g2', 1)
     expect(ruleProgress(index, both.progress, { exams: 2 })).toEqual({ done: true, current: 2, target: 2 })
   })
 
+  it('Prüfungen alter Module (vor dem Umbau des Lehrplans) zählen nicht mehr mit', () => {
+    const old = { at: '2026-11-01T10:00:00.000Z', score: 1, bestScore: 1, attempts: 1, passed: true }
+    const p: ProgressState = { ...EMPTY_PROGRESS, exams: { m1: old, m2: old, m3: old, m4: old } }
+    expect(ruleProgress(index, p, { exams: 1 })).toEqual({ done: false, current: 0, target: 1 })
+    const now = applyExamResult(index, p, 'g1', 1).progress
+    expect(ruleProgress(index, now, { exams: 2 })).toEqual({ done: false, current: 1, target: 2 })
+  })
+
+  it('Modul-Abzeichen: neue Module, alte IDs', () => {
+    const rule = (id: string) => index.achievements.find((a) => a.id === id)!.rule
+    expect(rule('grundausbildung')).toEqual({ module: 'g1' })
+    expect(rule('bodenpersonal')).toEqual({ module: 'g2' })
+    expect(rule('comm-plan')).toEqual({ module: 'g4' })
+  })
+
   it('Abzeichen für die Modulprüfung: Geprüft nach der ersten, die zweite erst nach allen', () => {
-    const first = applyExamResult(index, EMPTY_PROGRESS, 'm1', 1).progress
+    const first = applyExamResult(index, EMPTY_PROGRESS, 'g1', 1).progress
     const got = awardAchievements(index, first).newly.map((a) => a.id)
     expect(got).toContain('geprueft')
     expect(got).not.toContain('alle-pruefungen')
@@ -95,7 +110,7 @@ describe('Regeln und Vergabe', () => {
   })
 
   it('vergibt jedes Abzeichen genau einmal und meldet nur die neuen', () => {
-    const lessonId = index.modules.get('m1')!.lessons[0]
+    const lessonId = index.modules.get('g1')!.lessons[0]
     const p: ProgressState = { ...EMPTY_PROGRESS, lessons: { [lessonId]: { completedAt: '', bestScore: 1, attempts: 1 } } }
     const first = awardAchievements(index, p, new Date('2026-11-20T10:00:00Z'))
     expect(first.newly.map((a) => a.id)).toContain('erste-lektion')
@@ -123,6 +138,7 @@ describe('Validator', () => {
       { id: 'zz-modul', title: 'T', description: 'D', icon: '⭐', rule: { module: 'm99' } },
       { id: 'zz-rang', title: 'T', description: 'D', icon: '⭐', rule: { rank: 'admiral' } },
       { id: 'erste-lektion', title: 'T', description: 'D', icon: '⭐', rule: { lessons: 2 } },
+      { id: 'zz-pruefungen', title: 'T', description: 'D', icon: '⭐', rule: { exams: 99 } },
     )
     files['content/achievements.yaml'] = stringify(list)
     const msgs = buildContentIndex(files).errors.map((e) => e.message).join('\n')
@@ -134,5 +150,6 @@ describe('Validator', () => {
     expect(msgs2).toContain('zz-modul: Modul "m99" existiert nicht')
     expect(msgs2).toContain('zz-rang: Rang "admiral" existiert nicht')
     expect(msgs2).toContain('Abzeichen "erste-lektion" kommt doppelt vor')
+    expect(msgs2).toMatch(/zz-pruefungen: 99 Modulprüfungen verlangt, aber nur \d+ Module haben eine/)
   })
 })

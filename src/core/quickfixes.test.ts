@@ -48,7 +48,7 @@ describe('Glossar', () => {
 })
 
 describe('Funk-Drill: Fälligkeit und Uhr', () => {
-  const lessonId = index.modules.get('m1')!.lessons[0]
+  const lessonId = index.modules.get('g1')!.lessons[0]
   const drillId = index.lessons.get(lessonId)!.steps.find((s) => s.kind === 'drill')!
   const id = drillId.kind === 'drill' ? drillId.drillId : ''
   const base: ProgressState = { ...EMPTY_PROGRESS, lessons: { [lessonId]: { completedAt: '', bestScore: 1, attempts: 1 } } }

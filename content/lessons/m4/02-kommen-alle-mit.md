@@ -1,13 +1,13 @@
 ---
 id: m4-l2
-module: m4
-order: 2
+module: g4
+order: 5
 title: Kommen alle mit? – push, check, pushing, ROLEX
-summary: Den Flight über Frequenzwechsel führen, ohne jemanden zu verlieren – und push nicht mit pushing verwechseln.
-minutes: 9
+summary: Den Flight über Frequenzwechsel führen, ohne jemanden zu verlieren, push nicht mit pushing verwechseln – und Zeiten in Zulu sprechen.
+minutes: 10
 xp: 80
 sources:
-  - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025) – PUSH, PUSHING, ROLEX"
+  - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025) – PUSH, PUSHING, ROLEX, FENCE IN/OUT"
     url: https://en.wikipedia.org/wiki/Multiservice_tactical_brevity_code
   - title: "USAF TPS: Flight Test Brevity, Appendix B (PUSH, PUSHING, ROLEX)"
     url: https://usaftps.github.io/flight-test-brevity/multiservice-codes-applicable-to-flight-test.html
@@ -16,18 +16,21 @@ sources:
   - title: "AFMAN 11-2F-16 Vol. 3 (2020), Abs. 3.30.1 – Radio Checks werden der Reihe nach quittiert (PDF-S. 27)"
   - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), S. 17 – ROLEX (Fünf-Minuten-Schritte, nicht additiv, „plus“ gilt ohne Vorzeichen, Genehmigung über TAC C2)"
   - title: "Falcon BMS 4.38 Comms & Nav Book, S. 31 – VHF-Presets 15–19 für Intra-Flight"
+  - title: "FAA Order JO 7110.65 – 2-4-17 Numbers Usage (Zeit in UTC, Ziffer für Ziffer)"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_4.html
+  - title: "ICAO Annex 10, Volume II, Kapitel 5 – Übermittlung von Zahlen"
 ---
 
 ## Wechseln, dann zählen
 
-Aus Modul 2 kennst du den Frequenzwechsel: Der Lead sagt „push“ und den Netznamen, alle wechseln, auf
+Aus Lektion 4 kennst du den Frequenzwechsel: Der Lead sagt „push“ und den Netznamen, alle wechseln, auf
 der neuen Frequenz kommt der Check. Mit einem Flight aus vier Flugzeugen und einem Comm Plan voller
 Netze passiert das in einer Mission ein Dutzend Mal – Departure, AWACS, Strike, Tanker, zurück.
 
 Der Check ist die einzige Stelle, an der der Lead merkt, dass **jemand fehlt**. Darum zählt er mit:
 Two, Three, Four – sind alle da? Es ist eine Funkprobe (die Vorschrift sagt „radio check“): Jeder quittiert der
 Reihe nach mit seiner Nummer. „check“ als Aufruf ist dafür Praxis, in der Brevity-Liste bedeutet das Wort etwas
-anderes (Lektion 5).
+anderes (Lektion 6).
 
 ---
 
@@ -87,6 +90,37 @@ oder beiden. ⚠ Die ATP 1-02.1 regelt nur das Wort.
 
 ---
 
+## Fence in, fence out
+
+Kurz bevor der Flight ins Einsatzgebiet einfliegt, funkt der Lead an den ganzen Flight: „{flightName},
+:term[fence in]“. Laut ATP 1-02.1 heißt das: Cockpit-Schalter für den Einflug in den Einsatzraum setzen. Welche
+Schalter genau, steht im Briefing und hängt vom Flugzeug ab. **fence out** ist dieselbe Liste rückwärts, wenn der
+Flight das Gebiet wieder verlässt. Im Checkride am Ende dieses Moduls folgt „fence in“ direkt auf „pushing“.
+
+Du bestätigst wie jede Anweisung des Leads **nur mit deiner Nummer** – „Two“, kein „roger“, kein „fenced in“ – und
+arbeitest die Liste still ab. Was hinter der Checkliste steckt, lernst du in Modul E1, Lektion 1.
+
+---
+
+## Zeit im Funk
+
+Push-Zeit, Zeit über dem Ziel, Tankerzeit: Damit alle im Package dieselbe Uhr meinen, gelten Zeiten in der Weltzeit
+**UTC**. Gekennzeichnet wird sie mit dem Buchstaben Z, im Alphabet **:term[Zulu]**. Geschrieben steht eine Zeit
+vierstellig, etwa **1430Z**, und gesprochen wird sie Ziffer für Ziffer:
+
+- 14:30 UTC → „one four three zero Zulu“
+- 09:05 UTC → „zero niner zero five Zulu“
+
+UTC ist überall gleich – egal, wo du startest, wo du landest oder in welcher Zeitzone du vor dem Bildschirm sitzt. Auch
+die Minuten bei ROLEX (gleich unten) kommen Ziffer für Ziffer: „rolex plus one five“ heißt 15 Minuten später. Eine
+Übersicht aller Zahlenarten steht auf der Seite [Zahlen im Funk](/wissen/zahlen-im-funk).
+
+---
+
+::drill{id=m4-l2-time-spoken}
+
+---
+
 ## ROLEX – alles verschiebt sich
 
 Ein Package hängt an einer **Zeitlinie**: Push-Zeit, Zeit über dem Ziel, Tankerzeiten. Kommt etwas
@@ -130,8 +164,8 @@ fünf, zehn und fünfzehn Minuten.
 :::example
 **push = wechseln, keiner antwortet. check = alle melden sich, 2-3-4. pushing = Aufbruch vom Punkt.**
 
-Fehlt beim Check einer, holst du ihn über das Intraflight-Funkgerät. ROLEX verschiebt alle Zeiten:
-plus (oder ohne Vorzeichen) = später, minus = früher.
+Fehlt beim Check einer, holst du ihn über das Intraflight-Funkgerät. Zeiten sind vierstellig in UTC, Ziffer für
+Ziffer mit „Zulu“. ROLEX verschiebt alle Zeiten: plus (oder ohne Vorzeichen) = später, minus = früher.
 :::
 
 :::sim{sim=srs}

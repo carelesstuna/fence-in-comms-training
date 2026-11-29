@@ -1,5 +1,5 @@
 /**
- * Modul 4 und Glossar nach dem Persona-Review vom 22.11.2026 (docs/reviews/2026-11-22-personas/), Arbeitspaket D:
+ * Modul 4 und Glossar nach einem internen Review vom 22.11.2026 (Arbeitspaket D):
  * WHAT STATE mit „by“, Ops Check mit „tanks dry“, Lost-Wingman-Kurzformen, blind im Checkride nur auf hundert Fuß,
  * push mit Kanalnummer und die neuen Glossar-Einträge.
  */

@@ -3,6 +3,7 @@ import type { CasArea } from '../random/cas'
 import type { NineLineField } from '../scoring/nineline'
 import type { GeoPicture } from '../random/geo'
 import type { ChartData } from '../charts/chart'
+import type { PatternAtc, PatternPos, PatternSide, PatternVariant } from '../charts/pattern'
 import type { RadioStation } from '../scoring/tune'
 import type { SelfCallsign } from '../random/vars'
 
@@ -182,6 +183,29 @@ export interface ChartTapDrill extends Base {
   targets: string[]
 }
 
+/** Flugplatz, aktive Piste und Wind für das Platzrunden-Schema. */
+export interface PatternScene {
+  /** Mit id: Das Erklärkärtchen löst die Beispiel-Funksprüche mit genau diesem Platz auf (pattern-example.ts). */
+  airfield: Pick<Airfield, 'id' | 'name' | 'runways' | 'elevationFt'>
+  runway?: string
+  wind?: { dir: number; speed: number; text: string }
+}
+
+export interface PatternTapDrill extends Base {
+  kind: 'pattern-tap'
+  scene: PatternScene
+  variant: PatternVariant
+  side: PatternSide
+  atc: PatternAtc
+  /** Richtige Stellen; mehr als eine = Mehrfachauswahl (alle antippen, dann prüfen). */
+  targets: PatternPos[]
+  multi: boolean
+  /** Eigenes Rufzeichen für die Beispiel-Ansagen im Erklärkärtchen. */
+  callsign: string
+  /** Funkspruch über dem Schema (Übung mit `hear`): Wer funkt da – und wo ist er? */
+  hear?: HearProbe
+}
+
 export interface FormDrill extends Base {
   kind: 'form'
   context?: string
@@ -238,6 +262,8 @@ export type WhereMap = Partial<Record<'dcs' | 'bms' | 'il2' | 'srs', string>>
 export interface ResolvedTune {
   name: string
   freq: string
+  /** Diese Frequenz gilt auch (VHF neben UHF). */
+  alsoFreq?: string
   channel?: string
   where?: WhereMap
 }
@@ -289,6 +315,11 @@ export interface ScenarioSketch {
   airfield: Airfield
   runway?: string
   wind?: { dir: number; speed: number; text: string }
+  /** airfield = Platzskizze (Standard), pattern = Platzrunden-Schema mit variant und side. */
+  kind?: 'airfield' | 'pattern'
+  variant?: PatternVariant
+  side?: PatternSide
+  atc?: PatternAtc
 }
 
 export interface ResolvedScenario {
@@ -316,4 +347,5 @@ export type ResolvedDrill =
   | CallDrill
   | PlotDrill
   | ChartTapDrill
+  | PatternTapDrill
   | NineLineDrill

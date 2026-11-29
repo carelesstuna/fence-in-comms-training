@@ -1,15 +1,16 @@
 /**
- * Tests für die Bewertung getippter Funksprüche – vor allem die Fälle aus dem Persona-Feedback
- * (docs/reviews/2026-11-20-persona-feedback.md, Abschnitt 1) und ein Round-Trip über alle Inhalte.
+ * Tests für die Bewertung getippter Funksprüche – vor allem die Fälle aus einem internen Review vom 20.11.2026
+ * und ein Round-Trip über alle Inhalte.
  */
 import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
 import { createRng } from './random/rng'
-import { resolveExchange, resolveScenario } from './drills/resolve'
+import { resolveDrill, resolveExchange, resolveScenario } from './drills/resolve'
 import type { ResolvedSegment } from './drills/types'
+import type { VarSpec } from './content/schema'
 import { matchesAny, sameCall } from './phraseology/normalize'
 import { scoreCall, type ScoreSegment } from './scoring/score'
-import { parseTuneInput } from './scoring/tune'
+import { checkTune, parseTuneInput } from './scoring/tune'
 
 const seg = (text: string, role = 'info', extra: Partial<ScoreSegment> = {}): ScoreSegment => ({ text, role, ...extra })
 const ok = (input: string, segs: ScoreSegment[]) => scoreCall(input, segs).correct
@@ -109,6 +110,49 @@ describe('Wörter: Tippfehler, Brevity, Rückmeldung', () => {
     expect(r.correct).toBe(true)
     expect(r.issues.join(' ')).toContain('„oh“ statt „zero“')
   })
+
+  it('erlaubte Teile: weglassen gilt, falsch sagen nicht – ein Zusatz bleibt ein Zusatz', () => {
+    const taxi = [seg('Batumi Ground', 'addressee'), seg('Chevy five one', 'callsign'), seg('flight of four', 'info', { optional: true }), seg('request taxi', 'request')]
+    expect(ok('Batumi Ground, Chevy five one, request taxi', taxi)).toBe(true)
+    expect(ok('Batumi Ground, Chevy five one, flight of two, request taxi', taxi)).toBe(false)
+    // nichts mit dem Teil gemein, oder nur ein Stück davon ohne Widerspruch: Zusatz, kein Fehler
+    for (const [extra, hint] of [['with you', 'with'], ['flight', 'flight']]) {
+      const r = scoreCall(`Batumi Ground, Chevy five one, ${extra}, request taxi`, taxi)
+      expect(r.correct, extra).toBe(true)
+      expect(r.issues.join(' '), extra).toContain(`Zusätzlich gesagt: „${hint}“`)
+    }
+    const pos = [seg('Seosan Traffic', 'addressee'), seg('Colt four one', 'callsign'), seg('at taxiway Delta', 'position', { optional: true }), seg('taxiing to runway zero three left', 'intent'), seg('Seosan', 'info')]
+    expect(ok('Seosan Traffic, Colt four one, taxiing to runway zero three left, Seosan', pos)).toBe(true)
+    // an der Stelle des Orts ein anderer Ort: falsch
+    for (const wrong of ['at taxiway Bravo', 'at the ramp', 'on the ramp', 'on the apron', 'at the apron', 'at parking']) {
+      const r = scoreCall(`Seosan Traffic, Colt four one, ${wrong}, taxiing to runway zero three left, Seosan`, pos)
+      expect(r.correct, wrong).toBe(false)
+      expect(r.slots[2], wrong).toMatchObject({ status: 'wrong', heard: wrong.toLowerCase() })
+      expect(r.issues.join(' '), wrong).toContain(`Falsch: „${wrong.toLowerCase()}“ – richtig ist „at taxiway Delta“`)
+      expect(r.issues.join(' '), wrong).not.toContain('Zusätzlich gesagt')
+    }
+    // ein falscher Ort an anderer Stelle auch
+    expect(ok('Seosan Traffic, Colt four one, taxiing to runway zero three left, at taxiway Bravo, Seosan', pos)).toBe(false)
+    // richtige Kurzformen bleiben richtig (Review 0.4.0): anderes Ortswort, ohne „taxiway“, Buchstabe statt Wort
+    for (const short of ['on taxiway Delta', 'at Delta', 'at taxiway D', 'in taxiway Delta']) {
+      expect(ok(`Seosan Traffic, Colt four one, ${short}, taxiing to runway zero three left, Seosan`, pos), short).toBe(true)
+    }
+    // gesprochen: verhörte kleine Wörter vor dem Ort und ein Buchstabe daneben
+    const said = (t: string, segs: ScoreSegment[]) => scoreCall(t, segs, undefined, { source: 'spoken' }).correct
+    for (const heard of ['and taxiway delta', 'add taxiway delta', 'that taxiway delta']) {
+      expect(said(`Seosan traffic Colt four one ${heard} taxiing to runway zero three left Seosan`, pos), heard).toBe(true)
+    }
+    const ramp = [seg('Seosan Traffic', 'addressee'), seg('Colt four one', 'callsign'), seg('on the ramp', 'position', { optional: true }), seg('taxiing to runway zero three left', 'intent'), seg('Seosan', 'info')]
+    expect(said('Seosan traffic Colt four one on the ram taxiing to runway zero three left Seosan', ramp)).toBe(true)
+    expect(said('Seosan traffic Colt four one at taxiway bravo taxiing to runway zero three left Seosan', ramp)).toBe(false)
+    // ein weggelassener Teil aus nur einer Zahl hält die Bahnnummer dahinter nicht für einen falschen Wert (m3-s3-ohne-atc)
+    const inbound = [seg('Osan Traffic', 'addressee'), seg('Colt four one', 'callsign'), seg('ten miles north', 'position'), seg('two thousand five hundred', 'value', { optional: true }), seg('overhead runway zero six', 'intent'), seg('Osan', 'info')]
+    expect(ok('Osan Traffic, Colt four one, ten miles north, overhead runway zero six, Osan', inbound)).toBe(true)
+    expect(scoreCall('Osan Traffic Colt four one ten miles north overhead runway zero six Osan', inbound, undefined, { source: 'spoken' }).correct).toBe(true)
+    const wrongAlt = scoreCall('Osan Traffic, Colt four one, ten miles north, three thousand, overhead runway zero six, Osan', inbound)
+    expect(wrongAlt.correct).toBe(false)
+    expect(wrongAlt.issues.join(' ')).toContain('Falscher Wert: „3000“ statt „two thousand five hundred“')
+  })
 })
 
 describe('Freitext und Funkgerät', () => {
@@ -117,6 +161,32 @@ describe('Freitext und Funkgerät', () => {
     expect(sameCall('305.50', '305.5')).toBe(true)
     expect(matchesAny('260.0', ['260'])).toBe(true)
     expect(sameCall('heading 090', 'heading 90')).toBe(false) // führende Null bleibt ein Unterschied
+  })
+
+  it('„point zero“ darf nicht fehlen, wenn die Frequenz es verlangt', () => {
+    expect(matchesAny('three seven one point zero', ['three seven one point zero'])).toBe(true)
+    expect(matchesAny('three seven one decimal zero', ['three seven one point zero'])).toBe(true)
+    expect(matchesAny('three seven one', ['three seven one point zero'])).toBe(false)
+    expect(matchesAny('371', ['371.0'])).toBe(false)
+    expect(matchesAny('121.50', ['121.5'])).toBe(true)
+    // nur bei Frequenzen (ab drei Stellen vor dem Komma): Treibstoff „5.0“ gilt auch als „5“ (Review 0.4.0)
+    expect(matchesAny('5', ['5.0'])).toBe(true)
+    expect(matchesAny('4.0', ['4'])).toBe(true)
+    expect(matchesAny('243', ['243.0'])).toBe(false)
+  })
+
+  it('Platzfrequenz ohne Tower: UHF und VHF gelten beide (Warbirds, Review 0.4.0)', () => {
+    const index = contentResult.index!
+    const af = index.airfields.find((a) => a.atc.uhf !== undefined && a.atc.vhf !== undefined)!
+    const sc = resolveScenario(index.scenarios.get('g1-s1-platzrunde')!, { rng: createRng('ctaf'), content: index, self: { name: 'Colt', flight: 4, position: 1 } })
+    const tune = sc.steps.find((s) => s.tune)!.tune!
+    expect(tune.alsoFreq).toBeDefined()
+    expect(checkTune(tune.freq, tune).correct).toBe(true)
+    expect(checkTune(tune.alsoFreq!, tune).correct).toBe(true)
+    expect(checkTune('251.25', tune).correct).toBe(false)
+    // Kneeboard zeigt beide Bänder
+    expect(sc.kneeboard?.rows.find((r) => r.label.startsWith('Platzfrequenz'))?.value).toMatch(/UHF \/ .* VHF/)
+    expect(af).toBeDefined()
   })
 
   it('Kanäle ohne Leerzeichen, FM-Frequenzen, kaputte Eingaben', () => {
@@ -189,5 +259,73 @@ describe('Round-Trip über alle Inhalte', () => {
     }
     expect(tested).toBeGreaterThan(50)
     expect(tolerated.slice(0, 8), `${tolerated.length} verfälschte Funksprüche als richtig gewertet`).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Selbstansage vor dem Rollen: der Ort hängt vom gewürfelten Standort ab (Spieltest T-03)
+// ---------------------------------------------------------------------------
+
+describe('Selbstansage vor dem Rollen: Ort je nach Standort', () => {
+  const x = index.exchanges.get('m3-traffic-taxi')!
+  const RAMP_FORMS = ['on the ramp', 'at the ramp', 'on the apron', 'at the apron', 'at parking']
+  const resolve = (spot: VarSpec, seed = 'taxi') => resolveExchange(x, env(seed), { extra: { spot } }).transmissions[0].segments
+  const ramp = resolve({ oneOf: [{ text: 'auf dem Vorfeld', spoken: 'on the ramp', ramp: true }] })
+  const delta = resolve({ oneOf: [{ text: 'am Rollweg D', spoken: 'at taxiway Delta', ramp: false }] })
+  /** Der Funkspruch mit einem anderen Ort (null = ohne Ort). */
+  const say = (segs: ResolvedSegment[], position: string | null, join = ', ') =>
+    segs.flatMap((s) => (s.role !== 'position' ? [s.text] : position === null ? [] : [position])).join(join)
+  const spoken = (input: string, segs: ResolvedSegment[]) => scoreCall(input, segs, undefined, { source: 'spoken' })
+
+  it('genau ein Ortsteil, „on the ramp“ bleibt die Musterlösung auf dem Vorfeld', () => {
+    expect(ramp.filter((s) => s.role === 'position').map((s) => s.text)).toEqual(['on the ramp'])
+    expect(delta.filter((s) => s.role === 'position').map((s) => s.text)).toEqual(['at taxiway Delta'])
+    expect(delta.find((s) => s.role === 'position')!.alt).toBeUndefined()
+  })
+
+  it('auf dem Vorfeld gelten on/at the ramp, on/at the apron und at parking – getippt und gesprochen', () => {
+    for (const form of RAMP_FORMS) {
+      expect(scoreCall(say(ramp, form), ramp).correct, form).toBe(true)
+      expect(spoken(say(ramp, form, ' '), ramp).correct, form).toBe(true)
+    }
+    expect(scoreCall(say(ramp, null), ramp).correct).toBe(true)
+    // ein Rollweg ist auf dem Vorfeld der falsche Ort
+    expect(scoreCall(say(ramp, 'at taxiway Delta'), ramp).correct).toBe(false)
+  })
+
+  it('am Rollweg ist jede Vorfeld-Form falsch und ein anderer Buchstabe auch – weglassen bleibt erlaubt', () => {
+    expect(scoreCall(say(delta, 'at taxiway Delta'), delta).correct).toBe(true)
+    expect(scoreCall(say(delta, null), delta).correct).toBe(true)
+    for (const form of [...RAMP_FORMS, 'at taxiway Bravo']) {
+      const r = scoreCall(say(delta, form), delta)
+      expect(r.correct, form).toBe(false)
+      expect(r.slots.find((s) => delta[s.index].role === 'position'), form).toMatchObject({ status: 'wrong' })
+      expect(spoken(say(delta, form, ' '), delta).correct, form).toBe(false)
+    }
+  })
+
+  it('die Würfelwerte des Inhalts: Vorfeld-Formen nur auf dem Vorfeld', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 60; i++) {
+      const pos = resolveExchange(x, env(`spot-${i}`)).transmissions[0].segments.filter((s) => s.role === 'position')
+      expect(pos).toHaveLength(1)
+      const [p] = pos
+      seen.add(p.text === 'on the ramp' ? 'ramp' : 'taxiway')
+      if (p.text === 'on the ramp') expect(p.alt).toEqual(RAMP_FORMS.slice(1))
+      else {
+        expect(p.text).toMatch(/^at taxiway [A-Z][a-z]+$/)
+        expect(p.alt).toBeUndefined()
+      }
+    }
+    expect([...seen].sort()).toEqual(['ramp', 'taxiway'])
+  })
+
+  it('Würfelwerte ohne `ramp` (Baukasten mit eigenen Rollwegen) nehmen die Rollweg-Fassung', () => {
+    const d = resolveDrill(index.drills.get('m3-l7-build-taxi')!, env('build-taxi'))
+    if (d.kind !== 'build') throw new Error('Baukasten erwartet')
+    const pos = d.exchange.transmissions[d.transmission].segments.filter((s) => s.role === 'position')
+    expect(pos).toHaveLength(1)
+    expect(pos[0].text).toMatch(/^at taxiway /)
+    expect(pos[0].alt).toBeUndefined()
   })
 })

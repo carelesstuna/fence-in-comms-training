@@ -22,7 +22,7 @@ Für zwei Stationen addierst du die Reichweiten beider Antennen:
 
 > **1,23 · (√Höhe₁ + √Höhe₂)**
 
-Daraus kommen die Merkwerte aus Modul 1, Lektion 5 (Flugzeug und Bodenantenne nahe am Boden, gerundet):
+Daraus kommen die Merkwerte aus Modul 1, Lektion 8 (Flugzeug und Bodenantenne nahe am Boden, gerundet):
 
 | Flughöhe | Reichweite (etwa) |
 |---|---|

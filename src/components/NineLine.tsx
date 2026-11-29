@@ -1,5 +1,5 @@
 /**
- * 9-Line- und 5-Line-Decoder (Spur C): den Brief des JTAC hören (vorerst lesen), Zeile für Zeile mitschreiben,
+ * 9-Line- und 5-Line-Decoder (CAS, Modul E3): den Brief des JTAC hören (vorerst lesen), Zeile für Zeile mitschreiben,
  * danach zurücklesen. Dazu die Lageskizze des Einsatzraums.
  *
  * Hören: `BriefLog` blendet die Übertragungen nacheinander ein (`step`), verdeckt bis zum Klick (`click`) oder alle
@@ -12,7 +12,7 @@ import type { CasArea } from '../core/random/cas'
 import { bearing, distance, NM, norm360 } from '../core/random/cas'
 import { checkNineLine, extraReadback, type FieldCheck, type NineLineField, type NineLineResult } from '../core/scoring/nineline'
 import { RadioPanel, SegmentDetail, TransmissionLine } from './CallAnatomy'
-import { ExchangeAudio } from './audio/ExchangeAudio'
+import { ExchangeAudio, PlayAllButton } from './audio/ExchangeAudio'
 import { CallInput, type CallResult } from './CallInput'
 import { InlineMarkdown } from './Markdown'
 import { hintContextForExchange, typedDigitsFor } from '../ui/speech'
@@ -40,7 +40,7 @@ export function BriefLog({
   onPlay?: (t: ResolvedTransmission) => Promise<void>
 }) {
   const panelPlay = useExchangePlay()
-  // Zwei Tempi (Spur C): langsam zum Mitschreiben, normal wie im Einsatz
+  // Zwei Tempi (CAS, Modul E3): langsam zum Mitschreiben, normal wie im Einsatz
   const [slow, setSlow] = useState(false)
   const play = onPlay ?? (panelPlay && ((t: ResolvedTransmission) => panelPlay(t, slow ? 0.8 : 1)))
   const list = transmissions.filter((t) => !t.skip)
@@ -386,6 +386,11 @@ export function NineLineDrillView({ drill, onAnswered }: { drill: NineLineDrill;
           {before.length > 0 && (
             <ExchangeAudio transmissions={drill.readback.exchange.transmissions}>
               <div className="mb-3 space-y-2 rounded-lg border border-line bg-black/20 px-3 py-2">
+                {before.length > 1 && (
+                  <div className="flex justify-end">
+                    <PlayAllButton />
+                  </div>
+                )}
                 {before.map((t, i) => (
                   <TransmissionLine key={i} t={t} />
                 ))}
@@ -404,6 +409,11 @@ export function NineLineDrillView({ drill, onAnswered }: { drill: NineLineDrill;
           {rb && after.length > 0 && (
             <ExchangeAudio transmissions={drill.readback.exchange.transmissions}>
               <div className="mt-3 space-y-2 rounded-lg border border-line bg-black/20 px-3 py-2">
+                {after.length > 1 && (
+                  <div className="flex justify-end">
+                    <PlayAllButton />
+                  </div>
+                )}
                 {after.map((t, i) => (
                   <TransmissionLine key={i} t={t} />
                 ))}

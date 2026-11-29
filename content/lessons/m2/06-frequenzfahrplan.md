@@ -1,7 +1,7 @@
 ---
 id: m2-l6
-module: m2
-order: 6
+module: g2
+order: 4
 title: Welche Frequenz wann?
 summary: Woher die Frequenzen kommen, welche Quelle bei Widerspruch gilt, in welcher Reihenfolge du sie brauchst – und wie du nie wieder suchst.
 minutes: 8
@@ -26,7 +26,7 @@ Es gibt vier Quellen. Von oben nach unten werden sie **aktueller und genauer auf
 zugeschnitten**:
 
 1. **Platzkarte** eines Flugplatzes: die festen Frequenzen von ATIS, Ground, Tower, Approach, dazu
-   TACAN, :term[ILS] und Bahnen. Sie gilt für jeden Flug – wie man sie liest, kommt in der nächsten Lektion.
+   TACAN, :term[ILS] und Bahnen. Sie gilt für jeden Flug – wie man sie liest, zeigt Lektion 2.
 2. **Briefing und Comm Card** der Mission: alle Netze mit Kanal und Frequenz, gemacht für genau
    diesen Flug. Deine wichtigste Quelle.
 3. **Die Übergabe eines Lotsen**: „contact departure …“ nennt dir die nächste Frequenz genau in diesem
@@ -154,5 +154,5 @@ Fahrplan, Gerät 2 bleibt beim Flight. **Wenn niemand antwortet:** Comm Card pr�
 letzten Frequenz, nachfragen.
 :::
 
-Wo genau du die Frequenzen in DCS, BMS und IL-2 findest, zeigen die Lektionen 8 und 9. Vorher
-lernst du, eine Platzkarte zu lesen.
+Wo genau du die Frequenzen in DCS, BMS und IL-2 findest und wie du eine Platzkarte liest, zeigen die Lektionen 1
+bis 3 dieses Moduls.

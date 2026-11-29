@@ -1,12 +1,13 @@
 ---
 id: m3-l4
-module: m3
-order: 4
+module: g2
+order: 10
 title: Am Bahnende (EOR)
 summary: Letzter Halt vor dem Start – Intercom oder Sichtzeichen, Hände sichtbar, Waffen scharf, dann erst zum Tower.
 minutes: 6
 xp: 70
 layer: core
+requiredFor: jets
 sources:
   - title: "AFMAN 11-2F-16 Volume 3 – F-16 Operations Procedures (2020), Abs. 3.2 Ground Visual Signals, 3.4 EOR Inspections and Before Takeoff Checks"
     url: https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2f-16v3/afman11-2f-16v3.pdf

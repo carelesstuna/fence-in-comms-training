@@ -1,4 +1,4 @@
-# Szenario S2 (Modul 3): Vom Rollantrag bis zum Erstanruf bei Departure – mit Störungen am Boden.
+# Szenario S2 (Modul 2): Vom Rollantrag bis zum Erstanruf bei Departure – mit Störungen am Boden.
 # Gewürfelt: Flugplatz, Wetter (Runway gegen den Wind), ATIS-Buchstabe, Comm Plan, Rollwege, anderer
 # Verkehr, Höhen, Rufzeichen und Flight-Größe.
 id: m3-s2-taxi-departure
@@ -95,7 +95,8 @@ steps:
           - { text: "give way to the {other} {side}", role: instruction }
     you:
       mode: build
-      distractors: [roger, wilco, "holding position"]
+      distractors: [roger, wilco, "holding position", affirm, "hold short of runway {wx.runway|spoken}"]
+      pick: 3
       transmission:
         speaker: "{callsign}"
         segments:

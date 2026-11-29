@@ -125,7 +125,9 @@ function compoundThousands(tokens: string[]): string[] {
 }
 
 /**
- * Ziffernfolgen zusammenfassen; Nullen am Ende der Nachkommastellen zählen nicht ("41.50" = "41.5").
+ * Ziffernfolgen zusammenfassen; zusätzliche Nullen am Ende der Nachkommastellen zählen nicht ("41.50" = "41.5"),
+ * eine Nachkommastelle bleibt bei Frequenzen (ab drei Stellen vor dem Komma) aber: "371.0" ≠ "371" – wer „point zero“
+ * weglässt, hat die Frequenz nicht vollständig. Kleinere Zahlen (Treibstoff „5.0“) gelten auch ohne: "5.0" = "5".
  * Die führende Null einer Bahnnummer ist optional: "runway 09" (ICAO) = "runway 9" (FAA, US-Plätze).
  */
 function canonical(tokens: string[]): string[] {
@@ -138,7 +140,8 @@ function canonical(tokens: string[]): string[] {
     let s = ''
     while (i < tokens.length && (/^\d$/.test(tokens[i]) || (tokens[i] === '.' && !s.includes('.') && /^\d$/.test(tokens[i + 1] ?? '')))) s += tokens[i++]
     if (out[out.length - 1] === 'runway' && /^0\d$/.test(s)) s = s.slice(1)
-    out.push(s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s)
+    const n = s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '.0') : s
+    out.push(/^\d{1,2}\.0$/.test(n) ? n.slice(0, -2) : n)
   }
   return out
 }
@@ -293,7 +296,8 @@ function compareInput(input: string, answer: string): SpellingFix[] | null {
     readings.push(once, once.replace(CHANNEL_PREFIX, ''))
   }
   for (const r of readings) {
-    const got = prepared(r)
+    // „260.0“ getippt, wo „260“ erwartet ist, ist genauer und zählt; „371“ statt „371.0“ fehlt dagegen „point zero“
+    const got = prepared(r).map((t) => (/^\d+\.0$/.test(t) && !want.includes(t) && want.includes(t.slice(0, -2)) ? t.slice(0, -2) : t))
     const fixes = compareTokens(got, want) ?? compareTokens(withoutThe(got), withoutThe(want))
     if (fixes) return fixes
   }

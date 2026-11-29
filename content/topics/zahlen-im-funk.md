@@ -20,7 +20,7 @@ verloren, fehlt eine Ziffer, und das fällt auf. Bei „fifty“ gegen „fiftee
 ## Die Ziffern
 
 Die Wörter sind die englischen Zahlen. Die **strenge ICAO-Form** verändert einige davon, vor allem **tree**, **fower**,
-**fife** und **niner**. Die ganze Tabelle steht in [Zahlen im Funk](/lesson/m1-l3) in Modul 1.
+**fife** und **niner**. Die ganze Tabelle steht in [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) in Modul 1.
 Im US-Militär sagt man **three** und **five**, aber überall **niner** für die 9, damit sie sich klar von „five“
 unterscheidet. Die App zeigt die US-Form. In deinen Antworten nimmt sie auch die ICAO-Form an. Die Null heißt immer
 **zero**, nie „oh“.
@@ -59,7 +59,7 @@ heißt „one four three zero Zulu“. Lokale Zeit darf man nennen, muss dann ab
 
 - **AWACS und GCI** sprechen im Lagebild Entfernungen und Höhen in Gruppenform:
   „bullseye two-two-five thirty“, „thirty-nine thousand“ (ATP 3-52.4). Die Peilung bleibt ziffernweise. Mehr dazu in
-  Modul 5, Lektion 2.
+  Modul E1, Lektion 4.
 - **US-Lotsen** dürfen eine Höhe zur Verdeutlichung zusätzlich in Gruppenform wiederholen (JO 7110.65 2-4-17).
 
 Deine eigenen Kurse, Frequenzen und Codes sprichst du weiter Ziffer für Ziffer.
@@ -67,9 +67,15 @@ Deine eigenen Kurse, Frequenzen und Codes sprichst du weiter Ziffer für Ziffer.
 
 ## Wo dir das begegnet
 
-- [Zahlen im Funk](/lesson/m1-l3) (Modul 1): alle Zahlenarten mit Übungen.
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 1): Zahlen werden zurückgelesen.
-- [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 3): Wind, Sicht, Altimeter, Zulu-Zeit.
-- [Departure](/lesson/m3-l6) (Modul 3): Flight Levels und Squawk.
-- [Bullseye – Positionen im Funk](/lesson/m2-l10) (Modul 2): Peilung dreistellig, Entfernung als ganze Zahl.
-- [Bullseye – ein Punkt für alle](/lesson/m5-l2) (Modul 5): Entfernungen und Höhen in Gruppenform beim AWACS.
+- [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): Ziffer für Ziffer, Frequenzen und Höhen in Fuß.
+- [Rollen zur Piste](/lesson/m1-l2) (Modul 1): Pistennummern.
+- [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): der Luftdruck, QNH bzw. altimeter.
+- [Die Karte in deiner Sim lesen](/lesson/m2-l8) (Modul 2): Kurse, dreistellig.
+- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Zahlen werden zurückgelesen.
+- [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 2): Wind, Sicht, Altimeter, Zulu-Zeit.
+- [Departure](/lesson/m3-l6) (Modul 2): Flight Levels und Squawk.
+- [Kommen alle mit?](/lesson/m4-l2) (Modul 4): Uhrzeiten in Zulu und die Minuten bei ROLEX.
+- [Treibstoff im Verband](/lesson/m4-l4) (Modul 4): Treibstoff in Tausend Pfund.
+- [Anmelden beim AWACS](/lesson/m5-l1) (Modul E1): Höhen taktisch in angels.
+- [Bullseye – Positionen im Funk](/lesson/m2-l10) (Modul E1): Peilung dreistellig, Entfernung als ganze Zahl.
+- [Bullseye – ein Punkt für alle](/lesson/m5-l2) (Modul E1): Entfernungen und Höhen in Gruppenform beim AWACS.

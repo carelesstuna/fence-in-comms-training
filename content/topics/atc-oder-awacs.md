@@ -80,10 +80,11 @@ Bodenradar. Die Wörter bleiben dieselben (Hangar-Karte „EWR statt AWACS“).
 
 ## Wo dir das begegnet
 
-- [Zahlen im Funk](/lesson/m1-l3) (Modul 1): Höhen bei ATC und taktisch.
-- [Rufzeichen und Flights](/lesson/m1-l4) (Modul 1): Wer nach außen spricht.
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 2): Welche Stelle du auf welchem Gerät hörst.
+- [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): Höhen in Fuß auf der Platzfrequenz – und der
+  Hinweis, dass der AWACS sie anders spricht.
+- [Rufzeichen und Flights](/lesson/m1-l4) (Modul 4): Wer nach außen spricht.
+- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): Welche Stelle du auf welchem Gerät hörst.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): der Fahrplan von ATIS bis Tower.
 - [Lead und Wingman](/lesson/m4-l1) (Modul 4): Der Lead spricht für den Flight.
-- [Anmelden beim AWACS](/lesson/m5-l1) (Modul 5): Check-in ohne Readback.
+- [Anmelden beim AWACS](/lesson/m5-l1) (Modul E1): Check-in ohne Readback, Höhen taktisch in angels.
 - [Leitstelle statt AWACS](/lesson/w-l3) (Warbirds): GCI am Boden.

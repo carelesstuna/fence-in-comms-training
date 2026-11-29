@@ -27,9 +27,11 @@ import {
   topicMetaSchema,
   SIMS,
   SKETCHES,
+  SKETCH_POSITIONS,
   FLIGHT_STATIONS,
   ERAS,
   LAYERS,
+  patternSideSchema,
   type Achievement,
   type AircraftType,
   type Airfield,
@@ -58,13 +60,28 @@ import { buildGlossary, lookupTerm, norm } from '../glossary/glossary'
 import { checkMoreTarget } from '../glossary/more'
 import { BUILTIN_VARS, findPlaceholders } from '../random/template'
 import { CHART_ELEMENTS } from '../charts/chart'
+import { PATTERN_ATC, PATTERN_VARIANTS, VARIANT_POSITIONS, isPatternPos, patternRadio, type PatternVariant } from '../charts/pattern'
 import { COMMPLAN_KEYS } from '../random/vars'
+import { parseSeries, rollsNewValues, type SeriesSpec } from '../drills/series'
+
+/** Attribute des Bausteins ::pattern{…}. */
+const PATTERN_ATTRIBUTES = ['variant', 'side', 'pos', 'annotate', 'airfield', 'atc']
+/** Attribute des Bausteins ::drill{…} auf einer Übungsseite. */
+const DRILL_ATTRIBUTES = ['id', 'repeat', 'series']
+
+/** Fehlertext, wenn eine Position in der Variante des Platzrunden-Schemas nicht vorkommt; sonst null. */
+function patternPosProblem(pos: string, variant: PatternVariant): string | null {
+  if (!isPatternPos(pos)) return `unbekannte Position "${pos}"`
+  const allowed = VARIANT_POSITIONS[variant]
+  return allowed.includes(pos) ? null : `Position "${pos}" gibt es in der Variante ${variant} nicht (erlaubt: ${allowed.join(', ')})`
+}
 
 const APPROACH_ONLY = ['navaid', 'course', 'faf', 'da', 'msa', 'missed', 'minima', 'iaf']
 
 export type LessonStep =
   | { kind: 'read'; markdown: string }
-  | { kind: 'drill'; drillId: string }
+  /** `series`: Serie mit neu gewürfelten Werten (`::drill{id=… series}`), siehe core/drills/series.ts. */
+  | { kind: 'drill'; drillId: string; series?: SeriesSpec }
   | { kind: 'hangar'; cardId: string }
   | { kind: 'scenario'; scenarioId: string }
 
@@ -98,7 +115,7 @@ export interface ContentIndex {
   airfields: Airfield[]
   carriers: Carrier[]
   aircraftTypes: AircraftType[]
-  /** Würfelpools für den CAS-Einsatzraum (Spur C). */
+  /** Würfelpools für den CAS-Einsatzraum (Modul E3). */
   cas: CasPools
   phonetic: Phonetic
   roles: Map<string, RoleInfo>
@@ -305,8 +322,21 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
     for (const page of splitPages(body)) {
       const directive = soleLeafDirective(page)
       if (directive?.name === 'drill') {
-        const repeat = Math.max(1, Number(directive.attributes.repeat ?? 1) || 1)
-        for (let i = 0; i < repeat; i++) steps.push({ kind: 'drill', drillId: directive.attributes.id ?? '' })
+        const a = directive.attributes
+        const drillId = a.id ?? ''
+        for (const k of Object.keys(a)) {
+          if (!DRILL_ATTRIBUTES.includes(k)) errors.push({ file, message: `::drill{id=${drillId}}: unbekanntes Attribut "${k}" (erlaubt: ${DRILL_ATTRIBUTES.join(', ')})` })
+        }
+        if (a.series !== undefined) {
+          // Serie: eine Seite, die Durchgänge stellt der Lektionsspieler selbst
+          const series = parseSeries(a.series)
+          if (typeof series === 'string') errors.push({ file, message: `::drill{id=${drillId}}: ${series}` })
+          if (a.repeat !== undefined) errors.push({ file, message: `::drill{id=${drillId}}: repeat und series zusammen geht nicht – die Serie stellt die Übung selbst mehrmals` })
+          steps.push({ kind: 'drill', drillId, ...(typeof series === 'string' ? {} : { series }) })
+        } else {
+          const repeat = Math.max(1, Number(a.repeat ?? 1) || 1)
+          for (let i = 0; i < repeat; i++) steps.push({ kind: 'drill', drillId })
+        }
       } else if (directive?.name === 'hangar') {
         steps.push({ kind: 'hangar', cardId: directive.attributes.id ?? '' })
       } else if (directive?.name === 'scenario') {
@@ -391,6 +421,17 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
     if (m.status === 'available' && m.lessons.length === 0) {
       errors.push({ file: CUR, message: `Modul "${m.id}" ist verfügbar, hat aber keine Lektionen` })
     }
+    // Lektionen mit requiredFor zählen nicht für „Modul erledigt“ – ohne eine Lektion für alle wäre es nie erledigt
+    if (m.lessons.length > 0 && m.lessons.every((lid) => lessons.get(lid)?.requiredFor)) {
+      errors.push({ file: CUR, message: `Modul "${m.id}": Alle Lektionen haben requiredFor – mindestens eine muss für alle Pflicht sein` })
+    }
+    if (m.opensAfter && m.group === 'core') {
+      errors.push({ file: CUR, message: `Modul "${m.id}": opensAfter gibt es nur außerhalb der Grundausbildung (die geht der Reihe nach)` })
+    }
+    for (const after of m.opensAfter ?? []) {
+      if (after === m.id) errors.push({ file: CUR, message: `Modul "${m.id}": opensAfter nennt das Modul selbst` })
+      else if (!modules.has(after)) errors.push({ file: CUR, message: `Modul "${m.id}": opensAfter – Modul "${after}" existiert nicht` })
+    }
     for (const did of m.placement?.drills ?? []) {
       if (!drills.has(did)) errors.push({ file: CUR, message: `Modul "${m.id}": Einstufungs-Übung "${did}" existiert nicht` })
     }
@@ -431,6 +472,11 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
       ids.add(a.id)
       if (a.rule.module && !modules.has(a.rule.module)) errors.push({ file: ACH, message: `${a.id}: Modul "${a.rule.module}" existiert nicht` })
       if (a.rule.rank && !curriculum.ranks.some((r) => r.id === a.rule.rank)) errors.push({ file: ACH, message: `${a.id}: Rang "${a.rule.rank}" existiert nicht` })
+      // Gezählt werden nur Prüfungen der heutigen Module – mehr, als es gibt, wäre unerreichbar
+      const examModules = curriculum.modules.filter((m) => m.exam).length
+      if (a.rule.exams && a.rule.exams > examModules) {
+        errors.push({ file: ACH, message: `${a.id}: ${a.rule.exams} Modulprüfungen verlangt, aber nur ${examModules} Module haben eine` })
+      }
     }
   }
   curriculum.ranks.forEach((r, i) => {
@@ -441,6 +487,11 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
     if (!scenarios.has(r.checkride.scenario)) errors.push({ file: CUR, message: `Rang "${r.id}": Checkride-Szenario "${r.checkride.scenario}" existiert nicht` })
     for (const req of r.checkride.requires) {
       if (!modules.has(req) && !lessons.has(req)) errors.push({ file: CUR, message: `Rang "${r.id}": Voraussetzung "${req}" ist weder Modul noch Lektion` })
+      // Zusatzqualifikationen bringen XP und Abzeichen, sind aber keine Voraussetzung für Checkrides
+      const owner = modules.get(req) ?? modules.get(lessonOwner.get(req) ?? '')
+      if (owner?.group === 'extra') {
+        errors.push({ file: CUR, message: `Rang "${r.id}": Voraussetzung "${req}" gehört zur Zusatzqualifikation "${owner.id}" – die sind keine Voraussetzung für Checkrides` })
+      }
     }
   })
   for (const lesson of lessons.values()) {
@@ -448,6 +499,14 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
     for (const step of lesson.steps) {
       if (step.kind === 'drill' && !drills.has(step.drillId)) {
         errors.push({ file: lesson.file, message: `Übung "${step.drillId}" existiert nicht` })
+      }
+      // Eine Serie braucht jedes Mal neue Werte – sonst käme mehrmals dieselbe Aufgabe
+      const seriesDrill = step.kind === 'drill' && step.series ? drills.get(step.drillId) : undefined
+      if (seriesDrill && !rollsNewValues(seriesDrill, exchanges)) {
+        errors.push({
+          file: lesson.file,
+          message: `::drill{id=${seriesDrill.id} series}: Die Übung bekommt beim Würfeln keine neuen Werte (keine vars, kein Funkspruch mit vars, kein Typ, der selbst würfelt) – eine Serie brächte mehrmals dieselbe Aufgabe`,
+        })
       }
       if (step.kind === 'hangar' && !hangar.has(step.cardId)) {
         errors.push({ file: lesson.file, message: `Hangar-Karte "${step.cardId}" existiert nicht` })
@@ -547,6 +606,31 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
             errors.push({ file, message: `::chart: Flugplatz "${d.attributes.airfield}" existiert nicht` })
           }
           if (d.attributes.freqs && !['sim', 'real'].includes(d.attributes.freqs)) errors.push({ file, message: `::chart: freqs muss sim oder real sein` })
+          break
+        }
+        case 'pattern': {
+          const a = d.attributes
+          for (const k of Object.keys(a)) {
+            if (!PATTERN_ATTRIBUTES.includes(k)) errors.push({ file, message: `::pattern: unbekanntes Attribut "${k}" (erlaubt: ${PATTERN_ATTRIBUTES.join(', ')})` })
+          }
+          const variant = (a.variant ?? 'rect') as PatternVariant
+          const knownVariant = PATTERN_VARIANTS.includes(variant)
+          // Erlaubte Werte wie im Schema der Übungen und Szenarien (eine Liste, keine Kopie)
+          if (!knownVariant) errors.push({ file, message: `::pattern: variant muss ${PATTERN_VARIANTS.join(' oder ')} sein` })
+          const sides: readonly string[] = patternSideSchema.options
+          if (a.side !== undefined && !sides.includes(a.side)) errors.push({ file, message: `::pattern: side muss ${sides.join(' oder ')} sein` })
+          const atcs: readonly string[] = PATTERN_ATC
+          if (a.atc !== undefined && !atcs.includes(a.atc)) errors.push({ file, message: `::pattern: atc muss ${atcs.join(' oder ')} sein` })
+          if (a.pos !== undefined && knownVariant) {
+            const problem = patternPosProblem(a.pos, variant)
+            if (problem) errors.push({ file, message: `::pattern: ${problem}` })
+          }
+          if (a.annotate !== undefined && a.annotate !== '' && a.annotate !== 'true') {
+            errors.push({ file, message: `::pattern: annotate steht ohne Wert (::pattern{… annotate})` })
+          }
+          if (a.airfield !== undefined && !airfields.some((x) => x.id === a.airfield)) {
+            errors.push({ file, message: `::pattern: Flugplatz "${a.airfield}" existiert nicht` })
+          }
           break
         }
         case 'muster':
@@ -753,6 +837,7 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
         break
       case 'build': {
         texts.push(...d.distractors)
+        if (d.pick !== undefined && d.pick > d.distractors.length) errors.push({ file, message: `${where}: pick ${d.pick} ist größer als der Pool (${d.distractors.length} Störbausteine)` })
         const r = transmissionOf(d.transmission)
         if (r && r.t.segments.length < 2) errors.push({ file, message: `${where}: Baukasten braucht mindestens 2 Segmente` })
         break
@@ -818,6 +903,36 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
             const ok = CHART_ELEMENTS.includes(t as never) || t === 'rwy:active' || /^rwy:\d{2}[LRC]?$/.test(t)
             if (!ok) errors.push({ file, message: `${where}: unbekanntes Kartenelement "${t}"` })
             if (spec.chart === 'airport' && APPROACH_ONLY.includes(t)) errors.push({ file, message: `${where}: "${t}" gibt es nur auf der Anflugkarte` })
+          }
+        }
+        break
+      }
+      case 'pattern-tap': {
+        if ((d.target === undefined) === (d.hear === undefined)) errors.push({ file, message: `${where}: entweder target oder hear` })
+        const targets = d.target === undefined ? [] : Array.isArray(d.target) ? d.target : [d.target]
+        for (const t of targets) {
+          const problem = patternPosProblem(t, d.variant)
+          if (problem) errors.push({ file, message: `${where}: ${problem}` })
+        }
+        if (new Set(targets).size !== targets.length) errors.push({ file, message: `${where}: target enthält Doppelungen` })
+        // Hörprobe: Jede Stelle braucht einen Funkspruch – den eigenen (call) oder den der Stelle im Schema
+        for (const h of d.hear ?? []) {
+          const at = typeof h === 'string' ? h : h.at
+          const call = typeof h === 'string' ? undefined : h.call
+          const problem = patternPosProblem(at, d.variant)
+          if (problem) errors.push({ file, message: `${where}: hear: ${problem}` })
+          else if (call && !exchanges.has(call)) errors.push({ file, message: `${where}: hear: Funkspruch "${call}" existiert nicht` })
+          else if (!call && !patternRadio(at, d.variant, d.atc).call) {
+            errors.push({ file, message: `${where}: hear: An der Stelle "${at}" funkt im Schema niemand – dort einen Funkspruch (call) angeben` })
+          }
+          if (typeof h !== 'string' && h.explain) texts.push(h.explain)
+        }
+        if (d.airfield) {
+          const spec = scope[d.airfield]
+          if (spec && !('pool' in spec && spec.pool === 'airfields')) {
+            errors.push({ file, message: `${where}: "${d.airfield}" ist keine Flugplatz-Variable` })
+          } else if (!spec && !airfields.some((a) => a.id === d.airfield)) {
+            errors.push({ file, message: `${where}: airfield "${d.airfield}" ist weder eine Flugplatz-Variable der Übung noch eine Flugplatz-ID` })
           }
         }
         break
@@ -901,6 +1016,7 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
         texts.push(...st.you.distractors, ...(st.you.wrong ?? []), st.you.hint ?? '')
         if (st.you.mode === 'choice' && !st.you.wrong) errors.push({ file, message: `${where}, Schritt ${i + 1}: mode choice braucht "wrong"` })
         if (st.you.mode === 'build' && st.you.transmission.segments.length < 2) errors.push({ file, message: `${where}, Schritt ${i + 1}: Baukasten braucht mindestens 2 Segmente` })
+        if (st.you.pick !== undefined && st.you.pick > st.you.distractors.length) errors.push({ file, message: `${where}, Schritt ${i + 1}: pick ${st.you.pick} ist größer als der Pool (${st.you.distractors.length} Störbausteine)` })
       }
       if (st.you && st.silence) errors.push({ file, message: `${where}, Schritt ${i + 1}: you und silence schließen sich aus` })
       if (st.decode) {
@@ -932,6 +1048,21 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
       if (!af || !('pool' in af) || af.pool !== 'airfields') errors.push({ file, message: `${where}: sketch.airfield "${sc.sketch.airfield}" muss eine Flugplatz-Variable sein` })
       const wx = sc.sketch.weather ? sc.vars?.[sc.sketch.weather] : undefined
       if (sc.sketch.weather && (!wx || !('weather' in wx))) errors.push({ file, message: `${where}: sketch.weather "${sc.sketch.weather}" muss eine Wetter-Variable sein` })
+      const pattern = sc.sketch.kind === 'pattern'
+      if (!pattern && (sc.sketch.variant || sc.sketch.side || sc.sketch.atc)) {
+        errors.push({ file, message: `${where}: sketch.variant, sketch.side und sketch.atc gelten nur mit kind: pattern` })
+      }
+      sc.steps.forEach((st, i) => {
+        if (!st.pos) return
+        const problem = pattern
+          ? patternPosProblem(st.pos, sc.sketch!.variant ?? 'rect')
+          : (SKETCH_POSITIONS as readonly string[]).includes(st.pos)
+            ? null
+            : `Position "${st.pos}" gibt es in der Platzskizze nicht (erlaubt: ${SKETCH_POSITIONS.join(', ')}; Platzrunden-Positionen mit sketch.kind: pattern)`
+        if (problem) errors.push({ file, message: `${where}, Schritt ${i + 1}: ${problem}` })
+      })
+    } else if (sc.steps.some((st) => st.pos)) {
+      errors.push({ file, message: `${where}: Schritte mit pos brauchen eine Skizze (sketch)` })
     }
   }
 

@@ -1,10 +1,10 @@
 ---
 id: m5-l1
-module: m5
-order: 1
+module: e1
+order: 2
 title: Anmelden beim AWACS
 summary: Missionsnummer, „as fragged“ oder „with exceptions“ – und Informationen vom AWACS bestätigst du nur mit deinem Rufzeichen.
-minutes: 12
+minutes: 15
 xp: 80
 sources:
   - title: "ATP 3-52.4 / MCRP 3-20F.10 / NTTP 6-02.9 / AFTTP 3-2.8 „Air Control Communication“ (2. Sept. 2021), S. 5–9 (Prioritäten, Rufzeichen, Relay, Check-in)"
@@ -13,6 +13,8 @@ sources:
   - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025) – ANGELS, PIGEONS, HOME PLATE"
     url: https://en.wikipedia.org/wiki/Multiservice_tactical_brevity_code
   - title: "Falcon BMS 4.38 Comms & Nav Book, S. 46–48 – AWACS-Rufschema"
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (ANGELS über dem Meer, CHERUBS über Grund)"
+    url: https://www.alssa.mil/MTTPs/Brevity/
   - title: "Wikipedia: Lockheed EC-121 Warning Star"
     url: https://en.wikipedia.org/wiki/Lockheed_EC-121_Warning_Star
   - title: "Tempest's Blue Flash: Serverbriefing (GCI je Seite, EWR)"
@@ -24,9 +26,9 @@ sources:
 Der **AWACS** (bzw. ein Controller am Boden, der **GCI**) hat das große Lagebild: Freunde, Feinde,
 Unbekannte auf hunderte Meilen. Auf seinem Schirm bist du aber zunächst nur ein Echo unter vielen.
 Darum meldest du dich an, sobald du in sein Gebiet kommst – als Lead, für den ganzen Flight. Wie er dir sein
-Lagebild ansagt, kommt in den nächsten Lektionen: Gruppen (Lektion 2; das sind Kontakte, also einzelne Radarechos,
-die höchstens 3 Meilen auseinander liegen), *bogey dope* (Lektion 3, die Anfrage nach der nächsten Gruppe) und
-*picture* (Lektion 4, das ganze Lagebild auf einmal). Ein :term[bogey] ist dabei ein Luftkontakt, dessen Identität noch unbekannt ist; ob er Freund oder Feind ist, klärt Lektion 5 (*declare*, die Anfrage nach der Identität).
+Lagebild ansagt, kommt in den nächsten Lektionen: Gruppen (Lektion 4; das sind Kontakte, also einzelne Radarechos,
+die höchstens 3 Meilen auseinander liegen), *bogey dope* (Lektion 5, die Anfrage nach der nächsten Gruppe) und
+*picture* (Lektion 6, das ganze Lagebild auf einmal). Ein :term[bogey] ist dabei ein Luftkontakt, dessen Identität noch unbekannt ist; ob er Freund oder Feind ist, klärt Lektion 7 (*declare*, die Anfrage nach der Identität).
 
 Die **ATP 3-52.4** („Air Control Communication“, 2021) legt fest, was der **vollständige** Check-in enthält.
 Als Merkwort dient **MNPOPCA**:
@@ -45,11 +47,11 @@ aus dem Einsatzbefehl. Deine Zeile darin, dein :term[Frag], sieht etwa so aus (g
 ::muster{doc=frag}
 
 Dann meldest du dich mit Missionsnummer und **:term[as fragged]** an und bittest gleich
-um einen **Alpha Check** vom Bullseye (siehe Lektion 2):
+um einen **Alpha Check** vom Bullseye (siehe Lektion 4):
 
 ::call{id=m5-awacs-checkin-fragged}
 
-Die Antwort beginnt mit **„contact“** („ich habe dich“) – nicht mit „radar contact“. Dann folgt der Alpha Check. Das ist das Brevity-Wort CONTACT (Sensorkontakt), nicht der Frequenzwechsel „contact Departure“ aus Modul 3, Lektion 6.
+Die Antwort beginnt mit **„contact“** („ich habe dich“) – nicht mit „radar contact“. Dann folgt der Alpha Check. Das ist das Brevity-Wort CONTACT (Sensorkontakt), nicht der Frequenzwechsel „contact Departure“ aus Modul 2, Lektion 13.
 
 :::tip
 Die genaue Form ist Sache von SPINS bzw. Missionsbriefing. Steht dort etwas anderes, gilt das.
@@ -61,7 +63,7 @@ eine **Leitstelle am Boden** (GCI) mit Frühwarnradaren (EWR) – mal ein Mitspi
 meldest dich genauso an, und die Wörter bleiben dieselben: BOGEY DOPE, PICTURE, :term[VECTOR], ANGELS, :term[BUSTER]
 stehen alle im heutigen Brevity-Katalog. Der Unterschied liegt im Bild: Ein Radar am Boden sieht nur
 bis zum Horizont und tief fliegende Ziele schlecht. Ein CLEAN vom GCI heißt nur, dass er nichts sieht.
-In **IL-2 Korea** gibt es Bodenradar-Posten auch in der Sim selbst (siehe Modul 2, Lektion 10).
+In **IL-2 Korea** gibt es Bodenradar-Posten auch in der Sim selbst (siehe Modul 2, Lektion 3).
 :::
 
 ---
@@ -128,6 +130,48 @@ Im Missionsbriefing kann ein anderes Muster vereinbart sein – zum Beispiel mit
 
 ---
 
+## Höhen im taktischen Format: angels
+
+In der Platzrunde und bei Lotsen nennst du Höhen in Fuß: „two thousand five hundred“. **Taktisch**, also beim
+:term[AWACS] und im eigenen Flight, spricht man in **angels**: Tausend Fuß über dem Meer. „angels two five“ heißt
+25.000 ft. Das „thousand“ steckt schon im Wort.
+
+::call{id=m1-awacs-checkin-angels}
+
+**Wer sagt was?** Die Höhenwörter hängen davon ab, wer spricht:
+
+| Wer | Wie er Höhen nennt | Beispiel |
+|---|---|---|
+| **ATC** (Tower, Approach, Center) | Fuß mit „thousand“ und „hundred“. Oberhalb der Übergangshöhe gilt **Flight Level**: Der Höhenmesser steht dann auf Standard-Luftdruck (1013 hPa bzw. 29.92 inHg). | „flight level two five zero“ = 25.000 ft |
+| **Taktisch** (AWACS, eigener Flight) | **angels** = Tausend Fuß über dem Meer, **cherubs** = Hundert Fuß über Grund | „angels two five“ = 25.000 ft, „cherubs five“ = 500 ft über Grund |
+
+:::tip
+„cherubs“ ist ein :term[Brevity]-Wort, also ein eindeutiges Kurzwort für den taktischen Funk (ATP 1-02.1). Es
+gehört zu „angels“, nicht zum ATC. Du brauchst es nur bei sehr niedrigen Höhen. Achte auf den Bezug: angels zählt
+ab Meereshöhe, cherubs ab dem Boden unter dir. Flight Levels dagegen gehören zum ATC: Wer taktisch funkt, sagt
+„angels“.
+:::
+
+Was ATC und AWACS unterscheidet, steht auf der Seite [ATC oder AWACS?](/wissen/atc-oder-awacs).
+
+---
+
+::drill{id=m1-l3-input-angels}
+
+---
+
+::drill{id=m1-l3-build-angels}
+
+---
+
+::drill{id=m1-l3-match-height-words}
+
+---
+
+::hangar{id=angels-und-buster}
+
+---
+
 ## Nicht zurücklesen
 
 Mit der Flugsicherung liest du Anweisungen zurück. Mit dem AWACS ist das anders: **Lageinformationen
@@ -158,7 +202,7 @@ Jeder Funkspruch trägt ein Rufzeichen. Die ATP 3-52.4 unterscheidet drei Arten:
 - **Weiterleiten (relay):** Adressat, „relay“, Rufzeichen des **ursprünglichen** Senders. Dein eigenes
   Rufzeichen lässt du weg.
 
-Was in diesen Beispielen noch fremd klingt – *target* (Lektion 3: eine Gruppe aufschalten und als Ziel übernehmen), *declare* und *hostile* (Lektion 5) –, kommt später.
+Was in diesen Beispielen noch fremd klingt – *target* (Lektion 5: eine Gruppe aufschalten und als Ziel übernehmen), *declare* und *hostile* (Lektion 7) –, kommt später.
 
 ::call{id=m5-relay}
 

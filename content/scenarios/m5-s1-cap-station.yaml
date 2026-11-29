@@ -1,4 +1,4 @@
-# Modul 5, Szenario S1 (Lektion m5-l6): eine ganze CAP-Station mit dem AWACS.
+# Modul E1, Szenario S1 (Lektion m5-l6): eine ganze CAP-Station mit dem AWACS.
 # Ablauf: Check-in „as fragged“ mit Alpha Check (unterwegs) → CAP/Anchor auf der Station → Picture (Core
 # Information, vor dem Commit) → Bogey Dope → Declare (bogey wird hostile/bandit) → Threat Group → Bingo, Abmelden
 # mit Pigeons → push Approach → Check.
@@ -219,8 +219,8 @@ steps:
           - { text: "{callsign|spoken}", role: callsign, critical: true }
     explain: >-
       Aus „bogey“ ist „{decl}“ geworden – deshalb hat sich das Declare gelohnt. Nur hostile heißt hier: freigegeben.
-      Bei bandit bleibst du dran, bekämpfst aber nicht – was als Nächstes passiert, ist Stoff der später geplanten
-      Spur Luftkampf.
+      Bei bandit bleibst du dran, bekämpfst aber nicht – was als Nächstes passiert, gehört ins später geplante
+      Modul E2 (Luftkampf im Verband).
 
   - stage: Threat
     situation: Plötzlich ruft dich der AWACS – ungefragt. Eine Gruppe, die im Picture nicht vorkam, ist aufgetaucht.
@@ -244,8 +244,8 @@ steps:
     explain: >-
       „Threat group“ kommt ungefragt und in BRAA – nur für dich gerechnet, von deiner Station aus. Läge die neue Gruppe
       noch außerhalb der Threat-, aber innerhalb der Targeting-Reichweite, wäre sie eine „pop-up group“ im
-      Bullseye-Format. Du bestätigst mit dem Rufzeichen. Ob du abdrehst oder angreifst, lernst du in der
-      später geplanten Spur Luftkampf. In Falcon BMS quittierst du eine solche Warnung im AWACS-Menü mit JUDY (Ziel auf
+      Bullseye-Format. Du bestätigst mit dem Rufzeichen. Ob du abdrehst oder angreifst, lernst du im
+      später geplanten Modul E2 (Luftkampf im Verband). In Falcon BMS quittierst du eine solche Warnung im AWACS-Menü mit JUDY (Ziel auf
       dem Radar, du übernimmst) – sonst wiederholt der AWACS sie alle 10 NM.
 
   - stage: Heimweg
@@ -321,5 +321,5 @@ steps:
         segments:
           - { text: Four, role: callsign }
     explain: >-
-      Station abgearbeitet – vom Check-in bis zu Pigeons. Wie es mit Approach weitergeht, kommt in der
-      später geplanten Spur Air Force Ops.
+      Station abgearbeitet – vom Check-in bis zu Pigeons. Wie es mit Approach weitergeht, kommt im
+      später geplanten Modul 5 (IFR).

@@ -1,7 +1,7 @@
 ---
 id: m5-l3
-module: m5
-order: 3
+module: e1
+order: 5
 title: BRAA und Bogey Dope
 summary: Peilung, Entfernung, Höhe und Aspekt von dir aus – mit „bogey dope“ fragst du nach der nächsten Gruppe.
 minutes: 10
@@ -130,7 +130,7 @@ Identität. Mit „targeted“ übernimmst du die Gruppe und beendest die Warnun
 ::call{id=m5-threat-bullseye}
 
 Eine **neu entdeckte** Gruppe, die gleich die Threat-Kriterien erfüllt, meldet der AWACS als **„threat group“** im
-BRAA-Format an den nächsten Jäger (siehe Lektion 4).
+BRAA-Format an den nächsten Jäger (siehe Lektion 6).
 
 :::layer{layer=community}
 SkyEye ruft THREAT standardmäßig ab 25 NM. Das ältere Korea-BEM (2005) staffelt die Schwelle nach

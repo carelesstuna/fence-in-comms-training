@@ -1,10 +1,10 @@
 ---
 id: m2-l8
-module: m2
-order: 8
+module: g2
+order: 1
 title: Die Karte in deiner Sim lesen
-summary: F10-Karte, BMS-Planungskarte, IL-2-Karte – was sie zeigen, was nicht, und wie sie dir beim Funken helfen.
-minutes: 8
+summary: F10-Karte, BMS-Planungskarte, IL-2-Karte – was sie zeigen, was nicht, wie sie dir beim Funken helfen und wie du Kurse sprichst.
+minutes: 9
 xp: 80
 sources:
   - title: "DCS World User Manual (liegt DCS bei), S. 40–48, 97–100, 216; DCS F-16C Guide S. 21; Heatblur F-4E S. 779 f."
@@ -14,6 +14,8 @@ sources:
     url: https://www.alssa.mil/MTTPs/Brevity/
   - title: "IL-2 Korea Dev Blog #52 – Settings and Navigational Map"
     url: https://media.il2-korea.com/news/dd_52
+  - title: "FAA Order JO 7110.65 – 2-4-17 Numbers Usage (Kurse dreistellig, Ziffer für Ziffer)"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_4.html
 ---
 
 ## Drei Fragen an die Karte
@@ -37,15 +39,15 @@ an der Karte, und in BMS verrät dir die Karte immerhin die Frequenzen der ander
 - **Ein Lineal oder Messwerkzeug:** Damit misst du Kurs und Entfernung zwischen zwei Punkten.
 - **Koordinaten:** Lat/Long (Breite und Länge) oder MGRS (Military Grid Reference System, ein Planquadrat-Raster) in modernen Sims, Planquadrate in IL-2.
 - **Der Bullseye** (DCS, BMS): ein gemeinsamer Bezugspunkt aus dem Briefing. Positionen im Funk gibt man als
-  Peilung und Entfernung **vom Bullseye aus** an. Das ist so wichtig, dass ihm die nächste Lektion ganz gehört
-  (Modul 2, Lektion 9).
+  Peilung und Entfernung **vom Bullseye aus** an. Das ist so wichtig, dass ihm eine eigene Lektion gehört
+  (Modul E1, Lektion 3).
 
 :::warn
 **Zwei Norden.** Planungskarten sind nach **geografisch** (rechtweisend) Nord ausgerichtet, und ihre
 Lineale messen in der Regel ebenso ⚠ – die Handbücher von DCS und BMS sagen dazu nichts, prüf es
 einmal an einer Bahn (siehe Hangar-Karte). Kompass, Bahnnummern und alle Kurse und Peilungen im Funk sind dagegen
 **magnetisch**. Die Differenz ist die :term[Missweisung]. Einen Kurs, den du auf der Karte misst, musst du also
-umrechnen, bevor du ihn nach Kompass fliegst oder in den Funk gibst – wie das geht, zeigt die nächste Lektion.
+umrechnen, bevor du ihn nach Kompass fliegst oder in den Funk gibst – wie das geht, zeigt Modul E1, Lektion 3.
 :::
 
 ---
@@ -55,6 +57,24 @@ umrechnen, bevor du ihn nach Kompass fliegst oder in den Funk gibst – wie das 
 ---
 
 ::hangar{id=missweisung}
+
+---
+
+## Kurse im Funk
+
+Ob du einen Kurs auf der Karte misst oder ein Lotse dir einen gibt: Im Funk ist ein Kurs immer **dreistellig** und wird
+Ziffer für Ziffer gesprochen. 090 ist „zero niner zero“, Norden ist **360**, nie 000. Meist hörst du Kurse als
+**:term[Steuerkurs]** (heading): die Richtung, in die die Nase deines Flugzeugs zeigt – „heading zero niner zero“. Im
+Folgenden heißt er kurz „Kurs“. Eine Übersicht aller Zahlenarten steht auf der Seite
+[Zahlen im Funk](/wissen/zahlen-im-funk).
+
+---
+
+::drill{id=m1-l3-heading-spoken}
+
+---
+
+::drill{id=m1-l3-input-heading}
 
 ---
 
@@ -158,5 +178,5 @@ etwas, hat nur diese Richtung ein ILS. Was :term[TACAN], ILS, VOR und NDB leiste
 :::example
 **Die Karte sagt dir, wo du bist, wohin du musst und wo die anderen sind** – meist aber nicht, auf
 welcher Frequenz. Nord oben, Entfernungen in NM. Die Karte misst rechtweisend, Kompass und Funk sind
-magnetisch – dazwischen liegt die Missweisung.
+magnetisch – dazwischen liegt die Missweisung. **Kurse im Funk:** dreistellig, Ziffer für Ziffer, Norden ist 360.
 :::

@@ -52,7 +52,7 @@ Mehr zur Physik steht in der Hangar-Karte „Dein Höhenmesser ist ein Barometer
 Gesprochen wird jede Ziffer einzeln: „QNH one zero one three“, „altimeter two niner niner two“. Du liest die
 Einstellung zurück. In der App hörst du standardmäßig überall die US-Form („altimeter“, „descend and maintain …“).
 Mit der Einstellung „Kartenabhängig“ in den [Einstellungen](/einstellungen/flugprofil) gilt in Georgien und am Golf die ICAO-Form („QNH“,
-„descend to …“), in Nevada, auf Guam und in Korea bleibt es bei der US-Form. Mehr dazu in Modul 1, Lektion 3.
+„descend to …“), in Nevada, auf Guam und in Korea bleibt es bei der US-Form. Mehr dazu in Modul 1, Lektion 7.
 
 ## Flight Level und Übergangshöhe
 
@@ -64,7 +64,7 @@ Anzeige. Die echte Höhe weicht ab, aber **alle** fliegen mit derselben Einstell
   auf FL 185, 190 und so weiter, damit die Staffelung zu den Flügen darunter erhalten bleibt.
 - **Europa:** Die **Übergangshöhe** (transition altitude) ist von Platz zu Platz verschieden. Darüber fliegst du Flight
   Levels, darunter QNH. Das **Transition Level** ist das niedrigste Flight Level über der Übergangshöhe. In Europa
-  gehört es zu dem, was du zurückliest (Modul 1, Readback). Die Angaben zu Europa stammen aus einer Sekundärquelle.
+  gehört es zu dem, was du zurückliest (Modul 2, Readback). Die Angaben zu Europa stammen aus einer Sekundärquelle.
 - **Beim Sinkflug** stellst du wieder den Platzwert ein (QNH bzw. altimeter). Den Wert nennt dir der Lotse oder die ATIS.
 
 ## Meter und russische Muster
@@ -75,8 +75,9 @@ Briefing, welches System gilt.
 
 ## Wo dir das begegnet
 
-- [Zahlen im Funk](/lesson/m1-l3) (Modul 1): Höhen bei ATC und taktisch, Luftdruck.
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 1): Höhen, Flight Levels und das Altimeter liest du zurück.
-- [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 3): das Altimeter aus der Ansage.
-- [Departure](/lesson/m3-l6) (Modul 3): Flight Levels und Übergangshöhe.
-- [Anmelden beim AWACS](/lesson/m5-l1) (Modul 5): angels für Freunde, thousand für Kontakte.
+- [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): Höhen in Fuß, wie bei ATC.
+- [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): den Luftdruck des Platzes einstellen, QNH bzw. altimeter.
+- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Höhen, Flight Levels und das Altimeter liest du zurück.
+- [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 2): das Altimeter aus der Ansage.
+- [Departure](/lesson/m3-l6) (Modul 2): Flight Levels und Übergangshöhe.
+- [Anmelden beim AWACS](/lesson/m5-l1) (Modul E1): angels für Freunde, thousand für Kontakte.

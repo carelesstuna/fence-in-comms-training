@@ -1,0 +1,301 @@
+# Prüfungsfragen für Modul 1 (Platzrunde ohne Tower). Alle haben exam: true und kommen in keiner Lektion und keiner
+# Einstufung vor. Die Lektion steht am Anfang der ID (g1-runde-x-… gehört zu g1-runde). Weitere Prüfungsfragen des
+# Moduls stehen in exam-m1.yaml, m1.yaml, m3-ohne-atc.yaml, exam-m3.yaml (m1-l1-x-parts, m1-l2-x-cloze-taxi) und
+# exam-m2.yaml (m2-l5-x-…).
+# Produktion (Funkspruch tippen): m1-l1-x-call-taxi, g1-runde-x-call-remain, m3-l7-x-call-final, g1-einflug-x-call-entering.
+
+# ------------------------------------------------------------ m1-l1: Wer ruft wen? – die Selbstansage
+- id: m1-l1-x-call-taxi
+  type: call
+  exam: true
+  call: m3-traffic-taxi
+  situation: >-
+    Auf dem Platz ist kein Tower besetzt, alle sagen sich auf der Platzfrequenz selbst an. Du stehst angelassen {spot}
+    und rollst gleich zur Piste **{wx.runway}**.
+  prompt: Sag dich an, bevor du losrollst.
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, taxiing to runway {wx.runway|spoken}, {af.name}.“ Wen – wer – was – und der
+    Platzname noch einmal am Ende.
+
+- id: m1-l1-x-no-answer
+  type: choice
+  exam: true
+  prompt: Du hast dich auf einem Platz ohne Tower vor dem Rollen angesagt. Niemand antwortet. Was heißt das?
+  options:
+    - Nichts Besonderes – auf eine Selbstansage muss niemand antworten.
+    - Dein Funkgerät ist kaputt – ohne Antwort darfst du nicht losrollen.
+    - Du musst die Ansage so lange wiederholen, bis jemand „roger“ sagt.
+    - Die anderen haben dich überhört, du fragst „any traffic, please advise“.
+  answer: 0
+  explain: >-
+    Eine Selbstansage ist eine Information, keine Frage. Ohne Tower gibt niemand Freigaben und niemand bestätigt. Du
+    schaust, hörst zu und tust, was du angesagt hast.
+
+# ------------------------------------------------------------ m1-l2: Rollen zur Piste
+- id: m1-l2-x-reciprocal
+  type: input
+  exam: true
+  vars:
+    rwy: { number: runway }
+    back: { derive: reciprocal, from: rwy }
+  prompt: Am einen Ende der Piste steht **{rwy}**. Welche Nummer steht am anderen Ende? Tippe sie zweistellig.
+  accept: ["{back}"]
+  placeholder: z. B. 09
+  explain: Das andere Ende zeigt in die Gegenrichtung, 180° weiter – in der Nummer 18 mehr oder weniger. Also {back}.
+
+- id: m1-l2-x-runway-spoken
+  type: input
+  exam: true
+  vars:
+    rwy: { number: runway }
+    side: { oneOf: [{ text: L, spoken: left }, { text: R, spoken: right }] }
+  prompt: >-
+    Der Platz hat zwei parallele Pisten, du nimmst die **{rwy}{side}**. Wie sprichst du sie im Funk – mit dem Wort
+    „runway“?
+  accept: ["runway {rwy|spoken} {side|spoken}"]
+  explain: >-
+    „runway {rwy|spoken} {side|spoken}“. Die Nummer Ziffer für Ziffer, auch mit führender Null, dann „left“, „right“
+    oder „center“.
+
+- id: m1-l2-x-hold-line
+  type: choice
+  exam: true
+  prompt: Vor jeder Piste liegt eine Haltemarkierung aus vier gelben Linien. Von welcher Seite kommend hältst du an?
+  options:
+    - Von der Seite der durchgezogenen Linien – dort hältst du vor der Markierung.
+    - Von der Seite der gestrichelten Linien – dort hältst du vor der Markierung.
+    - Gar nicht, die Markierung gilt nur, wenn ein Tower besetzt ist.
+    - Du hältst mitten auf der Markierung.
+  answer: 0
+  explain: >-
+    Durchgezogen heißt: Hier nicht ohne Weiteres hinüber. Wer von der Piste kommt, sieht die gestrichelten Linien und
+    darf sie überqueren – erst dahinter ist die Piste frei.
+
+# ------------------------------------------------------------ m1-l3: Die Platzfrequenz
+- id: m1-l3-x-vhf
+  type: input
+  exam: true
+  vars:
+    f: { number: vhf }
+  prompt: Die Platzfrequenz ist **{f}**. Wie sprichst du sie im Funk?
+  accept: ["{f|spoken}"]
+  explain: „{f|spoken}“ – Ziffer für Ziffer, der Punkt als „point“ oder „decimal“.
+
+- id: m1-l3-x-why-briefing
+  type: choice
+  exam: true
+  prompt: Die Platzkarte nennt für den Platz eine Tower-Frequenz, das Missionsbriefing eine andere Platzfrequenz. Welche stellst du ein?
+  options:
+    - Die aus dem Briefing – was die Mission vorgibt, gilt.
+    - Die von der Platzkarte – die Karte ist immer aktueller.
+    - Beide abwechselnd, damit du keinen Funkspruch verpasst.
+    - Gar keine – ohne Tower hört ohnehin niemand am Platz zu.
+  answer: 0
+  explain: >-
+    In der Sim gelten die Frequenzen der Mission. Karte und Flugplatzfenster sind die Rückfallebene, wenn das Briefing
+    nichts sagt.
+
+# ------------------------------------------------------------ g1-runde: Die Platzrunde
+- id: g1-runde-x-legs
+  type: sequence
+  exam: true
+  prompt: Bring die Abschnitte der Platzrunde in die Reihenfolge, in der du sie nach dem Start fliegst.
+  items:
+    - upwind (Abflug)
+    - crosswind (Querabflug)
+    - downwind (Gegenanflug)
+    - base (Queranflug)
+    - final (Endanflug)
+  explain: Ein Rechteck um die Piste – vom Start bis zum Endanflug.
+
+- id: g1-runde-x-height-prop
+  type: choice
+  exam: true
+  prompt: Du fliegst einen Warbird mit Propeller. Wie hoch über dem Platz fliegst du die Platzrunde, wenn nichts anderes festgelegt ist?
+  options:
+    - 1.000 ft
+    - 500 ft
+    - 1.500 ft
+    - 3.000 ft
+  answer: 0
+  explain: >-
+    1.000 ft über dem Platz für Propellerflugzeuge, mindestens 1.500 ft für große und Turbinenflugzeuge (FAA AIM 4-3-3).
+    Dass alle in der Runde auf derselben Höhe fliegen, schützt am besten vor Zusammenstößen.
+
+- id: g1-runde-x-left
+  type: choice
+  exam: true
+  prompt: In welche Richtung fliegt man die Platzrunde, wenn weder Karte noch Briefing etwas anderes sagen?
+  options:
+    - Linksrunde – alle Kurven nach links
+    - Rechtsrunde – alle Kurven nach rechts
+    - Je nachdem, woher man kommt
+    - Gegen den Uhrzeigersinn nur bei Nacht
+  answer: 0
+  explain: Standard ist die Linksrunde. Eine Rechtsrunde steht in den Unterlagen des Platzes.
+
+- id: g1-runde-x-call-remain
+  type: call
+  exam: true
+  call: g1-traffic-remain
+  situation: >-
+    Kein Tower besetzt. Du stehst am Rollhalt von Piste **{wx.runway}**, der Endanflug ist frei. Nach dem Start bleibst
+    du in der Platzrunde.
+  prompt: Sag deinen Start an.
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, departing runway {wx.runway|spoken}, remaining in the pattern, {af.name}.“
+
+# ------------------------------------------------------------ m3-l7: In der Runde ansagen
+- id: m3-l7-x-call-final
+  type: call
+  exam: true
+  call: g1-traffic-final
+  situation: Kein Tower besetzt. Du bist im Endanflug auf Piste **{wx.runway}** und willst landen und abrollen.
+  prompt: Sag dich im Endanflug an.
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, final runway {wx.runway|spoken}, full stop, {af.name}.“
+
+- id: m3-l7-x-option
+  type: choice
+  exam: true
+  prompt: Warum sagst du ohne Tower nicht „final runway …, for the option“?
+  options:
+    - Die „option“ muss ein Tower genehmigen – ohne Tower gibt es sie nicht.
+    - „option“ ist ein Brevity-Code und meldet im Endanflug einen Notfall.
+    - Das Wort ist zu lang – eine Selbstansage soll höchstens fünf Wörter haben.
+    - Ohne Tower sagst du im Endanflug gar nichts mehr an, nur im Gegenanflug.
+  answer: 0
+  explain: >-
+    Die Option ist die freie Wahl zwischen Landung, touch-and-go und Durchstarten. „cleared for the option“ gibt es nur an
+    Plätzen mit besetztem Tower (FAA AIM 4-3-23). Ohne Tower sagst du an, was du tust: full stop, touch-and-go oder low
+    approach.
+
+- id: m3-l7-x-base-ground
+  type: choice
+  exam: true
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+  prompt: >-
+    Du stehst am Rollhalt von Piste **{wx.runway}** und willst starten. Ein anderer Pilot funkt: „{af.name} Traffic, …,
+    left base runway {wx.runway|spoken}, {af.name}.“ Was tust du?
+  options:
+    - Warten, bis er gelandet und die Piste frei ist – dann den Start ansagen.
+    - Schnell noch auf die Piste rollen und starten, bevor er im Endanflug ist.
+    - Ihm „please advise“ funken, damit er sagt, wie weit er weg ist.
+    - Nichts – im Queranflug dreht er gleich wieder ab, die Piste bleibt frei.
+  answer: 0
+  explain: >-
+    Wer im Queranflug ist, ist gleich im Endanflug. Vor dem Aufrollen muss der Endanflug frei sein.
+
+# ------------------------------------------------------------ g1-einflug: Von außen dazukommen
+- id: g1-einflug-x-ten-miles
+  type: choice
+  exam: true
+  prompt: Ab wann sagst du dich an, wenn du von außen zu einem Platz ohne Tower kommst?
+  options:
+    - Etwa 10 NM vor dem Platz – ab dann hörst du mit.
+    - Erst im Endanflug – vorher stört es die anderen nur.
+    - Schon 50 NM vorher, damit alle früh Bescheid wissen.
+    - Gar nicht, solange du noch nicht in der Runde bist.
+  answer: 0
+  explain: >-
+    Etwa zehn Meilen vorher, dann beim Einflug in den Gegenanflug, im Queranflug, im Endanflug und nach dem Verlassen der
+    Piste (FAA AIM 4-1-9). Ab der ersten Ansage hörst du die Platzfrequenz bis zur Landung.
+
+- id: g1-einflug-x-entry
+  type: choice
+  exam: true
+  prompt: An welcher Stelle fliegst du unter 45° in die Platzrunde ein?
+  options:
+    - In den Gegenanflug, etwa querab der Pistenmitte, auf Rundenhöhe
+    - In den Queranflug, kurz vor dem Endanflug, im Sinkflug
+    - In den Endanflug, etwa drei Meilen vor der Piste, im Sinkflug
+    - In den Querabflug, gleich hinter dem Pistenende, auf Rundenhöhe
+  answer: 0
+  explain: Weit draußen auf Rundenhöhe sinken, dann unter 45° in den Gegenanflug, querab der Pistenmitte (FAA AIM 4-3-3).
+
+- id: g1-einflug-x-call-entering
+  type: call
+  exam: true
+  call: g1-traffic-entering
+  situation: >-
+    Kein Tower besetzt. Du fliegst gerade unter 45° in den Gegenanflug ein. Heute fliegt man eine **{side}**, die Piste
+    ist **{wx.runway}**. Du willst landen und abrollen.
+  prompt: Sag deinen Einflug an.
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, entering {side|spoken} downwind runway {wx.runway|spoken}, full stop,
+    {af.name}.“
+
+- id: g1-einflug-x-roger
+  type: choice
+  exam: true
+  prompt: Was heißt „roger“ – und was nicht?
+  options:
+    - Ich habe deine Übertragung erhalten – mehr nicht.
+    - Ja, das stimmt – die Antwort auf „confirm …“.
+    - Verstanden, und ich führe es wie verlangt aus.
+    - Ich habe dich in Sicht und behalte dich weiter im Auge.
+  answer: 0
+  explain: >-
+    „roger“ ist eine reine Empfangsbestätigung – weder ein Ja noch eine Zusage. „Ja“ heißt „affirm“ (FAA:
+    „affirmative“), „ich sehe dich“ heißt „traffic in sight“, und die Zusage, eine Anweisung auszuführen, lernst du mit
+    Lotsen: „wilco“.
+
+- id: g1-einflug-x-pressure
+  type: choice
+  exam: true
+  prompt: Warum stellst du vor dem Einflug in die Platzrunde den Luftdruck des Platzes ein?
+  options:
+    - Damit dein Höhenmesser dieselbe Höhe zeigt wie bei allen anderen.
+    - Damit das Funkgerät die Platzfrequenz mit weniger Rauschen empfängt.
+    - Weil der Luftdruck bestimmt, welche Piste du heute benutzen musst.
+    - Das ist nur bei Nacht nötig, am Tag reicht der Blick nach draußen.
+  answer: 0
+  explain: >-
+    Mit dem Luftdruck des Platzes (QNH bzw. altimeter) zeigt der Höhenmesser die Höhe über dem Meer. Erst dann stimmt
+    deine Rundenhöhe mit der der anderen überein – sonst fliegt ihr die Runde auf verschiedenen Höhen.
+
+# ------------------------------------------------------------ g1-overhead: Overhead Break
+- id: g1-overhead-x-height
+  type: choice
+  exam: true
+  prompt: Ein Jet kommt über den Overhead. Wo fliegt er im Vergleich zu dir in der normalen Platzrunde?
+  options:
+    - Mindestens 500 ft über dir, bis er herunterkurvt
+    - Auf derselben Höhe wie du – alle fliegen eine Höhe
+    - Unter dir, damit er dich gegen den Himmel sieht
+    - Das ist nicht festgelegt, jeder Jet fliegt anders
+  answer: 0
+  explain: >-
+    Die Overhead-Runde liegt mindestens 500 ft über der normalen Runde (FAA Pilot/Controller Glossary). Erst im Break
+    kurvt der Jet herunter.
+
+- id: g1-overhead-x-shape
+  type: choice
+  exam: true
+  prompt: Wodurch unterscheidet sich der Overhead von der Rechteckrunde?
+  options:
+    - Zwei Halbkreise statt vier Kurven – Break über der Piste, dann in den Endanflug.
+    - Er wird nur von Hubschraubern geflogen, die damit schneller landen können.
+    - Er ist immer eine Rechtsrunde, egal was Karte oder Briefing für den Platz sagen.
+    - Er hat keinen Endanflug – man setzt direkt aus der Kurve heraus auf der Piste auf.
+  answer: 0
+  explain: >-
+    Statt vier Kurven zwei Halbkreise: gerade auf die Piste zu (Initial), über der Piste die erste 180°-Kurve (Break),
+    Gegenanflug, dann die zweite 180°-Kurve in den Endanflug – das Ausrollen im Endanflug liegt mindestens ¼ NM vor der
+    Schwelle.
+
+- id: g1-overhead-x-community
+  type: choice
+  exam: true
+  prompt: Welche Overhead-Ansagen ohne Tower sind im FAA AIM mit festem Wortlaut festgelegt?
+  options:
+    - Keine – nur Aufbau und Begriffe sind belegt, die Sätze nicht.
+    - Alle, genau wie die Ansagen in der Rechteckrunde des AIM.
+    - Nur „in the break“ – die Meldung über der Piste ist dort festgelegt.
+    - Nur die Ansage zehn Meilen vorher, „inbound for the overhead“.
+  answer: 0
+  explain: >-
+    Das AIM nennt einen Wortlaut nur für den Lotsen. Ohne Tower folgen die Ansagen dem Aufbau der Selbstansagen; Begriffe
+    wie „initial“ und „gear down“ stammen aus den Verfahren mit Tower und der US Air Force.

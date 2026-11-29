@@ -36,8 +36,8 @@ Die Wörter der Freigabe stehen in der ATP 1-02.1:
   ohne Erlaubnis – eine der gefährlichsten Verwechslungen im CAS-Funk.
 - **ABORT**: Abbruch des Angriffs.
 
-Ohne diese Freigabe wirfst du nichts. Den vollständigen Ablauf mit den Zeilen des Briefings lernst du in der Spur
-[Mud Moving / CAS](/lesson/track-c-l1). Hier nur der Überblick.
+Ohne diese Freigabe wirfst du nichts. Den vollständigen Ablauf mit den Zeilen des Briefings lernst du in Modul E3
+([CAS mit JTAC](/lesson/track-c-l1)). Hier nur der Überblick.
 
 ## Der Ablauf im Überblick
 
@@ -73,9 +73,9 @@ es einen KI-JTAC im Funkmenü unter F4 und auf Servern oft einen menschlichen.
 
 ## Wo dir das begegnet
 
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 2): JTAC im Bänderkasten, der A-10C mit drei Geräten.
-- [Kanäle, Comm Card und „push“](/lesson/m2-l2) (Modul 2): der JTAC auf dem Tactical-Preset.
+- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): JTAC im Bänderkasten, der A-10C mit drei Geräten.
+- [Kanäle, Comm Card und „push“](/lesson/m2-l2) (Modul 4): der JTAC auf dem Tactical-Preset.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): JTAC im Frequenzfahrplan.
-- [Check-in beim JTAC](/lesson/track-c-l1) (Spur C): Check-in auf fox mike, Situation Update, Game Plan.
-- [Der 9-Line: hören und mitschreiben](/lesson/track-c-l2) (Spur C): die neun Zeilen und die Remarks.
-- [Readback: Line 4, Line 6 und Restriktionen](/lesson/track-c-l3) (Spur C): was zurückgelesen wird.
+- [Check-in beim JTAC](/lesson/track-c-l1) (Modul E3): Check-in auf fox mike, Situation Update, Game Plan.
+- [Der 9-Line: hören und mitschreiben](/lesson/track-c-l2) (Modul E3): die neun Zeilen und die Remarks.
+- [Readback: Line 4, Line 6 und Restriktionen](/lesson/track-c-l3) (Modul E3): was zurückgelesen wird.

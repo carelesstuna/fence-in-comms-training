@@ -8,9 +8,11 @@
  * Reine Funktionen ohne React. Datumswerte werden als ISO-Text gespeichert (JSON-tauglich).
  */
 import { createEmptyCard, fsrs, Rating, type Card, type Grade } from 'ts-fsrs'
+import { meetsRequirement } from '../content/aircraft'
 import type { ContentIndex } from '../content/index'
 import { matchesProfile, type ProfileFilter } from '../drills/resolve'
-import { drillLessonId, isModuleDone, type ProgressState } from './progress'
+import { placementDrills } from './exam'
+import { drillLessonId, isModuleDone, lessonPlayed, type ProgressState } from './progress'
 
 /** Gespeicherte Karte: wie die FSRS-Karte, aber mit Datum als ISO-Text. */
 export interface ReviewCard {
@@ -96,7 +98,12 @@ export function applyReviews(p: ProgressState, answers: readonly { drillId: stri
   return { ...p, reviews }
 }
 
-/** Übungen, die man schon kennt: aus erledigten Lektionen und aus Modulen, die per Einstufung erledigt sind. */
+/**
+ * Übungen, die man schon kennt: aus erledigten Lektionen und aus erledigten Modulen (per Einstufung, Prüfung oder über
+ * ihre Lektionen). Lektionen nur für bestimmte Flugzeuge (`requiredFor`) zählen für „Modul erledigt“ nie mit – sie
+ * gelten deshalb erst als gelernt, wenn sie gespielt sind oder (bei passendem Profil) Einstufung bzw. Modulprüfung
+ * bestanden ist.
+ */
 export function learnedDrills(index: ContentIndex, p: ProgressState, profile: ProfileFilter): string[] {
   const out: string[] = []
   const seen = new Set<string>()
@@ -107,12 +114,15 @@ export function learnedDrills(index: ContentIndex, p: ProgressState, profile: Pr
     if (d && matchesProfile(d, profile)) out.push(id)
   }
   for (const m of index.curriculum.modules) {
-    const viaPlacement = isModuleDone(m, p)
+    const done = isModuleDone(index, m, p)
+    const tested = !!p.placements[m.id]?.passed || !!p.exams?.[m.id]?.passed
     for (const lid of m.lessons) {
-      if (!p.lessons[lid] && !viaPlacement) continue
+      const req = index.lessons.get(lid)?.requiredFor
+      const known = !!p.lessons[lid] || (req ? tested && meetsRequirement(req, profile.aircraft, index.aircraftTypes) : done)
+      if (!known) continue
       for (const s of index.lessons.get(lid)?.steps ?? []) if (s.kind === 'drill') add(s.drillId)
     }
-    if (p.placements[m.id]?.passed) for (const id of m.placement?.drills ?? []) add(id)
+    if (p.placements[m.id]?.passed) for (const id of placementDrills(index, m.id, profile)) add(id)
   }
   // Prüfungsfragen, die in einer Modulprüfung falsch waren (applyExamMistakes): kommen im Drill wieder, egal welche Lektion erledigt ist
   for (const id of Object.keys(p.reviews ?? {})) if (index.drills.get(id)?.exam) add(id)
@@ -133,11 +143,12 @@ export function lessonOfDrill(index: ContentIndex, drillId: string): string | un
 /**
  * Aus einer Lektion, die noch nicht gespielt ist (U2-07)? Das passiert, wenn das Modul per Einstufung oder Prüfung
  * erledigt ist: Dann kommen alle seine Übungen in den Drill, auch die aus Lektionen, die man nie gesehen hat. Steht die
- * Übung in mehreren Lektionen, reicht eine gespielte. Ohne bekannte Lektion: nein.
+ * Übung in mehreren Lektionen, reicht eine gespielte. Von der Migration ergänzte Einträge (`attempts: 0`) sind nie
+ * gespielt (`lessonPlayed`). Ohne bekannte Lektion: nein.
  */
 export function fromUnplayedLesson(index: ContentIndex, p: ProgressState, drillId: string): boolean {
   const lessons = lessonsOfDrill(index, drillId)
-  return lessons.length > 0 && !lessons.some((id) => p.lessons[id])
+  return lessons.length > 0 && !lessons.some((id) => lessonPlayed(p, id))
 }
 
 const drillLessonCache = new WeakMap<ContentIndex, Map<string, string[]>>()
@@ -227,6 +238,15 @@ export function dailyPlan(index: ContentIndex, p: ProgressState, profile: Profil
     .map((id) => reviews[id].due)
     .sort()
   return { queue, due: Math.min(due.length, SESSION_SIZE), fresh: queue.length - Math.min(due.length, SESSION_SIZE), nextDue: upcoming[0], learned }
+}
+
+/**
+ * Nächster Termin nach einem Funk-Drill (für die Anzeige): heute, wenn noch Wiederholungen fällig sind, sonst der
+ * nächste laut Tagesplan. Wie dort zählen nur Karten bekannter Übungen, die es noch gibt und die zum Profil passen.
+ */
+export function nextReviewDue(index: ContentIndex, p: ProgressState, profile: ProfileFilter, now: Date): string | undefined {
+  const plan = dailyPlan(index, p, profile, now)
+  return plan.due > 0 ? now.toISOString() : plan.nextDue
 }
 
 // ---------------------------------------------------------------------------

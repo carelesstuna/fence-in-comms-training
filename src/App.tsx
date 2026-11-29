@@ -20,8 +20,10 @@ import { SettingsPage } from './features/profile/SettingsPage'
 import { DrillPreview } from './features/preview/DrillPreview'
 import { ScenarioPage } from './features/preview/ScenarioPage'
 import { CheckridePage } from './features/checkride/CheckridePage'
-import { DailyDrillPage } from './features/daily/DailyDrill'
+import { DailyDrillPage, MistakeDrillPage } from './features/daily/DailyDrill'
+import { MistakesPage } from './features/mistakes/MistakesPage'
 import { GlossaryPage } from './features/glossary/GlossaryPage'
+import { DemoPage } from './features/demo/DemoPage'
 
 function ContentErrors() {
   return (
@@ -120,7 +122,11 @@ function Trainer() {
               <Route path="/scenario/:id" element={<ScenarioPage />} />
               <Route path="/checkride/:rankId" element={<CheckridePage />} />
               <Route path="/daily" element={<DailyDrillPage />} />
+              <Route path="/nacharbeiten" element={<MistakesPage />} />
+              <Route path="/nacharbeiten/ueben" element={<MistakeDrillPage />} />
               <Route path="/glossary" element={<GlossaryPage />} />
+              {/* Demo-Modus (aus den Einstellungen): alle Arten von Lernmaterial und Übungen, ohne Aufzeichnung */}
+              <Route path="/demo/:step?" element={<DemoPage />} />
               <Route
                 path="/lizenzen"
                 element={

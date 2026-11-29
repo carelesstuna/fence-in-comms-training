@@ -1,0 +1,504 @@
+# Funksprüche für Modul 1 (Platzrunde ohne Tower): Abflug, Ansagen in der Runde, Einflug von außen, anderer Verkehr,
+# Overhead. Rollen, Start mit Abflug aus der Runde und ein anderer Pilot im Anflug stehen in m3-ohne-atc.yaml.
+#
+# Grundlage: FAA AIM 4-1-9 g.8 und h.2 (Selbstansagen), AIM 4-3 (Platzrunde), AC 90-66C (Betrieb ohne Tower).
+# - Aufbau: Platz + „Traffic“, Rufzeichen, Position und Absicht, Platz. Pisten mit Nummer, nie „active runway“.
+# - Kein „for“ vor „runway“ in den Positionsansagen („downwind runway …“ wie im AIM-Beispiel g.8(a)): AC 90-66C, 10.3
+#   rät, „to“ und „for“ möglichst ganz zu meiden, weil sie mit Zahlen („two“, „four“) verwechselt werden können.
+#   „taxiing to runway …“ und „departing the pattern to the …“ stehen trotzdem so im AIM (g.8(b), h.2).
+# - Die Seite der Runde (left/right) nennt das AC, nicht das AIM – die Ansage gilt auch ohne sie (alt).
+# - „going around“ und die Overhead-Ansagen ohne Tower haben keinen belegten Wortlaut: layer community.
+# - Höhen in Fuß über dem Meer, wie der Höhenmesser sie zeigt; Würfe über der Platzhöhe (above).
+
+# ------------------------------------------------------------ An der Haltelinie (m1-l2)
+# Erste Ansage: Praxis auf manchen Servern, nicht im AIM; zweite: AIM 4-1-9.
+- id: g1-traffic-holding-short
+  title: An der Haltelinie – erst „holding short“, dann der Start
+  context: >-
+    Du hast vor der Haltelinie von Piste {wx.runway} angehalten und machst deine Abflugvorbereitungen. Die erste Ansage
+    machen manche Server so – im FAA AIM steht sie nicht. Die zweite ist Pflicht: Sie kommt, sobald du startbereit bist
+    und Piste und Endanflug frei sind, direkt bevor du auf die Piste rollst.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "{af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "holding short runway {wx.runway|spoken}"
+          role: position
+          critical: true
+          alt: ["holding short of runway {wx.runway|spoken}"]
+          note: >-
+            Du stehst vor der Haltelinie und rollst noch nicht auf die Piste. Wer im Anflug ist, weiß: Hier will gleich
+            jemand starten. Diese Ansage ist Praxis, kein Standard.
+        - { text: "{af.name}", role: info }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "departing runway {wx.runway|spoken}"
+          role: intent
+          critical: true
+          note: Ab jetzt ist die Piste belegt. Danach rollst du auf und startest zügig – ohne Tower wartest du nicht auf der Piste.
+        - text: remaining in the pattern
+          role: intent
+          critical: true
+          note: Du bleibst in der Platzrunde. Verlässt du sie, heißt es „departing the pattern to the …“ mit der Richtung.
+        - { text: "{af.name}", role: info }
+
+# ------------------------------------------------------------ Abflug: in der Runde bleiben (g1-runde)
+- id: g1-traffic-remain
+  title: Start ansagen – in der Runde bleiben
+  context: >-
+    Du stehst am Rollhalt von {af.name} und hast in den Endanflug geschaut, auch aus der Gegenrichtung: frei. Bevor du
+    auf die Piste rollst, sagst du an, dass du startest und in der Platzrunde bleibst. {af.name} liegt {af.elevation}
+    hoch. Mit einem Propellerflugzeug fliegst du die Runde 1.000 ft darüber, der Höhenmesser zeigt dann etwa
+    {patProp} ft; mit einem Jet mindestens 1.500 ft darüber, also etwa {patJet} ft.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "{af.name}"
+  vars:
+    af: { pool: airfields, require: [elevationFt] }
+    wx: { weather: true, airfield: af }
+    # Rundenhöhe über dem Meer: Platzhöhe + 1.000 ft (Propeller) bzw. + 1.500 ft (Jet), auf volle Hundert aufgerundet
+    patProp: { number: altitude, range: [1000, 1000], step: 100, above: { airfield: af, add: 1000 } }
+    patJet: { number: altitude, range: [1500, 1500], step: 100, above: { airfield: af, add: 1500 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee, note: Adressat sind alle auf der Platzfrequenz. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "departing runway {wx.runway|spoken}"
+          role: intent
+          critical: true
+          note: Ab jetzt ist die Piste belegt. Wer am Rollhalt wartet oder im Endanflug ist, weiß Bescheid.
+        - text: remaining in the pattern
+          role: intent
+          critical: true
+          note: >-
+            Du bleibst in der Platzrunde. Wer im Anflug ist, rechnet jetzt mit dir im Querabflug und im Gegenanflug.
+            Verlässt du die Runde, heißt es stattdessen „departing the pattern to the …“ mit der Richtung.
+        - { text: "{af.name}", role: info, note: Der Platzname noch einmal am Ende. }
+
+# ------------------------------------------------------------ In der Runde (m3-l7)
+- id: g1-traffic-downwind
+  title: Im Gegenanflug
+  context: >-
+    Nach dem Start bist du in den Querabflug und dann in den Gegenanflug gedreht: parallel zur Piste, gegen die
+    Landerichtung. In {af.name} fliegt man heute eine **{side}**. Hier sagst du an, wo du bist und was du am Ende der
+    Runde vorhast.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+    # Linksrunde ist Standard, Rechtsrunde nur, wo Karte oder Briefing sie nennen
+    side: { oneOf: [{ text: Linksrunde, spoken: left }, { text: Linksrunde, spoken: left }, { text: Rechtsrunde, spoken: right }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{side|spoken} downwind"
+          role: position
+          critical: true
+          alt: ["downwind", "on {side|spoken} downwind", "on the {side|spoken} downwind"]
+          note: >-
+            Wo du bist: im Gegenanflug (downwind). „{side|spoken}“ sagt, auf welcher Seite der Piste die Runde liegt – so
+            nennt es das FAA-Rundschreiben AC 90-66C. Die Beispiele im AIM lassen die Seite weg; beides wird verstanden.
+        - text: "runway {wx.runway|spoken}"
+          role: value
+          critical: true
+          note: Für welche Piste. Gerade an Plätzen mit zwei Pisten zählt die Nummer – „active runway“ sagt niemandem etwas.
+        - text: touch-and-go
+          role: intent
+          note: >-
+            Was du am Ende der Runde vorhast: aufsetzen und gleich wieder starten. Wer hinter dir fliegt, weiß dann, dass
+            die Piste gleich wieder frei ist. Sonst sagst du „full stop“ (landen und abrollen).
+        - { text: "{af.name}", role: info }
+
+- id: g1-traffic-base
+  title: Im Queranflug
+  context: >-
+    Querab vom Pistenanfang hast du in den Queranflug gedreht, quer vor der Piste. In {af.name} fliegt man heute eine
+    **{side}**. Die nächste Kurve führt in den Endanflug.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+    side: { oneOf: [{ text: Linksrunde, spoken: left }, { text: Linksrunde, spoken: left }, { text: Rechtsrunde, spoken: right }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{side|spoken} base"
+          role: position
+          critical: true
+          alt: ["base", "on {side|spoken} base"]
+          note: >-
+            Im Queranflug (base). Wer am Rollhalt steht, weiß jetzt: Gleich ist jemand im Endanflug – jetzt nicht mehr
+            auf die Piste rollen.
+        - { text: "runway {wx.runway|spoken}", role: value, critical: true }
+        - { text: "{af.name}", role: info }
+
+- id: g1-traffic-final
+  title: Im Endanflug
+  context: >-
+    Du bist auf der verlängerten Pistenachse, die Piste liegt vor dir. Das ist die letzte Ansage vor der Landung.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: final
+          role: position
+          critical: true
+          alt: ["on final"]
+          note: Im Endanflug (final), auf der verlängerten Pistenachse bis zur Piste.
+        - { text: "runway {wx.runway|spoken}", role: value, critical: true }
+        - text: full stop
+          role: intent
+          note: >-
+            Du landest und rollst ab. „touch-and-go“ hieße: gleich wieder starten; „low approach“: tief über die Piste,
+            ohne aufzusetzen. „for the option“ gibt es nur mit Tower – der genehmigt die Wahl.
+        - { text: "{af.name}", role: info }
+
+- id: g1-traffic-go-around
+  title: Durchstarten
+  layer: community
+  context: >-
+    Im Endanflug merkst du: Das wird nichts – zu hoch, zu schnell, oder auf der Piste steht noch jemand. Du startest
+    durch und sagst es an. Für diese Ansage gibt es im FAA AIM kein Beispiel; der Aufbau ist derselbe wie bei allen
+    Selbstansagen.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: going around
+          role: intent
+          critical: true
+          note: >-
+            Du startest durch: Vollgas, steigen, geradeaus bis hinter das Pistenende. Den Wortlaut nutzt zum Beispiel das
+            Funkmenü von MSFS; belegt ist nur, dass man es ansagt.
+        - { text: "runway {wx.runway|spoken}", role: value }
+        - { text: "{af.name}", role: info }
+
+- id: g1-traffic-clear
+  title: Piste frei
+  context: Du bist gelandet und über einen Rollweg von der Piste abgerollt. Die Haltelinie liegt hinter dir.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "{af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "clear of runway {wx.runway|spoken}"
+          role: info
+          critical: true
+          alt: ["clear runway {wx.runway|spoken}"]
+          note: >-
+            Die Piste ist wieder frei. Ohne Tower ist diese Meldung das Signal für alle am Rollhalt und im Anflug. Sag sie
+            erst, wenn du wirklich hinter der Haltelinie stehst.
+        - { text: "{af.name}", role: info }
+
+# ------------------------------------------------------------ Von außen dazukommen (g1-einflug)
+- id: g1-traffic-inbound
+  title: Zehn Meilen vor dem Platz
+  context: >-
+    Du kommst von außen zurück nach {af.name}, etwa zehn Meilen entfernt, aus Richtung {dir}. Ab hier hörst du die
+    Platzfrequenz und sagst dich an: wo du bist, wie hoch und was du vorhast.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+    dir: { oneOf: [north, northeast, east, southeast, south, southwest, west, northwest] }
+    alt: { number: altitude, range: [2500, 3500], step: 500, above: { airfield: af, add: 2000 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "ten miles {dir}"
+          role: position
+          critical: true
+          alt: ["one zero miles {dir}"]
+          note: >-
+            Wo du bist – vom Platz aus gesehen: zehn Meilen {dir}. Eine einfache Ortsangabe, die jeder versteht, auch wer
+            die Gegend nicht kennt.
+        - text: "{alt|spoken}"
+          role: value
+          note: Deine Höhe in Fuß, so wie der Höhenmesser sie zeigt (über dem Meer). Wer in der Nähe fliegt, weiß, ob er dich über oder unter sich suchen muss.
+        - text: descending
+          role: intent
+          optional: true
+          note: Du sinkst – auf die Höhe der Platzrunde, und zwar weit außerhalb der Runde.
+        - text: landing
+          role: intent
+          critical: true
+          alt: ["landing runway {wx.runway|spoken}", "full stop"]
+          note: Was du vorhast. Mit der Pistennummer ist es noch klarer.
+        - { text: "{af.name}", role: info }
+
+- id: g1-traffic-entering
+  title: Einflug in den Gegenanflug
+  context: >-
+    Du hast weit draußen auf Rundenhöhe gesunken und fliegst unter 45 Grad auf den Gegenanflug zu, querab der
+    Pistenmitte. In {af.name} fliegt man heute eine **{side}**. Beim Einflug sagst du dich an.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+    side: { oneOf: [{ text: Linksrunde, spoken: left }, { text: Linksrunde, spoken: left }, { text: Rechtsrunde, spoken: right }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "entering {side|spoken} downwind"
+          role: position
+          critical: true
+          alt: ["entering downwind", "entering the {side|spoken} downwind"]
+          note: >-
+            Du fliegst gerade in den Gegenanflug ein. Wer schon in der Runde ist, sucht dich jetzt querab der Piste und
+            weiß, dass du hinter oder vor ihm einreihst.
+        - { text: "runway {wx.runway|spoken}", role: value, critical: true }
+        - text: full stop
+          role: intent
+          alt: ["touch-and-go"]
+          note: Was du am Ende der Runde vorhast – hier landen und abrollen.
+        - { text: "{af.name}", role: info }
+
+- id: g1-say-again-position
+  title: Nicht verstanden – say again
+  context: >-
+    Du fliegst im Gegenanflug. Ein anderer Pilot sagt sich an, aber seine Position geht im Rauschen unter. Ohne Tower
+    fragst du ihn direkt – das ist erwünscht, wenn du etwas nicht verstanden hast.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [1, 9] }
+    dir: { oneOf: [north, east, south, west] }
+    alt: { number: altitude, range: [2500, 3500], step: 500, above: { airfield: af, add: 2000 } }
+  transmissions:
+    - speaker: "{oth} {othNum}-1"
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{oth} {othNum|spoken} one", role: callsign }
+        - { text: "[Rauschen]", role: position, note: Genau die Position geht unter. }
+        - { text: "runway {wx.runway|spoken}", role: value }
+        - { text: "{af.name}", role: info }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{oth} {othNum|spoken} one"
+          role: addressee
+          critical: true
+          note: Diesmal rufst du einen bestimmten Piloten – sein Rufzeichen ist der Adressat.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: say again
+          role: proword
+          critical: true
+          note: „Bitte wiederholen.“ Niemals „repeat“ – das ist in der Feuerunterstützung das Kommando, noch einmal zu schießen.
+        - text: position
+          role: request
+          note: Was dir fehlt. Dann muss er nur diesen Teil wiederholen.
+    - speaker: "{oth} {othNum}-1"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{oth} {othNum|spoken} one", role: callsign }
+        - { text: "five miles {dir}", role: position }
+        - { text: "{alt|spoken}", role: value }
+        - { text: landing, role: intent }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: roger
+          role: proword
+          note: >-
+            „Verstanden“ – mehr nicht. Du weißt jetzt, wo er ist. Siehst du ihn schon, sagst du stattdessen „traffic in
+            sight“.
+        - { text: "{callsign|spoken}", role: callsign }
+
+- id: g1-confirm-runway
+  title: Eine Frage von anderem Verkehr – affirm
+  context: >-
+    Du bist im Gegenanflug. Ein anderer Pilot kommt von außen dazu und will sichergehen, welche Piste ihr benutzt.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [1, 9] }
+  transmissions:
+    - speaker: "{oth} {othNum}-1"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee, note: Er ruft dich direkt. }
+        - { text: "{oth} {othNum|spoken} one", role: callsign }
+        - text: "confirm runway {wx.runway|spoken}"
+          role: request
+          note: >-
+            „confirm“ heißt: Stimmt das? Er fragt, ob du wirklich auf diese Piste anfliegst. Ohne Tower ist es ausdrücklich
+            erwünscht, nachzufragen, wenn man unsicher ist.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: affirm
+          role: proword
+          critical: true
+          alt: ["affirmative"]
+          note: >-
+            „Ja.“ „affirm“ ist die ICAO-Form, „affirmative“ sagen die FAA und das US-Militär – beides gilt. Stimmte die
+            Piste nicht, hieße es „negative“ und dann die richtige Nummer.
+        - { text: "{callsign|spoken}", role: callsign }
+
+- id: g1-correction-altitude
+  title: Versprochen – correction
+  context: Du sagst dich zehn Meilen vor dem Platz an und merkst mitten im Satz, dass die Höhe falsch war.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    dir: { oneOf: [north, east, south, west] }
+    a1: { number: altitude, range: [2500, 4500], step: 500, above: { airfield: af, add: 2000 } }
+    a2: { number: altitude, range: [2500, 4500], step: 500, above: { airfield: af, add: 2000 }, distinctFrom: [a1] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "ten miles {dir}", role: position }
+        - { text: "{a1|spoken}", role: value, note: Die falsche Höhe ist schon draußen … }
+        - text: correction
+          role: proword
+          critical: true
+          note: >-
+            „Ich habe mich versprochen, richtig ist …“. Danach kommt sofort der richtige Wert – nicht „sorry“, nicht „äh,
+            nein“.
+        - { text: "{a2|spoken}", role: value, critical: true, note: Der richtige Wert. Nur er gilt. }
+        - { text: landing, role: intent }
+        - { text: "{af.name}", role: info }
+
+# ------------------------------------------------------------ Overhead ohne Tower (g1-overhead) – Praxis, kein belegter Wortlaut
+- id: g1-overhead-inbound
+  title: Overhead ansagen – zehn Meilen vorher
+  layer: community
+  context: >-
+    Du kommst mit einem Jet zurück nach {af.name} und willst über den Overhead landen. Für diese Ansage gibt es ohne
+    Tower keinen festen Wortlaut: Der Aufbau folgt den Selbstansagen des FAA AIM, das Wort „overhead“ stammt aus den
+    Verfahren mit Tower.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+    dir: { oneOf: [north, east, south, west] }
+    # Overhead-Runde mindestens 500 ft über der Runde der Jets (1.500 ft über Platz)
+    alt: { number: altitude, range: [2000, 2000], step: 500, above: { airfield: af, add: 2000 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "ten miles {dir}", role: position, critical: true, alt: ["one zero miles {dir}"] }
+        - { text: "{alt|spoken}", role: value, note: Deine Höhe – für den Overhead mindestens 500 ft über der normalen Runde. }
+        - text: "overhead runway {wx.runway|spoken}"
+          role: intent
+          critical: true
+          alt:
+            - "overhead {wx.runway|spoken}"
+            - "inbound for the overhead runway {wx.runway|spoken}"
+            - "for the overhead runway {wx.runway|spoken}"
+          note: >-
+            Du kommst über den Overhead zu dieser Piste. Wer in der Rechteckrunde fliegt, weiß jetzt: Gleich kommt jemand
+            schneller und höher über die Piste und kurvt dann ein. „overhead runway …“ ist die saubere Form: AC 90-66C
+            rät, „to“ und „for“ möglichst ganz zu meiden, weil man sie mit Zahlen wie „two“ und „four“ verwechseln kann.
+            „inbound for the overhead“ hört man trotzdem oft.
+        - { text: full stop, role: intent }
+        - { text: "{af.name}", role: info }
+
+- id: g1-overhead-initial
+  title: Overhead – auf dem Initial
+  layer: community
+  context: >-
+    Du fliegst auf dem Initial, der geraden Strecke in Landerichtung auf die Piste zu, auf der Höhe der Overhead-Runde.
+    Mit Tower meldest du dich hier, weil der Lotse „report initial“ gesagt hat; ohne Tower sagst du es an.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "initial runway {wx.runway|spoken}"
+          role: position
+          critical: true
+          alt: ["initial {wx.runway|spoken}", "on initial runway {wx.runway|spoken}"]
+          note: Wo du bist und für welche Piste. Gleich kommt der Break über der Piste.
+        - { text: "{af.name}", role: info }
+
+- id: g1-overhead-base
+  title: Overhead – base, gear down
+  layer: community
+  context: >-
+    Nach dem Break bist du im Gegenanflug, Fahrwerk draußen. Jetzt beginnt die Kurve in den Endanflug. Die
+    US Air Force verlangt an dieser Stelle die Meldung „gear down“; an wen sie ohne Tower geht, regelt die Vorschrift
+    nicht. Auf der Platzfrequenz sagst du sie mit an.
+  freq: "Platzfrequenz · {af.ctaf}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: base, role: position, critical: true, note: Du beginnst die Kurve in den Endanflug. }
+        - text: gear down
+          role: info
+          critical: true
+          note: Das Fahrwerk ist draußen – eine Pflichtmeldung in der US Air Force (AFMAN 11-2F-16, Band 3, 3.16).
+        - { text: full stop, role: intent }
+        - { text: "{af.name}", role: info }

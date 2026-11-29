@@ -5,9 +5,10 @@ import { matchesProfile, resolveDrill } from '../../core/drills/resolve'
 import { drillSolution, hideRevealingContext, restatesSolution, withoutHint } from '../../core/drills/solution'
 import type { ResolvedDrill } from '../../core/drills/types'
 import { applyExamResult, applyPlacementResult, doneVia, drillLessonId, lessonState, moduleState } from '../../core/progress/progress'
-import { hasExam, pickExam } from '../../core/progress/exam'
+import { hasExam, pickExam, placementDrills } from '../../core/progress/exam'
 import { createRng } from '../../core/random/rng'
 import { applyExamMistakes, applyReviews } from '../../core/progress/review'
+import { applyTestMistakes } from '../../core/progress/mistakes'
 import { useApp } from '../../state/store'
 import { content, makeRun, RunContext } from '../../ui/run'
 import { DrillView } from '../../components/Drills'
@@ -16,6 +17,7 @@ import { TaskLine } from '../../components/RadioFrame'
 import { InlineMarkdown } from '../../components/Markdown'
 import { SkipToModule } from '../path/SkipToModule'
 import { ScoreRing, StepFooter, StepHeader } from '../lesson/Stepper'
+import { MISTAKES_PATH } from '../mistakes/links'
 
 /**
  * Einstufungstest (`#/placement/:moduleId`, feste Fragen aus dem Lehrplan, vor dem Modul) und Modulprüfung
@@ -112,14 +114,15 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useMemo(() => makeRun(profile, seed), [seed])
   const items = useMemo(() => {
-    const ids = isExam ? pickExam(content, moduleId, createRng(`${seed}/exam`), run.profile).map((q) => q.id) : (module?.placement?.drills ?? [])
+    // Beide ohne Fragen aus Lektionen, die für das Profil nur optional sind (z. B. Crew Chief ohne Jet)
+    const ids = isExam ? pickExam(content, moduleId, createRng(`${seed}/exam`), run.profile).map((q) => q.id) : placementDrills(content, moduleId, run.profile)
     return ids.flatMap((id, i) => {
       const d = content.drills.get(id)
       // Titel und Kontext eines Funkspruchs dürfen die gesuchte Antwort nicht vorsagen (P1-08); Hinweise wie
       // „Nummer – Treibstoff – tiger“ verraten den Aufbau, deshalb gibt es in Einstufung und Prüfung keine
       return d && matchesProfile(d, run.profile) ? [{ id, drill: withoutHint(hideRevealingContext(resolveDrill(d, run.envFor(i)))) }] : []
     })
-  }, [module, run, isExam, moduleId, seed])
+  }, [run, isExam, moduleId, seed])
   const drills = items.map((x) => x.drill)
   const [step, setStep] = useState(0)
   const [results, setResults] = useState<Record<number, boolean>>({})
@@ -201,6 +204,15 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
                 Falsch beantwortet ({wrong.length} von {drills.length})
               </h2>
               {isExam && <p className="mb-3 text-sm text-muted">Diese Fragen kommen in den nächsten Tagen im Funk-Drill wieder.</p>}
+              {outcome.passed && (
+                <p className="mb-3 text-sm text-muted">
+                  Sie stehen jetzt unter{' '}
+                  <Link to={MISTAKES_PATH} className="text-phosphor underline-offset-2 hover:underline">
+                    Zum Nacharbeiten
+                  </Link>
+                  , bis du sie einmal richtig hast.
+                </p>
+              )}
               <ul className="space-y-3">
                 {wrong.map((x) => (
                   <Mistake
@@ -245,13 +257,16 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
     // Einstufungsantworten zählen als Wiederholung für den Funk-Drill des Tages; bei der Prüfung nur die falschen
     // (richtige Prüfungsfragen sollen unbekannt bleiben)
     const answers = items.map((x, i) => ({ drillId: x.id, correct: !!results[i] }))
-    setProgress(isExam ? applyExamMistakes(r.progress, answers, new Date()) : applyReviews(r.progress, answers, new Date()))
+    const now = new Date()
+    const reviewed = isExam ? applyExamMistakes(r.progress, answers, now) : applyReviews(r.progress, answers, now)
+    // Zum Nacharbeiten: Richtige Antworten tragen aus, falsche kommen nur bei bestandenem Test auf die Liste
+    setProgress(applyTestMistakes(content, reviewed, module.id, answers, r.passed, now))
     setOutcome({
       score,
       xp: r.xpGained,
       passed: r.passed,
       wasPassed: !!before?.passed,
-      wasDoneVia: before?.passed ? null : doneVia(module, progress),
+      wasDoneVia: before?.passed ? null : doneVia(content, module, progress),
       passedAt: (isExam ? r.progress.exams : r.progress.placements)[module.id]?.passedAt,
     })
     window.scrollTo({ top: 0 })

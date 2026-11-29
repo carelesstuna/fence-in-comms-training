@@ -1,0 +1,193 @@
+# Übungen am Platzrunden-Schema (type: pattern-tap) für Modul 1 – eigene Datei, damit Fehler bis zur Einbindung des
+# Schemas hier bleiben. Felder: prompt, target (Position oder Liste) oder hear (Funkspruch hören, Stelle antippen;
+# je Durchlauf eine der Stellen, mit from: other | self), optional variant (rect | overhead), side (left | right | any),
+# explain. Der Flugplatz kommt aus dem gewürfelten Durchlauf.
+# Positionen: parking, taxi, holdshort, runway, upwind, crosswind, downwind, base, final, landed, clear, entry,
+# inbound, initial, break, closed.
+
+# ------------------------------------------------------------ g1-runde: Die Platzrunde
+- id: g1-runde-tap-downwind
+  type: pattern-tap
+  variant: rect
+  side: left
+  prompt: Tippe auf den Gegenanflug (downwind).
+  target: downwind
+  explain: >-
+    Der Gegenanflug liegt parallel zur Piste und führt gegen die Landerichtung. Er ist der längste Abschnitt der Runde –
+    hier hast du Zeit, dich anzusagen und auf den Verkehr zu achten.
+
+- id: g1-runde-tap-crosswind
+  type: pattern-tap
+  variant: rect
+  side: left
+  prompt: Du bist gestartet und bleibst in der Runde. Tippe auf den Abschnitt, in den du nach dem Abflug als Erstes drehst.
+  target: crosswind
+  explain: >-
+    Der Querabflug (crosswind): quer zur Piste, hinter ihrem Ende. Drehen darfst du frühestens hinter dem Pistenende und
+    höchstens 300 ft unter Rundenhöhe.
+
+- id: g1-runde-tap-right-base
+  type: pattern-tap
+  variant: rect
+  side: right
+  prompt: Hier gilt eine Rechtsrunde. Tippe auf den Queranflug (base).
+  target: base
+  explain: >-
+    Auch in der Rechtsrunde liegt der Queranflug quer vor dem Anfang der Piste – nur auf der anderen Seite, und alle
+    Kurven gehen nach rechts.
+
+# ------------------------------------------------------------ m3-l7: In der Runde ansagen
+- id: m3-l7-tap-say-base
+  type: pattern-tap
+  variant: rect
+  side: any
+  prompt: Das ist deine Ansage. Tippe, wo du gerade bist.
+  from: self
+  hear:
+    - at: base
+      explain: >-
+        „base“: im Queranflug, quer vor dem Anfang der Piste. Wer am Rollhalt steht, weiß jetzt: Gleich kommt jemand in
+        den Endanflug.
+
+- id: m3-l7-tap-say-downwind
+  type: pattern-tap
+  variant: rect
+  side: any
+  prompt: Ein anderer Pilot funkt. Tippe, wo du ihn suchen musst.
+  hear:
+    - at: downwind
+      explain: >-
+        „downwind“: im Gegenanflug, parallel zur Piste. „left“ oder „right“ sagt dir, auf welcher Seite der Piste. Fliegst
+        du selbst in der Runde, reihst du dich hinter ihm ein.
+
+# Gemischt: je Durchlauf ein anderer Funkspruch – in der Runde, am Boden, auch outbound. In der Lektion als Serie.
+- id: m3-l7-tap-hear
+  type: pattern-tap
+  variant: rect
+  side: any
+  prompt: Ein anderer Pilot funkt. Tippe, wo du ihn suchen musst.
+  hear:
+    - at: parking
+      explain: >-
+        „on the ramp, taxiing to runway …“: Er steht noch auf dem Vorfeld und rollt gleich los. In der Luft ist er noch
+        nicht – bald aber am Rollhalt.
+    - at: holdshort
+      explain: >-
+        „departing runway …, remaining in the pattern“: Er steht am Rollhalt und startet gleich – danach fliegt er die
+        Runde. Wer im Endanflug ist, achtet jetzt auf die Piste.
+    - at: holdshort
+      call: m3-traffic-departure
+      explain: >-
+        „departing runway …, departing the pattern to the …“: Er steht am Rollhalt und startet gleich, verlässt danach
+        aber die Runde – outbound. In der Runde begegnest du ihm nicht.
+    - at: downwind
+      explain: >-
+        „downwind“: im Gegenanflug, parallel zur Piste, auf der Seite, die „left“ oder „right“ nennt. Fliegst du selbst in
+        der Runde, reihst du dich hinter ihm ein.
+    - at: base
+      explain: >-
+        „base“: im Queranflug, quer vor dem Anfang der Piste. Gleich ist er im Endanflug – vom Rollhalt jetzt nicht mehr
+        auf die Piste.
+    - at: final
+      explain: >-
+        „final“: im Endanflug, direkt vor der Piste. Die Piste gehört jetzt ihm.
+    - at: upwind
+      call: g1-traffic-go-around
+      explain: >-
+        „going around“: Er startet durch und steigt geradeaus über die Piste weg, im Abflug (upwind). Danach fliegt er
+        wieder die Runde.
+    - at: clear
+      explain: >-
+        „clear of runway …“: Er ist abgerollt und steht hinter der Haltelinie. Die Piste ist frei.
+
+- id: m3-l7-tap-clear
+  type: pattern-tap
+  variant: rect
+  side: left
+  prompt: Du bist gelandet. Tippe auf die Stelle, an der du „clear of runway …“ sagst.
+  target: clear
+  explain: >-
+    Erst hinter der Haltelinie auf dem Rollweg ist die Piste wirklich frei – vorher nicht ansagen.
+
+- id: m3-l7-tap-no-lineup
+  type: pattern-tap
+  variant: rect
+  side: left
+  prompt: >-
+    Du stehst am Rollhalt und willst starten. Gerade hat sich jemand angesagt – danach rollst du nicht mehr auf die
+    Piste, sondern wartest. Tippe auf die Abschnitte, in denen er dann sein kann. (Alles Zutreffende)
+  target: [base, final]
+  explain: >-
+    Im Queranflug und im Endanflug. Wer dort ist, landet gleich – du wartest, bis er gelandet ist und „clear of runway“
+    gesagt hat.
+
+# ------------------------------------------------------------ g1-einflug: Von außen dazukommen
+- id: g1-einflug-tap-entry
+  type: pattern-tap
+  variant: rect
+  side: left
+  prompt: Du kommst von außen dazu. Tippe auf die Stelle, an der du in die Platzrunde einfliegst.
+  target: entry
+  explain: >-
+    Unter 45° auf den Gegenanflug, etwa querab der Pistenmitte, auf Rundenhöhe. Dort sagst du „entering left downwind
+    runway …“ an.
+
+- id: g1-einflug-tap-entry-right
+  type: pattern-tap
+  variant: rect
+  side: right
+  prompt: Hier gilt eine Rechtsrunde. Tippe auf den Weg, auf dem du von außen in die Runde kommst.
+  target: entry
+  explain: >-
+    Auch bei der Rechtsrunde fliegst du unter 45° in den Gegenanflug ein – nur von der anderen Seite der Piste.
+
+# Gemischt mit den Ansagen von außen: inbound, Einflug, in der Runde, outbound. In der Lektion als Serie.
+- id: g1-einflug-tap-hear
+  type: pattern-tap
+  variant: rect
+  side: any
+  prompt: Ein anderer Pilot funkt. Tippe, wo du ihn suchen musst.
+  hear:
+    - at: inbound
+      explain: >-
+        „ten miles …, …, descending, landing“: Er ist noch draußen, etwa zehn Meilen vor dem Platz, aus der genannten
+        Richtung, und kommt zur Runde. Die Richtung sagt dir, wo du nach ihm schauen musst.
+    - at: entry
+      explain: >-
+        „entering … downwind“: Er fliegt gerade unter 45° in die Mitte des Gegenanflugs ein. Wer schon im Gegenanflug ist,
+        sucht ihn jetzt querab der Piste.
+    - at: downwind
+      explain: >-
+        „downwind“: im Gegenanflug, parallel zur Piste, auf der Seite, die „left“ oder „right“ nennt.
+    - at: base
+      explain: >-
+        „base“: im Queranflug, quer vor dem Anfang der Piste – gleich im Endanflug.
+    - at: final
+      explain: >-
+        „final“: im Endanflug, direkt vor der Piste.
+    - at: holdshort
+      call: m3-traffic-departure
+      explain: >-
+        „departing runway …, departing the pattern to the …“: Er steht am Rollhalt und startet gleich, verlässt danach
+        aber die Runde – outbound. Kommst du aus dieser Richtung herein, schau nach ihm.
+
+# ------------------------------------------------------------ g1-overhead: Overhead Break
+- id: g1-overhead-tap-initial
+  type: pattern-tap
+  variant: overhead
+  side: left
+  prompt: Tippe auf das Initial.
+  target: initial
+  explain: >-
+    Das Initial ist die gerade Strecke in Landerichtung auf die Piste zu, laut FAA AIM etwa 3 bis 5 NM lang. Mit Tower
+    meldest du dich hier („report initial“).
+
+- id: g1-overhead-tap-break
+  type: pattern-tap
+  variant: overhead
+  side: left
+  prompt: Tippe auf die Stelle, an der der Break beginnt.
+  target: break
+  explain: >-
+    Über der Piste. Dort beginnt die erste 180°-Kurve in den Gegenanflug. Weicht die Stelle vom Standard des Platzes
+    ab, nennt sie der Tower („break at midfield“).

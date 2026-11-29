@@ -1,8 +1,8 @@
 /**
  * Hinweise für die Spracherkennung: Vokabular und Prompt (Whisper `--prompt` bzw. `initial_prompt`).
  *
- * **Nie die Lösung.** Die Hinweise hängen nur vom Modul und von den Stationen auf der Frequenz ab,
- * nie vom erwarteten Funkspruch – die Funktionen bekommen ihn gar nicht erst. Stünde er im Prompt,
+ * **Nie die Lösung.** Die Hinweise hängen nur vom Modul, von den Stationen auf der Frequenz und vom Platz der
+ * Übung ab, nie vom erwarteten Funkspruch – die Funktionen bekommen ihn gar nicht erst. Stünde er im Prompt,
  * „hörte“ Whisper die richtige Antwort, auch wenn man etwas anderes sagt. Deshalb enthält der Prompt
  * auch keine Zahlen (außer der festen Ziffernreihe, wenn ausgeschriebene Ziffern gewünscht sind).
  *
@@ -11,7 +11,7 @@
  * Möglichkeiten bevorzugen würde (Rufzeichen, Alphabet), kommen ganz oder gar nicht hinein.
  */
 import type { ContentIndex } from '../content/index'
-import type { Transmission } from '../content/schema'
+import type { Transmission, VarSpec } from '../content/schema'
 
 export interface RecognitionHints {
   /** Prompt für Whisper (Liste von Begriffen, ohne Lösung und ohne Zahlen). */
@@ -25,7 +25,10 @@ export interface RecognitionHints {
 export interface HintContext {
   /** Modul, aus dem der Funkspruch stammt (bestimmt die Auswahl der Begriffe). */
   moduleId?: string
-  /** Stationen auf der Frequenz, z. B. „Batumi Ground“, „Darkstar“ (Zahlen werden entfernt). */
+  /**
+   * Stationen auf der Frequenz, z. B. „Batumi Ground“, „Darkstar“ (Zahlen werden entfernt), dazu der Platz der Übung
+   * (`hintStations`).
+   */
   stations?: readonly string[]
 }
 
@@ -73,6 +76,14 @@ function transmissionText(ts: readonly Transmission[]): string[] {
   return ts.flatMap((t) => t.segments.flatMap((s) => [s.text, ...(s.alt ?? [])]))
 }
 
+/**
+ * Würfelwerte (oneOf) in der gesprochenen Form: „on the ramp“, nicht „auf dem Vorfeld“ – sonst passten deutsche
+ * Glossarbegriffe („Platzrunde“) auf die geschriebene Form und landeten im Prompt.
+ */
+function oneOfTexts(vars: Record<string, VarSpec> | undefined): string[] {
+  return Object.values(vars ?? {}).flatMap((spec) => ('oneOf' in spec ? spec.oneOf.map((item) => (typeof item === 'string' ? item : item.spoken)) : []))
+}
+
 /** Welche Funksprüche und Szenarien gehören zu welchem Modul (über die Lektionen)? Mit Cache. */
 function moduleMap(index: ContentIndex): ModuleMap {
   const hit = moduleMaps.get(index)
@@ -94,13 +105,13 @@ function moduleMap(index: ContentIndex): ModuleMap {
   const add = (m: string, texts: string[]) => parts.set(m, [...(parts.get(m) ?? []), ...texts])
   for (const [id, m] of exchange) {
     const x = index.exchanges.get(id)
-    if (x) add(m, [...transmissionText(x.transmissions), JSON.stringify(x.vars ?? {})])
+    if (x) add(m, [...transmissionText(x.transmissions), ...oneOfTexts(x.vars)])
   }
   for (const [id, m] of scenario) {
     const sc = index.scenarios.get(id)
     if (!sc) continue
     const ts = sc.steps.flatMap((st) => [...st.hear, ...(st.you ? [st.you.transmission] : []), ...st.reply])
-    add(m, [...transmissionText(ts), JSON.stringify(sc.vars ?? {})])
+    add(m, [...transmissionText(ts), ...oneOfTexts(sc.vars)])
   }
   const texts = new Map([...parts].map(([m, list]) => [m, ` ${list.join(' \n ').toLowerCase()} `]))
   const map = { exchange, scenario, texts }
@@ -142,6 +153,34 @@ export function stationNames(speakers: readonly string[]): string[] {
   return out
 }
 
+/**
+ * Flugplatznamen, die in den Texten vorkommen – gedacht für den Ort der Übung („Platzrunde Seosan“ → „Seosan“). Bei einer
+ * reinen Selbstansage spricht sonst niemand auf der Frequenz, und ohne den Namen im Prompt hört Whisper „Atomi“ für
+ * Batumi. Der Ort steht ohnehin in der Rahmenleiste; der Name verrät also nichts, was nicht schon zu sehen ist.
+ */
+export function placeNames(index: ContentIndex, texts: readonly (string | undefined)[]): string[] {
+  const text = ` ${texts.filter(Boolean).join(' \n ').toLowerCase()} `
+  const out: string[] = []
+  // Längere Namen zuerst, damit in „Senaki-Kolkhi“ nicht noch ein kürzerer Name einzeln dazukommt
+  const names = [...new Set(index.airfields.map((a) => a.name))].sort((a, b) => b.length - a.length || a.localeCompare(b))
+  for (const name of names) {
+    if (occurrences(text, name) > 0 && !out.some((o) => occurrences(o.toLowerCase(), name) > 0)) out.push(name)
+  }
+  return out
+}
+
+/**
+ * Stationen für den Prompt: die anderen Sprecher (ohne Zahlen) und dazu die Plätze der Übung, soweit sie nicht schon in
+ * einem Stationsnamen stecken („Batumi“ neben „Batumi Ground“ bringt nichts).
+ */
+export function hintStations(speakers: readonly string[], places: readonly string[]): string[] {
+  const out = stationNames(speakers)
+  for (const place of stationNames(places)) {
+    if (!out.some((s) => occurrences(s.toLowerCase(), place) > 0)) out.push(place)
+  }
+  return out
+}
+
 // ---------------------------------------------------------------------------
 // Vokabular
 // ---------------------------------------------------------------------------
@@ -154,6 +193,16 @@ function occurrences(text: string, term: string): number {
   return text.match(re)?.length ?? 0
 }
 
+/**
+ * Glossarbegriff als Wort für den Prompt: ohne Klammerzusatz. „contact (Flugsicherung)“ trennt im Glossar zwei
+ * gleichnamige Einträge – im Prompt stünde sonst ein deutsches Wort, das Whisper in die englische Erkennung zieht.
+ */
+export const promptTerm = (word: string): string =>
+  word
+    .replace(/\s*\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
 /** Brevity (samt Schreibvarianten), Standardwörter und Grundbegriffe – ohne Zahlen, klein geschrieben. */
 function glossaryTerms(index: ContentIndex): string[] {
   const all = [
@@ -164,7 +213,7 @@ function glossaryTerms(index: ContentIndex): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const t of all) {
-    const w = t.toLowerCase().trim()
+    const w = promptTerm(t).toLowerCase()
     // Kurze Allerweltswörter („in“, „up“) helfen der Erkennung nicht und kosten Platz
     if (w.length < 4 || hasNumber(w) || seen.has(w)) continue
     seen.add(w)
@@ -182,6 +231,14 @@ function moduleTerms(index: ContentIndex, moduleId: string | undefined): string[
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n || a.term.localeCompare(b.term))
     .map((x) => x.term)
+}
+
+/**
+ * Alle Namen der Inhalte für den Klangvergleich der Bewertung (`ScoreOptions.names`): Plätze samt Alternativnamen
+ * („Kunsan“ zu Gunsan) und die Rufzeichen-Namen aus den Pools.
+ */
+export function knownNames(index: ContentIndex): string[] {
+  return [...new Set([...index.airfields.flatMap((a) => [a.name, ...a.aliases]), ...Object.values(index.callsigns).flat()])]
 }
 
 function callsignNames(index: ContentIndex): string[] {
@@ -222,7 +279,8 @@ export function buildHints(index: ContentIndex, ctx: HintContext = {}, opts: Hin
     return out
   }
   const terms = take(fresh(moduleTerms(index, ctx.moduleId)))
-  const prowords = take(fresh(index.prowords.filter((p) => p.layer === 'core').map((p) => p.word.toLowerCase()).filter((w) => !hasNumber(w))))
+  const core = new Set(index.prowords.filter((p) => p.layer === 'core').map((p) => promptTerm(p.word).toLowerCase()))
+  const prowords = take(fresh([...core].filter((w) => w && !hasNumber(w))))
   const callsigns = all(fresh(callsignNames(index)))
   const alphabet = all(index.phonetic.letters.map((l) => l.word))
 

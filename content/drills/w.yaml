@@ -1,4 +1,4 @@
-# Spur W – Warbirds & Kalter Krieg
+# Modul Z2 – Warbirds & Kalter Krieg
 
 # ------------------------------------------------------------ Lektion 1: Funk im Warbird
 - id: w-l1-channels
@@ -54,7 +54,8 @@
   call: w-mayday-warbird
   situation: Dein Motor ist ausgefallen, die Küste erreichst du nicht mehr.
   prompt: Bau den Notruf so, wie ihn die Handbücher von P-51D und P-47D beschreiben.
-  distractors: [pan pan, roger, "say again"]
+  distractors: [pan pan, roger, "say again", returning to base, "angels {ang|spoken} thousand", pancake]
+  pick: 4
   explain: >-
     Erst dreimal mayday, dann dreimal das Rufzeichen, dann – wenn Zeit bleibt – Position, Kurs, Höhe und
     Absicht. PAN PAN wäre die Dringlichkeitsmeldung ohne unmittelbare Gefahr.
@@ -108,10 +109,12 @@
     Ohne Radar und Datenlink suchst du den Himmel mit den Augen ab. Jetzt siehst du Jäger, die du an Bauart und
     Abzeichen als Gegner erkennst.
   prompt: Bau die Kontaktmeldung an deine Rotte.
-  distractors: [tally, bogey, roger]
+  distractors: [tally, bogey, roger, no joy, friendly, break right]
+  pick: 4
   explain: >-
     Erst wer gerufen wird und wer ruft, dann was du siehst, dann Uhr, Entfernung und Höhenlage. So funken auch
-    die KI-Flügelmänner in IL-2 – nur mit Kilometern statt Meilen.
+    die KI-Flügelmänner in IL-2 – nur mit Kilometern statt Meilen. Als Gegner erkannt heißt „bandits“; „bogey“ wäre
+    ein Kontakt, den du noch nicht zuordnen kannst.
 
 # ------------------------------------------------------------ Lektion 3: Leitstelle statt AWACS
 - id: w-l3-words
@@ -126,7 +129,7 @@
     - [PANCAKE, Landen bzw. um Landung bitten]
   explain: >-
     SCRAMBLE, VECTOR, ANGELS, BUSTER und PANCAKE kannte schon die RAF-Jägerleitung von 1940 (Hangar-Karte
-    „Engel über Südengland“ in Modul 1, Lektion 3). GATE meint Nachbrenner oder maximale Leistung – im Warbird also
+    „Engel über Südengland“ in Modul E1, Lektion 2). GATE meint Nachbrenner oder maximale Leistung – im Warbird also
     die Notleistung (WEP).
 
 - id: w-l3-ack-vector

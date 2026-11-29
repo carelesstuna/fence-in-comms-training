@@ -1,5 +1,5 @@
 /**
- * Inhalte aus dem Spieltest (docs/todo-spieltest.md): S-09 Frequenz und Band, S-10 und S-11 Begriffe in
+ * Inhalte aus dem Spieltest: S-09 Frequenz und Band, S-10 und S-11 Begriffe in
  * Modul 2, Lektion 1, dazu die korrigierten Verweise zwischen Lektionen.
  */
 import { describe, expect, it } from 'vitest'
@@ -18,6 +18,12 @@ const lessonText = (id: string) =>
     .get(id)!
     .steps.flatMap((s) => (s.kind === 'read' ? [s.markdown] : []))
     .join('\n---\n')
+
+/** Wie ein Text auf eine Lektion verweist: „Modul N, Lektion M“ nach ihrer Position im Lehrplan. */
+const where = (lessonId: string) => {
+  const m = index.modules.get(index.lessons.get(lessonId)!.module)!
+  return `Modul ${m.code}, Lektion ${m.lessons.indexOf(lessonId) + 1}`
+}
 
 describe('S-09: Frequenz und Gerät beim Übergeben (fox mike, uniform, victor)', () => {
   // Pro Gerät: Übung, Frequenzmuster, richtige und falsche Antworten im Gerätefeld
@@ -133,17 +139,21 @@ describe('S-10 und S-11: Begriffe in Modul 2, Lektion 1', () => {
 })
 
 describe('Verweise zwischen Lektionen', () => {
-  it('Funkhorizont: Hangar-Karte in Modul 1, Lektion 5 (nicht doppelt in M2-L5)', () => {
+  it('Funkhorizont: Hangar-Karte in der Lektion Funk und Physik (nicht doppelt in der SRS-Lektion)', () => {
     const text = lessonText('m2-l1')
-    expect(text).toMatch(/Funkhorizont \(Hangar-Karte in Modul 1, Lektion 5\)/)
+    expect(text).toContain(`Funkhorizont (Hangar-Karte in ${where('m1-l7')})`)
     expect(index.lessons.get('m1-l7')!.steps.some((s) => s.kind === 'hangar' && s.cardId === 'funkhorizont')).toBe(true)
     expect(index.lessons.get('m2-l5')!.steps.some((s) => s.kind === 'hangar' && s.cardId === 'funkhorizont')).toBe(false)
   })
 
-  it('ATIS wird in Modul 3, Lektion 1 erklärt (nicht in der nächsten Lektion von Modul 1)', () => {
-    const text = lessonText('m1-l1')
+  it('ATIS wird in der ATIS-Lektion erklärt (nicht in der nächsten Lektion von Modul 1)', () => {
+    // Das erste Beispiel mit „information …“ (Anlassfreigabe) steht seit dem Lehrplan nach Flugschul-Logik in m1-l5
+    expect(lessonText('m1-l1')).not.toMatch(/Mehr dazu in der nächsten Lektion/)
+    // Zeilenumbrüche wie Leerzeichen lesen: der Verweis darf im Fließtext umbrechen
+    const text = lessonText('m1-l5').replace(/\s+/g, ' ')
+    expect(text).toMatch(/information …/)
     expect(text).not.toMatch(/Mehr dazu in der nächsten Lektion/)
-    expect(text).toMatch(/Modul 3, Lektion 1/)
+    expect(text).toContain(where('m3-l1'))
     expect(index.lessons.get('m3-l1')!.title).toMatch(/ATIS/i)
   })
 })

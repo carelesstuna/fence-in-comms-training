@@ -45,7 +45,8 @@ steps:
     task: Stell Ground ein und bitte um die Anlassfreigabe.
     you:
       mode: build
-      distractors: [request taxi, "{wingman|spoken}"]
+      distractors: [request taxi, "{wingman|spoken}", "{af.name} Tower", request takeoff, startup approved]
+      pick: 3
       transmission:
         speaker: "{callsign}"
         segments:

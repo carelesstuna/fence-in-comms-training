@@ -1,12 +1,13 @@
 ---
 id: m3-l2
-module: m3
-order: 2
+module: g2
+order: 6
 title: Kaltstart mit dem Crew Chief
 summary: Kabel-Intercom, Brandwache, Bremsklötze – wie Pilot und Crew Chief das Flugzeug gemeinsam zum Leben erwecken.
 minutes: 8
 xp: 80
 layer: community
+requiredFor: jets
 sources:
   - title: "Shaw AFB: Crew chiefs bring jets to life at Red Flag"
     url: https://www.shaw.af.mil/News/Article-Display/Article/214514/shaw-crew-chiefs-bring-jets-to-life-at-red-flag/

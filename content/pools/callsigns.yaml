@@ -36,7 +36,7 @@ attack:
   - Sandy
   - Bone
 
-# Kampfhubschrauber (Spur C, 5-Line) – frei gewählte Namen, keine Typbezeichnung
+# Kampfhubschrauber (Modul E3, 5-Line) – frei gewählte Namen, keine Typbezeichnung
 helo:
   - Gunslinger
   - Hammerhead
@@ -53,7 +53,7 @@ awacs:
   - Focus
   - Darkstar
 
-# Leitstellen am Boden (GCI/EWR), Spur W – frei gewählte Namen, kein Standard einer Sim (alle nicht in ATP 1-02.1)
+# Leitstellen am Boden (GCI/EWR), Modul Z2 – frei gewählte Namen, kein Standard einer Sim (alle nicht in ATP 1-02.1)
 gci:
   - Kingpin
   - Lighthouse

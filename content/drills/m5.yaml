@@ -1,7 +1,7 @@
-# Übungen für Modul 5 (AWACS-Grundlagen). Funksprüche: content/calls/m5.yaml
+# Übungen zu den Lektionen m5-l1 bis m5-l6 (heute Modul E1, AWACS, Bullseye & Brevity). Funksprüche: content/calls/m5.yaml
 # Quelle für Check-in, Picture, Declare, Threat, Faded: ATP 3-52.4 „Air Control Communication“ (2021).
 
-# ------------------------------------------------------------ Lektion 1: Anmelden beim AWACS
+# ------------------------------------------------------------ m5-l1: Anmelden beim AWACS
 - id: m5-l1-mnpopca
   type: sequence
   prompt: >-
@@ -25,10 +25,19 @@
   call: m5-awacs-checkin-fragged
   situation: Alles läuft genau wie im Einsatzbefehl geplant. Die Missionsnummer ist **{mn}**.
   prompt: Bau deinen Check-in beim AWACS.
-  distractors: [request startup, "information Bravo", checking in with exceptions, over]
+  distractors:
+    - request startup
+    - information Bravo
+    - checking in with exceptions
+    - over
+    - request bogey dope
+    - checking out
+    - "bullseye {pic.own.bulls|spoken}"
+  pick: 3
   explain: >-
     Wen – wer – Missionsnummer – as fragged – Alpha Check. Begriffe aus dem Funk mit dem Tower haben hier nichts
-    verloren, und „with exceptions“ gilt nur, wenn etwas vom Plan abweicht.
+    verloren, und „with exceptions“ gilt nur, wenn etwas vom Plan abweicht. Deine Bullseye-Position nennt dir der
+    AWACS als Antwort auf den Alpha Check.
 
 - id: m5-l1-anatomy-intent
   type: anatomy
@@ -112,7 +121,7 @@
     - flight level two five zero
     - twenty-five thousand feet
   answer: 0
-  explain: angels gilt für die **eigene** Höhe und die von Freunden. Höhen von Kontakten heißen „thousand“ – mehr dazu in Modul 5, Lektion 3.
+  explain: angels gilt für die **eigene** Höhe und die von Freunden. Höhen von Kontakten heißen „thousand“ – mehr dazu in Modul E1, Lektion 5.
 
 - id: m5-l1-relay
   type: choice
@@ -155,7 +164,7 @@
     - { label: "Entfernung (NM)", accept: ["{pr}", "{pr|spoken}"], placeholder: z. B. 40 }
   explain: Erst die Peilung **von dir** zum Heimatplatz ({pb}) – das ist dein Kurs –, dann die Entfernung ({pr} NM).
 
-# ------------------------------------------------------------ Lektion 2: Bullseye
+# ------------------------------------------------------------ m5-l2: Bullseye
 - id: m5-l2-plot-place
   type: plot
   call: m5-single-group
@@ -187,10 +196,11 @@
   self: "{awacs}"
   situation: Rollentausch – du bist der AWACS und siehst genau eine Gruppe.
   prompt: Bau deine Gruppenmeldung an alle auf der Frequenz.
-  distractors: ["angels two five", BRAA, picture, over]
+  distractors: ["angels {pic.g1.angels|spoken}", BRAA, picture, over, two groups, picture clean]
+  pick: 4
   explain: >-
     Rufzeichen des AWACS – single group – Bullseye – Höhe – Track – Identität. Das Wort „picture“ gehört nur in
-    deine Anfrage, nicht in die Antwort. Und für Kontakte nie „angels“.
+    deine Anfrage, nicht in die Antwort. Und für Kontakte nie „angels“. „picture clean“ hieße: keine Kontakte.
 
 - id: m5-l2-alpha-call
   type: call
@@ -243,7 +253,7 @@
     Innerhalb von 5 NM darf der AWACS „at bullseye“ sagen (ATP 3-52.4) – außer die Gruppe soll gezielt bekämpft
     werden. „Bull“ allein sagt er nie, damit es nicht mit „BRAA“ verwechselt wird.
 
-# ------------------------------------------------------------ Lektion 3: BRAA und Bogey Dope
+# ------------------------------------------------------------ m5-l3: BRAA und Bogey Dope
 - id: m5-l3-call-bogey
   type: call
   call: m5-bogey-dope
@@ -367,7 +377,7 @@
   call: m5-threat
   situation: Du hast nichts gefragt – der AWACS ruft dich von sich aus.
   prompt: Antworte dem AWACS.
-  explain: Nur dein Rufzeichen. Was du dann tust – abdrehen oder angreifen –, ist Thema der später geplanten Spur Luftkampf.
+  explain: Nur dein Rufzeichen. Was du dann tust – abdrehen oder angreifen –, ist Thema des später geplanten Moduls E2 (Luftkampf im Verband).
 
 - id: m5-l3-threat-bulls
   type: choice
@@ -383,7 +393,7 @@
     Standard ist „[Gruppe] threat BRAA …“ zum nächsten Flugzeug. Bei unbekannter Jägerposition oder mehreren
     Jägern folgt „threat bullseye …“, und der Jäger antwortet mit seinem Rufzeichen (ATP 3-52.4).
 
-# ------------------------------------------------------------ Lektion 4: Picture
+# ------------------------------------------------------------ m5-l4: Picture
 - id: m5-l4-call-picture
   type: call
   call: m5-picture-core
@@ -603,7 +613,7 @@
     heißt es „altitude unknown“. Liegen Kontakte einer Gruppe 10.000 ft oder mehr auseinander, folgt „stack“ mit
     der höheren Höhe zuerst (ATP 3-52.4).
 
-# ------------------------------------------------------------ Lektion 5: Declare
+# ------------------------------------------------------------ m5-l5: Declare
 - id: m5-l5-id-match
   type: match
   prompt: Was antwortet der AWACS auf declare? Ordne zu.
@@ -641,8 +651,11 @@
   situation: >-
     Dein Radar zeigt eine Gruppe bei **bullseye {pic.g1.bulls}**, **{pic.g1.alt}**. Wer das ist, weißt du nicht.
   prompt: Bau deine Frage an den AWACS nach der Identität dieser Gruppe.
-  distractors: ["angels {pic.g1.angels|spoken}", bogey dope, "BRAA"]
-  explain: Bullseye-Format und „thousand“ – nicht „angels“, die Gruppe ist ja (noch) kein Freund.
+  distractors: ["angels {pic.g1.angels|spoken}", bogey dope, "BRAA", hostile, request picture]
+  pick: 3
+  explain: >-
+    Bullseye-Format und „thousand“ – nicht „angels“, die Gruppe ist ja (noch) kein Freund. Die Identität („hostile“)
+    ist die Antwort des AWACS, nicht deine Frage.
 
 - id: m5-l5-call-declare-group
   type: call
@@ -694,7 +707,7 @@
   explain: >-
     SPADES ist ein Zusatz zu bogey und sagt nur: Die geforderten IFF-Modes und -Codes fehlen. Das erfüllt nur den
     IFF-Teil von „keine Freund-Merkmale“ – zum Bandit braucht es ein positives Feindmerkmal. Vielleicht hat nur
-    jemand sein IFF falsch eingestellt (Modul 4).
+    jemand sein IFF falsch eingestellt (siehe Modul E1, Lektion 1).
 
 - id: m5-l5-bogey-plus
   type: match
@@ -707,7 +720,7 @@
     Alle drei beschreiben nur die IFF-Antwort, keine Declaration. „bogey paints“ ist also immer noch ein Bogey –
     der AWACS hat nur IFF-Hinweise.
 
-# ------------------------------------------------------------ Lektion 6: Auf CAP-Station
+# ------------------------------------------------------------ m5-l6: Auf CAP-Station
 - id: m5-l6-plot-three
   type: plot
   call: m5-picture-three

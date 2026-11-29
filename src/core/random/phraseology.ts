@@ -43,7 +43,7 @@ export function spokenPhraseology(
 
 /**
  * Steig- und Sinkfreigaben: FAA „climb/descend and maintain“ (JO 7110.65, 4-5-7), ICAO „climb/descend to“
- * (docs/research/08-vatsim-ivao.md, Abschnitt 3; Doc 4444 12.3.1.2 dort nicht selbst gelesen).
+ * (ICAO Doc 4444, 12.3.1.2 – nach Sekundärquellen, nicht selbst gelesen).
  * Je Form: Anweisung und Readback-Form auf „-ing“.
  */
 const VERBS = {
@@ -135,7 +135,7 @@ export function pressureValue(n: number): Value {
 /**
  * Sicht in der Einheit des Platzes. Gewürfelt wird in Meilen (daran hängen IMC/VMC und der Case beim Träger); an
  * ICAO-Plätzen in ganze Kilometer umgerechnet, höchstens 10. Die ATIS-Lektion nennt Kilometer für Europa
- * (Modul 3, Lektion 1). Die Form „10 kilometres or more“ ist lokal nicht belegt und wird deshalb nicht gesprochen.
+ * (Modul 2, Lektion 5). Die Form „10 kilometres or more“ ist lokal nicht belegt und wird deshalb nicht gesprochen.
  * - `vis`: die Zahl („10“ / „one zero“), Unterfeld `unit` („Meilen“ / „km“) für Erklärtexte
  * - `visibility`: der ganze ATIS-Teil – „visibility one zero“ (FAA) bzw. „visibility one zero kilometers“ (ICAO)
  */

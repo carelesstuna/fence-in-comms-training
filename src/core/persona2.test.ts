@@ -1,10 +1,11 @@
 /**
- * Bewertung nach dem Persona-Review vom 22.11.2026 (docs/reviews/2026-11-22-personas/), Arbeitspaket A1:
+ * Bewertung nach einem internen Review vom 22.11.2026 (Arbeitspaket A1):
  * Dezimalkomma und Kanal-Vorwörter in Eingaben, „for“ zwischen Höhen, Bahnnummern ohne führende Null,
  * Rufzeichen vorn beim Zurücklesen, längste Variante, Baukasten nach den Regeln der Funkspruch-Bewertung.
  */
 import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
+import type { Scenario } from './content/schema'
 import { createRng } from './random/rng'
 import { randomSelf } from './random/vars'
 import {
@@ -294,13 +295,19 @@ describe('Füllwörter und Varianten (U2-08, P1-18)', () => {
 // Baukasten
 // ---------------------------------------------------------------------------
 
-/** Alle Baukästen aus Übungen und Szenarien, aufgelöst. */
+/** Szenario mit dem ganzen Pool an Störbausteinen in jedem Baukasten (ohne `pick`). */
+const wholePool = (sc: Scenario): Scenario => ({
+  ...sc,
+  steps: sc.steps.map((st) => (st.you ? { ...st, you: { ...st.you, pick: undefined } } : st)),
+})
+
+/** Alle Baukästen aus Übungen und Szenarien, aufgelöst – mit allen Störbausteinen des Pools (T-04). */
 function builds(seeds = 6): { where: string; segments: BuildSegment[]; distractors: string[] }[] {
   const out: { where: string; segments: BuildSegment[]; distractors: string[] }[] = []
   for (let i = 0; i < seeds; i++) {
     for (const d of index.drills.values()) {
       if (d.type !== 'build') continue
-      const r = resolveDrill(d, env(`bau-${d.id}-${i}`)) as BuildDrill
+      const r = resolveDrill({ ...d, pick: undefined }, env(`bau-${d.id}-${i}`)) as BuildDrill
       const segments = r.exchange.transmissions[r.transmission].segments
       out.push({
         where: d.id,
@@ -311,7 +318,7 @@ function builds(seeds = 6): { where: string; segments: BuildSegment[]; distracto
       })
     }
     for (const sc of index.scenarios.values()) {
-      const r = resolveScenario(sc, env(`bau-${sc.id}-${i}`))
+      const r = resolveScenario(wholePool(sc), env(`bau-${sc.id}-${i}`))
       r.steps.forEach((st, k) => {
         if (st.you?.mode !== 'build') return
         const segments = st.you.transmission.segments

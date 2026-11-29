@@ -1,11 +1,13 @@
 /**
- * „Direkt zu Modul X“: ein gesperrtes Kernmodul bewusst freischalten – mit Warnhinweis und Bestätigung.
+ * „Direkt zu Modul X“: ein gesperrtes Modul bewusst freischalten – mit Warnhinweis und Bestätigung. Gilt für alle
+ * Module: Kernmodule öffnen die Kernmodule davor mit, Zusatz-, Einsatz- und Abschlussmodule nur sich selbst.
  */
 import { useState } from 'react'
 import {
   checkridesRequiring,
   moduleState,
   modulesSkippedBy,
+  recommendedBefore,
   unlockModule,
 } from '../../core/progress/progress'
 import { useApp } from '../../state/store'
@@ -21,7 +23,7 @@ export function SkipToModule({ moduleId }: { moduleId: string }) {
   const setProgress = useApp((s) => s.setProgress)
   const [asking, setAsking] = useState(false)
   const m = content.modules.get(moduleId)
-  if (!m || m.group !== 'core' || moduleState(content, progress, moduleId) !== 'locked') return null
+  if (!m || moduleState(content, progress, moduleId) !== 'locked') return null
 
   if (!asking) {
     return (
@@ -34,11 +36,14 @@ export function SkipToModule({ moduleId }: { moduleId: string }) {
     )
   }
 
-  const skipped = modulesSkippedBy(content, progress, moduleId)
-  // Checkrides, für die übersprungene Module (oder dieses selbst) noch erledigt werden müssen
+  const core = m.group === 'core'
+  // Kernmodule überspringen die Kernmodule davor; andere Module lassen ihre empfohlenen Module, wie sie sind
+  const skipped = core ? modulesSkippedBy(content, progress, moduleId) : []
+  const recommended = core ? [] : recommendedBefore(content, progress, moduleId)
+  // Checkrides, für die übersprungene Module (oder dieses selbst) als Ganzes noch erledigt werden müssen
   const affected = [...skipped, m].flatMap((x) =>
     checkridesRequiring(content, x.id)
-      .filter((r) => !progress.checkrides?.[r.id]?.passed)
+      .filter((r) => !progress.checkrides?.[r.id]?.passed && r.checkride?.requires.includes(x.id))
       .map((r) => ({ module: x, rank: r })),
   )
   const confirm = () => {
@@ -54,18 +59,33 @@ export function SkipToModule({ moduleId }: { moduleId: string }) {
       <div id={`skip-${m.id}`} className="font-semibold text-amber-hud">
         ⚠ Direkt zu Modul {m.code}: {m.title}?
       </div>
-      <p className="mt-1">
-        Damit öffnest du Modul {m.code}
-        {skipped.length > 0 && (
-          <>
-            {' '}
-            und überspringst {skipped.length === 1 ? 'Modul' : 'die Module'}{' '}
-            {list(skipped.map((x) => x.code))}
-          </>
-        )}
-        . Übersprungene Module gelten nicht als erledigt – ihre Lektionen kannst du jederzeit
-        nachholen.
-      </p>
+      {core ? (
+        <p className="mt-1">
+          Damit öffnest du Modul {m.code}
+          {skipped.length > 0 && (
+            <>
+              {' '}
+              und überspringst {skipped.length === 1 ? 'Modul' : 'die Module'}{' '}
+              {list(skipped.map((x) => x.code))}
+            </>
+          )}
+          . Übersprungene Module gelten nicht als erledigt – ihre Lektionen kannst du jederzeit
+          nachholen.
+        </p>
+      ) : (
+        <p className="mt-1">
+          Damit öffnest du Modul {m.code}
+          {recommended.length > 0 && (
+            <>
+              , obwohl {recommended.length === 1 ? 'das empfohlene Modul' : 'die empfohlenen Module'}{' '}
+              {list(recommended.map((x) => x.code))} noch nicht erledigt{' '}
+              {recommended.length === 1 ? 'ist' : 'sind'}. Darauf baut es auf – was dort erklärt
+              wird, setzt es voraus
+            </>
+          )}
+          . Du kannst die Module davor jederzeit nachholen.
+        </p>
+      )}
       {affected.length > 0 && (
         <p className="mt-1">
           Für den Checkride zum {list([...new Set(affected.map((a) => a.rank.name))])} zählt{' '}

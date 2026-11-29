@@ -1,10 +1,10 @@
 ---
 id: m1-l5
-module: m1
-order: 6
+module: g2
+order: 7
 title: Roger ist nicht Wilco
-summary: Die festen Standardwörter – was roger, wilco, affirm, say again & Co. genau bedeuten.
-minutes: 8
+summary: "Die erste Anfrage bei Ground – und die festen Standardwörter: was roger, wilco, unable, say again & Co. genau bedeuten."
+minutes: 10
 xp: 80
 sources:
   - title: "ICAO Annex 10, Volume II (7. Ausgabe 2016), 5.2.1.5.8 – Standard words and phrases (BREAK, BREAK BREAK, CONFIRM)"
@@ -13,6 +13,35 @@ sources:
     url: https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/
   - title: "Merriam-Webster: roger (Herkunft)"
     url: https://www.merriam-webster.com/dictionary/roger
+---
+
+## Jetzt mit Lotsen: Du fragst, jemand antwortet
+
+In Modul 1 hat dir niemand geantwortet – ohne Tower sagt jeder selbst an, was er tut. Den ersten Anruf bei Ground hast
+du in der ATIS-Lektion schon gesehen; jetzt geht es um das Gespräch, das daraus wird. Der Platz ist besetzt: Es
+gibt **Ground** (die Bodenkontrolle des Flugplatzes, zuständig für alles am Boden bis zur Piste) und **Tower**. Du
+sagst nicht mehr an, du **fragst** – und bekommst Antworten und Anweisungen.
+
+Der Aufbau bleibt derselbe: Adressat, Rufzeichen, Nachricht. Nur heißt der Adressat jetzt „*Platz* Ground“, und am
+Ende steht keine Ansage, sondern eine **Anfrage** („request …“). Hier die Anlassfreigabe bei Ground. Der Teil
+„information …“ sagt, dass du die aktuelle Platzinformation (:term[ATIS]) gehört hast – die kennst du aus Modul 2,
+Lektion 5, mehr auf der Seite [ATIS – die Platzansage und ihr Kennbuchstabe](/wissen/atis-platzansage). Der Buchstabe
+ist nur die Kennung der Ausgabe: So weiß Ground, ob du die aktuelle kennst.
+
+::call{id=m1-startup-request}
+
+---
+
+::drill{id=m1-l1-anatomy-request}
+
+---
+
+::drill{id=m1-l1-build-startup}
+
+---
+
+::drill{id=m1-l2-call-startup}
+
 ---
 
 ## Wörter mit genau einer Bedeutung
@@ -31,10 +60,10 @@ Das berühmteste Paar wird ständig verwechselt:
 „roger“ ist eine reine Empfangsbestätigung. Wenn der Tower dir einen Auftrag gibt, sagt „roger“ nur:
 „Ist angekommen.“ Erst **wilco** sagt: „Mach ich.“
 
-Ein typischer Auftrag ist „report …“: Melde dich, wenn du an einem bestimmten Punkt bist. Die Punkte liegen auf
-dem Weg zur Landung, der :term[Platzrunde]. **base** ist der Queranflug, das Stück quer vor der Bahn. **final** ist
-der Endanflug in Bahnrichtung, „five mile final“ also fünf Meilen vor der Bahn. **initial** ist die gerade Strecke
-auf die Bahn zu, mit der das militärische Einflugverfahren :term[Overhead] beginnt.
+Ein typischer Auftrag ist „report …“: Melde dich, wenn du an einem bestimmten Punkt bist. Die Punkte kennst du aus der
+:term[Platzrunde] (Modul 1, Lektion 5): **base** ist der Queranflug, **final** der Endanflug, „five mile final“ also fünf
+Meilen vor der Piste. **initial** ist die gerade Strecke auf die Piste zu, mit der der militärische :term[Overhead]
+beginnt (Modul 1, Lektion 10). Ohne Tower hast du dort selbst angesagt – jetzt wartet der Tower auf deine Meldung.
 
 ::call{id=m1-report-wilco}
 
@@ -52,7 +81,11 @@ man beide Wörter ohnehin selten.
 
 ## Ja, nein, nochmal
 
-- **affirm**: Ja. ICAO schreibt „affirm“ vor. Im US-Militär hörst du meist **„affirmative“**. Ein oft
+Diese Wörter kennst du schon aus dem Gespräch mit anderen Piloten in der Platzrunde (Modul 1, Lektion 7). Mit Lotsen
+bedeuten sie genau dasselbe:
+
+- **affirm**: Ja. ICAO schreibt „affirm“ vor. Die FAA kennt nur **„affirmative“**, und auch im US-Militär hörst du
+  meist diese Form. Ein oft
   genannter Grund für „affirm“: „affirmative“ und „negative“ klingen am Ende gleich. Wenn die erste
   Silbe verloren geht, bleibt nur „-ative“ übrig.
 - **negative**: Nein, nicht erteilt oder nicht richtig.
@@ -106,6 +139,10 @@ aber nicht. Gegenüber der Flugsicherung sagst du lieber „roger“.
 ---
 
 ::hangar{id=roger-herkunft}
+
+---
+
+::hangar{id=vatsim-und-ivao}
 
 ---
 

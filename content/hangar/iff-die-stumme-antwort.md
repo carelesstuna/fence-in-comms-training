@@ -41,4 +41,4 @@ hatte ein ähnliches Gerät, das **ARI 5025**. DCS bildet diese Geräte nicht ü
 
 Fehlt die erwartete Antwort, meldet der AWACS **SPADES**: Der Kontakt antwortet nicht mit den
 geforderten Modes und Codes. Das heißt nicht automatisch „Feind“ – vielleicht hat nur jemand seinen
-Transponder falsch eingestellt. Mehr dazu in Modul 5.
+Transponder falsch eingestellt. Mehr dazu in Modul E1, Lektion 7.

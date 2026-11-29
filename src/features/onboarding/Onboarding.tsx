@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { KeyHint } from '../../components/KeyHint'
+import { focusStepStart } from '../../ui/step-keys'
 import { placeableModules } from '../../core/progress/progress'
 import { useApp } from '../../state/store'
 import { LEGAL_SHORT } from '../../ui/legal'
@@ -15,6 +17,9 @@ export function Onboarding() {
   const finishOnboarding = useApp((s) => s.finishOnboarding)
   const navigate = useNavigate()
   const placeable = placeableModules(content)
+  // Nach jedem Schritt beginnt Tab wieder oben in der Karte (Enter/→ = Weiter, ← = Zurück)
+  const card = useRef<HTMLDivElement>(null)
+  useEffect(() => focusStepStart(card.current), [step])
 
   const finish = () => {
     finishOnboarding()
@@ -23,7 +28,7 @@ export function Onboarding() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-[clamp(42rem,60vw,72rem)]">
       <div className="mb-6 flex gap-2">
         {STEPS.map((s, i) => (
           <div key={s} className="flex-1">
@@ -33,16 +38,15 @@ export function Onboarding() {
         ))}
       </div>
 
-      <div className="rounded-xl border border-line bg-panel p-6">
+      <div ref={card} tabIndex={-1} className="rounded-xl border border-line bg-panel p-6 outline-none">
         {step === 0 && (
           <div className="space-y-4">
             <div className="font-mono text-[11px] tracking-[0.2em] text-phosphor uppercase">Willkommen an Bord</div>
             <h1 className="text-2xl font-semibold text-white">Funken wie ein echter Kampfpilot.</h1>
             <p>
-              Fence In Comms Training bringt dir militärischen Flugfunk bei – vom ersten Radio Check über Bodencrew und Tower bis zu Formationsfunk und
-              AWACS, dazu eigene Spuren für Luftnahunterstützung mit JTAC und für Warbirds und den Kalten Krieg. Träger und Tanker sind in
-              Vorbereitung. Erklärt auf Deutsch,
-              gefunkt im englischen Original.
+              Fence In Comms Training bringt dir militärischen Flugfunk bei – von der ersten Platzrunde über Tower und Überlandflug bis zu
+              Formationsfunk und AWACS, dazu eigene Module für Luftnahunterstützung mit JTAC und für Warbirds und den Kalten Krieg. Träger und
+              Tanker sind in Vorbereitung. Erklärt auf Deutsch, gefunkt im englischen Original.
             </p>
             <ul className="space-y-1.5 text-[0.95rem]">
               <li>
@@ -77,9 +81,14 @@ export function Onboarding() {
         {step === 3 && <VoiceStep />}
         {step === 4 && (
           <div>
-            <h2 className="mb-1 text-xl font-semibold text-white">Was kannst du schon?</h2>
+            <h2 className="mb-1 text-xl font-semibold text-white">Wo willst du einsteigen?</h2>
+            <p className="mb-2 text-sm text-muted">
+              Einstufungstests sind freiwillig. Markiere, was du schon sicher beherrschst – dann machst du dafür einen kurzen Test, und wer besteht,
+              hat das Modul erledigt.
+            </p>
             <p className="mb-4 text-sm text-muted">
-              Markiere, was du schon sicher beherrschst. Du machst dann einen kurzen Einstufungstest – wer besteht, überspringt das Modul.
+              Ohne Test geht es genauso: Im Ausbildungsweg lässt sich jedes Modul mit „Direkt zu Modul …“ gleich öffnen – mit einem Hinweis, was
+              davor empfohlen ist.
             </p>
             <div className="space-y-2">
               {placeable.map((m) => {
@@ -114,18 +123,26 @@ export function Onboarding() {
       </div>
 
       <div className="mt-4 flex justify-between">
-        <button onClick={() => setStep(step - 1)} className={`rounded-lg px-3 py-2 text-muted hover:text-text ${step === 0 ? 'invisible' : ''}`}>
+        <button
+          data-step-back
+          disabled={step === 0}
+          onClick={() => setStep(step - 1)}
+          className={`rounded-lg px-3 py-2 text-muted hover:text-text ${step === 0 ? 'invisible' : ''}`}
+        >
           ← Zurück
         </button>
-        {step < STEPS.length - 1 ? (
-          <button onClick={() => setStep(step + 1)} className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink">
-            Weiter →
-          </button>
-        ) : (
-          <button onClick={finish} className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink">
-            {known.length ? 'Einstufung starten →' : 'Los geht’s →'}
-          </button>
-        )}
+        <span className="flex items-center gap-2">
+          <KeyHint />
+          {step < STEPS.length - 1 ? (
+            <button data-step-next onClick={() => setStep(step + 1)} className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink">
+              Weiter →
+            </button>
+          ) : (
+            <button data-step-next onClick={finish} className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink">
+              {known.length ? 'Einstufung starten →' : 'Los geht’s →'}
+            </button>
+          )}
+        </span>
       </div>
     </div>
   )

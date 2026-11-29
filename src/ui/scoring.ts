@@ -1,10 +1,18 @@
 import type { ResolvedScenario, ResolvedTransmission } from '../core/drills/types'
 import { scoreCall, type CallScore, type ScoreOptions } from '../core/scoring/score'
+import { knownNames } from '../core/speech/hints'
 import { roleInfo } from './roles'
+import { content } from './run'
 
-/** Bewertet einen getippten oder gesprochenen Funkspruch gegen eine Übertragung (Rollen-Labels auf Deutsch). */
+let names: string[] | null = null
+
+/**
+ * Bewertet einen getippten oder gesprochenen Funkspruch gegen eine Übertragung (Rollen-Labels auf Deutsch). Gesprochen
+ * mit allen Namen der Inhalte: Ein Name gilt auch, wenn die Erkennung ihn nur so geschrieben hat, wie er klingt.
+ */
 export function scoreTransmission(text: string, t: ResolvedTransmission, options: ScoreOptions = {}): CallScore {
-  return capWrongScore(scoreCall(text, t.segments, (r) => roleInfo(r).label, options), t.segments)
+  const opts = options.source === 'spoken' && !options.names ? { ...options, names: (names ??= knownNames(content)) } : options
+  return capWrongScore(scoreCall(text, t.segments, (r) => roleInfo(r).label, opts), t.segments)
 }
 
 /**

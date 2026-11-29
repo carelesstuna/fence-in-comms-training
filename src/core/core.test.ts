@@ -186,26 +186,26 @@ describe('Übungen', () => {
 })
 
 describe('Fortschritt', () => {
-  const m1 = index.modules.get('m1')!
+  const g1 = index.modules.get('g1')!
   it('schaltet die erste Lektion frei und den Rest nacheinander', () => {
-    expect(moduleState(index, EMPTY_PROGRESS, 'm1')).toBe('available')
-    expect(lessonState(index, EMPTY_PROGRESS, m1.lessons[0])).toBe('available')
+    expect(moduleState(index, EMPTY_PROGRESS, 'g1')).toBe('available')
+    expect(lessonState(index, EMPTY_PROGRESS, g1.lessons[0])).toBe('available')
   })
   it('vergibt XP und merkt sich Ergebnisse', () => {
-    const { progress, xpGained } = applyLessonResult(index, EMPTY_PROGRESS, m1.lessons[0], 1)
-    expect(xpGained).toBe(index.lessons.get(m1.lessons[0])!.xp)
-    expect(lessonState(index, progress, m1.lessons[0])).toBe('done')
-    const again = applyLessonResult(index, progress, m1.lessons[0], 0.5)
-    expect(again.xpGained).toBe(lessonXp(index.lessons.get(m1.lessons[0])!.xp, 0.5, false))
-    expect(again.progress.lessons[m1.lessons[0]].bestScore).toBe(1)
+    const { progress, xpGained } = applyLessonResult(index, EMPTY_PROGRESS, g1.lessons[0], 1)
+    expect(xpGained).toBe(index.lessons.get(g1.lessons[0])!.xp)
+    expect(lessonState(index, progress, g1.lessons[0])).toBe('done')
+    const again = applyLessonResult(index, progress, g1.lessons[0], 0.5)
+    expect(again.xpGained).toBe(lessonXp(index.lessons.get(g1.lessons[0])!.xp, 0.5, false))
+    expect(again.progress.lessons[g1.lessons[0]].bestScore).toBe(1)
   })
   it('Einstufungstest erledigt ein Modul', () => {
-    const fail = applyPlacementResult(index, EMPTY_PROGRESS, 'm1', 0.5)
+    const fail = applyPlacementResult(index, EMPTY_PROGRESS, 'g1', 0.5)
     expect(fail.passed).toBe(false)
-    expect(moduleState(index, fail.progress, 'm1')).toBe('available')
-    const pass = applyPlacementResult(index, EMPTY_PROGRESS, 'm1', 1)
+    expect(moduleState(index, fail.progress, 'g1')).toBe('available')
+    const pass = applyPlacementResult(index, EMPTY_PROGRESS, 'g1', 1)
     expect(pass.passed).toBe(true)
-    expect(moduleState(index, pass.progress, 'm1')).toBe('done')
+    expect(moduleState(index, pass.progress, 'g1')).toBe('done')
   })
   it('berechnet Ränge', () => {
     expect(rankFor(index, EMPTY_PROGRESS).current.id).toBe('cadet')

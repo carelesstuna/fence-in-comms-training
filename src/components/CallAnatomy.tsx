@@ -22,12 +22,15 @@ export function SegmentChip({
   neutral = false,
   verdict,
   onClick,
+  compact = false,
 }: {
   seg: ResolvedSegment
   selected?: boolean
   neutral?: boolean
   verdict?: Verdict
   onClick?: () => void
+  /** Kleiner, für schmale Kärtchen (CompactTransmissionLine). */
+  compact?: boolean
 }) {
   const { cls, label } = roleInfo(seg.role)
   const base = neutral ? 'bg-white/5 text-text hover:bg-white/10' : cls.chip
@@ -48,10 +51,44 @@ export function SegmentChip({
       type="button"
       onClick={onClick}
       title={neutral ? undefined : label}
-      className={`rounded-md px-2 py-1 font-mono text-[0.95rem] leading-snug transition ${base} ${ring} ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
+      className={`rounded-md font-mono leading-snug transition ${compact ? 'px-1.5 py-0.5 text-[12.5px]' : 'px-2 py-1 text-[0.95rem]'} ${base} ${ring} ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >
       {seg.text}
     </button>
+  )
+}
+
+/**
+ * Funkspruch-Zeile für schmale Kärtchen (Erklärkärtchen im Platzrunden-Schema): ▶ vor den farbigen, antippbaren
+ * Teilen, ohne die Spalte mit dem Sprecher. ▶ gibt es nur innerhalb von ExchangeAudio mit eingeschaltetem Ton.
+ */
+export function CompactTransmissionLine({
+  t,
+  selectedIndex,
+  onSelect,
+}: {
+  t: ResolvedTransmission
+  selectedIndex?: number | null
+  onSelect?: (i: number) => void
+}) {
+  const line = useLineAudio(t)
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {line && <LinePlayButton line={line} />}
+      {line?.hidden ? (
+        <HiddenLine line={line} />
+      ) : (
+        t.segments.map((s, i) => (
+          <SegmentChip
+            key={i}
+            seg={s}
+            compact
+            selected={selectedIndex === i}
+            onClick={onSelect ? () => onSelect(i) : undefined}
+          />
+        ))
+      )}
+    </div>
   )
 }
 
@@ -126,22 +163,22 @@ export function TransmissionLine({
   )
 }
 
-export function SegmentDetail({ seg }: { seg: ResolvedSegment | null }) {
+export function SegmentDetail({ seg, compact = false }: { seg: ResolvedSegment | null; compact?: boolean }) {
   if (!seg) {
     return <p className="text-sm text-muted">Tippe auf einen farbigen Teil, um zu sehen, was er aussagt.</p>
   }
   const { label, question, cls } = roleInfo(seg.role)
   const more = moreForSegment(seg, content.roles, glossary)
   return (
-    <div className="flex gap-3">
+    <div className={`flex ${compact ? 'gap-2' : 'gap-3'}`}>
       <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${cls.dot}`} />
       <div>
-        <div className="text-sm">
+        <div className={compact ? 'text-xs' : 'text-sm'}>
           <span className={`font-semibold ${cls.text}`}>{label}</span>
           <span className="text-muted"> – {question}</span>
         </div>
-        <div className="mt-0.5 font-mono text-sm text-text">„{seg.text}“</div>
-        {seg.note && <p className="mt-1 text-[0.95rem] text-text/90">{seg.note}</p>}
+        {!compact && <div className="mt-0.5 font-mono text-sm text-text">„{seg.text}“</div>}
+        {seg.note && <p className={`mt-1 text-text/90 ${compact ? 'text-[13px]' : 'text-[0.95rem]'}`}>{seg.note}</p>}
         <SegmentGlossary text={seg.text} role={seg.role} />
         {more && <MoreLinkLine link={more} />}
       </div>

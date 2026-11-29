@@ -11,21 +11,25 @@ sources:
 ---
 
 **DCS-SimpleRadio Standalone** ist ein Open-Source-Projekt (GPL-3.0), das ein Entwickler mit dem
-Namen *ciribob* ins Leben gerufen hat. Technisch ist es ein **Sprachchat** – wie Discord oder
-Teamspeak – mit einem entscheidenden Unterschied: Wer wen hört, entscheidet nicht ein Kanal, den du
-anklickst, sondern dein **Funkgerät im Cockpit**.
+Namen *ciribob* ins Leben gerufen hat. Technisch ist es ein **Sprachchat** wie Discord oder
+Teamspeak – nur entscheidet nicht ein Kanal, den du anklickst, wer dich hört, sondern das Funkgerät
+in deinem Cockpit.
 
-So läuft das ab:
+Hinter den Kulissen läuft das so:
 
-1. Ein kleines Skript in DCS liest ständig aus deinem Flugzeug aus: welche Funkgeräte, welche
-   Frequenzen, welche Modulation, welches Gerät gewählt ist – und wo du gerade fliegst.
-2. Der **SRS-Client** auf deinem Rechner schickt diese Daten an den **SRS-Server**.
-3. Drückst du PTT, geht deine Stimme an den Server. Der leitet sie an alle weiter, deren Gerät auf
-   derselben Frequenz (auf etwa 1 kHz genau) **und** derselben Modulation steht.
-4. Beim Empfänger mischt der Client die Stimme dazu – auf Wunsch mit Funkeffekten wie Rauschen und
-   Verzerrung.
+1. Ein kleines **Skript in DCS** meldet laufend, was in deinem Cockpit eingestellt ist – und wo du
+   gerade fliegst.
+2. Der **SRS-Client** auf deinem Rechner schickt das an den **SRS-Server**, dazu deine Stimme,
+   solange du die Sprechtaste hältst.
+3. Der **Server** vergleicht die Einstellungen aller Spieler und leitet die Stimme weiter. Als
+   „dieselbe Frequenz“ gilt dabei, was auf etwa **1 kHz** genau passt.
+4. Beim Empfänger mischt der **Client** die Stimme dazu – auf Wunsch mit Rauschen und Verzerrung,
+   damit es nach Funk klingt.
 
-Weil der Server die Positionen aller Spieler kennt, kann er auch **Entfernung** und **Sichtlinie**
-prüfen. Er kann simulieren, dass du während des Sendens nichts hörst, und dass sich FM-Sendungen
-gegenseitig verdrängen. Und er kennt Sonderfälle: das **Intercom** für Besatzungen, Verschlüsselung
-oder einen **externen AWACS-Modus**, mit dem ein Controller ohne Flugzeug mitfunkt.
+Weil der Server weiß, wo alle sind, kann er mehr als ein Sprachchat: Er rechnet nach, ob die
+**Sichtlinie** reicht, lässt dich **während des Sendens nichts hören** wie ein echtes Funkgerät und
+lässt **FM-Sendungen sich gegenseitig verdrängen**. Dazu kommen Sonderfälle: das **Intercom** für
+Besatzungen, **Verschlüsselung** und ein **externer AWACS-Modus**, mit dem ein Controller ganz ohne
+Flugzeug mitfunkt.
+
+Welche dieser Optionen gelten, legt jeder Server selbst fest – deshalb steht es in der Serverinfo.

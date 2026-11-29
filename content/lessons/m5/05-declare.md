@@ -1,7 +1,7 @@
 ---
 id: m5-l5
-module: m5
-order: 5
+module: e1
+order: 7
 title: Declare – Freund oder Feind?
 summary: Du nennst die Position, der AWACS die Identität – und bandit ist nicht hostile.
 minutes: 9
@@ -86,7 +86,7 @@ darfst, entscheiden die Einsatzregeln – und die gelten erst bei hostile.
 beschreibt nur die IFF-Lage und ist **keine** eigene Declaration:
 
 - **PAINTS** – alle geforderten IFF-Modes und -Codes stimmen
-- **SPADES** – die geforderten IFF-Modes fehlen ganz (kennst du aus Modul 4)
+- **SPADES** – die geforderten IFF-Modes fehlen ganz (kennst du aus Lektion 1)
 - **SQUAWKING** – ein Mode oder Code antwortet, ist aber falsch
 
 Zum **bandit** wird ein Kontakt erst mit einem **positiven** Feindmerkmal, das ihn als Gegner ausweist und nicht nur als „nicht Freund“. „Keine IFF-Antwort“ allein erfüllt nur

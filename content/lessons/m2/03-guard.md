@@ -1,7 +1,7 @@
 ---
 id: m2-l3
-module: m2
-order: 3
+module: g3
+order: 1
 title: Guard – die Frequenz, die alle hören
 summary: 243.0 und 121.5, der Guard-Empfänger, wann man dort sendet – und wie ein Notruf klingt.
 minutes: 7
@@ -36,7 +36,7 @@ Flugsicherung, Radarstationen, AWACS, andere Flugzeuge.
 Viele Militärfunkgeräte haben dafür einen **zweiten Empfänger**, der nur Guard hört. Während du die
 Tower-Frequenz abhörst, hört dieser Empfänger parallel 243.0 mit. Deshalb erreicht dich ein Ruf
 auf Guard fast immer – auch wenn du dich auf der eigentlichen Frequenz verschaltet hast. Nur während du
-selbst sendest, ist auch er stumm: Wer sendet, empfängt nicht (Lektion 4).
+selbst sendest, ist auch er stumm: Wer sendet, empfängt nicht (Modul 2, Lektion 12).
 
 ---
 
@@ -91,8 +91,8 @@ bist du (Position, Höhe, Kurs). Wenn Zeit ist, steht davor die gerufene Stelle.
 
 :::tip
 Im US-Militärfunk hörst du für Treibstoff-Notlagen auch „emergency fuel“ (ein Notfall) und „minimum
-fuel“ (nur ein Hinweis, dass kaum Verzögerung möglich ist). Notfälle bekommen in der später geplanten Spur A eine eigene
-Lektion.
+fuel“ (nur ein Hinweis, dass kaum Verzögerung möglich ist). Notfälle bekommen später in diesem Modul eigene
+Lektionen.
 :::
 
 :::tip
@@ -153,5 +153,5 @@ Wie du Guard einstellst, hängt vom Muster ab:
 - **UH-1H:** UHF-Modusschalter auf **GD XMIT**, dazu den Funktionsschalter auf **T/R + G**, damit der
   Guard-Empfänger mithört.
 
-Die F/A-18 und die F-16 kennst du aus Lektion 1. Die Details stehen im jeweiligen Handbuch.
+Die Funkgeräte der F/A-18 und der F-16 stehen in Modul 4, Lektion 3. Die Details stehen im jeweiligen Handbuch.
 :::

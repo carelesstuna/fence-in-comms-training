@@ -2,6 +2,7 @@
  * Musterlösung einer aufgelösten Übung als Text – für Fehlerlisten (z. B. nach der Einstufung) – und Titel, die sie verraten.
  */
 import { bearingDeg, distNm } from '../random/geo'
+import { patternText } from '../charts/pattern'
 import type { ResolvedDrill, ResolvedSegment, ResolvedTransmission } from './types'
 
 const spoken = (t: ResolvedTransmission | undefined) =>
@@ -53,6 +54,11 @@ export function drillSolution(d: ResolvedDrill): string[] | null {
     }
     case 'chart-tap':
       return null
+    case 'pattern-tap':
+      return d.targets.map((p) => {
+        const t = patternText(p, d.variant)
+        return `${t.de} (${t.en})`
+      })
     case 'nineline': {
       const lines = d.fields.map((f) => `${f.label}: ${f.expected}`)
       const rb = d.readback?.exchange.transmissions[d.readback.transmission]

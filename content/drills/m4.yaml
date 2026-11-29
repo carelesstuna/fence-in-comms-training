@@ -1,6 +1,7 @@
-# Übungen für Modul 4 (Im Verband). Funksprüche: content/calls/m4.yaml
+# Übungen zu den Lektionen m4-l1 bis m4-l7 (Im Verband) – heute in Modul 4, fence in/out in Modul E1.
+# Funksprüche: content/calls/m4.yaml
 
-# ------------------------------------------------------------ Lektion 1: Lead und Wingman
+# ------------------------------------------------------------ m4-l1 (Modul 4): Lead und Wingman
 - id: m4-l1-wing-tasks
   type: choice
   layer: community
@@ -94,7 +95,8 @@
   as: two
   situation: Mitten im Training ruft der Lead „knock it off“.
   prompt: Bau deine Bestätigung.
-  distractors: [roger, wilco, terminate, Two]
+  distractors: [roger, wilco, terminate, Two, abort, "{lead|spoken}"]
+  pick: 3
   explain: >-
     Bei knock it off bestätigt jeder mit vollem Rufzeichen und wiederholt das Wort. So ist für alle
     klar, wer aufgehört hat. TERMINATE ist ein anderes Wort – es beendet nur einen einzelnen
@@ -129,7 +131,7 @@
     Gezielt nur an den, der fehlt. Eine Wiederholung an alle löst drei weitere Bestätigungen aus und
     blockiert die Frequenz.
 
-# ------------------------------------------------------------ Lektion 2: push, check, pushing, ROLEX
+# ------------------------------------------------------------ m4-l2 (Modul 4): push, check, pushing, ROLEX
 - id: m4-l2-push-pushing
   type: match
   prompt: Ordne zu.
@@ -155,6 +157,12 @@
   prompt: Melde dem AWACS, dass dein Flight aufbricht.
   hint: Adressat – Flight-Rufzeichen – Brevity
   explain: Drei Teile genügen. Du sprichst für den Flight, also mit dem Flight-Rufzeichen ohne Position.
+
+# Zeit im Funk (früher in m1-l3): vierstellig, Ziffer für Ziffer, „Zulu“ = UTC
+- id: m4-l2-time-spoken
+  type: generated
+  generator: number-to-spoken
+  params: { kind: time }
 
 - id: m4-l2-rolex-plus
   type: input
@@ -250,7 +258,7 @@
     „push {cp.strike.name}“ → Kanal {cp.strike.channel} ({cp.strike.freq}), „push {cp.awacs.name}“ →
     Kanal {cp.awacs.channel} ({cp.awacs.freq}). Der Netzname im Funk, der Kanal auf der Comm Card.
 
-# ------------------------------------------------------------ Lektion 3: Fence in, fence out
+# ------------------------------------------------------------ m4-l3 (Modul E1): Fence in, fence out
 - id: m4-l3-fence-match
   type: match
   layer: community
@@ -344,7 +352,7 @@
     „{lead|spoken}, you're clean“ – du sprichst den Lead an und sagst, dass du keinen Schaden siehst. Vorschriftsnah ist
     das volle Rufzeichen; „One, you're clean“ ist verbreitete Praxis und zählt ebenfalls.
 
-# ------------------------------------------------------------ Lektion 4: Treibstoff im Verband
+# ------------------------------------------------------------ m4-l4 (Modul 4): Treibstoff im Verband
 - id: m4-l4-ops-two
   type: call
   call: m4-ops-check-tiger
@@ -532,7 +540,7 @@
   answer: 0
   explain: Keiner fliegt allein. Deshalb meldet der Lead dem AWACS auch den niedrigsten Stand, nicht seinen eigenen.
 
-# ------------------------------------------------------------ Lektion 5: Formationsfunk
+# ------------------------------------------------------------ m4-l5 (Modul 4): Formationsfunk
 - id: m4-l5-blind-call
   type: call
   call: m4-blind
@@ -580,7 +588,7 @@
     - [blind, Freund nicht in Sicht]
     - [tally, Gegner in Sicht]
     - [no joy, Gegner nicht in Sicht]
-  explain: visual und blind gelten für Freunde, tally und no joy für Gegner. Mehr zu tally kommt in der später geplanten Spur Luftkampf.
+  explain: visual und blind gelten für Freunde, tally und no joy für Gegner. Mehr zu tally kommt im später geplanten Modul E2 (Luftkampf im Verband).
 
 - id: m4-l5-check-right
   type: input
@@ -662,10 +670,11 @@
   transmission: 0
   situation: Du fliegst auf **{a2.feet} Fuß**. Beim Kurswechsel hast du den Lead aus den Augen verloren.
   prompt: Bau deine Meldung an den Lead.
-  distractors: [no joy, tally, "say position"]
+  distractors: [no joy, tally, "say position", visual, padlocked]
+  pick: 3
   explain: >-
     „blind“ (nicht „no joy“ – das ist für Gegner), dazu deine Höhe auf hundert Fuß genau, ohne „angels“: {a2.feet} ft heißt
-    „{a2|spoken}“.
+    „{a2|spoken}“. „visual“ wäre das Gegenteil: Du siehst den Lead.
 
 - id: m4-l5-posit-call
   type: call
@@ -676,9 +685,9 @@
     Platz kennt ihr beide.
   prompt: Beantworte die Frage des Leads nach deiner Position.
   hint: Nummer – Position über einen Bezugspunkt – Höhe im taktischen Format
-  explain: Position über einen Punkt, den beide kennen, und die Höhe. Mit Bullseye geht es noch schneller (Modul 2, Lektion 9).
+  explain: Position über einen Punkt, den beide kennen, und die Höhe. Mit Bullseye geht es noch schneller (Modul E1, Lektion 3).
 
-# ------------------------------------------------------------ Lektion 6: Checkride
+# ------------------------------------------------------------ m4-l6 (Modul 4): Checkride
 - id: m4-l6-silence
   type: choice
   layer: community
@@ -722,7 +731,7 @@
     Den Checkride kannst du jederzeit wiederholen, und jeder Versuch wird neu gewürfelt. Ein bestandener Checkride bleibt
     bestanden.
 
-# ------------------------------------------------------------ Lektion 7: Lost Wingman und NORDO
+# ------------------------------------------------------------ m4-l7 (Modul 4): Lost Wingman und NORDO
 - id: m4-l7-priorities
   type: choice
   prompt: >-

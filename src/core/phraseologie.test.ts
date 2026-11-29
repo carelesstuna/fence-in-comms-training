@@ -371,7 +371,7 @@ describe('Übungen folgen dem Platz', () => {
   it('keine Übung und kein Funkspruch mit Luftdruck lässt einen Platzhalter stehen', () => {
     const ids = [
       'm1-l3-match-kinds',
-      'm1-l3-anatomy-altimeter',
+      'm1-l6-x-anatomy-altimeter',
       'm1-l6-x-call-approach-readback',
       'm3-l1-atis-letter',
       'm3-l1-atis-runway',

@@ -1,6 +1,6 @@
 ---
 id: w-l2
-module: track-w
+module: z-warbirds
 order: 2
 title: IL-2 – Funk ohne Funkgerät
 summary: IL-2 simuliert kein Funkgerät. Gefunkt wird über SRS auf Kanälen laut Serverinfo – mit Kontaktmeldungen nach der Uhr, KI-Platzkontrolle über das Menü und Selbstansagen für Mitspieler.
@@ -38,7 +38,7 @@ landen. Die KI antwortet mit Sprachbausteinen – und meldet Kontakte nach einem
 :::sim{sim=il2}
 **IL-2 Korea** hat ein neues Befehlsfenster mit deutlich mehr Befehlen. Die ganze Gruppe deiner
 KI-Flugzeuge, im IL-2-Sprachgebrauch eine Staffel („squadron“), lässt sich in Sektionen („sections“) teilen. Dazu kommen **Bodenradar-Posten**, die dich zum Ziel, zu einem Wegpunkt oder nach Hause
-führen, vor Bedrohungen warnen und deine Position bestätigen (siehe Modul 2, Lektion 10).
+führen, vor Bedrohungen warnen und deine Position bestätigen (siehe Modul 2, Lektion 3).
 :::
 
 ---
@@ -106,7 +106,7 @@ und Abzeichen – deshalb ist „bandits“ hier üblich. Ist unklar, wer das is
 ## Am Platz: selbst ansagen
 
 Die KI-Platzkontrolle im Befehlsmenü hört nur dich – Mitspieler bekommen davon nichts mit. Im Multiplayer sagst du
-dich am Platz deshalb zusätzlich **selbst an**, auf dem SRS-Kanal, den der Server für den Platzverkehr vorsieht. Wie das geht, steht in Modul 3, Lektion 7 („Ohne Tower“). Ein Beispiel aus
+dich am Platz deshalb zusätzlich **selbst an**, auf dem SRS-Kanal, den der Server für den Platzverkehr vorsieht. Wie das geht, steht in Modul 1, Lektion 6. Ein Beispiel aus
 dem Funkdisziplin-Thread zu Combat Box: „P-51 joining runway 01 at Krymskaya“ – Muster, Absicht, Bahn,
 Platz.
 

@@ -48,6 +48,39 @@ describe('Export und Import', () => {
     expect(r.state.profile).toEqual(state.profile)
   })
 
+  it('eine Sicherung aus 0.3.0 (v5) kommt in den neuen Lehrplan – ohne Verlust', () => {
+    const at = '2026-11-10T10:00:00.000Z'
+    const v5 = {
+      ...state,
+      progress: {
+        ...state.progress,
+        placements: { m1: { at, score: 1, passed: true, passedAt: at } },
+        modulesDone: ['track-w'],
+        unlocked: ['m4'],
+      },
+    }
+    const r = parseImport(JSON.stringify({ app: 'fence-in-comms-training', kind: 'fortschritt', version: 5, exportedAt: at, state: v5 }))
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.version).toBe(5)
+    expect(r.repaired).toEqual([])
+    const { progress } = r.state
+    expect(progress.xp).toBe(340)
+    expect(progress.lessons['m1-l1']).toEqual(state.progress.lessons['m1-l1'])
+    expect(progress.lessons['m1-l4']).toEqual({ completedAt: at, bestScore: 0, attempts: 0 })
+    for (const id of ['w-l1', 'w-l2', 'w-l3']) expect(progress.lessons[id], id).toMatchObject({ attempts: 0 })
+    // m4 → g4 und E1; dazu die vorher offenen Module 1–3 (Z2 ist mit allen Lektionen erledigt)
+    expect(progress.unlocked).toEqual(['g4', 'e1', 'g1', 'g2', 'g3'])
+    // Nur für die Anzeige gemerkt – und kommt über eine neue Sicherung wieder mit
+    expect(progress.openedByUpdate).toEqual(progress.unlocked)
+    const again = parseImport(JSON.stringify(buildExport(r.state)))
+    expect(again.ok && again.state.progress.openedByUpdate).toEqual(progress.unlocked)
+    expect(again.ok && again.repaired).toEqual([])
+    expect(progress.placements).toEqual(v5.progress.placements)
+    // Eine neue Sicherung trägt die neue Version
+    expect(buildExport(r.state).version).toBe(STORE_VERSION)
+  })
+
   it('Phraseologie: kommt mit, ältere Sicherungen ohne das Feld bekommen „Immer US“', () => {
     const file = buildExport({ ...state, profile: { ...state.profile, phraseology: 'map' } })
     const r = parseImport(JSON.stringify(file))
@@ -63,11 +96,12 @@ describe('Export und Import', () => {
     const file = buildExport(state)
     const broken = {
       ...file,
-      state: { ...file.state, progress: { ...file.state.progress, xp: -5, hangarSeen: 'x' } },
+      state: { ...file.state, progress: { ...file.state.progress, xp: -5, hangarSeen: 'x', openedByUpdate: 'g2' } },
     }
     const r = parseImport(JSON.stringify(broken))
-    expect(r.ok && r.repaired).toEqual(['progress.xp', 'progress.hangarSeen'])
+    expect(r.ok && r.repaired).toEqual(['progress.xp', 'progress.hangarSeen', 'progress.openedByUpdate'])
     expect(r.ok && r.state.progress.xp).toBe(0)
+    expect(r.ok && r.state.progress.openedByUpdate).toEqual([])
   })
 
   it.each([

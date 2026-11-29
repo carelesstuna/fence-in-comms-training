@@ -6,12 +6,13 @@ import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
 import { createRng } from './random/rng'
 import { matchSpoken, scoreCall, type ScoreSegment } from './scoring/score'
+import { soundKey } from './scoring/sound'
 import { hasNumberInWords, matchAny, matchTyped, normalizeTokens, typedNeedsWords } from './phraseology/normalize'
 import { resolveDrill, resolveExchange, resolveScenario } from './drills/resolve'
-import { typedDigitsFor } from '../ui/speech'
+import { hintContextForExchange, typedDigitsFor } from '../ui/speech'
 import { issueInWords, numberInWords, numberPhrases, transcriptInWords } from './speech/display'
 import { concat, decodeWav, encodeWav, levelStats, PreRoll, resample } from './speech/pcm'
-import { buildHints, DIGIT_PHRASE, estimateTokens, hasNumber, moduleOf, stationNames } from './speech/hints'
+import { buildHints, DIGIT_PHRASE, estimateTokens, hasNumber, hintStations, knownNames, moduleOf, placeNames, promptTerm, stationNames } from './speech/hints'
 import { checkRecording, cleanTranscript } from './speech/transcript'
 import { callsignPool, makeVariant, speakableCalls, spokenText } from './speech/variants'
 import { initialSpeech, pttKeyAction, speechReducer, type PttKeyEvent, type SpeechEvent, type SpeechState } from './speech/flow'
@@ -158,9 +159,9 @@ describe('Hinweise für die Erkennung: nie die Lösung', () => {
 
   it('die Hinweise hängen nur von Modul und Stationen ab', () => {
     // buildHints bekommt den Funkspruch gar nicht – gleicher Kontext, gleicher Prompt
-    const c = calls.find((x) => x.moduleId === 'm3' && stationNames(x.stations).length > 0)!
-    const a = buildHints(index, { moduleId: 'm3', stations: c.stations })
-    const b = buildHints(index, { moduleId: 'm3', stations: [...c.stations] })
+    const c = calls.find((x) => x.moduleId === 'g2' && stationNames(x.stations).length > 0)!
+    const a = buildHints(index, { moduleId: 'g2', stations: c.stations })
+    const b = buildHints(index, { moduleId: 'g2', stations: [...c.stations] })
     expect(a).toEqual(b)
     expect(a.prompt).toMatch(/\.$/)
     // Begriffe des Moduls stehen drin, Stationen zuerst (am Ende ließe Whisper sie weg)
@@ -169,7 +170,7 @@ describe('Hinweise für die Erkennung: nie die Lösung', () => {
   })
 
   it('Modul eines Funkspruchs und Stationsnamen ohne Zahlen', () => {
-    expect(moduleOf(index, { exchangeId: 'm3-ready-departure' })).toBe('m3')
+    expect(moduleOf(index, { exchangeId: 'm3-ready-departure' })).toBe('g2')
     expect(moduleOf(index, { exchangeId: 'gibt-es-nicht' })).toBeUndefined()
     expect(stationNames(['Viper 1-1', 'Batumi Ground', 'Viper 1-2', 'Darkstar', 'Uzi two one'])).toEqual(['Viper', 'Batumi Ground', 'Darkstar', 'Uzi'])
   })
@@ -178,6 +179,42 @@ describe('Hinweise für die Erkennung: nie die Lösung', () => {
     const h = buildHints(index)
     expect(h.vocabulary).toContain('roger')
     expect(hasNumber(h.prompt)).toBe(false)
+  })
+
+  it('der Platz der Übung steht immer im Prompt – auch bei einer Selbstansage ohne andere Sprecher (T-03)', () => {
+    const selfAnnounce = calls.filter((c) => c.source.startsWith('exchange:m3-traffic-taxi#'))
+    expect(selfAnnounce.length).toBeGreaterThan(0)
+    for (const c of selfAnnounce) {
+      // Der Platzname steht am Ende des Funkspruchs – und als einzige „Station“ vorn im Prompt
+      const place = stationNames([c.segments.at(-1)!.text])
+      expect(c.stations).toEqual(place)
+      expect(buildHints(index, { moduleId: c.moduleId, stations: c.stations }).prompt.startsWith(`${place[0]}.`)).toBe(true)
+    }
+    // in der App genauso (ui/speech.ts)
+    const x = resolveExchange(index.exchanges.get('m3-traffic-taxi')!, { rng: createRng('platz'), content: index, self: { name: 'Colt', flight: 4, position: 1 } })
+    expect(hintContextForExchange(x).stations).toEqual(stationNames([x.place!]))
+    // aus dem Ort der Übung nur der Flugplatzname, nichts Deutsches
+    expect(placeNames(index, ['Platzrunde Senaki-Kolkhi'])).toEqual(['Senaki-Kolkhi'])
+    expect(placeNames(index, ['Im Anflug auf Seosan'])).toEqual(['Seosan']) // nicht auch „Osan“
+    expect(placeNames(index, ['In der Luft', undefined, 'Rückflug nach Osan'])).toEqual(['Osan'])
+    expect(placeNames(index, ['In der Luft', undefined])).toEqual([])
+    // ein Platz, der schon in einer Station steckt, kommt nicht doppelt
+    expect(hintStations(['Batumi Ground', 'Viper 1-2'], ['Batumi'])).toEqual(['Batumi Ground', 'Viper'])
+    expect(hintStations(['Darkstar'], ['Kobuleti'])).toEqual(['Darkstar', 'Kobuleti'])
+  })
+
+  it('keine deutschen Glossar-Zusätze im Prompt („contact (Flugsicherung)“)', () => {
+    for (const moduleId of [undefined, ...new Set(calls.map((c) => c.moduleId))]) {
+      for (const spellDigits of [false, true]) {
+        const h = buildHints(index, { moduleId }, { spellDigits })
+        expect(h.prompt, moduleId).not.toMatch(/[()]|flugsicherung|lagebild/i)
+        // auch keine deutschen Würfelwerte („auf dem Vorfeld“) als Grundlage für Modulbegriffe
+        expect(h.vocabulary, moduleId).not.toContain('vorfeld')
+      }
+    }
+    expect(promptTerm('contact (Flugsicherung)')).toBe('contact')
+    expect(promptTerm('HIGH (Lagebild)')).toBe('HIGH')
+    expect(promptTerm('FAC(A)')).toBe('FAC')
   })
 })
 
@@ -205,6 +242,11 @@ describe('Transkript aufbereiten', () => {
     ['Chevy, push, a wax.', 'Chevy, push, AWACS.'],
     ['Chevy, push, awax.', 'Chevy, push, AWACS.'],
     ['Thank you. Viper one one, ready', 'Thank you. Viper one one, ready'],
+    // Spieltest T-03: „taxiing to runway“ kommt oft als „texting to runway“ an – nur vor to/via/on wird es korrigiert
+    ['Batumi traffic, Colt four one, on the ramp, texting to runway one three, Batumi.', 'Batumi traffic, Colt four one, on the ramp, taxiing to runway one three, Batumi.'],
+    ['Texting via Alfa', 'taxiing via Alfa'],
+    ['Colt four one, texting, on Bravo', 'Colt four one, taxiing, on Bravo'],
+    ['no texting in the cockpit', 'no texting in the cockpit'],
   ])('„%s“', (raw, text) => {
     expect(cleanTranscript(raw).text).toBe(text)
   })
@@ -236,7 +278,9 @@ describe('Transkript aufbereiten', () => {
 // ---------------------------------------------------------------------------
 
 const seg = (text: string, role = 'info', extra: Partial<ScoreSegment> = {}): ScoreSegment => ({ text, role, ...extra })
-const spoken = (input: string, segs: ScoreSegment[]) => scoreCall(input, segs, undefined, { source: 'spoken' })
+/** Gesprochen wie in der App: mit allen Namen der Inhalte für den Klangvergleich (`scoreTransmission`). */
+const names = knownNames(index)
+const spoken = (input: string, segs: ScoreSegment[]) => scoreCall(input, segs, undefined, { source: 'spoken', names })
 /** Getippt in der App: Zahlen, die der Funkspruch in Worten hat, nur in Worten. */
 const typed = (input: string, segs: readonly ScoreSegment[]) => scoreCall(input, segs, undefined, { source: 'typed', numbersInWords: true })
 /** Zahlen als Ziffern, wie die Erkennung sie schreibt: „three zero five point two five“ → „305.25“. */
@@ -271,10 +315,14 @@ describe('Bewertung: gesprochen', () => {
   it('ordnet jedes erkannte Wort einem Segment zu (oder keinem)', () => {
     // echtes Transkript aus dem Probelauf (transformers.js, whisper-base.en)
     const call = [seg('Kobuleti Ground', 'addressee'), seg('Ghost eight one', 'callsign'), seg('information Victor', 'info'), seg('request startup', 'request')]
-    const r = spoken('CoVility Ground, Ghost 8-1, Information Victor, Requests start up.', call)
+    const transcript = 'CoVility Ground, Ghost 8-1, Information Victor, Requests start up.'
+    // Ohne Klangvergleich (keine Namen übergeben) ist „CoVility“ nur fast richtig …
+    const r = scoreCall(transcript, call, undefined, { source: 'spoken' })
     expect(r.correct).toBe(false)
     expect(r.heard.map((w) => `${w.text}:${w.slot ?? '-'}`)).toEqual(['covility:0', 'ground:0', 'ghost:1', '81:1', 'information:2', 'victor:2', 'requests:3', 'startup:3'])
     expect(r.slots[0]).toMatchObject({ status: 'wrong', near: true })
+    // … mit den Namen der Inhalte klingt es wie Kobuleti und gilt
+    expect(spoken(transcript, call).correct).toBe(true)
     const extra = spoken('Kobuleti Ground Ghost 81 information Victor request startup please', call)
     expect(extra.heard.at(-1)).toEqual({ text: 'please', slot: undefined })
   })
@@ -365,9 +413,124 @@ describe('Bewertung: gesprochen', () => {
     expect(heard('Cobra 1-1, ready', call).correct).toBe(false)
     expect(heard('Colt 1-1, steady', call).correct).toBe(false)
     expect(heard('Magic, range 6-1, angels 2-1', [seg('Magic', 'addressee'), seg('Rage six one', 'callsign'), seg('angels two one', 'value')]).correct).toBe(true)
-    // ein verschluckter Teil ist kein Verhörer
-    expect(heard('hold short of runway 07, and field 7 1', [seg('hold short of runway zero seven', 'instruction'), seg('Enfield seven one', 'callsign')]).correct).toBe(false)
+    // ein verschluckter Teil ist kein Verhörer; „and“ ist ein Füllwort und wird nie Teil eines Namens
+    const hold = [seg('hold short of runway zero seven', 'instruction'), seg('Enfield seven one', 'callsign')]
+    expect(heard('hold short of runway 07, field 7 1', hold).correct).toBe(false)
+    expect(heard('hold short of runway 07, and field 7 1', hold).correct).toBe(false)
   })
+
+  it('Namen, die nur so klingen, gelten gesprochen – fremde Namen nie (Spieltest: Uzi, koreanische Plätze)', () => {
+    // Uzi, wie die Erkennung es schrieb (Messreihe vom 21.11. und Testaufnahmen): auch buchstabiert („UC“ = „you see“)
+    const awacs = [seg('Overlord', 'addressee'), seg('Uzi three one', 'callsign', { critical: true }), seg('bogey dope', 'request')]
+    for (const t of ['Overlord, UZ 3-1, bogey dope.', 'Overlord, UC 31, bogey dope.', 'Overlord, uz31, bogeydope.', 'Overlord, UZ-31, bogey dope.', 'overlord, Ozy 3-1, bogey dope', 'Overlord, Osi, 3-1, bogey dope.', 'Overlord, Oozee 3-1, bogey dope.', 'Overlord, OZ 3-1, bogey dope.']) {
+      expect(heard(t, awacs).correct, t).toBe(true)
+    }
+    for (const t of ['Overlord, Colt 3-1, bogey dope.', 'Overlord, Ford 3-1, bogey dope.', 'Overlord, Cobra 3-1, bogey dope.', 'Overlord, 3-1, bogey dope.']) {
+      expect(heard(t, awacs).correct, t).toBe(false)
+    }
+    // Getippt bleibt der Name buchstabengenau
+    expect(scoreCall('Overlord, Uz three one, bogey dope', awacs).correct).toBe(false)
+
+    // Koreanische Plätze (Testaufnahmen mit englischen Stimmen)
+    const taxi = (af: string) => [seg(`${af} Traffic`, 'addressee'), seg('Colt four one', 'callsign', { critical: true }), seg('taxiing to runway one eight', 'intent', { critical: true }), seg(af, 'info')]
+    const cases: [string, string][] = [
+      ['Osan', 'Ozen traffic, cold for one, taxiing to runway 18, Ozen.'],
+      ['Osan', 'ozone traffic, Colt 4-1, taxiing to runway 18, ozone.'],
+      ['Seosan', 'So San traffic, cold for one, taxiing to runway 18, So San.'],
+      ['Seosan', 'Sosaan traffic, Colt 4-1, taxiing to runway 18, Sosaan.'],
+      ['Seosan', 'Seosaan traffic, Colt 4-1, taxiing to runway 18, Seosaan.'],
+      ['Gwangju', 'Guangzhou traffic, Colt 4-1, taxiing to runway 18, Guangzhou.'],
+      ['Gwangju', 'Kwangju traffic, Colt 4-1, taxiing to runway 18, Kwang Ju.'],
+      ['Cheongju', 'Chongju traffic, Colt 4-1, taxiing to runway 18, Chongju.'],
+      ['Daegu', 'degu traffic, Colt 4-1, taxiing to runway 18, Taegu.'],
+      ['Gunsan', 'Kunsan traffic, Colt 4-1, taxiing to runway 18, Gun San.'],
+    ]
+    for (const [af, t] of cases) expect(heard(t, taxi(af)).correct, `${af}: ${t}`).toBe(true)
+    // Ein richtig erkannter anderer Platz bleibt falsch – auch wenn er ähnlich klingt (Osan/Seosan)
+    const wrong: [string, string][] = [
+      ['Osan', 'Seosan traffic, Colt 4-1, taxiing to runway 18, Seosan.'],
+      ['Seosan', 'Osan traffic, Colt 4-1, taxiing to runway 18, Osan.'],
+      ['Gunsan', 'Osan traffic, Colt 4-1, taxiing to runway 18, Osan.'],
+      ['Daegu', 'Batumi traffic, Colt 4-1, taxiing to runway 18, Batumi.'],
+    ]
+    for (const [af, t] of wrong) expect(heard(t, taxi(af)).correct, `${af}: ${t}`).toBe(false)
+    // Getippt nicht
+    expect(scoreCall('Ozen Traffic, Colt four one, taxiing to runway one eight, Ozen', taxi('Osan')).correct).toBe(false)
+  })
+
+  it('Klangschlüssel: Umschriften und Verhörer fallen zusammen', () => {
+    expect(soundKey('Gunsan')).toBe(soundKey('Kunsan'))
+    expect(soundKey('Cheongju')).toBe(soundKey('Chongju'))
+    expect(soundKey('Daegu')).toBe(soundKey('Taegu'))
+    expect(soundKey('Osan')).toBe(soundKey('Ozen'))
+    expect(soundKey('Uzi')).toBe(soundKey('Ozy'))
+    expect(soundKey('Seosan')).not.toBe(soundKey('Osan'))
+  })
+
+  it('der Platzname am Ende einer Selbstansage ist auch ein Name (T-09)', () => {
+    const taxi = (af: string) => [
+      seg(`${af} Traffic`, 'addressee'),
+      seg('Colt four one', 'callsign', { critical: true }),
+      seg('at taxiway Delta', 'position', { optional: true }),
+      seg('taxiing to runway zero three left', 'intent', { critical: true }),
+      seg(af, 'info'),
+    ]
+    // Kurze Namen: gesprochen ein Buchstabe daneben, wie beim Rufzeichen; getippt nicht
+    expect(heard('Osan traffic, cold four one, at taxiway delta, taxiing to runway 03 left, Oshan.', taxi('Osan')).correct).toBe(true)
+    expect(scoreCall('Osan Traffic, Colt four one, at taxiway Delta, taxiing to runway zero three left, Oshan', taxi('Osan')).correct).toBe(false)
+    expect(heard('Osan traffic, cold four one, at taxiway delta, taxiing to runway 03 left, Seosan.', taxi('Osan')).correct).toBe(false)
+    // Fall aus dem Spieltest, richtig erkannt (mit dem Platznamen im Prompt) – „cold“ für Colt zählt
+    expect(heard('Seosan traffic cold four one at taxiway delta taxiing to runway zero three left Seosan', taxi('Seosan')).correct).toBe(true)
+    // … und wie er ankam: „zero sun“ klingt nicht wie „Seosan“ (zwei Laute mehr) und bleibt falsch
+    expect(heard('zero sun traffic cold four one at taxiway delta taxiing to runway zero three left zero sun', taxi('Seosan')).correct).toBe(false)
+  })
+
+  it('Gegenprobe: kein Flugplatz- oder Rufzeichen-Name gilt gesprochen als ein anderer', () => {
+    const names = [...new Set([...index.airfields.map((a) => a.name), ...callsignPool(index)])]
+    expect(names.length).toBeGreaterThan(50)
+    const same = (a: string, b: string) => normalizeTokens(a).join(' ') === normalizeTokens(b).join(' ')
+    const accepted: string[] = []
+    for (const a of names) {
+      // als Platzname am Ende (Rolle info) und als Rufzeichen
+      const asPlace = [seg(`${a} Traffic`, 'addressee'), seg('Colt four one', 'callsign'), seg(a, 'info')]
+      const asCallsign = [seg('Batumi Traffic', 'addressee'), seg(`${a} four one`, 'callsign')]
+      for (const b of names) {
+        if (same(a, b)) continue
+        if (spoken(`${a} Traffic Colt 41 ${b}`, asPlace).slots[2].status === 'ok') accepted.push(`„${b}“ als Platz ${a}`)
+        if (spoken(`Batumi Traffic ${b} 41`, asCallsign).slots[1].status === 'ok') accepted.push(`„${b}“ als Rufzeichen ${a}`)
+      }
+    }
+    expect(accepted.slice(0, 20), `${accepted.length} Verwechslungen`).toEqual([])
+  }, 30_000)
+
+  it('Gegenprobe mit Vorwörtern: „this is <fremder Name>“ und ein vergessener Name gelten nie (Review 0.4.0)', () => {
+    const names = [...new Set([...index.airfields.map((a) => a.name), ...callsignPool(index)])]
+    const prefixes = ['this is', 'the', 'so', 'okay']
+    const accepted: string[] = []
+    for (const a of names) {
+      const asPlace = [seg(`${a} Traffic`, 'addressee'), seg('Colt four one', 'callsign'), seg(a, 'info')]
+      const asCallsign = [seg('Batumi Traffic', 'addressee'), seg(`${a} four one`, 'callsign')]
+      const same = (b: string) => normalizeTokens(a).join(' ') === normalizeTokens(b).join(' ')
+      for (const p of prefixes) {
+        // vergessener Name: nur das Vorwort steht da
+        if (spoken(`Batumi Traffic ${p} 41`, asCallsign).slots[1].status === 'ok') accepted.push(`„${p}“ als Rufzeichen ${a}`)
+        if (spoken(`${a} Traffic Colt 41 ${p}`, asPlace).slots[2].status === 'ok') accepted.push(`„${p}“ als Platz ${a}`)
+        for (const b of names) {
+          if (same(b)) continue
+          if (spoken(`Batumi Traffic ${p} ${b} 41`, asCallsign).slots[1].status === 'ok') accepted.push(`„${p} ${b}“ als Rufzeichen ${a}`)
+          if (spoken(`${a} Traffic Colt 41 ${p} ${b}`, asPlace).slots[2].status === 'ok') accepted.push(`„${p} ${b}“ als Platz ${a}`)
+        }
+      }
+    }
+    expect(accepted.slice(0, 20), `${accepted.length} Verwechslungen`).toEqual([])
+    // Fälle aus dem Review
+    const awacs = [seg('Overlord', 'addressee'), seg('Uzi three one', 'callsign', { critical: true }), seg('bogey dope', 'request')]
+    expect(spoken('Overlord, this is Hawg 3-1, bogey dope', awacs).correct).toBe(false)
+    expect(spoken('Overlord, this is three one, bogey dope', awacs).correct).toBe(false)
+    const taxi = [seg('Daegu Traffic', 'addressee'), seg('Colt four one', 'callsign', { critical: true }), seg('taxiing to runway one eight', 'intent', { critical: true }), seg('Daegu', 'info')]
+    expect(spoken('Okay, Daegu traffic, Colt 4-1, taxiing to runway 18.', taxi).correct).toBe(false)
+    expect(spoken('Daegu traffic, Colt 4-1, taxiing to runway 18, okay.', taxi).correct).toBe(false)
+  }, 60_000)
 
   it('Artikel dürfen beim Sprechen fehlen', () => {
     const call = [seg('Ghost five one', 'callsign'), seg('diverting to the nearest airfield', 'intent')]
@@ -465,8 +628,8 @@ describe('Anzeige: erkannte Zahlen in Worten', () => {
   })
 })
 
-describe('Spur C: getippt auch Ziffern', () => {
-  it('Übungen und Szenarien aus Spur C erlauben Ziffern, die Kernmodule nicht', () => {
+describe('CAS (Modul E3): getippt auch Ziffern', () => {
+  it('Übungen und Szenarien aus dem CAS-Modul erlauben Ziffern, die übrigen Module nicht', () => {
     expect(typedDigitsFor({ drillId: 'track-c-l7-decoder' })).toBe(true)
     expect(typedDigitsFor({ drillId: 'track-c-l1-ready' })).toBe(true)
     expect(typedDigitsFor({ scenarioId: 'track-c-s1-auf-station' })).toBe(true)
@@ -475,7 +638,7 @@ describe('Spur C: getippt auch Ziffern', () => {
     expect(typedDigitsFor({ drillId: 'gibt-es-nicht' })).toBe(false)
   })
 
-  it('Inhalt: Teile mit Zahlen in Worten haben nur in Spur C eine Variante mit Ziffern', () => {
+  it('Inhalt: Teile mit Zahlen in Worten haben nur im CAS-Modul eine Variante mit Ziffern', () => {
     type Seg = { text: string; alt?: readonly string[]; weak?: readonly string[] }
     const found = new Set<string>()
     const check = (where: string, segs: readonly Seg[]) => {
@@ -485,10 +648,10 @@ describe('Spur C: getippt auch Ziffern', () => {
       }
     }
     const env = (seed: string) => ({ rng: createRng(seed), content: index, self: { name: 'Colt', flight: 3, position: 1 } })
-    const spurC = (moduleId: string | undefined) => !!moduleId && !!index.modules.get(moduleId)?.typedDigits
+    const digitsModule = (moduleId: string | undefined) => !!moduleId && !!index.modules.get(moduleId)?.typedDigits
     for (const [id, x] of index.exchanges) {
       const usedIn = [...index.drills.entries()].filter(([, d]) => (d as { call?: string }).call === id).map(([drillId]) => drillId)
-      if (spurC(moduleOf(index, { exchangeId: id })) || usedIn.some((d) => typedDigitsFor({ drillId: d }))) continue
+      if (digitsModule(moduleOf(index, { exchangeId: id })) || usedIn.some((d) => typedDigitsFor({ drillId: d }))) continue
       for (let i = 0; i < 3; i++) check(id, resolveExchange(x, env(`${id}${i}`)).transmissions.flatMap((t) => t.segments))
     }
     for (const [id, sc] of index.scenarios) {
@@ -572,8 +735,8 @@ describe('Freitext: gesprochen', () => {
   })
 
   it('Erkennungshinweise einer Freitext-Übung: das Modul ihrer Lektion (auch für Fragen der Modulprüfung)', () => {
-    expect(moduleOf(index, { drillId: 'm1-l3-input-frequency' })).toBe('m1')
-    expect(moduleOf(index, { drillId: 'm5-l1-x-angels-own' })).toBe('m5')
+    expect(moduleOf(index, { drillId: 'm1-l3-input-frequency' })).toBe('g1')
+    expect(moduleOf(index, { drillId: 'm5-l1-x-angels-own' })).toBe('e1')
     expect(moduleOf(index, { drillId: 'gibt-es-nicht' })).toBeUndefined()
   })
 })

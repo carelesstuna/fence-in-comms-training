@@ -1,6 +1,6 @@
 ---
 id: track-c-l3
-module: track-c
+module: e3
 order: 3
 title: "Readback: Line 4, Line 6 und Restriktionen"
 summary: Genau das Pflicht-Set zurücklesen, Korrekturen des JTAC erkennen und Danger Close mitlesen – dann der erste ganze Check-in.
@@ -32,7 +32,7 @@ zusätzliche Zahl ist eine Gelegenheit für einen Dreher.
 Die **Reihenfolge** ist in den Quellen nicht einheitlich. Die DCS-Handbücher kennen einen Readback nach den Remarks:
 Zielort, Zielhöhe und – falls genannt – Angriffskurs. Der JTAC-Leitfaden der Community lässt nach dem 9-Line erst Line 4
 und 6 zurücklesen, gibt dann die Remarks und lässt die Restriktionen noch einmal zurücklesen. Der Pflichtumfang ist in
-beiden derselbe. Diese Spur übt die erste Form.
+beiden derselbe. Dieses Modul übt die erste Form.
 :::
 
 ---

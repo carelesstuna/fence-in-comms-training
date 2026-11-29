@@ -1,4 +1,4 @@
-# Spur W, Szenario S1 (Lektion w-l3): Alarmstart mit einer Leitstelle am Boden statt AWACS.
+# Modul Z2, Szenario S1 (Lektion w-l3): Alarmstart mit einer Leitstelle am Boden statt AWACS.
 # Ablauf: Leitstelle einstellen → Scramble mit Vector/Angels/Buster → Bogey Dope → Tally → Pancake mit
 # Pigeons. Brevity laut ATP 1-02.1 (2020/21); die Gesprächsformen sind Beispiele (community), wie sie auf
 # Servern mit menschlichem GCI und mit SkyEye üblich sind.
@@ -118,7 +118,7 @@ steps:
           - { text: tally, role: brevity }
     explain: >-
       TALLY – Gegner in Sicht. „Tally-ho“ ist das alte RAF-Wort, CONTACT meint das eigene Radar, VISUAL ein
-      eigenes Flugzeug. Was im Luftkampf weiter passiert, übt die später geplante Spur Luftkampf.
+      eigenes Flugzeug. Was im Luftkampf weiter passiert, übt das später geplante Modul E2 (Luftkampf im Verband).
 
   - stage: Heimweg
     place: Auf dem Heimweg

@@ -16,7 +16,7 @@ Ein Funkgerät kann nicht jede beliebige Frequenz einstellen, sondern springt in
 **25 kHz** ist das Raster im militärischen UHF-Band und im militärischen VHF: 251,000 – 251,025 – 251,050 –
 251,075 … Deshalb enden alle Frequenzen auf 00, 25, 50 oder 75, und deshalb haben sie drei Nachkommastellen.
 Das ARC-164 der F-16 kommt so im UHF-Band auf 7.000 Kanäle (Hangar-Karte „Zwei Funkgeräte, vier Jahrzehnte“ in
-Modul 2, Lektion 1). Nullen am Ende spricht niemand mit: **251.250** ist „two five one point two five“ – und die
+Modul 4, Lektion 3). Nullen am Ende spricht niemand mit: **251.250** ist „two five one point two five“ – und die
 App behandelt 251.250 und 251.25 deshalb gleich.
 
 **8,33 kHz** ist das Raster im zivilen VHF-Band in Europa. Der Himmel ist dort so voll, dass 25 kHz nicht mehr

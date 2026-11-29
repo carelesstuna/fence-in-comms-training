@@ -42,8 +42,8 @@ Weitere Anweisungen für das Gerät:
 | stop squawk | Transponder ausschalten |
 
 :::warn
-**„standby“ ist nicht „standby“.** Am Transponder heißt es: Gerät schweigt. Das Standardwort :term[standby] aus
-Modul 1 heißt dagegen „Warte, ich melde mich“. Wer „squawk standby“ hört, wartet also nicht auf den Lotsen,
+**„standby“ ist nicht „standby“.** Am Transponder heißt es: Gerät schweigt. Das Standardwort :term[standby]
+heißt dagegen „Warte, ich melde mich“. Wer „squawk standby“ hört, wartet also nicht auf den Lotsen,
 sondern stellt das Gerät um.
 :::
 
@@ -65,7 +65,7 @@ bekommst und die Behörde nichts anderes vorschreibt).
 Für die Flugsicherung ist ein Flight in **Standard-Formation** (höchstens 1 NM seitlich oder längs, 100 ft in
 der Höhe) ein einziges Flugzeug. Dann squawkt nur der Lead den zugewiesenen Code, alle anderen stehen auf
 **standby**. Dazu sagt der Lotse „squawk standby“ oder „stop squawk“. In einer „nonstandard formation“ bekommt
-dagegen jedes Flugzeug einen eigenen Code. Wie das im Alltag klingt, zeigt Modul 3 bei Departure.
+dagegen jedes Flugzeug einen eigenen Code. Wie das im Alltag klingt, zeigt Modul 2 bei Departure.
 
 ## IFF: dasselbe Gerät, mehr Modes
 
@@ -96,14 +96,14 @@ SPADES heißt nicht „Feind“. Vielleicht hat nur jemand den Transponder falsc
 
 ## Wo dir das begegnet
 
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 1): Der Squawk gehört zu den Dingen, die du zurückliest.
-- [Guard](/lesson/m2-l3) (Modul 2): Wer abgefangen wird, stellt 7700 ein.
-- [Ground](/lesson/m3-l3) (Modul 3): Der Squawk steht in der IFR-Freigabe.
-- [Am Bahnende](/lesson/m3-l4) (Modul 3): IFF ist Teil der Checkliste vor dem Start.
-- [Departure](/lesson/m3-l6) (Modul 3): ein Squawk für den ganzen Flight.
-- [Fence in, fence out](/lesson/m4-l3) (Modul 4): IFF auf die Einstellung aus dem Briefing.
+- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Der Squawk gehört zu den Dingen, die du zurückliest.
+- [Guard](/lesson/m2-l3) (Modul 3): Wer abgefangen wird, stellt 7700 ein.
+- [Ground](/lesson/m3-l3) (Modul 2): Der Squawk steht in der IFR-Freigabe.
+- [Am Bahnende](/lesson/m3-l4) (Modul 2): IFF ist Teil der Checkliste vor dem Start.
+- [Departure](/lesson/m3-l6) (Modul 2): ein Squawk für den ganzen Flight.
+- [Fence in, fence out](/lesson/m4-l3) (Modul E1): IFF auf die Einstellung aus dem Briefing.
 - [Wenn etwas schiefgeht](/lesson/m4-l7) (Modul 4): 7600 bei Funkausfall.
-- [Declare](/lesson/m5-l5) (Modul 5): PAINTS, SPADES und SQUAWKING.
+- [Declare](/lesson/m5-l5) (Modul E1): PAINTS, SPADES und SQUAWKING.
 
-Die KI-Lotsen von DCS und BMS achten laut Modul 3 nicht auf den Transponder. Bei menschlichen Lotsen und beim
+Die KI-Lotsen von DCS und BMS achten laut Modul 2 nicht auf den Transponder. Bei menschlichen Lotsen und beim
 AWACS zählt er.

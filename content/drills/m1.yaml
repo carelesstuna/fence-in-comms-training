@@ -1,4 +1,11 @@
-# Übungen für Modul 1 (Grundausbildung).
+# Übungen aus dem früheren Modul 1 (Grundausbildung). Die Lektionen stehen heute in mehreren Modulen; eine Übung gehört
+# zu der Lektion, in der sie eingebunden ist (IDs bleiben, damit Wiederholungskarten gültig bleiben):
+#   m1-l1, m1-l2, m1-l3 – Modul 1 (Platzrunde ohne Tower); m1-l5, m1-l6 – Modul 2; m1-l4 – Modul 4.
+#   Mit Tower und Ground (Radio Check, Anlassfreigabe, Rollfreigabe) sind m1-l1-anatomy-addressee, m1-l1-who-answers,
+#   m1-l1-build-radio-check und m1-l2-taxi-letters nach m1-l6 gezogen, m1-l1-anatomy-request, m1-l1-build-startup und
+#   m1-l2-call-startup nach m1-l5. Die Kurse (m1-l3-heading-spoken, m1-l3-input-heading) stehen in m2-l8, die
+#   angels-Übungen (m1-l3-input-angels, m1-l3-build-angels, m1-l3-match-height-words) in m5-l1, m1-l3-match-kinds und
+#   m1-l1-build-clear (Piste frei, erklärt in m3-l7) in g1-einflug und m1-l3-ops-check (Treibstoff) in m4-l4.
 # Typen: choice, match, build, anatomy, input, generated – siehe content/README.md
 
 # ------------------------------------------------------------ Lektion 1: Aufbau eines Funkspruchs
@@ -13,11 +20,11 @@
 - id: m1-l1-anatomy-callsign
   type: anatomy
   exam: true
-  call: m1-startup-request
+  call: m3-traffic-taxi
   transmission: 0
   target: callsign
-  prompt: Tippe auf den Teil, der sagt, **wer** hier funkt.
-  explain: Das eigene Rufzeichen folgt direkt auf den Adressaten.
+  prompt: Tippe in dieser Selbstansage auf den Teil, der sagt, **wer** hier funkt.
+  explain: Das eigene Rufzeichen folgt direkt auf den Adressaten „… Traffic“.
 
 - id: m1-l1-anatomy-request
   type: anatomy
@@ -87,20 +94,97 @@
   call: m1-radio-check
   situation: Du sitzt startbereit im Cockpit und willst wissen, ob dein Funkgerät richtig sendet.
   prompt: Bau den Radio Check an den Tower zusammen.
-  distractors: [over, please]
+  distractors: ["{airfield.name} Ground", "{airfield.name} Traffic", "{wingman|spoken}", loud and clear, read you five, over]
+  pick: 3
   explain: >-
-    Adressat, Rufzeichen, Anliegen. Die Frequenz zum Schluss ist eine hilfreiche Ergänzung. „please“ und „over“ sind
-    überflüssig: Dass du fertig bist, hört der Tower, wenn du die Taste loslässt.
+    Adressat, Rufzeichen, Anliegen. Die Frequenz zum Schluss ist eine hilfreiche Ergänzung. Wie gut er dich hört
+    („loud and clear“, „read you five“), sagt dir der Tower in seiner Antwort. „over“ ist überflüssig: Dass du fertig
+    bist, hört der Tower, wenn du die Taste loslässt.
 
 - id: m1-l1-build-startup
   type: build
   call: m1-startup-request
   situation: Du stehst kalt auf dem Vorfeld und hast die ATIS gehört.
   prompt: Bau deine Bitte an Ground um die Anlassfreigabe.
-  distractors: ["{wingman|spoken}", "request taxi"]
+  distractors: ["{wingman|spoken}", request taxi, "{airfield.name} Tower", request takeoff, startup approved, radio check]
+  pick: 3
   explain: >-
     „request taxi“ wäre der nächste Schritt – erst kommt die Anlassfreigabe. Und das Rufzeichen deines
-    Wingman hat in deiner Anfrage nichts zu suchen.
+    Wingman hat in deiner Anfrage nichts zu suchen. Das Anlassen gehört zu Ground, nicht zum Tower. „startup
+    approved“ ist die Antwort von Ground.
+
+# Selbstansage (Modul 1, Platzrunde ohne Tower)
+- id: m1-l1-anatomy-traffic
+  type: anatomy
+  call: m3-traffic-taxi
+  transmission: 0
+  target: addressee
+  prompt: Tippe in dieser Selbstansage auf den Teil, der sagt, **wen** der Pilot ruft.
+  explain: >-
+    „… Traffic“ – alle, die auf der Platzfrequenz zuhören. Der Adressat kommt immer zuerst. So horchen alle auf, die an
+    diesem Platz fliegen, und die anderen können weghören.
+
+- id: m1-l1-anatomy-intent
+  type: anatomy
+  call: m3-traffic-taxi
+  transmission: 0
+  target: intent
+  prompt: Tippe auf den Teil, der sagt, **was** der Pilot tut.
+  explain: >-
+    „taxiing to runway …“ – er rollt zu dieser Piste. Er fragt nicht, er sagt an. Die Nachricht kommt nach Adressat und
+    Rufzeichen, zum Schluss noch einmal der Platzname.
+
+- id: m1-l1-addressee-traffic
+  type: choice
+  vars:
+    af: { pool: airfields }
+  prompt: Auf {af.name} ist heute kein Tower besetzt. Mit welchem Adressaten beginnt jede deiner Ansagen?
+  options:
+    - "{af.name} Traffic"
+    - "{af.name} Tower"
+    - "{af.name} Ground"
+    - Mit deinem eigenen Rufzeichen
+  answer: 0
+  explain: >-
+    „Traffic“ heißt: alle, die an diesem Platz fliegen und zuhören. Tower und Ground gibt es heute nicht. Dein
+    Rufzeichen kommt an zweiter Stelle.
+
+- id: m1-l1-no-request
+  type: choice
+  prompt: Ohne Tower sagst du „taxiing to runway …“ statt „request taxi“. Warum?
+  options:
+    - Niemand erteilt Freigaben – du sagst an, was du nach eigener Prüfung tust.
+    - „request“ dürfen nur Militärpiloten benutzen, zivile Piloten sagen es nicht.
+    - Ohne Tower muss man schneller sprechen – „taxiing“ ist die kürzere Form.
+    - Weil auf einem Platz ohne Tower die anderen Piloten die Rollfreigabe geben.
+  answer: 0
+  explain: >-
+    Eine Selbstansage ist eine Information, keine Frage: Du sagst an, was du tust, nachdem du geschaut und gehört hast,
+    dass nichts im Weg ist. Niemand antwortet – und niemand muss antworten.
+
+# Eingebunden in g1-einflug (Von außen dazukommen): „clear of runway“ und die Haltelinie kommen erst in m3-l7 und m1-l2
+- id: m1-l1-build-clear
+  type: build
+  call: g1-traffic-clear
+  vars:
+    # Der Rollweg, über den du abgerollt bist – als Falle: frei meldest du die Piste, nicht den Rollweg.
+    tw: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
+  situation: >-
+    Kein Tower besetzt, alle sagen sich auf der Platzfrequenz selbst an. Du bist auf Piste **{wx.runway}** gelandet und
+    über Rollweg **{tw}** hinter die Haltelinie gerollt.
+  prompt: Bau die Ansage, dass die Piste wieder frei ist.
+  distractors:
+    - "{af.name} Tower"
+    - "clear of taxiway {tw}"
+    - "vacating runway {wx.runway|spoken}"
+    - "taxiing to runway {wx.runway|spoken}"
+    - request taxi
+    - over
+  pick: 3
+  explain: >-
+    Wen – wer – was – und der Platz noch einmal am Ende. Frei meldest du die Piste mit ihrer Nummer, nicht den
+    Rollweg – und erst, wenn du hinter der Haltelinie stehst: „vacating“ hieße, du rollst gerade erst herunter. Ohne
+    Tower rufst du „Traffic“ und sagst an, statt zu bitten.
 
 # ------------------------------------------------------------ Lektion 2: Buchstabieralphabet
 - id: m1-l2-why-alphabet
@@ -146,16 +230,17 @@
 
 - id: m1-l2-german
   type: choice
-  prompt: Du sollst die Wegpunkt-Kennung „BK“ durchgeben. Was sagst du?
+  prompt: Du stehst am Rollweg **K** und willst das in deiner Ansage vor dem Rollen sagen. Wie heißt der Rollweg im Funk?
   options:
-    - Bravo Kilo
-    - Berta Konrad
-    - Baker King
-    - Bee Kay
+    - Kilo
+    - Kaufmann
+    - King
+    - Kay
   answer: 0
   explain: >-
-    Im Flugfunk gilt nur das ICAO/NATO-Alphabet. „Berta, Konrad“ ist die frühere deutsche
-    Buchstabiertafel fürs Telefon, und „Baker, King“ stammt aus dem alten Alphabet von vor 1956.
+    Im Flugfunk gilt nur das ICAO/NATO-Alphabet: „at taxiway Kilo“. „Kaufmann“ stammt aus der früheren deutschen
+    Buchstabiertafel fürs Telefon, „King“ aus dem alten Alphabet von vor 1956, und „Kay“ ist nur der englische Name des
+    Buchstabens – im Rauschen geht er leicht unter.
 
 - id: m1-l2-taxi-letters
   type: input
@@ -179,10 +264,18 @@
   transmission: 0
   situation: Dein Flight hat **zwei** Flugzeuge. Ihr habt angelassen und steht auf dem Vorfeld.
   prompt: Bau deine Anfrage an Ground, um zur Startbahn zu rollen.
-  distractors: [request startup, "{wingman|spoken}", flight of four]
+  distractors:
+    - request startup
+    - "{wingman|spoken}"
+    - flight of four
+    - "{airfield.name} Tower"
+    - "taxiing to runway {airfield.runway|spoken}"
+    - "hold short of runway {airfield.runway|spoken}"
+  pick: 3
   explain: >-
     Adressat, Rufzeichen, dann die Zusatzinfos (Anzahl, ATIS-Buchstabe) und zum Schluss das Anliegen.
-    Als Lead sprichst du für beide – dein Wingman sagt hier nichts.
+    Als Lead sprichst du für beide – dein Wingman sagt hier nichts. Ground ist besetzt, also bittest du ums Rollen,
+    statt es anzusagen; Runway und Rollhalt nennt dir Ground erst in der Freigabe.
 
 - id: m1-l2-call-startup
   type: call
@@ -203,6 +296,86 @@
     - ["information {atis}", ATIS-Kennung – welche Wetterausgabe du gehört hast]
     - [taxi via Alfa, Rollweg auf dem Flugplatz]
     - [Kilo Mike, Gitterquadrat einer Koordinate (z. B. vom JTAC)]
+
+# Rollen zur Piste (Modul 1): Pistennummern, Haltelinie, Selbstansage beim Rollen
+- id: m1-l2-runway-spoken
+  type: generated
+  generator: number-to-spoken
+  params: { kind: runway }
+
+- id: m1-l2-reciprocal
+  type: input
+  vars:
+    rwy: { number: runway }
+    back: { derive: reciprocal, from: rwy }
+  prompt: >-
+    Ein Ende der Piste trägt die Nummer **{rwy}**. Welche Nummer steht am anderen Ende? Tippe sie als Zahl, zweistellig
+    (z. B. 09).
+  accept: ["{back}"]
+  placeholder: z. B. 09
+  explain: >-
+    {back}. Das andere Ende zeigt in die Gegenrichtung, also 180° weiter – in der Nummer sind das 18. Auf der Piste
+    {rwy} startest du Richtung {rwy}0°, auf der {back} Richtung {back}0°.
+
+- id: m1-l2-chart-active
+  type: chart-tap
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, wind: light }
+    cp: { commplan: true, airfield: af }
+    apt: { chart: airport, airfield: af, commplan: cp, weather: wx }
+  chart: apt
+  prompt: >-
+    Kein Tower besetzt – die Piste suchst du selbst aus. Der Wind kommt aus **{wx.windDir}°** mit {wx.windSpeed} Knoten.
+    Tippe auf die Piste, auf der du startest.
+  target: rwy:active
+  explain: >-
+    Gestartet und gelandet wird gegen den Wind – auf der Piste, deren Nummer am nächsten an der Windrichtung liegt:
+    hier {wx.runway}. Ist schon Verkehr da, nimmst du dieselbe Piste wie er.
+
+- id: m1-l2-hold-short
+  type: choice
+  prompt: >-
+    Kein Tower besetzt. Du rollst auf die Haltelinie vor der Piste zu: zwei durchgezogene und zwei gestrichelte gelbe
+    Linien. Was tust du?
+  options:
+    - Vor den durchgezogenen Linien halten, Piste und Anflug prüfen, hinhören, dann den Start ansagen.
+    - Ohne anzuhalten auf die Piste rollen – die Haltelinie gilt nur, wenn ein Tower besetzt ist.
+    - Vor den durchgezogenen Linien halten und warten, bis jemand auf der Platzfrequenz die Piste freigibt.
+    - Vor den gestrichelten Linien halten, nach Verkehr schauen und dann „request takeoff“ funken.
+  answer: 0
+  explain: >-
+    Von der durchgezogenen Seite her hältst du davor an – im Funk heißt das „hold short“. Ohne Tower gibt dir niemand
+    die Piste frei: Du prüfst selbst, ob noch jemand auf der Piste ist und ob jemand zur Landung anfliegt – auch aus der
+    Gegenrichtung –, und sagst dann an, dass du startest. Anfragen musst du nichts.
+
+- id: m1-l2-runway-occupied
+  type: choice
+  prompt: >-
+    Kein Tower besetzt. Du stehst an der Haltelinie, im Anflug auf die Piste ist niemand zu sehen. Vor einer Minute hat
+    jemand angesagt, dass er gleich landet. Jetzt rollt dieses Flugzeug noch auf der Piste aus, eine Meldung „clear of
+    runway“ (Piste frei) kam nicht. Was tust du?
+  options:
+    - Warten, bis es hinter einer Haltelinie steht oder „clear of runway“ meldet, dann den Start ansagen.
+    - Den Start ansagen und aufrollen – im Anflug ist niemand, und bis du abhebst, ist das andere Flugzeug abgerollt.
+    - Schon auf die Piste rollen und dort warten, damit dir niemand zuvorkommt, bis das andere Flugzeug abgerollt ist.
+    - „Request runway“ funken und warten, bis der andere Pilot dir die Piste auf der Platzfrequenz freigibt.
+  answer: 0
+  explain: >-
+    Frei ist die Piste erst, wenn das gelandete Flugzeug hinter einer Haltelinie steht – meist hörst du dann „clear of
+    runway …“. Ohne Tower wartest du nicht auf der Piste; aufrollen und warten gibt es nur auf Anweisung eines Towers.
+
+- id: m1-l2-call-traffic-taxi
+  type: call
+  call: m3-traffic-taxi
+  situation: >-
+    Kein Tower besetzt, alle sagen sich auf der Platzfrequenz selbst an. Du stehst angelassen {spot}. Der Wind passt zu
+    Piste **{wx.runway}**.
+  prompt: Sag dich an, bevor du losrollst.
+  hint: Platz Traffic – Rufzeichen – (wo du stehst) – was du tust – Platzname
+  explain: >-
+    „{af.name} Traffic, {callsign|spoken}, {spot|spoken}, taxiing to runway {wx.runway|spoken}, {af.name}.“ Den Ort
+    am Platz darfst du weglassen, die Pistennummer nicht. Einen Rollweg nennst du mit dem Buchstabierwort.
 
 # ------------------------------------------------------------ Lektion 3: Zahlen im Funk
 - id: m1-l3-niner
@@ -243,7 +416,8 @@
     „heading {hdg|spoken}“: Kurse sind immer dreistellig und werden Ziffer für Ziffer gesprochen. Der Lotse sagt dazu
     „fly heading …“ oder mit Drehrichtung „turn left heading …“. Beim Zurücklesen nennst du die Drehrichtung mit.
 
-- id: m1-l3-north
+# Prüfungsfrage zu Kursen – der Stoff steht heute in m2-l8 (Modul 2), m1-l6 wiederholt ihn beim Readback
+- id: m2-l8-x-north
   type: choice
   exam: true
   prompt: Du sollst genau nach Norden fliegen. Wie lautet die Anweisung?
@@ -254,22 +428,6 @@
     - heading zero
   answer: 0
   explain: Norden ist im Funk immer 360, nie 000. Kurse sind dreistellig und laufen von 001 bis 360.
-
-- id: m1-l3-angels-meaning
-  type: choice
-  exam: true
-  vars:
-    ang: { number: angels }
-  prompt: Ein Flight meldet „angels {ang|spoken}“. Wie hoch fliegt er?
-  options:
-    - "{ang}.000 Fuß über dem Meer"
-    - "{ang}00 Fuß über Grund"
-    - "{ang}.000 Meter über dem Meer"
-    - "{ang}.000 Fuß über dem Platz"
-  answer: 0
-  explain: >-
-    „angels“ heißt Tausend Fuß über dem Meer, wie der Höhenmesser mit QNH. Danach kommen nur die Tausender, Ziffer für
-    Ziffer – kein „thousand“ mehr dahinter. Hundert Fuß über Grund wären „cherubs“.
 
 - id: m1-l3-input-angels
   type: input
@@ -288,14 +446,82 @@
   hint: Ziffer für Ziffer. Der Punkt heißt „point“ (US-Militär) oder „decimal“ (ICAO).
   explain: Beide Varianten für den Punkt sind richtig. Wichtig ist, dass jede Ziffer einzeln kommt.
 
+# Nur Höhen bzw. Frequenzen: Kurse, angels, Treibstoff und Zeit lehrt m1-l3 nicht mehr
 - id: m1-l3-number-to-spoken
   type: generated
   exam: true
   generator: number-to-spoken
+  params: { kind: altitude }
 
 - id: m1-l3-spoken-to-number
   type: generated
   generator: spoken-to-number
+  params: { kind: uhf }
+
+- id: m1-l3-input-vhf
+  type: input
+  vars:
+    f: { number: vhf }
+  prompt: Die Platzfrequenz ist heute die VHF-Frequenz **{f}**. Wie sprichst du sie im Funk?
+  accept: ["{f|spoken}"]
+  hint: Ziffer für Ziffer. Der Punkt heißt „point“ (US-Militär, FAA) oder „decimal“ (ICAO).
+  explain: >-
+    „{f|spoken}“. Jede Ziffer einzeln, auch hinter dem Punkt. Für den Punkt gelten „point“ und „decimal“ gleich.
+
+- id: m1-l3-input-altitude
+  type: input
+  vars:
+    alt: { number: altitude, range: [1000, 4500], step: 500 }
+  prompt: Dein Höhenmesser zeigt **{alt} ft**. Wie sprichst du die Höhe im Funk – in Fuß, ohne „feet“?
+  accept: ["{alt|spoken}"]
+  placeholder: Höhe eintippen …
+  explain: >-
+    „{alt|spoken}“: die Tausender Ziffer für Ziffer, dann „thousand“, die Hunderter als „hundred“. In der Platzrunde
+    sprichst du Höhen immer so.
+
+- id: m1-l3-chart-ctaf
+  type: chart-tap
+  vars:
+    af: { pool: airfields }
+    # mit Comm Plan, damit der Funkblock mehrere Frequenzen zeigt und man die richtige wirklich suchen muss
+    cp: { commplan: true, airfield: af }
+    apt: { chart: airport, airfield: af, commplan: cp }
+  chart: apt
+  prompt: >-
+    Auf {af.name} ist heute kein Tower besetzt. Laut Missionsbriefing sagen sich alle auf der Frequenz des Towers selbst
+    an. Tippe auf der Platzkarte auf die Frequenz, die du einstellst.
+  target: tower
+  explain: >-
+    Die Tower-Frequenz (TWR). Ist der Tower nicht besetzt, dient sie oft als gemeinsame Platzfrequenz – das FAA AIM
+    nennt sie dann CTAF. Was im Briefing steht, geht vor.
+
+- id: m1-l3-where
+  type: choice
+  prompt: Du willst auf einem Platz ohne Tower fliegen. Wo schaust du zuerst nach, welche Platzfrequenz gilt?
+  options:
+    - Im Missionsbriefing bzw. auf der Comm Card im Kneeboard
+    - Ich nehme einfach die Frequenz vom letzten Flug
+    - Ich frage auf irgendeiner Frequenz „any traffic, say frequency“
+    - Gar nicht – ohne Tower braucht man keine Frequenz
+  answer: 0
+  explain: >-
+    Was die Mission vorgibt, gilt. Steht dort nichts, hilft die Platzkarte oder in DCS das Flugplatzfenster der
+    F10-Karte. In BMS stehen die Frequenzen im Comm Plan bzw. auf der Line-up-Card.
+
+- id: m1-l3-where-dcs
+  type: choice
+  sims: [dcs]
+  prompt: >-
+    In DCS steht im Missionsbriefing keine Platzfrequenz. Wo findest du in der Sim die Frequenz des Platzes?
+  options:
+    - Auf der F10-Karte den Platz anklicken – das Flugplatzfenster zeigt sie
+    - Im Funkmenü unter „F5 ATC“ – dort sagt die Sim sie beim Aufrufen an
+    - In den DCS-Optionen bei den Einstellungen deines Flugzeugmoduls
+    - Nirgends – Plätze in DCS haben keine Frequenzen, du funkst nur über Guard
+  answer: 0
+  explain: >-
+    Das Flugplatzfenster der F10-Karte zeigt die ATC-Frequenzen des Platzes, je Band eine. Manche Missionen sagen
+    ausdrücklich, dass ihre Comm Card gilt – dann nimm die.
 
 - id: m1-l3-two-fifty
   type: choice
@@ -310,26 +536,24 @@
   explain: >-
     Jede Ziffer einzeln ist langsamer, aber robust: Geht eine Silbe verloren, fehlt eine Ziffer –
     und das fällt auf. Bei „fifty“ gegen „fifteen“ fällt es nicht auf. Eine Ausnahme lernst du später: Im Lagebild
-    spricht der AWACS Entfernungen und Höhen als ganze Zahl (Modul 5, Lektion 2).
+    spricht der AWACS Entfernungen und Höhen als ganze Zahl (Modul E1, Lektion 4).
 
+# Eingebunden in g1-einflug (Von außen dazukommen): die Zahlen, die dir auf dem Weg in die Platzrunde begegnen
 - id: m1-l3-match-kinds
   type: match
   vars:
-    ang: { number: angels }
-    fuel: { number: fuel }
     # Luftdruck in der Form eines gewürfelten Platzes: mal „altimeter“ (inHg), mal „QNH“ (hPa)
     af: { pool: airfields }
     altim: { number: pressure, airfield: af }
-    hdg: { number: heading }
-    t: { number: time }
+    rwy: { number: runway }
+    alt: { number: altitude, range: [1500, 4500], step: 500 }
     f: { number: uhf }
   prompt: Ordne jede Funkzahl ihrer Bedeutung zu.
   pairs:
-    - ["angels {ang|spoken}", "Höhe: {ang}.000 Fuß über dem Meer"]
-    - ["state {fuel|spoken}", "Treibstoff: {fuel} (Tausend Pfund)"]
     - ["{altim.word} {altim|spoken}", "Luftdruck: {altim} {altim.unit}"]
-    - ["heading {hdg|spoken}", "Steuerkurs: {hdg}°"]
-    - ["{t|spoken} Zulu", "Uhrzeit: {t} UTC"]
+    - ["runway {rwy|spoken}", "Piste {rwy}"]
+    - ["{alt|spoken}", "Höhe: {alt} ft über dem Meer"]
+    - ["ten miles north", "Position: zehn Meilen nördlich vom Platz"]
     - ["{f|spoken}", "Frequenz: {f} MHz"]
 
 - id: m1-l3-match-height-words
@@ -365,23 +589,8 @@
     Treibstoff wird in Tausend Pfund gemeldet, mit einer Nachkommastelle. Die Rechnung „reicht das
     noch?“ macht jeder selbst – gemeldet wird nur die Zahl.
 
-- id: m1-l3-time
-  type: choice
-  exam: true
-  vars:
-    t: { number: time }
-  prompt: „{t|spoken} Zulu“ – was ist gemeint?
-  options:
-    - "{t} Uhr UTC (Weltzeit)"
-    - "{t} Uhr Ortszeit am Startplatz"
-    - "{t} Uhr Ortszeit am Zielplatz"
-    - "{t} Uhr deiner Ortszeit zu Hause am PC"
-  answer: 0
-  explain: >-
-    Zeiten sind vierstellig, und „Zulu“ ist der Buchstabe Z für die Weltzeit UTC. Sie gilt überall gleich, egal wo
-    du startest, landest oder vor dem Bildschirm sitzt. So gibt es keine Verwirrung über Zeitzonen.
-
-- id: m1-l3-anatomy-altimeter
+# Prüfungsfrage zum Luftdruck im Approach-Funkspruch – der Funkspruch steht heute in m1-l6 (Modul 2)
+- id: m1-l6-x-anatomy-altimeter
   type: anatomy
   exam: true
   call: m1-approach-numbers
@@ -397,9 +606,11 @@
   call: m1-awacs-checkin-angels
   situation: Du fliegst auf **{ang}.000 Fuß** und kommst in das Gebiet des AWACS.
   prompt: Bau deine Anmeldung beim AWACS – mit der Höhe im taktischen Format.
-  distractors: ["angels {ang|spoken} thousand", over]
+  distractors: ["angels {ang|spoken} thousand", "{ang|spoken} thousand", checking out, picture clean, over]
+  pick: 3
   explain: >-
-    Adressat, Rufzeichen, Anmeldung, Höhe. „angels“ enthält das „thousand“ schon. Und „over“ hört man
+    Adressat, Rufzeichen, Anmeldung, Höhe. „angels“ enthält das „thousand“ schon; Tausender mit „thousand“ ohne
+    „angels“ sind das Format der Flugsicherung. „picture clean“ ist die Antwort des AWACS. Und „over“ hört man
     im Flugfunk kaum – das Ende eines Funkspruchs merkt man auch so.
 
 # ------------------------------------------------------------ Lektion 4: Rufzeichen und Flights
@@ -442,8 +653,12 @@
   call: m1-flight-check
   situation: Ihr habt gerade die Frequenz gewechselt.
   prompt: Prüfe, ob dein Flight mitgekommen ist.
-  distractors: [radio check, over]
-  explain: Flight-Name, dann „check“. „Radio check“ wäre eine Frage nach der Lesbarkeit an eine Bodenstelle.
+  distractors: [radio check, "{callsign|spoken}", Two, push, loud and clear, over]
+  pick: 3
+  explain: >-
+    Flight-Name, dann „check“ – gerufen wird der ganze Flight, nicht ein einzelnes Flugzeug. „Radio check“ wäre eine
+    Frage nach der Lesbarkeit an eine Bodenstelle. „Two“ ist die Antwort deines Wingman. „push“ hast du schon vor dem
+    Wechsel gesagt.
 
 - id: m1-l4-outside
   type: choice
@@ -643,7 +858,7 @@
   answer: 0
   explain: >-
     Eine Ja/Nein-Frage beantwortest du mit „affirm“ oder „negative“. „roger“ und „copy“ heißen nur
-    „verstanden“, nicht „ja“. ICAO schreibt „affirm“ vor, im US-Militär hörst du meist „affirmative“ –
+    „verstanden“, nicht „ja“. ICAO schreibt „affirm“ vor, die FAA und das US-Militär sagen „affirmative“ –
     beides wird verstanden.
 
 - id: m1-l5-roger-wilco
@@ -679,10 +894,11 @@
     Du fliegst auf **{a2}.000 Fuß** und meldest dem AWACS deine Höhe. Dabei sagst du aus Versehen
     „angels {a1|spoken}“.
   prompt: Korrigiere dich im selben Funkspruch.
-  distractors: [sorry, disregard]
+  distractors: [sorry, disregard, I say again, negative, "angels {a2|spoken} thousand"]
+  pick: 3
   explain: >-
     „correction“ und sofort der richtige Wert. „disregard“ würde den GANZEN Funkspruch zurücknehmen –
-    dann müsstest du komplett neu ansetzen.
+    dann müsstest du komplett neu ansetzen. „I say again“ wiederholt nur, was schon gesagt ist.
 
 - id: m1-l5-anatomy-say-again
   type: anatomy
@@ -776,18 +992,29 @@
   transmission: 2
   situation: Du stehst angelassen auf dem Vorfeld. Ground hat dir eben die Rollfreigabe gegeben.
   prompt: Lies die Rollfreigabe zurück.
-  distractors: ["via {twB}, {twA}", roger, cleared for takeoff]
+  distractors:
+    - "via {twB}, {twA}"
+    - roger
+    - cleared for takeoff
+    - "cross runway {airfield.runway|spoken}"
+    - "hold short of taxiway {twB}"
+    - line up and wait
+  pick: 3
   explain: >-
     Runway, Rollweg in der richtigen Reihenfolge, „hold short“ wörtlich, Rufzeichen am Ende. Ein
-    „roger“ würde nicht zeigen, dass du richtig verstanden hast.
+    „roger“ würde nicht zeigen, dass du richtig verstanden hast. Gehalten wird vor der Runway – auf die Bahn
+    darfst du erst mit einer Freigabe des Towers.
 
 - id: m1-l6-build-approach-readback
   type: build
   call: m1-approach-numbers
   situation: Du kommst zurück zum Platz. Approach gibt dir Luftdruck, Kurs und Höhe.
   prompt: Lies alles zurück.
-  distractors: ["right heading {hdg|spoken}", wilco]
-  explain: Alle drei Zahlen, die Drehrichtung beim Kurs und dein Rufzeichen. „wilco“ allein wäre hier zu wenig.
+  distractors: ["right heading {hdg|spoken}", wilco, "{airfield.climb} {alt|spoken}", radar contact, "{airfield.name} Approach"]
+  pick: 3
+  explain: >-
+    Alle drei Zahlen, die Drehrichtung beim Kurs, das Sinken und dein Rufzeichen am Ende – einen Adressaten vorn
+    braucht der Readback nicht. „wilco“ allein wäre hier zu wenig.
 
 - id: m1-l6-input-freq-readback
   type: input
@@ -917,7 +1144,7 @@
     Eine Lehre aus dem Unglück von Teneriffa 1977: Wenn „takeoff“ nur in „cleared for takeoff“
     vorkommt, kann kein halb verstandener Satz wie eine Startfreigabe klingen.
 
-# ------------------------------------------------------------ Lektion 7 (Position 5): Funk und Physik
+# ------------------------------------------------------------ m1-l7: Funk und Physik (Modul 1, Position 8)
 - id: m1-l7-match-propagation
   type: match
   prompt: Was passiert mit der Funkwelle? Ordne zu.
@@ -946,10 +1173,10 @@
   prompt: Wer kann wen am weitesten hören? Sortiere von der größten zur kleinsten Reichweite.
   items:
     - Zwei Jets auf je 10.000 ft, untereinander
-    - Ein Airliner auf 30.000 ft und der Tower
-    - Ein Jet auf 10.000 ft und der Tower
-    - Ein Jet auf 10.000 ft über einem 5.000 ft hohen Hochplateau und der Tower auf dem Plateau
-    - Ein Hubschrauber auf 1.000 ft und der Tower
+    - Ein Airliner auf 30.000 ft und eine Funkstelle am Boden
+    - Ein Jet auf 10.000 ft und eine Funkstelle am Boden
+    - Ein Jet auf 10.000 ft über einem 5.000 ft hohen Hochplateau und eine Funkstelle auf dem Plateau
+    - Ein Hubschrauber auf 1.000 ft und eine Funkstelle am Boden
   explain: >-
     Zwei Jets addieren ihre Reichweiten (120 + 120, rund 240 NM) und schlagen damit sogar den Airliner (rund 210 NM).
     Über dem Plateau zählen nur die 5.000 ft über dem Gelände, also rund 90 statt 120 NM. Der Hubschrauber auf
@@ -958,13 +1185,14 @@
 - id: m1-l7-mountain
   type: choice
   prompt: >-
-    Du fliegst tief in einem Tal. Der Tower liegt 15 NM entfernt hinter einem hohen Bergrücken. Frequenz, Gerät und
-    Modulation stimmen, aber er antwortet nicht. Was ist die wahrscheinlichste Ursache – und was hilft?
+    Du fliegst tief in einem Tal. Der Platz liegt 15 NM entfernt hinter einem hohen Bergrücken, laut Briefing ist dort
+    Betrieb. Frequenz, Gerät und Modulation stimmen, aber von den Ansagen am Platz hörst du nichts. Was ist die
+    wahrscheinlichste Ursache – und was hilft?
   options:
     - Funkschatten hinter dem Berg. Höher steigen, bis du wieder Sichtlinie hast.
-    - Das Funkgerät ist defekt. Lauter stellen und weiter rufen, bis die Antwort kommt.
-    - Die Frequenz ist falsch. Reihum alle Frequenzen durchprobieren, bis jemand antwortet.
-    - Der Tower hat dich überhört. Dieselbe Meldung sofort zweimal hintereinander senden.
+    - Das Funkgerät ist defekt. Lauter stellen und weiter rufen, bis jemand reagiert.
+    - Die Frequenz ist falsch. Reihum alle Frequenzen durchprobieren, bis du etwas hörst.
+    - Die anderen haben dich überhört. Deine Ansage sofort zweimal hintereinander senden.
   answer: 0
   explain: >-
     VHF und UHF breiten sich fast geradeaus aus, ein Berg schattet sie weitgehend ab. Lauter sprechen oder öfter rufen
@@ -973,8 +1201,8 @@
 - id: m1-l7-noise
   type: choice
   prompt: >-
-    Dein Wingman fliegt von dir weg. Je weiter er sich entfernt, desto stärker rauscht und knistert seine Stimme, bis
-    kaum noch Wörter zu verstehen sind. Warum?
+    Ein anderer Pilot verlässt die Platzrunde und fliegt von dir weg. Je weiter er sich entfernt, desto stärker rauscht
+    und knistert seine Stimme, bis kaum noch Wörter zu verstehen sind. Warum?
   options:
     - Sein Signal wird mit der Entfernung schwächer, das Rauschen im Empfänger bleibt gleich.
     - Seine Frequenz verschiebt sich mit der Entfernung langsam nach oben.
@@ -982,6 +1210,5 @@
     - Das Funkgerät sendet bei größerem Abstand mit weniger Leistung, um den Akku zu schonen.
   answer: 0
   explain: >-
-    Das Rauschen bleibt, das Signal wird schwächer. Beim Radio Check meldest du das ehrlich als „read you three“ oder
-    schlechter und nicht als „five by five“. Bleibt es auch aus der Nähe verrauscht, liegt es eher am Gerät, etwa an
-    Antenne oder Kabel.
+    Das Rauschen bleibt, das Signal wird schwächer – die Lesbarkeit sinkt. Bleibt es auch aus der Nähe verrauscht,
+    liegt es eher am Gerät, etwa an Antenne oder Kabel.

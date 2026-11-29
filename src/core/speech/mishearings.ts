@@ -16,6 +16,9 @@ export const MISHEARINGS: readonly (readonly [RegExp, string])[] = [
   [/\b(a\s?wax|a\s?wacks|a w a c s)\b/gi, 'AWACS'],
   // Standardwörter
   [/\b(wilko|will co|wil co|will coe)\b/gi, 'wilco'],
+  // Rollen: „taxiing to runway …“ schreibt die Erkennung gern als „texting to runway …“ (Spieltest T-03). Nur vor
+  // to/via/on – „texting“ allein bleibt, damit kein anderes Wort zufällig zum Rollen wird.
+  [/\btexting(?=,?\s+(to|via|on)\b)/gi, 'taxiing'],
   // Ziffern in Funk-Aussprache, die Whisper als Wort schreibt
   [/\b(nina|ninah|nineer)\b/gi, 'niner'],
   [/\bfiver\b/gi, 'five'],

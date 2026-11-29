@@ -1,6 +1,6 @@
 ---
 id: track-c-l6
-module: track-c
+module: e3
 order: 6
 title: "Der Angriff: IN, Cleared Hot, OFF"
 summary: IP inbound, IN mit Richtung, die richtige Reaktion auf cleared hot, continue dry und abort, OFF – dazu die Control Types und der Check-out.

@@ -1,6 +1,6 @@
 ---
 id: track-c-l5
-module: track-c
+module: e3
 order: 5
 title: Laser und IR
 summary: Eine Laser-Markierung koordinieren (ten seconds, laser on, lasing, spot, cease laser), gültige Laser-Codes erkennen und die IR-Calls bei Nacht.

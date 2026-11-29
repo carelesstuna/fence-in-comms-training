@@ -26,7 +26,7 @@ Hinter jedem Funkspruch steht ein Regelwerk. Wenn die App „richtig“ sagt, me
 | **ICAO** | UN-Organisation für die zivile Luftfahrt. Ihr Rat beschließt die Standards in den Annexen, darunter Annex 10 (Funk). Dazu kommen Verfahrensvorschriften wie Doc 4444 (PANS-ATM, Verfahren der Flugsicherung) und Handbücher wie Doc 9432 (Manual of Radiotelephony). | die internationale Phraseologie, in Europa der Standard |
 | **FAA** | die US-Luftfahrtbehörde. Ihre Bücher: JO 7110.65 (die Regeln der Lotsen), AIM (das Handbuch der Piloten), das Pilot/Controller Glossary. | die Phraseologie der USA, an der sich die Sims orientieren |
 | **ATP 1-02.1** | die Brevity-Codes, auf die sich die US-Teilstreitkräfte geeinigt haben. Die NATO hat mit APP-7 eine eng verwandte Sammlung. | die taktischen Kurzwörter |
-| **ATP 3-52.4** | „Air Control Communication“: der Funk zwischen Controller und Flugzeugen | das Lagebild in Modul 5 |
+| **ATP 3-52.4** | „Air Control Communication“: der Funk zwischen Controller und Flugzeugen | das Lagebild in Modul E1 |
 | **AFMAN, Korea-BEM** | Vorschriften und Handbücher einzelner Streitkräfte für ein Muster, hier die F-16 | Verfahren von F-16-Staffeln |
 | **SOP und SPINS** | Hausregeln und Zusatzanweisungen einer Einheit oder eines Servers | siehe [Comm Plan, Comm Card und Missionsunterlagen](/wissen/comm-plan-und-missionsunterlagen) |
 
@@ -43,7 +43,7 @@ die **US-Form**, weil die Sims vor allem US-Militär abbilden. Deshalb stehen do
 strenge ICAO-Form (tree, fife) nimmt die App in deinen Antworten an. Beim Luftdruck, bei Steig- und Sinkfreigaben und
 bei der Sicht in der ATIS bleibt es standardmäßig ebenfalls bei der US-Form. Mit der Einstellung „Kartenabhängig“ in den
 [Einstellungen](/einstellungen/flugprofil) richtet sich die App dort nach dem Platz: US-Form in Nevada, auf Guam und in Korea, ICAO-Form in
-Georgien und am Golf (Modul 1, Lektion 3).
+Georgien und am Golf (Modul 1, Lektion 7).
 
 ## IFR und VFR
 
@@ -68,6 +68,8 @@ Welche Regeln du fliegst, bestimmt, wer dich führt und was du zurücklesen muss
 ## Wo dir das begegnet
 
 - [Wer ruft wen?](/lesson/m1-l1) (Modul 1): Der Maßstab der ersten Beispiele ist ICAO und FAA.
-- [Zahlen im Funk](/lesson/m1-l3) (Modul 1): die US-Form der Ziffern und der Unterschied zur ICAO.
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 1): Die ICAO-Liste der Readback-Pflichten ist länger als die der FAA.
-- [Ground](/lesson/m3-l3) (Modul 3): IFR-Freigabe und die Hangar-Karte „Zwei Dialekte der Flugsicherung“.
+- [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): die US-Form der Ziffern und der Unterschied zur
+  ICAO.
+- [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): Luftdruck als „altimeter“ (FAA) oder „QNH“ (ICAO).
+- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Die ICAO-Liste der Readback-Pflichten ist länger als die der FAA.
+- [Ground](/lesson/m3-l3) (Modul 2): IFR-Freigabe und die Hangar-Karte „Zwei Dialekte der Flugsicherung“.

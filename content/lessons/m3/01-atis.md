@@ -1,7 +1,7 @@
 ---
 id: m3-l1
-module: m3
-order: 1
+module: g2
+order: 5
 title: ATIS – das Wetter vorweg
 summary: Was in einer ATIS steckt, wie sie abläuft, wann eine neue Ausgabe kommt und warum du beim Erstanruf den Buchstaben nennst.
 minutes: 12

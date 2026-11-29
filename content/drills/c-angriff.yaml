@@ -1,4 +1,4 @@
-# Spur C, Lektionen 4–7: Talk-on, Laser und IR, Angriff, 5-Line und SEAD-Calls.
+# Modul E3, Lektionen 4–7: Talk-on, Laser und IR, Angriff, 5-Line und SEAD-Calls.
 
 # ------------------------------------------------------------------ Lektion 4: Talk-on
 - id: track-c-l4-match
@@ -48,10 +48,12 @@
     Rollentausch: Du bist der JTAC am Boden. Die A-10 **{callsign}** kreist über dem Zielgebiet und sieht das Ziel noch
     nicht.
   prompt: Bau den Anfang des Talk-on.
-  distractors: [cleared hot, "tally"]
+  distractors: [cleared hot, "tally", call tally, contact, abort]
+  pick: 3
   explain: >-
     Erst etwas Großes, das man aus der Luft sicher findet, dann Richtung und Entfernung zum nächsten, kleineren
-    Bezugspunkt. „call contact“ heißt: Melde dich, sobald du ihn siehst.
+    Bezugspunkt. „call contact“ heißt: Melde dich, sobald du ihn siehst. „call tally“ ist erst beim Ziel dran.
+    „contact“ antwortet die A-10.
 
 - id: track-c-l4-smoke
   type: call

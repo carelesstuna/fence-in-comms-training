@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EMPTY_PROGRESS } from '../core/progress/progress'
+import { contentResult } from '../content'
+import { applyLessonResult, EMPTY_PROGRESS, lessonState, moduleState, recordModulesDone, type ProgressState } from '../core/progress/progress'
 import {
   BACKUP_KEY,
   changedPaths,
@@ -268,8 +269,13 @@ describe('Kaputte oder manipulierte Daten', () => {
       const r = sanitizePersisted(migratePersisted(stored, version, defaults), defaults)
       expect(r.repaired).toEqual([])
       expect(r.state.profile).toMatchObject({ compact: false })
-      expect(r.state.progress).toMatchObject({ unlocked: [], notes: {} })
+      expect(r.state.progress).toMatchObject({ notes: {} })
+      // unlocked füllt die Migration v6: die angefangenen Module (v1 hat die Einstufung ins alte Modul 2)
+      expect(r.state.progress.unlocked).toEqual(['g1', 'g2', 'g4', 'e1'])
     }
+    // Ohne Fortschritt in alten Modulen: der Standardwert
+    const fresh = { ...v4, progress: { ...v4.progress, lessons: {}, placements: {} } }
+    expect(sanitizePersisted(migratePersisted(fresh, 4, defaults), defaults).state.progress).toMatchObject({ unlocked: [], notes: {} })
     const stored = {
       ...v4,
       profile: { ...v4.profile, compact: true },
@@ -428,10 +434,34 @@ describe('Speicher und Sicherung', () => {
     expect(readBackup(store)?.raw).toBe('[1,2,3]')
   })
 
-  it('liest gültige Daten ohne Sicherung', () => {
-    const store = fakeStore({ [STORE_KEY]: JSON.stringify({ state: v4, version: 4 }) })
-    expect(createSafeStorage(() => store).getItem(STORE_KEY)).toEqual({ state: v4, version: 4 })
+  it('liest gültige Daten der aktuellen Version ohne Sicherung', () => {
+    const store = fakeStore({ [STORE_KEY]: JSON.stringify({ state: v4, version: STORE_VERSION }) })
+    expect(createSafeStorage(() => store).getItem(STORE_KEY)).toEqual({ state: v4, version: STORE_VERSION })
     expect(store.data.has(BACKUP_KEY)).toBe(false)
+  })
+
+  it('sichert einen Stand einer anderen Version vor der Migration – einmal', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const raw = JSON.stringify({ state: v4, version: 4 })
+      const store = fakeStore({ [STORE_KEY]: raw })
+      const storage = createSafeStorage(() => store)
+      expect(storage.getItem(STORE_KEY)).toEqual({ state: v4, version: 4 })
+      const first = readBackup(store)
+      expect(first?.raw).toBe(raw)
+      expect(first?.reason).toBe(`Gespeicherter Stand von Version 4 vor der Umstellung auf Version ${STORE_VERSION}`)
+      // Noch einmal gelesen: dieselbe Sicherung, keine zweite Meldung
+      storage.getItem(STORE_KEY)
+      expect(readBackup(store)).toEqual(first)
+      expect(warn).toHaveBeenCalledTimes(1)
+      // Auch ein Stand aus einer neueren Version: Die ältere App schriebe ihn mit ihrer Version zurück
+      const newer = JSON.stringify({ state: v4, version: STORE_VERSION + 1 })
+      store.data.set(STORE_KEY, newer)
+      storage.getItem(STORE_KEY)
+      expect(readBackup(store)?.raw).toBe(newer)
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('übersteht einen vollen oder gesperrten Speicher', () => {
@@ -500,9 +530,10 @@ describe('Store lädt gespeicherte Stände', () => {
     [1, v1],
     [3, v3],
   ])(
-    'migriert einen Stand von v%i und speichert ihn als aktuelle Version',
+    'migriert einen Stand von v%i und speichert ihn als aktuelle Version – das Original bleibt gesichert',
     async (version, stored) => {
-      const s = await rehydrate(JSON.stringify({ state: stored, version }))
+      const raw = JSON.stringify({ state: stored, version })
+      const s = await rehydrate(raw)
       expect(s.onboarded).toBe(true)
       // Neue Felder kommen aus den Standardwerten dazu, alles Gespeicherte bleibt
       expect(s.profile).toEqual({ ...DEFAULT_PROFILE, ...stored.profile })
@@ -510,9 +541,18 @@ describe('Store lädt gespeicherte Stände', () => {
       expect(Object.keys(s.progress).sort()).toEqual(Object.keys(EMPTY_PROGRESS).sort())
       expect(s.progress.stats).toEqual(EMPTY_PROGRESS.stats)
       expect(JSON.parse(store.data.get(STORE_KEY)!).version).toBe(STORE_VERSION)
-      expect(store.data.has(BACKUP_KEY)).toBe(false)
+      expect(readBackup(store)?.raw).toBe(raw)
     },
   )
+
+  it('migriert und repariert einen alten Stand: Die Sicherung bleibt das Original von vor der Migration', async () => {
+    const broken = { ...v4, progress: { ...v4.progress, hangarSeen: 7 } }
+    const raw = JSON.stringify({ state: broken, version: 4 })
+    const s = await rehydrate(raw)
+    expect(s.progress.hangarSeen).toEqual([])
+    expect(JSON.parse(store.data.get(STORE_KEY)!).version).toBe(STORE_VERSION)
+    expect(readBackup(store)?.raw).toBe(raw)
+  })
 
   it('repariert kaputte Daten derselben Version und sichert das Original', async () => {
     const broken = {
@@ -544,8 +584,324 @@ describe('Store lädt gespeicherte Stände', () => {
     expect(s.onboarded).toBe(true)
     expect(s.profile.callsignName).toBe('Uzi')
     expect(s.progress.xp).toBe(120)
-    expect(JSON.parse(store.data.get(STORE_KEY)!).state.progress.lessons).toEqual(
-      v4.progress.lessons,
-    )
+    const saved = JSON.parse(store.data.get(STORE_KEY)!).state.progress
+    expect(saved.lessons).toMatchObject(v4.progress.lessons)
+    // Die Einstufung ins alte Modul 2 (v1) bringt seit v6 dessen Lektionen mit – ohne XP
+    expect(saved.lessons['m2-l10']).toMatchObject({ attempts: 0 })
+  })
+})
+
+describe('Migration v5 → v6 (Lehrplan nach Flugschul-Logik)', () => {
+  const index = contentResult.index!
+  /** Lektionen der alten Module 1 und 2 (0.3.0). */
+  const OLD = {
+    m1: ['m1-l1', 'm1-l2', 'm1-l3', 'm1-l4', 'm1-l7', 'm1-l5', 'm1-l6'],
+    m2: ['m2-l1', 'm2-l2', 'm2-l3', 'm2-l4', 'm2-l5', 'm2-l6', 'm2-l7', 'm2-l8', 'm2-l10', 'm2-l9'],
+  }
+  const at = '2026-11-10T10:00:00.000Z'
+  const played = { completedAt: '2026-11-01T10:00:00.000Z', bestScore: 0.9, attempts: 2 }
+  const passed = { at, score: 0.9, bestScore: 0.9, attempts: 1, passed: true, passedAt: at }
+  const v5 = {
+    ...v4,
+    progress: {
+      ...v4.progress,
+      xp: 2300,
+      // Altes Modul 1 per Einstufung, Modul 4 per Prüfung, Modul 3 über alle Lektionen (modulesDone),
+      // Modul 5 nur angefangen, Modul 2 durchgefallen
+      lessons: { 'm1-l1': played, 'm3-l1': played, 'm3-l7': played, 'm5-l1': played },
+      placements: {
+        m1: { at, score: 0.9, passed: true, passedAt: at },
+        m2: { at, score: 0.4, passed: false },
+      },
+      exams: { m4: passed },
+      modulesDone: ['m3'],
+      unlocked: ['m2', 'm3', 'm5', 'track-w', 'track-c'],
+      memory: { 'm1-l2-memory': 4 },
+      achievements: { 'erste-lektion': { at }, grundausbildung: { at } },
+    },
+  }
+  const migrate = (state: unknown) => load(state, 5)
+
+  it('ergänzt die Lektionen erledigter alter Module – ohne XP, gespielte bleiben, wie sie sind', () => {
+    const { state, repaired } = migrate(v5)
+    expect(repaired).toEqual([])
+    const lessons = state.progress.lessons
+    for (const id of ['m1-l1', 'm1-l2', 'm1-l3', 'm1-l4', 'm1-l5', 'm1-l6', 'm1-l7']) expect(lessons[id], id).toBeDefined()
+    for (const id of ['m3-l2', 'm3-l3', 'm3-l4', 'm3-l5', 'm3-l6']) expect(lessons[id], id).toBeDefined()
+    for (const id of ['m4-l1', 'm4-l2', 'm4-l3', 'm4-l4', 'm4-l5', 'm4-l6', 'm4-l7']) expect(lessons[id], id).toBeDefined()
+    // Ergänzt: nie gespielt, Datum der Einstufung bzw. Prüfung, sonst der letzten Lektion
+    expect(lessons['m1-l2']).toEqual({ completedAt: at, bestScore: 0, attempts: 0 })
+    expect(lessons['m4-l3']).toEqual({ completedAt: at, bestScore: 0, attempts: 0 })
+    expect(lessons['m3-l2']).toEqual({ completedAt: played.completedAt, bestScore: 0, attempts: 0 })
+    // Gespielte Lektionen bleiben unverändert
+    expect(lessons['m1-l1']).toEqual(played)
+    expect(lessons['m3-l1']).toEqual(played)
+    // Nicht erledigte alte Module (2 durchgefallen, 5 nur angefangen) bringen nichts mit
+    expect(lessons['m2-l1']).toBeUndefined()
+    expect(lessons['m5-l2']).toBeUndefined()
+    expect(Object.keys(lessons)).toHaveLength(4 + 6 + 5 + 7)
+  })
+
+  it('XP, Checkrides, Abzeichen, Karten, Merk-Übungen und alte Einträge bleiben', () => {
+    const { progress } = migrate(v5).state
+    expect(progress.xp).toBe(2300)
+    expect(progress.checkrides).toEqual(v4.progress.checkrides)
+    expect(progress.achievements).toEqual(v5.progress.achievements)
+    expect(progress.reviews).toEqual(v4.progress.reviews)
+    expect(progress.memory).toEqual(v5.progress.memory)
+    expect(progress.stats).toEqual(v4.progress.stats)
+    // Verlauf der alten Module bleibt stehen – als neue Module zählen sie nicht
+    expect(progress.placements).toEqual(v5.progress.placements)
+    expect(progress.exams).toEqual(v5.progress.exams)
+    expect(progress.modulesDone).toEqual(['m3'])
+  })
+
+  it('übersetzt Freischaltungen in die neuen Module und lässt offen, was vorher offen war', () => {
+    // m5 öffnet die Grundausbildung bis Modul 4 und E1; dazu g1 und g3, deren Lektionen vorher spielbar waren (Modul 1–5
+    // waren alle offen). Die Spuren waren zu (Modul 2 und 5 nicht erledigt), ihre Freischaltung wandert trotzdem mit.
+    const { progress } = migrate(v5).state
+    expect(progress.unlocked).toEqual(['g2', 'g4', 'e1', 'z-warbirds', 'e3', 'g1', 'g3'])
+    expect(progress.openedByUpdate).toEqual(progress.unlocked)
+    const all = { ...v5, progress: { ...v5.progress, unlocked: ['m1', 'm2', 'm3', 'm4', 'm5', 'track-c', 'track-w', 'g1'] } }
+    const p = migrate(all).state.progress
+    expect(p.unlocked).toEqual(['g1', 'g2', 'g4', 'e1', 'e3', 'z-warbirds', 'g3'])
+    // Was schon so im Stand stand (g1), hat nicht die Migration geöffnet
+    expect(p.openedByUpdate).toEqual(['g2', 'g4', 'e1', 'e3', 'z-warbirds', 'g3'])
+    // Ohne das Feld: nur die vorher offenen, nicht erledigten Module
+    const without: Record<string, unknown> = { ...v5.progress }
+    delete without.unlocked
+    expect(migrate({ ...v5, progress: without }).state.progress.unlocked).toEqual(['g1', 'g2', 'g3', 'g4', 'e1'])
+    // Ganz ohne Fortschritt im alten Lehrplan bleibt es leer – wer nie angefangen hat, beginnt vorn
+    const nothing = migrate({ ...v5, progress: { ...without, lessons: {}, placements: {}, exams: {}, modulesDone: [] } }).state.progress
+    expect(nothing.unlocked).toEqual([])
+    expect(nothing.openedByUpdate).toEqual([])
+  })
+
+  /** Lektionen der alten Module, wie 0.3.0 sie hatte. */
+  const OLD_ALL = {
+    ...OLD,
+    m3: ['m3-l1', 'm3-l2', 'm3-l3', 'm3-l4', 'm3-l5', 'm3-l6', 'm3-l7'],
+    m4: ['m4-l1', 'm4-l2', 'm4-l3', 'm4-l4', 'm4-l5', 'm4-l7', 'm4-l6'],
+    m5: ['m5-l1', 'm5-l2', 'm5-l3', 'm5-l4', 'm5-l5', 'm5-l6'],
+    'track-c': ['track-c-l1', 'track-c-l2', 'track-c-l3', 'track-c-l4', 'track-c-l5', 'track-c-l6', 'track-c-l7', 'track-c-l8'],
+    'track-w': ['w-l1', 'w-l2', 'w-l3'],
+  }
+  const oldLessons = (...modules: (keyof typeof OLD_ALL)[]) => modules.flatMap((m) => OLD_ALL[m])
+  /** Lektionen aus der Liste, die nach der Migration gesperrt sind. */
+  const lockedOf = (p: ProgressState, ids: string[]) => ids.filter((id) => lessonState(index, recordModulesDone(index, p), id) === 'locked')
+
+  it('nur die Einstufung ins alte Modul 3: Modul 1–4 waren offen – ihre Lektionen bleiben es', () => {
+    const stored = { ...v5, progress: { ...EMPTY_PROGRESS, placements: { m3: { at, score: 0.9, passed: true, passedAt: at } } } }
+    const { progress } = migrate(stored).state
+    // Alles aus den alten Modulen 1–4 bleibt spielbar – auch Rufzeichen (G4) und fence in/out (E1)
+    expect(lockedOf(progress, oldLessons('m1', 'm2', 'm3', 'm4'))).toEqual([])
+    expect(progress.unlocked).toEqual(['g1', 'g2', 'g3', 'g4', 'e1'])
+    expect(progress.openedByUpdate).toEqual(progress.unlocked)
+    for (const id of ['g1', 'g2', 'g3', 'g4', 'e1']) expect(moduleState(index, progress, id), id).toBe('available')
+    // Was vorher zu war (Modul 5 erst nach Modul 4, die Spuren nach dem Kern), bleibt zu – soweit es nicht in E1 liegt
+    expect(lockedOf(progress, [...OLD_ALL['track-c'], ...OLD_ALL['track-w']])).toEqual([...OLD_ALL['track-c'], ...OLD_ALL['track-w']])
+    expect(moduleState(index, progress, 'e3')).toBe('locked')
+    expect(moduleState(index, progress, 'z-warbirds')).toBe('locked')
+    // Die Einstufung bringt die Lektionen des alten Moduls 3 mit
+    expect(progress.lessons['m3-l1']).toEqual({ completedAt: at, bestScore: 0, attempts: 0 })
+  })
+
+  it.each([
+    ['m3', ['m1', 'm2', 'm3'], ['g2', 'g1', 'g3', 'g4', 'e1']],
+    ['m4', ['m1', 'm2', 'm3', 'm4'], ['g4', 'e1', 'g1', 'g2', 'g3']],
+  ] as const)('alte Freischaltung „Direkt zu Modul %s“: die Lektionen der Module davor bleiben spielbar', (id, open, unlocked) => {
+    const stored = { ...v5, progress: { ...EMPTY_PROGRESS, unlocked: [id] } }
+    const { progress } = migrate(stored).state
+    expect(lockedOf(progress, oldLessons(...open))).toEqual([])
+    expect(progress.unlocked).toEqual(unlocked)
+    // Wie früher ist damit nichts erledigt
+    expect(progress.lessons).toEqual({})
+  })
+
+  it('m4 wird zu g4 und E1 – fence in/out (m4-l3) für den Wingman-Checkride bleibt erreichbar', () => {
+    const { progress } = migrate({ ...v5, progress: { ...EMPTY_PROGRESS, unlocked: ['m4'] } }).state
+    expect(progress.unlocked.slice(0, 2)).toEqual(['g4', 'e1'])
+    expect(lessonState(index, progress, 'm4-l3')).toBe('available')
+  })
+
+  it('kaputte Lektionen ersetzt die Migration nicht – die Prüfung danach repariert und sichert sie', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      // Keine Sammlung: bleibt für die Prüfung, die sie mit Sicherung ersetzt
+      const notRecord = { ...v5, progress: { ...v5.progress, lessons: 'kaputt' } }
+      const migrated = migratePersisted(notRecord, 5, STORE_DEFAULTS) as { progress: Record<string, unknown> }
+      expect(migrated.progress.lessons).toBe('kaputt')
+      const store = fakeStore()
+      const restored = restorePersisted(migrated, STORE_DEFAULTS, store)
+      expect(restored.progress.lessons).toEqual({})
+      expect(readBackup(store)?.reason).toMatch(/progress\.lessons/)
+      expect(JSON.parse(readBackup(store)!.raw).state.progress.lessons).toBe('kaputt')
+      // Ein kaputter Eintrag in einem erledigten alten Modul bleibt kaputt (wird nicht still ergänzt) …
+      const brokenEntry = { ...v5, progress: { ...v5.progress, lessons: { ...v5.progress.lessons, 'm1-l2': true } } }
+      const m = migratePersisted(brokenEntry, 5, STORE_DEFAULTS) as { progress: { lessons: Record<string, unknown> } }
+      expect(m.progress.lessons['m1-l2']).toBe(true)
+      // … die übrigen Lektionen des Moduls ergänzt sie wie immer
+      expect(m.progress.lessons['m1-l3']).toMatchObject({ attempts: 0 })
+      const store2 = fakeStore()
+      restorePersisted(m, STORE_DEFAULTS, store2)
+      expect(readBackup(store2)?.reason).toMatch(/progress\.lessons\.m1-l2/)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('ergänzte Lektionen bringen beim ersten echten Spielen die vollen XP', () => {
+    const { progress } = migrate(v5).state
+    expect(progress.lessons['m1-l2']).toMatchObject({ attempts: 0 })
+    const lesson = index.lessons.get('m1-l2')!
+    const first = applyLessonResult(index, progress, 'm1-l2', 1)
+    expect(first.xpGained).toBe(lesson.xp)
+    // Seit wann erledigt, bleibt
+    expect(first.progress.lessons['m1-l2']).toEqual({ completedAt: at, bestScore: 1, attempts: 1 })
+    // Danach zählt es als Wiederholung
+    expect(applyLessonResult(index, first.progress, 'm1-l2', 1).xpGained).toBe(Math.round(lesson.xp * 0.2))
+  })
+
+  it('altes Modul 1 und 2 fertig, m3-l7 nicht: Modul 2 bleibt offen, obwohl Modul 1 jetzt die Platzrunde enthält', () => {
+    const lessons = Object.fromEntries([...OLD.m1, ...OLD.m2].map((id) => [id, played]))
+    const stored = { ...v5, progress: { ...EMPTY_PROGRESS, xp: 800, lessons, modulesDone: ['m1', 'm2'] } }
+    const { progress } = migrate(stored).state
+    expect(progress.xp).toBe(800)
+    const p = recordModulesDone(index, progress)
+    // Modul 1 fehlt die Platzrunde ohne Tower …
+    expect(moduleState(index, p, 'g1')).toBe('available')
+    expect(lessonState(index, p, 'm3-l7')).toBe('available')
+    // … Modul 2 (darin u. a. Roger und Wilco, Readback, Karten) ist trotzdem offen
+    expect(progress.unlocked).toContain('g2')
+    expect(moduleState(index, p, 'g2')).toBe('available')
+    expect(moduleState(index, p, 'g3')).toBe('done')
+    // Rufzeichen (m1-l4) und Funkgeräte (m2-l1) liegen jetzt in Modul 4, Bullseye (m2-l10) in E1: auch die bleiben offen –
+    // ebenso Warbirds (Spur W ging nach Modul 2 auf)
+    expect(progress.unlocked).toEqual(['g1', 'g2', 'g4', 'z-warbirds', 'e1'])
+    expect(moduleState(index, p, 'g4')).toBe('available')
+    expect(moduleState(index, p, 'e1')).toBe('available')
+    expect(moduleState(index, p, 'z-warbirds')).toBe('available')
+    expect(lockedOf(progress, oldLessons('m1', 'm2', 'm3', 'track-w'))).toEqual([])
+  })
+
+  it('früher „Direkt zu Modul 5“: Modul 1–4 und E1 bleiben offen', () => {
+    const stored = { ...v5, progress: { ...EMPTY_PROGRESS, unlocked: ['m5'] } }
+    const { progress } = migrate(stored).state
+    expect(progress.unlocked).toEqual(['g4', 'e1', 'g1', 'g2', 'g3'])
+    expect(lockedOf(progress, oldLessons('m1', 'm2', 'm3', 'm4', 'm5'))).toEqual([])
+    for (const id of ['g1', 'g2', 'g3', 'g4', 'e1']) expect(moduleState(index, progress, id), id).toBe('available')
+    // Was danach empfohlen ist, bleibt zu – nichts ist erledigt
+    expect(moduleState(index, progress, 'e3')).toBe('locked')
+    expect(moduleState(index, progress, 'z-warbirds')).toBe('locked')
+  })
+
+  it('ist rein und lässt v6-Stände bis auf die Felder späterer Versionen in Ruhe', () => {
+    const copy = structuredClone(v5)
+    migratePersisted(copy, 5, STORE_DEFAULTS)
+    expect(copy).toEqual(v5)
+    // Ab v6 kommt nur noch die Liste „Zum Nacharbeiten“ (v7) dazu
+    expect(migratePersisted(v5, 6, STORE_DEFAULTS)).toEqual({ ...v5, progress: { ...v5.progress, mistakes: {} } })
+    expect(migratePersisted(v5, STORE_VERSION, STORE_DEFAULTS)).toBe(v5)
+  })
+
+  it('läuft auch für ältere Stände (v1: Einstufung ins alte Modul 2)', () => {
+    const { progress } = load(v1, 1).state
+    expect(progress.lessons['m2-l1']).toEqual({ completedAt: v1.progress.placements.m2.at, bestScore: 0, attempts: 0 })
+    expect(progress.lessons['m2-l10']).toBeDefined()
+    expect(progress.lessons['m1-l1']).toEqual(v1.progress.lessons['m1-l1'])
+  })
+
+  it('der Store lädt einen v5-Stand und speichert ihn als aktuelle Version', async () => {
+    const store = fakeStore({ [STORE_KEY]: JSON.stringify({ state: v5, version: 5 }) })
+    vi.stubGlobal('localStorage', store)
+    try {
+      await useApp.persist.rehydrate()
+      const s = useApp.getState()
+      expect(s.progress.xp).toBe(2300)
+      expect(s.progress.lessons['m4-l6']).toMatchObject({ attempts: 0 })
+      expect(s.progress.unlocked).toEqual(['g2', 'g4', 'e1', 'z-warbirds', 'e3', 'g1', 'g3'])
+      expect(s.progress.openedByUpdate).toEqual(s.progress.unlocked)
+      s.setProfile({ flightNum: 2 })
+      expect(JSON.parse(store.data.get(STORE_KEY)!).version).toBe(STORE_VERSION)
+      expect(STORE_VERSION).toBe(7)
+    } finally {
+      vi.unstubAllGlobals()
+      useApp.getState().resetAll()
+    }
+  })
+})
+
+describe('Migration v6 → v7 (Zum Nacharbeiten)', () => {
+  const at = '2026-11-20T10:00:00.000Z'
+  const v6 = {
+    ...v4,
+    progress: {
+      ...v4.progress,
+      memory: { 'm1-l2-memory': 4 },
+      modulesDone: ['g3'],
+      unlocked: ['g2'],
+      openedByUpdate: ['g2'],
+    },
+  }
+
+  it('ergänzt eine leere Liste und lässt alles andere, wie es war', () => {
+    const { state, repaired } = load(v6, 6)
+    expect(repaired).toEqual([])
+    expect(state.progress.mistakes).toEqual({})
+    expect(state).toMatchObject(v6)
+    expect(Object.keys(state.progress).sort()).toEqual(Object.keys(EMPTY_PROGRESS).sort())
+  })
+
+  it('ist rein und überschreibt eine vorhandene Liste nicht', () => {
+    const copy = structuredClone(v6)
+    migratePersisted(copy, 6, STORE_DEFAULTS)
+    expect(copy).toEqual(v6)
+    const withList = { ...v6, progress: { ...v6.progress, mistakes: { 'd-radio-check': { lesson: 'm1-l1', at } } } }
+    expect((migratePersisted(withList, 6, STORE_DEFAULTS) as typeof withList).progress.mistakes).toEqual(withList.progress.mistakes)
+  })
+
+  it('prüft die Einträge: kaputte Felder werden ersetzt, Nicht-Objekte verworfen', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const broken = {
+        ...v6,
+        progress: {
+          ...v6.progress,
+          mistakes: { ok: { lesson: 'm1-l1', at }, 'ohne-lektion': { at }, 'kaputtes-datum': { lesson: 3, at: 5 }, weg: 'falsch' },
+        },
+      }
+      const store = fakeStore()
+      const s = restorePersisted(migratePersisted(broken, STORE_VERSION, STORE_DEFAULTS), STORE_DEFAULTS, store)
+      expect(s.progress.mistakes).toEqual({ ok: { lesson: 'm1-l1', at }, 'ohne-lektion': { at }, 'kaputtes-datum': { at: '' } })
+      expect(readBackup(store)?.reason).toMatch(/progress\.mistakes/)
+      // Ist es gar keine Sammlung, bleibt eine leere Liste
+      expect(restorePersisted({ ...v6, progress: { ...v6.progress, mistakes: [1] } }, STORE_DEFAULTS, fakeStore()).progress.mistakes).toEqual({})
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('der Store lädt einen v6-Stand und speichert ihn als v7 – das Original bleibt gesichert', async () => {
+    const raw = JSON.stringify({ state: v6, version: 6 })
+    const store = fakeStore({ [STORE_KEY]: raw })
+    vi.stubGlobal('localStorage', store)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await useApp.persist.rehydrate()
+      const s = useApp.getState()
+      expect(s.progress.mistakes).toEqual({})
+      expect(s.progress.unlocked).toEqual(['g2'])
+      s.setProfile({ flightNum: 2 })
+      const saved = JSON.parse(store.data.get(STORE_KEY)!)
+      expect(saved.version).toBe(7)
+      expect(saved.state.progress.mistakes).toEqual({})
+      const backup = readBackup(store)
+      expect(backup?.raw).toBe(raw)
+      expect(backup?.reason).toMatch(/Version 6/)
+    } finally {
+      warn.mockRestore()
+      vi.unstubAllGlobals()
+      useApp.getState().resetAll()
+    }
   })
 })

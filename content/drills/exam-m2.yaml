@@ -1,19 +1,20 @@
-# Prüfungsfragen für Modul 2 (Funkgeräte & Comm Plan) – Pool der Modulprüfung (S-15).
+# Prüfungsfragen zu den Lektionen m2-l1 bis m2-l10 (Funkgeräte, Comm Plan, Karten, Bullseye) – Pool der Modulprüfung
+# (S-15) des Moduls, in dem die Lektion heute steht (Modul 1 bis 4 und E1, siehe die Abschnitte).
 # Jede Frage trägt `exam: true`, steht in keiner Lektion und keiner Einstufung. Die Lektion ergibt sich aus der ID
 # (m2-l3-x-… gehört zu m2-l3). Weitere Prüfungsfragen stehen als `exam: true` in m2.yaml:
-#   L1: m2-l1-match-brevity, m2-l1-a10-fm, m2-l1-anatomy-foxmike
-#   L2: m2-l2-why-presets, m2-l2-commcard-button, m2-l2-anatomy-net
-#   L3: m2-l3-monitor, m2-l3-anatomy-guard, m2-l3-mayday-pan
-#   L4: m2-l4-what-you-hear, m2-l4-match-discipline
-#   L5: m2-l5-horizon
-#   L6: m2-l6-match-sources, m2-l6-preselect, m2-l6-wrong-freq
-#   L7: m2-l7-diagram-purpose, m2-l7-match-parts, m2-l7-msa, m2-l7-conflict
-#   L8: m2-l8-match-questions, m2-l8-north, m2-l8-dcs-atc-line (DCS), m2-l8-dcs-match-fields (DCS)
-#   L9: m2-l9-match-sources, m2-l9-mission-wins
+#   m2-l1: m2-l1-match-brevity, m2-l1-a10-fm, m2-l1-anatomy-foxmike
+#   m2-l2: m2-l2-why-presets, m2-l2-commcard-button, m2-l2-anatomy-net
+#   m2-l3: m2-l3-monitor, m2-l3-anatomy-guard, m2-l3-mayday-pan
+#   m2-l4: m2-l4-what-you-hear, m2-l4-match-discipline
+#   m2-l5: m2-l5-horizon
+#   m2-l6: m2-l6-match-sources, m2-l6-preselect, m2-l6-wrong-freq
+#   m2-l7: m2-l7-diagram-purpose, m2-l7-match-parts, m2-l7-msa, m2-l7-conflict
+#   m2-l8: m2-l8-match-questions, m2-l8-north, m2-l8-dcs-atc-line (DCS), m2-l8-dcs-match-fields (DCS)
+#   m2-l9: m2-l9-match-sources, m2-l9-mission-wins
 # Getippte Funksprüche (type: call) – die Prüfung soll auch produzieren lassen: m2-l1-x-call-fm-readback,
 # m2-l2-x-call-push, m2-l3-x-call-guard-reply, m2-l4-x-call-repeat, m2-l6-x-call-handoff.
 
-# ------------------------------------------------------------ Lektion 1: Funkgeräte im Cockpit
+# ------------------------------------------------------------ m2-l1 (Modul 4): Funkgeräte im Cockpit
 - id: m2-l1-x-call-fm-readback
   type: call
   exam: true
@@ -42,7 +43,57 @@
     Comm Plan. FM nutzen Bodentruppen und JTAC, und ein Empfänger versteht nur die Modulation, auf die er eingestellt
     ist: Frequenz und Modulation müssen beide stimmen.
 
-# ------------------------------------------------------------ Lektion 2: Kanäle, Comm Card, push
+- id: m2-l1-x-listen-send
+  type: choice
+  exam: true
+  layer: community
+  prompt: >-
+    Du hast zwei Funkgeräte: Auf Gerät 1 liegt der Tower, auf Gerät 2 dein Flight. Zum Senden ist Gerät 1 gewählt. Dein
+    Wingman ruft dich auf Gerät 2, du hörst ihn und antwortest sofort mit der Sprechtaste. Wer hört dich?
+  options:
+    - Nur der Tower – gehört wird auf allen Geräten, gesendet wird nur auf dem gewählten.
+    - Dein Wingman – beim Drücken stellt sich das Sendegerät auf das Gerät ein, auf dem er dich gerufen hat.
+    - Beide – jede Sprechtaste sendet auf allen eingeschalteten Geräten gleichzeitig.
+    - Niemand – die Sprechtaste geht erst, wenn du das Sendegerät bestätigt hast.
+  answer: 0
+  explain: >-
+    Hören geht auf allen Geräten gleichzeitig, senden nur auf dem gewählten. Im Cockpit wählst du mit dem Funkschalter am
+    Gashebel, in SRS mit den Gerätetasten. Das ist die häufigste Panne: den Flight auf Gerät 2 hören und beim Tower
+    antworten.
+
+- id: m2-l1-x-match-intercom
+  type: match
+  exam: true
+  layer: sim
+  prompt: Das Intercom-Bedienteil von F-14 und F-4E hat drei Stellungen. Ordne sie zu.
+  pairs:
+    - [HOT MIC, "Das Intercom läuft ohne Taste, alles wird gehört."]
+    - [COLD MIC, "Das Intercom geht nur mit gedrückter Taste."]
+    - [RADIO OVERRIDE, "Das Intercom hat Vorrang vor dem Funk."]
+  explain: >-
+    Hot Mic: Das Mikrofon ist immer offen. Cold Mic: Du sprichst nur mit Taste. Radio Override: Das Intercom geht dem
+    Funk vor. Die Checklisten stellen die F-14 auf Cold Mic und die F-4E auf Hot Mic.
+
+- id: m2-l1-x-bms-wingman
+  type: choice
+  exam: true
+  sims: [bms]
+  layer: sim
+  prompt: >-
+    In Falcon BMS willst du prüfen, ob dich deine KI-Wingmen hören und ob dein VHF auf der Frequenz deines Flights
+    steht. Was tust du?
+  options:
+    - Du fragst etwas, das sie beantworten, etwa nach dem Treibstoff. Bleibt die Antwort aus, ist dein VHF vermutlich falsch eingestellt.
+    - Du machst einen Radio Check und wartest auf „five by five“.
+    - Du rufst sie auf Guard, dort hören die KI-Wingmen immer mit.
+    - Du tust nichts, die KI-Wingmen folgen jedem Frequenzwechsel von dir, auch auf VHF.
+  answer: 0
+  explain: >-
+    Radio Checks sind in BMS mit den KI-Wingmen nicht möglich. Auf VHF bleiben sie immer auf ihrer Flight-Frequenz
+    (Preset 15–19), deinen UHF-Wechseln (ATC, Tactical, Tanker) folgen sie dagegen. Ob du auf ihrer VHF bist, prüfst du
+    am einfachsten mit einer Frage nach dem Treibstoff.
+
+# ------------------------------------------------------------ m2-l2 (Modul 4): Kanäle, Comm Card, push
 - id: m2-l2-x-freq-by-net
   type: input
   exam: true
@@ -88,15 +139,20 @@
   exam: true
   call: m2-push-named
   transmission: 0
+  vars:
+    # Wie am Funkspruch; dazu ein anderes Netz als Störbaustein.
+    net: { oneOf: [Strike, Package, Tactical, Tanker] }
+    netX: { oneOf: [Strike, Package, Tactical, Tanker], distinctFrom: [net] }
   situation: >-
     Laut Missionsbriefing wechselt ihr an dieser Stelle auf das Netz **{net}** aus dem Comm Plan.
   prompt: Setze den Funkspruch zusammen, mit dem du deinen Flight auf das neue Netz schickst.
-  distractors: [switch, over]
+  distractors: [switch, over, check, "{callsign|spoken}", "{netX}"]
+  pick: 3
   explain: >-
     Flight-Name, „push“, Netzname – mehr braucht es nicht. Welcher Kanal dahintersteckt, steht auf der Comm Card, und
     wer mithört, erfährt die Frequenz nicht.
 
-# ------------------------------------------------------------ Lektion 3: Guard
+# ------------------------------------------------------------ m2-l3 (Modul 3): Guard
 - id: m2-l3-x-guard-input
   type: form
   exam: true
@@ -140,7 +196,7 @@
     Erst der Notruf selbst, dreimal. Danach wer du bist, was los ist, was du vorhast und wo du bist. Bleibt Zeit, steht
     die gerufene Stelle noch vor dem Rufzeichen.
 
-# ------------------------------------------------------------ Lektion 4: Funkdisziplin
+# ------------------------------------------------------------ m2-l4 (Modul 2): Funkdisziplin
 - id: m2-l4-x-before-talk
   type: sequence
   exam: true
@@ -190,58 +246,48 @@
     Gespräch fertig ist, hörst kurz hinein und rufst dann vollständig. Ruft er niemanden auf, hört jeder kurz hinein und
     wiederholt dann seinen Funkspruch.
 
-# ------------------------------------------------------------ Lektion 5: SRS in der Praxis
-- id: m2-l5-x-listen-send
+# ------------------------------------------------------------ m2-l5 (Modul 1): SRS in der Praxis
+# Die früheren Fragen zu Tower/Flight, Intercom und KI-Wingmen heißen jetzt m2-l1-x-… (Stoff von m2-l1, Modul 4).
+- id: m2-l5-x-not-heard
   type: choice
   exam: true
   layer: community
+  sims: [srs]
   prompt: >-
-    Du hast zwei Funkgeräte: Auf Gerät 1 liegt der Tower, auf Gerät 2 dein Flight. Zum Senden ist Gerät 1 gewählt. Dein
-    Wingman ruft dich auf Gerät 2, du hörst ihn und antwortest sofort mit der Sprechtaste. Wer hört dich?
+    Kein Tower besetzt. Du hast die Platzfrequenz eingestellt und angesagt, dass du zur Piste rollst. Die Ansagen der
+    anderen hörst du gut. Kurz darauf fragt ein anderer Pilot auf der Frequenz, ob noch jemand zur Piste rollt. Was
+    prüfst du zuerst?
   options:
-    - Nur der Tower – gehört wird auf allen Geräten, gesendet wird nur auf dem gewählten.
-    - Dein Wingman – beim Drücken stellt sich das Sendegerät auf das Gerät ein, auf dem er dich gerufen hat.
-    - Beide – jede Sprechtaste sendet auf allen eingeschalteten Geräten gleichzeitig.
-    - Niemand – die Sprechtaste geht erst, wenn du das Sendegerät bestätigt hast.
+    - Im Overlay, ob das Gerät mit der Platzfrequenz zum Senden markiert ist.
+    - Die Modulation – vermutlich steht dein Gerät auf FM statt AM.
+    - Nichts am Gerät – du rufst einen Radio Check auf der Platzfrequenz, bis jemand „five by five“ sagt.
+    - Nichts am Gerät – er hat dich nur überhört, du wiederholst die Ansage lauter.
   answer: 0
   explain: >-
-    Hören geht auf allen Geräten gleichzeitig, senden nur auf dem gewählten. Im Cockpit wählst du mit dem Funkschalter am
-    Gashebel, in SRS mit den Gerätetasten. Das ist die häufigste Panne: den Flight auf Gerät 2 hören und beim Tower
-    antworten.
+    Er hat dich offenbar nicht gehört. Weil du die anderen hörst, stimmen Frequenz und Modulation auf dem Gerät, auf dem
+    du hörst. Gesendet wird aber nur auf dem Gerät, das im Overlay markiert ist – steht die Platzfrequenz auf einem
+    anderen, hört dich am Platz niemand. Einen Radio Check rufst du auf der Platzfrequenz nicht, und lauter sprechen
+    ändert am Sendegerät nichts.
 
-- id: m2-l5-x-match-intercom
-  type: match
-  exam: true
-  layer: sim
-  prompt: Das Intercom-Bedienteil von F-14 und F-4E hat drei Stellungen. Ordne sie zu.
-  pairs:
-    - [HOT MIC, "Das Intercom läuft ohne Taste, alles wird gehört."]
-    - [COLD MIC, "Das Intercom geht nur mit gedrückter Taste."]
-    - [RADIO OVERRIDE, "Das Intercom hat Vorrang vor dem Funk."]
-  explain: >-
-    Hot Mic: Das Mikrofon ist immer offen. Cold Mic: Du sprichst nur mit Taste. Radio Override: Das Intercom geht dem
-    Funk vor. Die Checklisten stellen die F-14 auf Cold Mic und die F-4E auf Hot Mic.
-
-- id: m2-l5-x-bms-wingman
+- id: m2-l5-x-facts
   type: choice
   exam: true
-  sims: [bms]
-  layer: sim
-  prompt: >-
-    In Falcon BMS willst du prüfen, ob dich deine KI-Wingmen hören und ob dein VHF auf der Frequenz deines Flights
-    steht. Was tust du?
+  layer: community
+  prompt: Welche Aussagen zu SRS stimmen? (Alles Zutreffende)
   options:
-    - Du fragst etwas, das sie beantworten, etwa nach dem Treibstoff. Bleibt die Antwort aus, ist dein VHF vermutlich falsch eingestellt.
-    - Du machst einen Radio Check und wartest auf „five by five“.
-    - Du rufst sie auf Guard, dort hören die KI-Wingmen immer mit.
-    - Du tust nichts, die KI-Wingmen folgen jedem Frequenzwechsel von dir, auch auf VHF.
-  answer: 0
+    - Die Frequenz stellst du am Funkgerät im Cockpit ein, SRS liest sie nur ab.
+    - Dich hört nur, wer dieselbe Frequenz und dieselbe Modulation eingestellt hat.
+    - Je nach Server hört dich nicht, wer zu weit weg oder hinter einem Berg ist.
+    - SRS zeigt dir, welche Frequenz an deinem Platz gilt.
+    - Solange du die Sprechtaste hältst, sendest du auf allen Funkgeräten gleichzeitig.
+  answer: [0, 1, 2]
   explain: >-
-    Radio Checks sind in BMS mit den KI-Wingmen nicht möglich. Auf VHF bleiben sie immer auf ihrer Flight-Frequenz
-    (Preset 15–19), deinen UHF-Wechseln (ATC, Tactical, Tanker) folgen sie dagegen. Ob du auf ihrer VHF bist, prüfst du
-    am einfachsten mit einer Frage nach dem Treibstoff.
+    SRS liest Funkgeräte, Frequenz und Modulation aus dem Cockpit und verbindet alle, die dieselbe Frequenz und dieselbe
+    Modulation eingestellt haben; Sichtlinie und Entfernung kommen je nach Server dazu. Welche Frequenz gilt, sagt dir
+    SRS nicht – die steht im Briefing, auf der Platzkarte oder in der Sim. Gesendet wird nur auf dem Gerät, das im
+    Overlay zum Senden markiert ist.
 
-# ------------------------------------------------------------ Lektion 6: Welche Frequenz wann?
+# ------------------------------------------------------------ m2-l6 (Modul 2): Welche Frequenz wann?
 - id: m2-l6-x-handoff-order
   type: sequence
   exam: true
@@ -267,7 +313,7 @@
     „departure {cp.departure.freq|spoken}, {callsign|spoken}“ – die Frequenz allein genügt auch. Erst nach dem
     Zurücklesen schaltest du um, am schnellsten über den Kanal auf der Comm Card.
 
-# ------------------------------------------------------------ Lektion 7: Platz- und Anflugkarten lesen
+# ------------------------------------------------------------ m2-l7 (Modul 2): Platz- und Anflugkarten lesen
 - id: m2-l7-x-tap-ground
   type: chart-tap
   exam: true
@@ -284,7 +330,7 @@
     Am Boden spricht Ground (GND CON): Anlassen und Rollen. Der Tower übernimmt erst am Rollhalt für die Startfreigabe.
     Der Funkblock steht oben auf der Platzkarte.
 
-# ------------------------------------------------------------ Lektion 10: Platzinfos und Verfahren in deiner Sim (m2-l9)
+# ------------------------------------------------------------ m2-l9 (Modul 2): Platzinfos und Verfahren in deiner Sim
 - id: m2-l9-x-three-sources
   type: choice
   exam: true
@@ -320,7 +366,7 @@
     Der Comm Plan ist fest: UHF 7 Approach, 8 Tower und 9 Ground am Zielplatz (am Startplatz 2 Ground, 3 Tower, 4
     Departure). Ist der Zielplatz derselbe wie der Startplatz, bleiben die Presets des Startplatzes gültig.
 
-# ------------------------------------------------------------ Lektion 9: Bullseye – Positionen im Funk (m2-l10)
+# ------------------------------------------------------------ m2-l10 (Modul E1): Bullseye – Positionen im Funk
 - id: m2-l10-x-ruler-west
   type: choice
   exam: true

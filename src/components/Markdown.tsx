@@ -13,6 +13,8 @@ import { builtinVars } from '../core/random/vars'
 import { useRun } from '../ui/run'
 import { CallAnatomy } from './CallAnatomy'
 import { ChartBlock } from './ChartBlock'
+import { PatternBlock } from './PatternBlock'
+import { isPatternPos } from '../core/charts/pattern'
 import { SampleDocBlock } from './SampleDoc'
 import { SAMPLE_DOCS, type SampleDocKind } from '../core/docs/kinds'
 import { BullseyeSketch } from './BullseyeSketch'
@@ -61,6 +63,17 @@ function remarkRadio() {
           // annotate steht ohne Wert im Baustein (::chart{kind=approach annotate}) und kommt als "" an
           data.hProperties = { kind: attrs.kind, airfield: attrs.airfield, freqs: attrs.freqs, annotate: attrs.annotate !== undefined ? 'true' : undefined }
           break
+        case 'pattern':
+          data.hName = 'pattern-block'
+          data.hProperties = {
+            variant: attrs.variant,
+            side: attrs.side,
+            pos: attrs.pos,
+            airfield: attrs.airfield,
+            atc: attrs.atc,
+            annotate: attrs.annotate !== undefined && attrs.annotate !== 'false' ? 'true' : undefined,
+          }
+          break
         case 'muster':
           data.hName = 'sample-doc'
           data.hProperties = { doc: attrs.doc }
@@ -103,6 +116,16 @@ const components = {
       kind={p.kind === 'approach' ? 'approach' : 'airport'}
       airfield={p.airfield ? String(p.airfield) : undefined}
       freqs={p.freqs === 'real' ? 'real' : 'sim'}
+      annotate={p.annotate === 'true'}
+    />
+  ),
+  'pattern-block': (p: P) => (
+    <PatternBlock
+      variant={p.variant === 'overhead' ? 'overhead' : 'rect'}
+      side={p.side === 'right' ? 'right' : 'left'}
+      atc={p.atc === 'tower' ? 'tower' : 'none'}
+      pos={isPatternPos(p.pos) ? p.pos : undefined}
+      airfield={p.airfield ? String(p.airfield) : undefined}
       annotate={p.annotate === 'true'}
     />
   ),

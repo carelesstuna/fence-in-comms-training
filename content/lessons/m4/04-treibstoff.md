@@ -1,7 +1,7 @@
 ---
 id: m4-l4
-module: m4
-order: 4
+module: g4
+order: 7
 title: Treibstoff im Verband – ops check, state, joker, bingo
 summary: Treibstoff melden, den niedrigsten Stand weitergeben und joker und bingo zur rechten Zeit rufen.
 minutes: 10
@@ -27,9 +27,12 @@ sources:
 
 ## Ops Check
 
-Beim **Ops Check** fragt der Lead, und jeder meldet seinen Treibstoff in Tausend Pfund:
+Beim **Ops Check** fragt der Lead, und jeder meldet mit seiner Nummer, wie viel Treibstoff er noch hat:
 
 ::call{id=m1-ops-check}
+
+Die Zahl ist der Treibstoff in **Tausend Pfund** mit einer Nachkommastelle, Ziffer für Ziffer gesprochen: „five point
+eight“ heißt 5.800 lbs. Gemeldet wird der Stand, nicht die Flugzeit – ob er noch reicht, rechnet jeder selbst.
 
 Je nach Briefing gehört mehr dazu – zum Beispiel **TIGER**.
 
@@ -48,6 +51,10 @@ Bei Navy und Marines heißt der Treibstoff im Funk meist **state** („low state
 auch beim Marshal in DCS Supercarrier). Wie der Check im Flight heißt und was dazugehört, regelt dort ebenfalls
 die SOP.
 :::
+
+---
+
+::drill{id=m1-l3-ops-check}
 
 ---
 
@@ -127,8 +134,8 @@ Wie man dabei die Raketen eines ganzen Flights zusammenfasst, regelt ebenfalls d
 Beide Werte stehen im Missionsbriefing:
 
 - **Bingo** – der Stand, den du für Heimflug und Landung samt Reserve brauchst. Spätestens jetzt geht es
-  zurück. Am Träger ist damit meist der Weg zum Ausweichflugplatz gemeint (mehr in der später geplanten
-  Spur B).
+  zurück. Am Träger ist damit meist der Weg zum Ausweichflugplatz gemeint (mehr im später geplanten
+  Modul Z4, Trägerbetrieb).
 - **Joker** – eine Schwelle **über** Bingo. Ab hier beendest du das laufende Ereignis – du löst dich vom
   Gefecht oder brichst ab – und fängst kein neues an. Der Rest reicht für den übrigen Flug, ohne dass Bingo
   mitten im Einsatz kommt. Es kann auch mehrere Joker-Stände geben.

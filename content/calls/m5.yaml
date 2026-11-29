@@ -1,5 +1,5 @@
-# Annotierte Funksprüche für Modul 5 (AWACS-Grundlagen).
-# Grundlage: docs/content-plan/m5-awacs.md. Hauptquelle für Check-in, Rufzeichenregeln, Picture, Declare,
+# Annotierte Funksprüche zu den Lektionen m5-l1 bis m5-l6 (heute Modul E1, AWACS, Bullseye & Brevity).
+# Hauptquelle für Check-in, Rufzeichenregeln, Picture, Declare,
 # Threat und Faded ist ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021, „ACC“, Seitenzahlen gedruckt);
 # Brevity-Wörter laut ATP 1-02.1 (2020/21 bzw. Umschreibung bei Wikipedia, Stand 25.04.2025). Der Wortlaut
 # ganzer Gespräche, der in ACC nicht als Beispiel steht (Sim-Kurzform, Pigeons, Anchor), ist Praxis und
@@ -12,7 +12,7 @@
 # Label (`{pic.head}`); verschiedene Richtungen → je Gruppe. `{pic.threat}` ist eine neue Gruppe aus derselben
 # eigenen Position innerhalb der Threat-Reichweite (20–35 NM, hot oder flank).
 
-# ------------------------------------------------------------ Lektion 1: Anmelden beim AWACS
+# ------------------------------------------------------------ m5-l1: Anmelden beim AWACS
 - id: m5-awacs-checkin-fragged
   title: Check-in „as fragged“
   # Ablauf und Wortlaut laut ACC (2021), S. 8, Beispiel „Check In AS FRAGGED“.
@@ -174,7 +174,7 @@
           role: intent
           alt: ["checking in as fragged", "as fragged", "for CAP"]
           note: >-
-            Wozu du da bist, hier Combat Air Patrol (Luftraum sichern, mehr in Lektion 6). Steht alles im Einsatzbefehl, reicht „as fragged“.
+            Wozu du da bist, hier Combat Air Patrol (Luftraum sichern, mehr in Lektion 8). Steht alles im Einsatzbefehl, reicht „as fragged“.
         - text: "playtime {pt|spoken}"
           role: value
           optional: true
@@ -250,7 +250,7 @@
         - { text: "{awacs}", role: addressee, critical: true }
         - { text: "{callsign|spoken}", role: callsign, critical: true }
         - { text: bingo, role: brevity, optional: true, note: "Der Grund – darf fehlen, RTB genügt." }
-        - { text: RTB, role: intent, critical: true, note: Du fliegst nach Hause (Modul 4). }
+        - { text: RTB, role: intent, critical: true, note: „Return to base“ – du fliegst nach Hause. }
         - text: request pigeons
           role: request
           alt: [pigeons, "say pigeons", "request pigeons home plate"]
@@ -273,7 +273,7 @@
       segments:
         - { text: "{callsign|spoken}", role: callsign, critical: true, note: Bestätigung – danach wechselst du zu Approach bzw. Marshal (der Anflugkontrolle des Trägers). }
 
-# ------------------------------------------------------------ Lektion 2: Bullseye
+# ------------------------------------------------------------ m5-l2: Bullseye
 - id: m5-alpha-check
   title: Alpha Check – wo bin ich?
   # Wortlaut und Einsatz im Check-in: ACC (2021), S. 7–9. Die Richtung der Zahlen erklärt ACC nicht ausdrücklich;
@@ -352,9 +352,9 @@
           note: Wohin die Gruppe fliegt, als Himmelsrichtung. Absolut – nicht relativ zu dir.
         - text: "{pic.g1.id}"
           role: brevity
-          note: Die Identität, z. B. hostile = feindlich und nach den Einsatzregeln freigegeben (Lektion 5).
+          note: Die Identität, z. B. hostile = feindlich und nach den Einsatzregeln freigegeben (Lektion 7).
 
-# ------------------------------------------------------------ Lektion 3: BRAA und Bogey Dope
+# ------------------------------------------------------------ m5-l3: BRAA und Bogey Dope
 - id: m5-bogey-dope
   title: Bogey Dope – wo ist die nächste Gruppe?
   # BOGEY DOPE und BRAA sind core (ATP 1-02.1, ACC S. 22); die genaue Gesprächsform folgt Hoggit (community).
@@ -502,7 +502,7 @@
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
-          note: Bestätigung. Was du dann tust – abdrehen, angreifen –, gehört zur später geplanten Spur Luftkampf.
+          note: Bestätigung. Was du dann tust – abdrehen, angreifen –, gehört zum später geplanten Modul E2 (Luftkampf im Verband).
 
 - id: m5-threat-bullseye
   title: THREAT mit Bullseye
@@ -535,7 +535,7 @@
       segments:
         - { text: "{callsign|spoken}", role: callsign, critical: true, note: "Antwort mit dem eigenen Rufzeichen – so weiß der AWACS, dass du es gehört hast." }
 
-# ------------------------------------------------------------ Lektion 4: Picture
+# ------------------------------------------------------------ m5-l4: Picture
 - id: m5-picture-core
   title: Picture als Core Information
   # Format laut ACC (2021), S. 21 und S. 28–29, Kap. „Core Information Concerning a PICTURE“.
@@ -692,7 +692,7 @@
       segments:
         - { text: "{callsign|spoken}", role: callsign, critical: true }
 
-# ------------------------------------------------------------ Lektion 5: Declare
+# ------------------------------------------------------------ m5-l5: Declare
 - id: m5-declare
   title: DECLARE – wer ist das?
   # Format laut ACC (2021), S. 50–51: „[Stelle], [Rufzeichen], declare bullseye …, [Höhe]“; Antwort mit Bullseye,
@@ -779,7 +779,7 @@
       segments:
         - { text: "{callsign|spoken}", role: callsign, critical: true }
 
-# ------------------------------------------------------------ Lektion 6: Auf CAP-Station
+# ------------------------------------------------------------ m5-l6: Auf CAP-Station
 - id: m5-anchor
   title: CAP oder ANCHOR – Station beziehen
   # CAP [location] und ANCHOR [location] sind core (ATP 1-02.1, 2020/21: CAP(ING) „establish a combat air patrol at

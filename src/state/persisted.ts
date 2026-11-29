@@ -6,7 +6,8 @@
  * - Ungültige Werte werden ersetzt, ungültige Einträge in Listen und Sammlungen verworfen.
  * - Unbekannte Felder in Profil und Fortschritt bleiben erhalten.
  * - Ausgemusterte Sims (RETIRED_SIMS) fallen still aus dem Profil.
- * Wurde dabei etwas ersetzt oder verworfen, landen die Originaldaten vorher unter BACKUP_KEY.
+ * Wurde dabei etwas ersetzt oder verworfen, landen die Originaldaten vorher unter BACKUP_KEY – ebenso ein Stand einer
+ * anderen Version, bevor er migriert und zurückgeschrieben wird.
  *
  * Die Standardwerte kommen aus DEFAULT_PROFILE und EMPTY_PROGRESS (über `STORE_DEFAULTS` im Store).
  * Neue Felder dort sind automatisch abgedeckt: geprüft wird dann der Grundtyp des Standardwerts.
@@ -24,13 +25,14 @@ import type {
   ProgressState,
 } from '../core/progress/progress'
 import type { DailyRecord, ReviewCard } from '../core/progress/review'
+import type { MistakeRecord } from '../core/progress/mistakes'
 import type { Profile } from './store'
 
 export const STORE_KEY = 'fence-in-comms-training'
 /** Hier landen gespeicherte Daten, bevor sie beim Laden ersetzt oder repariert werden. */
 export const BACKUP_KEY = 'fence-in-comms-training-backup'
 /** Version des gespeicherten Formats (zustand persist). */
-export const STORE_VERSION = 5
+export const STORE_VERSION = 7
 
 /** Was im Browser gespeichert wird. */
 export interface PersistedState {
@@ -152,6 +154,11 @@ const reviewCard: z.ZodType<ReviewCard> = z.looseObject({
   last_review: isoDate.optional(),
 })
 const achievementRecord = z.looseObject({ at: z.string().catch('') })
+// Seit „Zum Nacharbeiten“ (v7); ein Eintrag mit kaputtem Datum bleibt offen (sortiert nur ans Ende)
+const mistakeRecord: z.ZodType<MistakeRecord> = z.looseObject({
+  lesson: z.string().optional().catch(undefined),
+  at: z.string().catch(''),
+})
 
 function profileSchema(def: Profile): z.ZodType<Profile> {
   return shaped(def, {
@@ -199,6 +206,8 @@ function progressSchema(def: ProgressState): z.ZodType<ProgressState> {
     achievements: recordOf(achievementRecord),
     memory: recordOf(z.number().int().min(1).max(8)),
     modulesDone: listOf(z.string(), def.modulesDone),
+    openedByUpdate: listOf(z.string(), def.openedByUpdate),
+    mistakes: recordOf(mistakeRecord),
     // stats und alle neuen Felder: nach dem Grundtyp des Standardwerts
   })
 }
@@ -268,6 +277,8 @@ const ADDED_IN_VERSION: Record<number, readonly (keyof ProgressState)[]> = {
   3: ['reviews', 'daily'],
   4: ['stats', 'achievements'],
   5: ['memory', 'modulesDone'],
+  6: ['openedByUpdate'],
+  7: ['mistakes'],
 }
 
 /**
@@ -291,6 +302,167 @@ function keepModulesDone(progress: Record<string, unknown>): Record<string, unkn
 }
 
 /**
+ * Module bis v5 (0.3.0) mit ihren Lektionen – fest, damit die Migration nicht vom heutigen Lehrplan abhängt. Seit v6
+ * gilt der Lehrplan nach Flugschul-Logik (g1 … g5, z-…, e1 … e3, gm); die Lektionen behielten ihre IDs, liegen aber
+ * in anderen Modulen.
+ */
+const MODULES_UNTIL_V5: Readonly<Record<string, readonly string[]>> = {
+  m1: ['m1-l1', 'm1-l2', 'm1-l3', 'm1-l4', 'm1-l7', 'm1-l5', 'm1-l6'],
+  m2: ['m2-l1', 'm2-l2', 'm2-l3', 'm2-l4', 'm2-l5', 'm2-l6', 'm2-l7', 'm2-l8', 'm2-l10', 'm2-l9'],
+  m3: ['m3-l1', 'm3-l2', 'm3-l3', 'm3-l4', 'm3-l5', 'm3-l6', 'm3-l7'],
+  m4: ['m4-l1', 'm4-l2', 'm4-l3', 'm4-l4', 'm4-l5', 'm4-l7', 'm4-l6'],
+  m5: ['m5-l1', 'm5-l2', 'm5-l3', 'm5-l4', 'm5-l5', 'm5-l6'],
+  'track-c': ['track-c-l1', 'track-c-l2', 'track-c-l3', 'track-c-l4', 'track-c-l5', 'track-c-l6', 'track-c-l7', 'track-c-l8'],
+  'track-w': ['w-l1', 'w-l2', 'w-l3'],
+}
+
+/** Kernmodule bis v5 in Lehrplan-Reihenfolge. */
+const CORE_UNTIL_V5: readonly string[] = ['m1', 'm2', 'm3', 'm4', 'm5']
+
+/** Spuren bis v5 und die Kernmodule, die erledigt sein mussten, damit sie aufgingen (Spur W schon nach Modul 2). */
+const TRACKS_UNTIL_V5: Readonly<Record<string, readonly string[]>> = {
+  'track-c': CORE_UNTIL_V5,
+  'track-w': ['m1', 'm2'],
+}
+
+/**
+ * Freischaltungen („Direkt zu Modul X“) bis v5 und die Module, die sie seit v6 öffnen. Wer bis Modul 4 oder 5
+ * gesprungen war, hatte die Kernmodule davor offen: g4 öffnet die Grundausbildung bis Modul 4, e1 das AWACS-Modul
+ * (darin auch fence in/out aus dem alten Modul 4, m4-l3, das der Wingman-Checkride verlangt).
+ */
+const UNLOCKED_UNTIL_V5: Readonly<Record<string, readonly string[]>> = {
+  m1: ['g1'],
+  m2: ['g2'],
+  m3: ['g2'],
+  m4: ['g4', 'e1'],
+  m5: ['g4', 'e1'],
+  'track-c': ['e3'],
+  'track-w': ['z-warbirds'],
+}
+
+/**
+ * Spielbare Module des Lehrplans nach Flugschul-Logik, wie v6 sie einführt – fest wie `MODULES_UNTIL_V5`. Nur dafür,
+ * welche Module nach dem Umzug offen bleiben müssen und ob eins davon schon erledigt ist; später dazukommende Lektionen
+ * kann noch niemand gespielt haben.
+ */
+const MODULES_V6: Readonly<Record<string, readonly string[]>> = {
+  g1: ['m1-l1', 'm2-l5', 'm1-l3', 'm1-l2', 'g1-runde', 'm3-l7', 'g1-einflug', 'm1-l7', 'g1-checkride', 'g1-overhead'],
+  g2: ['m2-l8', 'm2-l7', 'm2-l9', 'm2-l6', 'm3-l1', 'm3-l2', 'm1-l5', 'm1-l6', 'm3-l3', 'm3-l4', 'm3-l5', 'm2-l4', 'm3-l6'],
+  g3: ['m2-l3'],
+  g4: ['m1-l4', 'm4-l1', 'm2-l1', 'm2-l2', 'm4-l2', 'm4-l5', 'm4-l4', 'm4-l7', 'm4-l6'],
+  'z-warbirds': ['w-l1', 'w-l2', 'w-l3'],
+  e1: ['m4-l3', 'm5-l1', 'm2-l10', 'm5-l2', 'm5-l3', 'm5-l4', 'm5-l5', 'm5-l6'],
+  e3: ['track-c-l1', 'track-c-l2', 'track-c-l3', 'track-c-l4', 'track-c-l5', 'track-c-l6', 'track-c-l7', 'track-c-l8'],
+}
+
+/** Lektionen in `MODULES_V6`, die nur für Jets Pflicht sind (`requiredFor`) – sie zählen nicht für „erledigt“. */
+const OPTIONAL_V6: ReadonlySet<string> = new Set(['m3-l2', 'm3-l4', 'g1-overhead'])
+
+/**
+ * Lektionen, die im Stand bis v5 spielbar waren – nach der damaligen Freischaltregel: Ein Kernmodul war offen, wenn das
+ * Modul davor erledigt war oder ein späteres erreicht (erledigt oder „Direkt zu …“), Modul 1 immer; eine Spur, wenn
+ * die Kernmodule davor erledigt waren (`TRACKS_UNTIL_V5`; ihre Freischaltung wirkte nicht). Dazu jede gespielte
+ * Lektion.
+ *
+ * Ohne jede Spur im alten Lehrplan (keine Lektion, Einstufung, Prüfung, kein erledigtes oder freigeschaltetes Modul)
+ * gilt nichts als spielbar: Wer nie angefangen hat, verliert nichts und beginnt im neuen Lehrplan vorn – sonst stünden
+ * für ihn Modul 2 und 4 offen, nur weil das alte Modul 1 Standardwörter, Readback und Rufzeichen enthielt.
+ */
+function playableUntilV5(
+  progress: Record<string, unknown>,
+  lessons: Record<string, unknown>,
+  isDone: (moduleId: string) => boolean,
+): Set<string> {
+  const unlocked: unknown[] = Array.isArray(progress.unlocked) ? progress.unlocked : []
+  const entries = (key: string) => (isRecord(progress[key]) ? Object.keys(progress[key]).length : 0)
+  const modulesDone = Array.isArray(progress.modulesDone) ? progress.modulesDone : []
+  const touched =
+    Object.keys(lessons).length + entries('placements') + entries('exams') + modulesDone.length + unlocked.length > 0
+  if (!touched) return new Set()
+  const reached = (id: string) => isDone(id) || unlocked.includes(id)
+  const open = [
+    ...CORE_UNTIL_V5.filter((_, i) => i === 0 || isDone(CORE_UNTIL_V5[i - 1]) || CORE_UNTIL_V5.slice(i).some(reached)),
+    ...Object.entries(TRACKS_UNTIL_V5)
+      .filter(([id, before]) => isDone(id) || before.every(isDone))
+      .map(([id]) => id),
+  ]
+  return new Set([...open.flatMap((id) => MODULES_UNTIL_V5[id] ?? []), ...Object.keys(lessons)])
+}
+
+/** Wann ein altes Modul erledigt wurde – für die ergänzten Lektionen (Einstufung, Prüfung, sonst die letzte Lektion). */
+function doneAt(progress: Record<string, unknown>, moduleId: string, lessons: Record<string, unknown>): string {
+  for (const key of ['placements', 'exams'] as const) {
+    const all = progress[key]
+    const r = isRecord(all) ? all[moduleId] : undefined
+    if (isRecord(r) && r.passed === true) {
+      const at = typeof r.passedAt === 'string' ? r.passedAt : r.at
+      if (typeof at === 'string') return at
+    }
+  }
+  const dates = (MODULES_UNTIL_V5[moduleId] ?? [])
+    .map((id) => lessons[id])
+    .flatMap((r) => (isRecord(r) && typeof r.completedAt === 'string' && r.completedAt ? [r.completedAt] : []))
+  return dates.sort().at(-1) ?? ''
+}
+
+/**
+ * v6: Lehrplan nach Flugschul-Logik. Niemand verliert etwas:
+ * - War ein altes Modul per Einstufung, Prüfung oder `modulesDone` erledigt, gelten alle seine Lektionen als erledigt.
+ *   Die ergänzten Einträge bringen keine XP (`attempts: 0` = nie gespielt; beim ersten echten Spielen gibt es die vollen
+ *   XP). Die neuen Module gelten danach über ihre Lektionen als erledigt (`recordModulesDone` im Store).
+ * - Einstufungen, Prüfungen und `modulesDone` der alten Module bleiben stehen (Verlauf); als neue Module zählen sie
+ *   nicht – ein altes „m1 erledigt“ ist keine erledigte Platzrunde.
+ * - Freischaltungen wandern zum neuen Modul (`UNLOCKED_UNTIL_V5`).
+ * - Kein Zwang: Jedes neue Modul mit einer Lektion, die im alten Stand spielbar war (`playableUntilV5`), kommt in
+ *   `unlocked`, wenn es nicht erledigt ist – so bleibt alles offen, was vorher offen war (ein Kernmodul öffnet wie immer
+ *   auch die davor). Sonst wäre z. B. nach einer bestandenen Einstufung ins alte Modul 3 das Modul 4 gesperrt, obwohl es
+ *   vorher offen war. Was die Migration so öffnet, merkt sie sich in `openedByUpdate` (nur für die Anzeige).
+ * - Kaputte Daten bleiben, wie sie sind: Ist `lessons` keine Sammlung oder ein Eintrag ungültig, ersetzt die Migration
+ *   ihn nicht – das übernimmt die Prüfung danach, samt Sicherung der Originaldaten (`restorePersisted`).
+ * XP, Checkrides, Abzeichen und Wiederholungskarten hängen nicht an Modul-IDs und bleiben, wie sie sind.
+ */
+function toFlightSchoolCurriculum(progress: Record<string, unknown>): Record<string, unknown> {
+  const passed = (key: 'placements' | 'exams', id: string) => {
+    const all = progress[key]
+    const r = isRecord(all) ? all[id] : undefined
+    return isRecord(r) && r.passed === true
+  }
+  const modulesDone = Array.isArray(progress.modulesDone) ? progress.modulesDone : []
+  const before = isRecord(progress.lessons) ? progress.lessons : {}
+  const lessons: Record<string, unknown> = { ...before }
+  const out: Record<string, unknown> = { ...progress }
+  // Nur eine echte Sammlung ergänzen, und nur fehlende Einträge
+  if (isRecord(progress.lessons)) {
+    for (const [moduleId, ids] of Object.entries(MODULES_UNTIL_V5)) {
+      if (!passed('placements', moduleId) && !passed('exams', moduleId) && !modulesDone.includes(moduleId)) continue
+      const completedAt = doneAt(progress, moduleId, before)
+      for (const id of ids) if (lessons[id] === undefined) lessons[id] = { completedAt, bestScore: 0, attempts: 0 }
+    }
+    out.lessons = lessons
+  }
+  const has = (id: string) => isRecord(lessons[id])
+  const oldDone = (id: string) =>
+    passed('placements', id) || passed('exams', id) || modulesDone.includes(id) || !!MODULES_UNTIL_V5[id]?.every((l) => isRecord(before[l]))
+  const playable = playableUntilV5(progress, before, oldDone)
+  const before6: unknown[] = Array.isArray(progress.unlocked) ? progress.unlocked : []
+  const translated = before6.flatMap((id): unknown[] => (typeof id === 'string' ? [...(UNLOCKED_UNTIL_V5[id] ?? [id])] : [id]))
+  const keptOpen = Object.entries(MODULES_V6)
+    .filter(([id, ids]) => {
+      const done = passed('placements', id) || passed('exams', id) || modulesDone.includes(id) || ids.every((l) => OPTIONAL_V6.has(l) || has(l))
+      return !done && ids.some((l) => playable.has(l))
+    })
+    .map(([id]) => id)
+  // Ohne alte Freischaltungen und ohne offene Module bleibt das Feld, wie es war (fehlt es, ergänzt es der Standardwert)
+  if (Array.isArray(progress.unlocked) || keptOpen.length > 0) {
+    const unlocked = [...new Set([...translated, ...keptOpen])]
+    out.unlocked = unlocked
+    const opened = unlocked.filter((id) => typeof id === 'string' && !before6.includes(id))
+    if (opened.length > 0) out.openedByUpdate = opened
+  }
+  return out
+}
+
+/**
  * Gespeicherten Zustand einer älteren Version auf STORE_VERSION bringen. Rein und ohne Prüfung –
  * die übernimmt danach `sanitizePersisted`. Neuere Versionen bleiben unverändert.
  *
@@ -300,6 +472,9 @@ function keepModulesDone(progress: Record<string, unknown>): Record<string, unkn
  * - v4: + progress.stats, progress.achievements, daily.days
  * - v5: + progress.memory (Merk-Übungen), progress.modulesDone; Module, die mit den Lektionen von v4 erledigt
  *   waren, bleiben erledigt (`LESSONS_UNTIL_V4`)
+ * - v6: + progress.openedByUpdate; Lehrplan nach Flugschul-Logik – Lektionen erledigter alter Module ergänzen,
+ *   Freischaltungen übersetzen, offene Module offen lassen (`toFlightSchoolCurriculum`)
+ * - v7: + progress.mistakes („Zum Nacharbeiten“), anfangs leer
  */
 export function migratePersisted(
   state: unknown,
@@ -316,6 +491,7 @@ export function migratePersisted(
       ...s.progress,
     }
     if (v === 5) progress = keepModulesDone(progress)
+    if (v === 6) progress = toFlightSchoolCurriculum(progress)
     s = { ...s, progress }
   }
   return s
@@ -428,8 +604,29 @@ export function describeRepairs(paths: string[], max = 8): string {
 }
 
 /**
+ * Liegt unter BACKUP_KEY schon das Original genau dieses Stands von vor der Migration (`createSafeStorage`)? Dann
+ * bleibt es liegen: Es enthält alles, auch was die Prüfung danach ersetzt – eine Sicherung des migrierten Stands würde
+ * es nur verdrängen.
+ */
+function backedUpBeforeMigration(input: unknown, defaults: PersistedState, store: KeyValueStore): boolean {
+  const raw = readBackup(store)?.raw
+  if (!raw) return false
+  try {
+    const b = parseJson(raw)
+    return (
+      isRecord(b) &&
+      typeof b.version === 'number' &&
+      b.version !== STORE_VERSION &&
+      JSON.stringify(migratePersisted(b.state, b.version, defaults)) === JSON.stringify(input)
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
  * Geladenen (und ggf. migrierten) Zustand prüfen. Musste dabei etwas ersetzt oder verworfen werden,
- * werden die Daten vorher gesichert.
+ * werden die Daten vorher gesichert (es sei denn, das Original von vor der Migration liegt schon dort).
  */
 export function restorePersisted(
   input: unknown,
@@ -437,7 +634,7 @@ export function restorePersisted(
   store: KeyValueStore = browserStore(),
 ): PersistedState {
   const { state, repaired } = sanitizePersisted(input, defaults)
-  if (repaired.length > 0) {
+  if (repaired.length > 0 && !backedUpBeforeMigration(input, defaults, store)) {
     writeBackup(
       JSON.stringify({ state: input, version: STORE_VERSION }),
       `Ungültige gespeicherte Werte ersetzt: ${describeRepairs(repaired)}`,
@@ -450,6 +647,7 @@ export function restorePersisted(
 /**
  * Speicher für zustand persist. Ungültiges JSON oder ein unbekanntes Format wird gesichert und
  * führt zu einem frischen Start statt zum Absturz; ein voller oder gesperrter Speicher ebenso.
+ * Ein Stand einer anderen Version wird vor der Migration gesichert: zustand schreibt ihn danach sofort zurück.
  */
 export function createSafeStorage(
   store: () => KeyValueStore = browserStore,
@@ -466,7 +664,13 @@ export function createSafeStorage(
       if (raw === null) return null
       try {
         const value = parseJson(raw)
-        if (isRecord(value) && isRecord(value.state)) return value as StorageValue<PersistedState>
+        if (isRecord(value) && isRecord(value.state)) {
+          // Älterer Stand (oder einer aus einer neueren Version): Das Original bleibt als Text erhalten, einmal
+          if (typeof value.version === 'number' && value.version !== STORE_VERSION) {
+            writeBackup(raw, `Gespeicherter Stand von Version ${value.version} vor der Umstellung auf Version ${STORE_VERSION}`, s)
+          }
+          return value as StorageValue<PersistedState>
+        }
         writeBackup(raw, 'Gespeicherte Daten hatten ein unbekanntes Format', s)
       } catch {
         writeBackup(raw, 'Gespeicherte Daten waren kein gültiges JSON', s)

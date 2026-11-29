@@ -56,7 +56,7 @@ export function CallInput({
   blind?: boolean
   /** Für die Spracherkennung: Modul und Stationen (nie die Lösung). */
   hintContext?: HintContext
-  /** Getippt dürfen Zahlen auch Ziffern sein (Spur C, `typedDigitsFor`); sonst nur in Worten. */
+  /** Getippt dürfen Zahlen auch Ziffern sein (CAS, Modul E3, `typedDigitsFor`); sonst nur in Worten. */
   typedDigits?: boolean
   onDone: (r: CallResult) => void
 }) {
@@ -70,7 +70,7 @@ export function CallInput({
   const evaluate = (input: string, spoken: boolean, rejected = 0): CallResult => {
     const extra = spoken ? { spoken, rejected, shown: transcriptInWords(input, expectedTexts) } : {}
     if (expectSilence || !expected) return { correct: false, score: 0, silent: false, text: input, ...extra }
-    // Getippt zählen Zahlen nur in Worten (außer in Spur C), gesprochen schreibt die Erkennung ohnehin Ziffern
+    // Getippt zählen Zahlen nur in Worten (außer im CAS-Modul E3), gesprochen schreibt die Erkennung ohnehin Ziffern
     const detail = scoreTransmission(input, expected, spoken ? { source: 'spoken' } : { source: 'typed', numbersInWords: !typedDigits })
     return { correct: detail.correct, score: detail.score, silent: false, text: input, detail, ...extra }
   }

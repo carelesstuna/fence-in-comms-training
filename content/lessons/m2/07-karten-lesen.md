@@ -1,7 +1,7 @@
 ---
 id: m2-l7
-module: m2
-order: 7
+module: g2
+order: 2
 title: Platz- und Anflugkarten lesen
 summary: Wo auf einer Flugplatzkarte und einer Anflugkarte die Frequenzen stehen – und was der Rest bedeutet.
 minutes: 8
@@ -33,13 +33,14 @@ Grundformat wie die FAA. Was du hier lernst, gilt in DCS und BMS gleichermaßen.
 
 Was auf einer Platzkarte steht:
 
-- **Funkblock:** ATIS, Ground (GND CON), Tower, oft :term[Clearance Delivery] (CLNC DEL), an Militärplätzen
-  auch :term[Base Ops] (Platzbetrieb des Militärplatzes) und :term[PMSV] (Wetterberatung). Beim Tower stehen häufig zwei Frequenzen – UHF und VHF.
+- **Funkblock:** ATIS, Tower, Ground (GND CON), oft :term[Clearance Delivery] (CLNC DEL) – in der Reihenfolge der
+  Ankunft, wie im Kopf der Anflugkarte. An Militärplätzen kommen :term[Base Ops] (Platzbetrieb des Militärplatzes) und
+  :term[PMSV] (Wetterberatung) dazu. Beim Tower stehen häufig zwei Frequenzen – UHF und VHF.
 - **Bahnen** mit Nummer, genauem magnetischem Kurs, Länge und Breite, Höhe der Bahnenden.
 - **Rollwege** mit ihren Buchstaben – genau die, die Ground dir in der Rollfreigabe nennt.
 - **:term[Fangseile]** (arresting gear) an Militärplätzen, Parkflächen, Tower, Navigationshilfen (:term[TACAN]).
 - **Hot Spots**: Kreuzungen, an denen es schon öfter Missverständnisse gab.
-- **Platzhöhe** und Missweisung (der Unterschied zwischen magnetischem und rechtweisendem Norden, mehr dazu in Modul 2, Lektion 9).
+- **Platzhöhe** und Missweisung (der Unterschied zwischen magnetischem und rechtweisendem Norden, mehr dazu in Modul E1, Lektion 3).
 
 So sieht das an einem Platz aus deiner Sim aus. Fahr mit der Maus über die blauen Punkte – oder tippe sie an –,
 dann erklärt dir die Karte, was dort steht:

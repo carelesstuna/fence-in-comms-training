@@ -33,7 +33,7 @@ Zwei Daten stehen für den Anfang dessen, was du in diesem Modul übst:
   1944/45 – über Vietnam wurde daraus ein Verfahren.)
 
 Später kamen das Schiff **„Red Crown“** der Navy und 1972 die Warnzentrale **„Teaball“** dazu –
-mehr dazu auf der Karte „Teaball – Warnungen in einem Satz“ (Spur W „Warbirds & Kalter Krieg“, Lektion 3).
+mehr dazu auf der Karte „Teaball – Warnungen in einem Satz“ (Modul Z2 „Warbirds & Kalter Krieg“, Lektion 3).
 
 Die Lehre aus diesen Jahren: Eine Warnung, die zu spät kommt, zu lang ist oder nicht eindeutig sagt,
 **wer wo** ist, nützt nichts. Genau dafür gibt es heute Bullseye, BRAA und die festen Formate des

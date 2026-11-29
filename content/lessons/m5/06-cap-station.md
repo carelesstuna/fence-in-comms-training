@@ -1,7 +1,7 @@
 ---
 id: m5-l6
-module: m5
-order: 6
+module: e1
+order: 8
 title: "Szenario: Auf CAP-Station"
 summary: Eine ganze Station mit dem AWACS – vom Check-in bis zu Pigeons, mit Picture, Declare und einer Bedrohung.
 minutes: 14

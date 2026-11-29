@@ -1,5 +1,5 @@
-# Annotierte Funksprüche für Modul 4 (Im Verband).
-# Grundlage: docs/content-plan/m4-im-verband.md. Brevity-Wörter laut ATP 1-02.1 (Umschreibung bei
+# Annotierte Funksprüche zu den Lektionen m4-l1 bis m4-l7 (Im Verband) – heute in Modul 4, fence in/out in Modul E1.
+# Brevity-Wörter laut ATP 1-02.1 (Umschreibung bei
 # Wikipedia, Stand 25.04.2025, und USAF TPS Appendix B) – die Abläufe drumherum (wer bestätigt wie)
 # sind Staffelpraxis und deshalb meist `layer: community`.
 # Stationen (lead, two, three, four) + perspective: Du spielst zufällig eine Position im Flight.
@@ -9,7 +9,7 @@
 # blind, verspätete Antwort) trägt das volle Flight-Rufzeichen. Beim Tippen zählen beide Formen; die Kurzform
 # („Two, joker“) nennt das Korea-BEM ausdrücklich eine schlechte Angewohnheit, die Notizen sagen das.
 
-# ------------------------------------------------------------ Lektion 1: Lead und Wingman
+# ------------------------------------------------------------ m4-l1 (Modul 4): Lead und Wingman
 - id: m4-lead-directive
   title: Anweisung an den Flight
   layer: community
@@ -31,8 +31,8 @@
         - text: "{directive}"
           role: brevity
           note: >-
-            Eine Anweisung an alle. Was „{directive}“ genau bedeutet, kommt in Lektion 3 – hier zählt
-            erst einmal, wie man darauf antwortet.
+            Eine Anweisung an alle. Was „{directive}“ bedeutet, kommt kurz in Modul 4, Lektion 5 und ausführlich in
+            Modul E1, Lektion 1 – hier zählt erst einmal, wie man darauf antwortet.
     - speaker: "{two}"
       station: two
       segments:
@@ -129,7 +129,7 @@
         - { text: "{four|spoken}", role: callsign, critical: true }
         - { text: knock it off, role: brevity, critical: true }
 
-# ------------------------------------------------------------ Lektion 2: push, check, pushing, ROLEX
+# ------------------------------------------------------------ m4-l2 (Modul 4): push, check, pushing, ROLEX
 - id: m4-push-missing
   title: Four fehlt beim Check
   # Bewusst ohne Stationen: Das Beispiel zeigt immer einen 4-ship, auch wenn dein Flight kleiner ist.
@@ -253,7 +253,7 @@
             Die Bestätigung mit dem Flight-Rufzeichen. Deine Wingmen hören auf dem Strike-Netz mit und
             sagen nichts. ⚠ Staffelpraxis.
 
-# ------------------------------------------------------------ Lektion 3: Fence in, fence out
+# ------------------------------------------------------------ m4-l3 (Modul E1): Fence in, fence out
 - id: m4-fence-in
   title: Fence in
   layer: community
@@ -383,7 +383,7 @@
         - { text: Four, role: addressee, critical: true, alt: ["{four|spoken}"] }
         - { text: you're clean, role: brevity, critical: true, alt: [clean] }
 
-# ------------------------------------------------------------ Lektion 4: Treibstoff im Verband
+# ------------------------------------------------------------ m4-l4 (Modul 4): Treibstoff im Verband
 - id: m4-ops-check-tiger
   title: Ops Check mit TIGER
   # OPS CHECK: kein Brevity-Wort der ATP 1-02.1, aber offizieller F-16-Verfahrensbegriff (AFMAN 11-2F-16
@@ -580,7 +580,7 @@
       segments:
         - { text: Four, role: callsign }
 
-# ------------------------------------------------------------ Lektion 5: Formationsfunk
+# ------------------------------------------------------------ m4-l5 (Modul 4): Formationsfunk
 - id: m4-blind
   title: blind – Sichtkontakt verloren
   # VISUAL und BLIND sind core. Das Verfahren (volles Rufzeichen, Höhe auf hundert Fuß, z. B. „blind 16.9“)
@@ -715,13 +715,13 @@
           critical: true
           note: >-
             Über einen Bezugspunkt, den beide kennen, z. B. einen Flugplatz. Mit dem Bullseye geht das
-            noch einfacher (Modul 2, Lektion 9).
+            noch einfacher (Modul E1, Lektion 3).
         - text: "angels {a2|spoken}"
           role: value
           critical: true
           note: Die Höhe gehört immer dazu.
 
-# ------------------------------------------------------------ Lektion 7: Lost Wingman und NORDO
+# ------------------------------------------------------------ m4-l7 (Modul 4): Lost Wingman und NORDO
 - id: m4-lost-wingman
   title: Lost Wingman – Two ist getrennt
   # Verfahren: AFMAN 11-2F-16 V3, Abs. 7.9 (PDF-S. 42–43): Wingman informiert den Lead, der Lead bestätigt und

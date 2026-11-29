@@ -3,6 +3,7 @@
  * Jede Inhaltsdatei wird beim Laden (Browser) und beim `npm run validate` (Node) hiermit geprüft.
  */
 import { z } from 'zod'
+import { PATTERN_ATC, PATTERN_POSITIONS, PATTERN_VARIANTS } from '../charts/pattern'
 
 // ---------------------------------------------------------------------------
 // Grundbegriffe
@@ -24,7 +25,7 @@ export type Sim = z.infer<typeof simSchema>
 export const aircraftSchema = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'Flugzeug-IDs bestehen aus a-z, 0-9 und Bindestrichen')
 export type Aircraft = z.infer<typeof aircraftSchema>
 
-/** Epochen nach Funk-Merkmalen (docs/content-plan/flugzeuge-und-epochen.md). */
+/** Epochen nach Funk-Merkmalen (Kanäle, Presets, Datenlink – siehe die Flugzeuge in content/pools/aircraft.yaml). */
 export const ERAS = ['ww2', 'cold-war', 'modern'] as const
 export const eraSchema = z.enum(ERAS)
 export type Era = z.infer<typeof eraSchema>
@@ -32,6 +33,16 @@ export type Era = z.infer<typeof eraSchema>
 /** Feste Skizzen für Leseseiten (::sketch{kind=…}), gezeichnet in src/components/BullseyeSketch.tsx. */
 export const SKETCHES = ['bullseye', 'from-to', 'variation'] as const
 export type SketchKind = (typeof SKETCHES)[number]
+
+/**
+ * Platzrunden-Schema (src/components/PatternSketch.tsx, Daten in src/core/charts/pattern.ts): Stellen der Runde und am
+ * Boden, Variante (zivile Rechteckrunde oder militärische Overhead-Runde) und Seite (Links- oder Rechtsrunde).
+ */
+export const patternPosSchema = z.enum(PATTERN_POSITIONS)
+export const patternVariantSchema = z.enum(PATTERN_VARIANTS)
+export const patternSideSchema = z.enum(['left', 'right'])
+/** Funk am Platz im Schema: ohne Tower (Selbstansagen, Standard) oder mit Tower. */
+export const patternAtcSchema = z.enum(PATTERN_ATC)
 
 /**
  * Phraseologie einer Karte (E3-12): `faa` = US-Form („altimeter“ in inHg, „descend and maintain“, Sicht in Meilen),
@@ -169,7 +180,11 @@ const aboveSchema = z
   })
   .strict()
 
-const oneOfItem = z.union([z.string(), z.object({ text: z.string(), spoken: z.string() }).strict()])
+/**
+ * Ein Würfelwert von `oneOf`: Text oder geschriebene und gesprochene Form. `ramp: true` markiert einen Standort auf dem
+ * Vorfeld; als Unterfeld `{name.ramp}` („yes“/„no“) steuert er Teile mit `when: spot.ramp` bzw. `when: "!spot.ramp"`.
+ */
+const oneOfItem = z.union([z.string(), z.object({ text: z.string(), spoken: z.string(), ramp: z.boolean().optional() }).strict()])
 
 export const varSpecSchema = z.union([
   z
@@ -210,7 +225,7 @@ export const varSpecSchema = z.union([
   z
     .object({
       /**
-       * Einsatzraum für CAS (Spur C): würfelt Ziel, IP, Freundkräfte, Bedrohung, Gelände und JTAC und leitet daraus
+       * Einsatzraum für CAS (Modul E3): würfelt Ziel, IP, Freundkräfte, Bedrohung, Gelände und JTAC und leitet daraus
        * alle Werte des 9-Line ab ({cas.hdg}, {cas.grid}, {cas.fah.from} …). Felder: content/README.md, „Einsatzraum“.
        */
       casArea: z.literal(true),
@@ -538,7 +553,10 @@ export const drillSchema = z.discriminatedUnion('type', [
       as: z.string().optional(),
       /** Index der Übertragung im Funkspruch; Standard: erste mit `you: true`. */
       transmission: z.number().int().nonnegative().optional(),
+      /** Störbausteine (Pool). Ohne `pick` erscheinen alle, mit `pick` je Durchlauf so viele, zufällig gezogen. */
       distractors: z.array(z.string()).default([]),
+      /** Wie viele Störbausteine aus dem Pool je Durchlauf gezogen werden (gewürfelt mit dem Seed). */
+      pick: z.number().int().positive().optional(),
     })
     .strict(),
   z
@@ -653,6 +671,45 @@ export const drillSchema = z.discriminatedUnion('type', [
   z
     .object({
       ...drillBase,
+      /**
+       * Auf die richtige Stelle im Platzrunden-Schema tippen (Abschnitt der Runde oder Position am Boden). Die
+       * Beschriftungen sind ausgeblendet; nach der Antwort erscheinen sie mit dem Erklärkärtchen.
+       */
+      type: z.literal('pattern-tap'),
+      prompt: z.string(),
+      /** Gesuchte Stelle. Eine Liste ist Mehrfachauswahl: alle antippen, dann prüfen. Entweder target oder hear. */
+      target: z.union([patternPosSchema, z.array(patternPosSchema).min(1)]).optional(),
+      /**
+       * Funkspruch hören, Stelle antippen: Je Durchlauf wird eine dieser Stellen gewürfelt. Über dem Schema steht ihr
+       * Funkspruch – derselbe wie im Erklärkärtchen des Schemas, mit Platz und Piste der Zeichnung –, abspielbar und in
+       * Bausteinen. `call` statt des Funkspruchs der Stelle (z. B. „going around“ im Abflug), `explain` für diese Stelle.
+       */
+      hear: z
+        .array(
+          z.union([
+            patternPosSchema,
+            z.object({ at: patternPosSchema, call: id.optional(), explain: z.string().optional() }).strict(),
+          ]),
+        )
+        .min(1)
+        .optional(),
+      /** Wer bei `hear` funkt: ein anderer Pilot (Standard, gewürfeltes Rufzeichen) oder du selbst. */
+      from: z.enum(['other', 'self']).default('other'),
+      variant: patternVariantSchema.default('rect'),
+      /** Seite der Runde; `any`: je Durchlauf gewürfelt (Links- oder Rechtsrunde). */
+      side: z.union([patternSideSchema, z.literal('any')]).default('left'),
+      /** Funk im Erklärkärtchen nach der Antwort: ohne Tower (Selbstansagen, Standard) oder mit Tower. */
+      atc: patternAtcSchema.default('none'),
+      /**
+       * Flugplatz: Flugplatz-Variable der Übung (`{ pool: airfields }`, aktive Piste aus ihrem Wetter) oder Flugplatz-ID.
+       * Ohne Angabe wird ein Platz samt Wind und passender Piste gewürfelt.
+       */
+      airfield: z.string().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      ...drillBase,
       /** Reihenfolge: Einträge (oder Übertragungen eines Funkspruchs) in die richtige Ordnung bringen. */
       type: z.literal('sequence'),
       prompt: z.string(),
@@ -719,8 +776,13 @@ export const drillFileSchema = z.array(drillSchema)
 // Szenarien (Walkthrough mit Funk-Log)
 // ---------------------------------------------------------------------------
 
-/** Position des eigenen Flugzeugs in der Platzskizze. */
+/** Position des eigenen Flugzeugs in der Platzskizze (`sketch.kind: airfield`). */
 export const SKETCH_POSITIONS = ['parking', 'taxi', 'holdshort', 'runway', 'airborne', 'pattern', 'final', 'landed'] as const
+/** Schritt-`pos` im Szenario: Positionen der Platzskizze und des Platzrunden-Schemas; welche gelten, prüft der Validator je `sketch.kind`. */
+export const STEP_POSITIONS = [...new Set([...SKETCH_POSITIONS, ...PATTERN_POSITIONS])] as [string, ...string[]]
+
+/** Skizze neben einem Szenario: Platzskizze (Standard) oder Platzrunden-Schema. */
+export const SCENARIO_SKETCH_KINDS = ['airfield', 'pattern'] as const
 
 /** Fundort einer Information je Sim, z. B. wo die Frequenz im Spiel oder im Briefing steht. */
 export const whereSchema = z
@@ -765,6 +827,8 @@ export const scenarioStepSchema = z
         name: z.string(),
         /** Sollfrequenz, z. B. "{cp.ground.freq}". */
         freq: z.string(),
+        /** Diese Frequenz gilt auch (z. B. "{af.twrAlt}": VHF neben UHF für Warbirds); leer = keine. */
+        alsoFreq: z.string().optional(),
         /** Optional der Kanal (Preset), z. B. "{cp.ground.channel}". */
         channel: z.string().optional(),
         where: whereSchema.optional(),
@@ -779,7 +843,8 @@ export const scenarioStepSchema = z
     place: z.string().optional(),
     /** Anzeige des aktiven Funkgeräts ohne Einstellen, „Station · Frequenz“, z. B. "Crew Chief · Intercom". */
     freq: z.string().optional(),
-    pos: z.enum(SKETCH_POSITIONS).optional(),
+    /** Eigene Position in der Skizze ab diesem Schritt (Werte je `sketch.kind`, siehe STEP_POSITIONS). */
+    pos: z.enum(STEP_POSITIONS).optional(),
     /** Was du vor deinem Zug hörst. */
     hear: z.array(transmissionSchema).default([]),
     /** Dein Funkspruch – getippt, als Baukasten oder als Auswahl. */
@@ -787,7 +852,9 @@ export const scenarioStepSchema = z
       .object({
         mode: z.enum(['type', 'build', 'choice']).default('type'),
         transmission: transmissionSchema,
+        /** Für mode: build – Störbausteine (Pool); mit `pick` je Durchlauf so viele, zufällig gezogen. */
         distractors: z.array(z.string()).default([]),
+        pick: z.number().int().positive().optional(),
         /** Für mode: choice – falsche Alternativen als ganze Funksprüche. */
         wrong: z.array(z.string()).min(1).optional(),
         hint: z.string().optional(),
@@ -835,8 +902,21 @@ export const scenarioSchema = z
     callsignPool: z.string().optional(),
     /** Ort zu Beginn (Rahmenleiste), z. B. "{af.name}". Schritte können ihn mit `place` ändern. */
     place: z.string().optional(),
-    /** Platzskizze: Flugplatz-Variable und optional Wetter-Variable (Wind-Pfeil, aktive Runway). */
-    sketch: z.object({ airfield: z.string(), weather: z.string().optional() }).strict().optional(),
+    /**
+     * Skizze: Flugplatz-Variable und optional Wetter-Variable (Wind-Pfeil, aktive Runway). `kind: pattern` zeigt das
+     * Platzrunden-Schema statt der Platzskizze, dazu `variant` (rect | overhead), `side` (left | right) und `atc` (none | tower).
+     */
+    sketch: z
+      .object({
+        airfield: z.string(),
+        weather: z.string().optional(),
+        kind: z.enum(SCENARIO_SKETCH_KINDS).default('airfield'),
+        variant: patternVariantSchema.optional(),
+        side: patternSideSchema.optional(),
+        atc: patternAtcSchema.optional(),
+      })
+      .strict()
+      .optional(),
     /** Kneeboard/Comm Card: vor dem Start als Briefing, danach jederzeit aufklappbar. */
     kneeboard: kneeboardSchema.optional(),
     sources: z.array(sourceSchema).default([]),
@@ -849,6 +929,15 @@ export type Scenario = z.infer<typeof scenarioSchema>
 // Lektionen und Hangar-Wissen (Markdown mit YAML-Frontmatter)
 // ---------------------------------------------------------------------------
 
+/**
+ * Für welches Profil eine Lektion Pflicht ist (`requiredFor` im Frontmatter). Ohne Angabe ist sie für alle Pflicht.
+ * - jets: nur, wenn ein Jet im Profil ist (`isJet` in core/content/aircraft.ts), sonst optional.
+ * Solche Lektionen zählen nie für „Modul erledigt“ – das bleibt unabhängig vom Profil.
+ */
+export const REQUIRED_FOR = ['jets'] as const
+export const requiredForSchema = z.enum(REQUIRED_FOR)
+export type RequiredFor = z.infer<typeof requiredForSchema>
+
 export const lessonMetaSchema = z
   .object({
     id,
@@ -859,6 +948,11 @@ export const lessonMetaSchema = z
     minutes: z.number().int().positive(),
     xp: z.number().int().positive(),
     layer: layerSchema.default('core'),
+    requiredFor: requiredForSchema.optional(),
+    /** Aufwärmen am Anfang (Übungen aus früheren Lektionen des Moduls, core/progress/practice.ts). `false` schaltet es ab. */
+    warmup: z.boolean().optional(),
+    /** Kurz-Check vor der Seite „Merke“ (Übungen von früheren Seiten der Lektion). `false` schaltet ihn ab. */
+    recap: z.boolean().optional(),
     sources: z.array(sourceSchema).default([]),
   })
   .strict()
@@ -905,20 +999,38 @@ export type TopicMeta = z.infer<typeof topicMetaSchema>
 // Lehrplan
 // ---------------------------------------------------------------------------
 
+/**
+ * Gruppen des Lehrplans: core = Grundausbildung (nacheinander), extra = Zusatzqualifikationen (je nach Flugzeug; XP und
+ * Abzeichen, aber keine Voraussetzung für Checkrides), ops = Einsatzausbildung, final = Gesamtmissionen.
+ */
+export const MODULE_GROUPS = ['core', 'extra', 'ops', 'final'] as const
+export type ModuleGroup = (typeof MODULE_GROUPS)[number]
+
 export const moduleSchema = z
   .object({
     id,
     code: z.string(),
     title: z.string(),
     subtitle: z.string(),
-    group: z.enum(['core', 'track', 'later']),
+    group: z.enum(MODULE_GROUPS),
     status: z.enum(['available', 'planned']),
+    /**
+     * Im Aufbau: Es kommen noch Lektionen dazu. Erledigt ist das Modul dann nur, solange alle bisherigen Lektionen
+     * gespielt sind – es kommt nie in `modulesDone`, damit spätere Lektionen zählen (`recordModulesDone`).
+     */
+    building: z.boolean().optional(),
     plannedFor: z.string().optional(),
     description: z.string(),
+    /**
+     * Nur außerhalb der Grundausbildung: Module, nach denen dieses empfohlen ist. Sind sie erledigt, ist es offen; sonst
+     * gesperrt, lässt sich aber mit „Direkt zu …“ öffnen. Ohne Angabe: die ganze Grundausbildung.
+     */
+    opensAfter: z.array(id).optional(),
+    /** Flugzeuge, für die das Modul empfohlen ist. */
     aircraft: z.array(aircraftSchema).default([]),
     lessons: z.array(id).default([]),
     /**
-     * Zahlen dürfen getippt auch in Ziffern stehen (Spur C: Grids, Höhen, Laser-Codes). Sonst gilt beim Tippen: Zahlen
+     * Zahlen dürfen getippt auch in Ziffern stehen (CAS: Grids, Höhen, Laser-Codes). Sonst gilt beim Tippen: Zahlen
      * in Worten, so wie man sie spricht. Gesprochen gelten immer beide Formen.
      */
     typedDigits: z.boolean().default(false),
@@ -1063,7 +1175,7 @@ export const airfieldSchema = z
 export type Airfield = z.infer<typeof airfieldSchema>
 
 /**
- * Würfelpools für den CAS-Einsatzraum (Spur C, content/pools/cas.yaml): benannte Punkte, Ziele, Bedrohungen und Waffen.
+ * Würfelpools für den CAS-Einsatzraum (Modul E3, content/pools/cas.yaml): benannte Punkte, Ziele, Bedrohungen und Waffen.
  */
 export const casPoolSchema = z
   .object({

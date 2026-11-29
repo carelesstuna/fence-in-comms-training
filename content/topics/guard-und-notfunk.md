@@ -80,10 +80,10 @@ und Lichtzeichen, siehe [Wenn etwas schiefgeht](/lesson/m4-l7). Nach der AIM fli
 **SAR** (Search And Rescue) ist die Suche und Rettung. Ein **ELT** (Emergency Locator Transmitter) ist ein Sender, der
 nach einem Absturz ein Notsignal funkt. Er sendet auf 121.5, 243.0 oder 406 MHz. Seit 2009 wertet das Satellitensystem
 Cospas-Sarsat nur noch 406 MHz aus, die älteren Sender muss ein Flugzeug oder eine Station in der Nähe hören. Wer sieht,
-dass ein Kamerad aussteigt, meldet es nach einer inoffiziellen Sim-Aufbereitung der F-14-SAR-Checkliste auf Guard (Modul 2, Guard).
+dass ein Kamerad aussteigt, meldet es nach einer inoffiziellen Sim-Aufbereitung der F-14-SAR-Checkliste auf Guard (Modul 3, Guard).
 
 ## Wo dir das begegnet
 
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 2): der Guard-Empfänger im Kasten (GRCV).
-- [Guard – die Frequenz, die alle hören](/lesson/m2-l3) (Modul 2): Guard, Mayday und Pan Pan, Abfangen.
+- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): der Guard-Empfänger im Kasten (GRCV).
+- [Guard – die Frequenz, die alle hören](/lesson/m2-l3) (Modul 3): Guard, Mayday und Pan Pan, Abfangen.
 - [Wenn etwas schiefgeht](/lesson/m4-l7) (Modul 4): lost wingman, beide blind, NORDO mit 7600.

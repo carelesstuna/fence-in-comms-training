@@ -1,5 +1,5 @@
 /**
- * Baustein ::sketch{kind=…} für Leseseiten: feste Skizzen zum Bullseye (Modul 2).
+ * Baustein ::sketch{kind=…} für Leseseiten: feste Skizzen zum Bullseye (Modul E1).
  * - bullseye:  ein Kontakt, zwei Jäger – eine Bullseye-Meldung gilt für alle, BRAA wäre für jeden anders
  * - from-to:   eigene Position vom Bullseye und der Gegenkurs zum Bullseye
  * - variation: rechtweisend und magnetisch Nord bei Missweisung Ost und West (east is least, west is best)
@@ -87,7 +87,7 @@ function Fighter({ c, heading, label, dx = 9, dy = 14 }: { c: { x: number; y: nu
   )
 }
 
-function Frame({ viewBox, label, children, maxW = 'max-w-[460px]' }: { viewBox: string; label: string; children: ReactNode; maxW?: string }) {
+function Frame({ viewBox, label, children, maxW = 'max-w-[clamp(460px,32vw,640px)]' }: { viewBox: string; label: string; children: ReactNode; maxW?: string }) {
   return (
     <svg viewBox={viewBox} className={`w-full ${maxW} rounded-xl border border-line`} style={{ background: C.bg }} role="img" aria-label={label}>
       {children}

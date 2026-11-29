@@ -1,6 +1,6 @@
 ---
 id: track-c-l8
-module: track-c
+module: e3
 order: 8
 title: "Checkride: Hawg auf Station"
 summary: Eine ganze CAS-Station am Stück – vom AWACS zum JTAC, 9-Line, Laser, Angriff, Funkdisziplin beim Abbruch und Check-out.
@@ -16,7 +16,7 @@ sources:
 
 ## Eine ganze Station
 
-Jetzt kommt alles aus dieser Spur zusammen. Du bist Lead einer A-10C-Rotte und fliegst eine CAS-Station vom ersten bis
+Jetzt kommt alles aus diesem Modul zusammen. Du bist Lead einer A-10C-Rotte und fliegst eine CAS-Station vom ersten bis
 zum letzten Funkspruch:
 
 1. Übergabe durch den AWACS, FM-Gerät einstellen
@@ -50,4 +50,4 @@ hot → Waffe → OFF → cease laser → BDA → winchester, checking out.** Da
 spricht, schweigst du.
 :::
 
-Weiter geht es mit dem Funk-Drill des Tages: Die Übungen aus dieser Spur kommen dort zur Wiederholung.
+Weiter geht es mit dem Funk-Drill des Tages: Die Übungen aus diesem Modul kommen dort zur Wiederholung.

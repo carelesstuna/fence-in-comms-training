@@ -1,7 +1,8 @@
-# Annotierte Funksprüche für Modul 2 (Funkgeräte & Comm Plan).
+# Annotierte Funksprüche zu den Lektionen m2-l1 bis m2-l10 (Funkgeräte, Comm Plan, Karten, Bullseye) – heute in
+# Modul 1 bis 4 und E1, siehe die Abschnitte.
 # Platzhalter und Rollen: siehe content/README.md
 
-# ------------------------------------------------------------ Lektion 1: Funkgeräte im Cockpit
+# ------------------------------------------------------------ m2-l1 (Modul 4): Funkgeräte im Cockpit
 - id: m2-handoff-fm
   title: Übergabe an den JTAC auf FM
   context: >-
@@ -46,7 +47,7 @@
           role: callsign
           note: Rufzeichen zum Schluss.
 
-# ------------------------------------------------------------ Lektion 2: Kanäle, Comm Card, push
+# ------------------------------------------------------------ m2-l2 (Modul 4): Kanäle, Comm Card, push
 - id: m2-push-button
   title: push – Kanalwechsel im Flight
   context: >-
@@ -128,7 +129,7 @@
       segments:
         - { text: Two, role: callsign }
 
-# ------------------------------------------------------------ Lektion 3: Guard
+# ------------------------------------------------------------ m2-l3 (Modul 3): Guard
 - id: m2-guard-contact
   title: Ruf auf Guard
   context: >-
@@ -234,7 +235,7 @@
           alt: ["{altK|spoken} thousand"]
           note: Deine Höhe – hier sinkend („passing“ = gerade durchfliegend).
 
-# ------------------------------------------------------------ Lektion 4: Funkdisziplin
+# ------------------------------------------------------------ m2-l4 (Modul 2): Funkdisziplin
 - id: m2-blocked
   title: Zwei auf einmal – blocked
   context: >-
@@ -284,7 +285,8 @@
           role: request
           note: "Dein Anliegen von eben – unverändert, nicht ausgeschmückt. {req}"
 
-# ------------------------------------------------------------ Lektion 5: SRS in der Praxis
+# ------------------------------------------------------------ m2-l1 (Modul 4): mehrere Funkgeräte und Intercom
+# Früher in m2-l5 (SRS in der Praxis, heute Modul 1); seit dem Umbau in m2-l1 eingebettet.
 - id: m2-intercom-check
   title: Intercom-Check im Zweisitzer
   layer: community
@@ -352,7 +354,7 @@
             „Schwach, aber verständlich“: Three hört den Lead leise, versteht ihn aber. Ehrlich gemeldet – Three
             sollte Lautstärke, Frequenz und Gerät prüfen.
 
-# ------------------------------------------------------------ Lektion 6: Welche Frequenz wann?
+# ------------------------------------------------------------ m2-l6 (Modul 2): Welche Frequenz wann?
 - id: m2-handoff-lookup
   title: Übergabe mit Frequenz – und der Blick auf die Comm Card
   context: >-
@@ -432,7 +434,7 @@
           role: callsign
           note: … umschalten und den Funkspruch beim Tower vollständig wiederholen.
 
-# ------------------------------------------------------------ Lektion 9: Bullseye – Positionen im Funk (m2-l10)
+# ------------------------------------------------------------ m2-l10 (Modul E1): Bullseye – Positionen im Funk
 - id: m2-posit-bullseye
   title: POSIT mit Bullseye – wo bist du?
   # POSIT ist core (ATP 1-02.1: Antwort über ein Geländemerkmal oder einen gemeinsamen Bezugspunkt). Die genaue
@@ -454,7 +456,7 @@
         - { text: Two, role: addressee, note: Der Lead spricht Two direkt an. }
         - text: posit
           role: brevity
-          note: Bitte um die Position eines Freundes (mehr in Modul 4, Lektion 5).
+          note: Bitte um die Position eines Freundes (mehr in Modul 4, Lektion 6).
     - speaker: "{two}"
       station: two
       segments:

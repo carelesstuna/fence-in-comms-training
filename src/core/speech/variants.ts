@@ -11,7 +11,7 @@ import { resolveExchange, resolveScenario } from '../drills/resolve'
 import type { Rng } from '../random/rng'
 import { randomSelf, type ResolveEnv } from '../random/vars'
 import { scoreCall, type ScoreSegment } from '../scoring/score'
-import { moduleOf, stationNames } from './hints'
+import { hintStations, moduleOf, placeNames } from './hints'
 import type { VariantKind } from './recording'
 
 export { VARIANT_KINDS, VARIANT_LABEL, type VariantKind } from './recording'
@@ -109,13 +109,18 @@ export function speakableCalls(index: ContentIndex, rng: Rng): SpeakableCall[] {
   // Kartenabhängig, damit beide Formen vorkommen („altimeter“ und „QNH“, „descend and maintain“ und „descend to“)
   const env = (label: string): ResolveEnv => ({ rng: rng.fork(label), content: index, self, phraseology: 'map' })
   const out: SpeakableCall[] = []
-  const speakers = (ts: readonly ResolvedTransmission[]) => stationNames(ts.filter((t) => !t.you && !t.skip).map((t) => t.speaker))
+  // Wie in der App (ui/speech.ts): andere Sprecher und der Platz aus dem Ort der Übung
+  const speakers = (ts: readonly ResolvedTransmission[], place: string | undefined) =>
+    hintStations(
+      ts.filter((t) => !t.you && !t.skip).map((t) => t.speaker),
+      placeNames(index, [place]),
+    )
   for (const x of index.exchanges.values()) {
     if (x.id.startsWith('beispiel')) continue
     const r = resolveExchange(x, env(x.id))
     r.transmissions.forEach((t, i) => {
       if (t.you && !t.skip && t.segments.length > 1) {
-        out.push({ source: `exchange:${x.id}#${i}`, segments: t.segments, moduleId: moduleOf(index, { exchangeId: x.id }), stations: speakers(r.transmissions) })
+        out.push({ source: `exchange:${x.id}#${i}`, segments: t.segments, moduleId: moduleOf(index, { exchangeId: x.id }), stations: speakers(r.transmissions, r.place) })
       }
     })
   }
@@ -129,7 +134,10 @@ export function speakableCalls(index: ContentIndex, rng: Rng): SpeakableCall[] {
           source: `scenario:${sc.id}@${i}`,
           segments: st.you.transmission.segments,
           moduleId: moduleOf(index, { scenarioId: sc.id }),
-          stations: stationNames([...tuned, ...heard.filter((t) => !t.you).map((t) => t.speaker)]),
+          stations: hintStations(
+            [...tuned, ...heard.filter((t) => !t.you).map((t) => t.speaker)],
+            placeNames(index, r.steps.map((s) => s.place)),
+          ),
         })
       }
     })

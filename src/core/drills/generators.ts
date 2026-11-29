@@ -88,7 +88,7 @@ function choice(
 
 /** Zahlenarten, die ohne Angabe gewürfelt werden (Modul 1). */
 const BASIC_KINDS = ['heading', 'altitude', 'angels', 'uhf', 'altimeter', 'fuel', 'time', 'runway'] as const
-/** Zahlenarten der Spur CAS – nur auf ausdrücklichen Wunsch (`params: { kind: lasercode }`). */
+/** Zahlenarten des CAS-Moduls – nur auf ausdrücklichen Wunsch (`params: { kind: lasercode }`). */
 const CAS_KINDS = ['lasercode', 'elevation', 'nm', 'mgrs'] as const
 export const NUMBER_KINDS = [...BASIC_KINDS, ...CAS_KINDS] as const
 type NumberKind = (typeof NUMBER_KINDS)[number]
@@ -141,7 +141,7 @@ function numberCase(kind: NumberKind, rng: Rng): NumberCase {
         toSpoken: (x) => spokenAltitude(Number(x.replace(/,/g, ''))),
         rule:
           'Bei ATC: Tausender Ziffer für Ziffer plus „thousand“, Hunderter als „hundred“: one five thousand five hundred. ' +
-          '(Höhen von Kontakten nennt der AWACS dagegen als ganze Zahl – Modul 5.)',
+          '(Höhen von Kontakten nennt der AWACS dagegen als ganze Zahl – Modul E1.)',
       }
     }
     case 'angels': {

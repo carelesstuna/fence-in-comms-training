@@ -1,8 +1,8 @@
 # Abzeichen (Achievements). Jedes hat genau eine Bedingung (rule). Mögliche Bedingungen:
 #   lessons: n          n Lektionen abgeschlossen
-#   module: m1          Modul erledigt (auch per Einstufung)
+#   module: g1          Modul erledigt (auch per Einstufung oder Prüfung)
 #   placement: true     einen Einstufungstest bestanden
-#   exams: n            n Modulprüfungen bestanden
+#   exams: n            n Modulprüfungen bestanden (nur Module im heutigen Lehrplan)
 #   rank: wingman       Dienstgrad erreicht
 #   xp: n               n XP gesammelt
 #   streak: n           Funk-Drill n Tage in Folge (Rekord zählt)
@@ -22,21 +22,22 @@
   description: Die erste Lektion abgeschlossen.
   icon: 📻
   rule: { lessons: 1 }
+# IDs bleiben, auch wenn das Modul wechselt – Nutzer haben die Abzeichen schon.
 - id: grundausbildung
-  title: Grundausbildung bestanden
-  description: Modul 1 erledigt – Aufbau, Alphabet, Zahlen, Rufzeichen, Standardwörter.
+  title: Erste Platzrunde
+  description: Modul 1 erledigt – selbst angesagt vom Rollen über die Platzrunde bis zur Landung.
   icon: 🎓
-  rule: { module: m1 }
-- id: comm-plan
-  title: Herr der Kanäle
-  description: Modul 2 erledigt – Funkgeräte, Comm Plan, Guard und Sprechfunk in der Sim (SRS, IVC).
-  icon: 🎛️
-  rule: { module: m2 }
+  rule: { module: g1 }
 - id: bodenpersonal
   title: Freund der Bodencrew
-  description: Modul 3 erledigt – vom Crew Chief bis zum Departure.
+  description: Modul 2 erledigt – Überlandflug mit ATC, vom Crew Chief bis zum Departure.
   icon: 🛫
-  rule: { module: m3 }
+  rule: { module: g2 }
+- id: comm-plan
+  title: Herr der Kanäle
+  description: Modul 4 erledigt – zwei Funkgeräte, Comm Card und Frequenzwechsel im Verband.
+  icon: 🎛️
+  rule: { module: g4 }
 - id: kenne-ich-schon
   title: Kenne ich schon
   description: Einen Einstufungstest bestanden.
@@ -47,9 +48,10 @@
   description: Eine Modulprüfung bestanden.
   icon: 📝
   rule: { exams: 1 }
+# exams zählt bestandene Prüfungen der heutigen Module – hier so viele, wie Module eine Prüfung haben (1, 2, 3, 4, E1)
 - id: alle-pruefungen
   title: Alle Prüfungen bestanden
-  description: Die Modulprüfungen aller fünf Module bestanden.
+  description: Die Modulprüfung jedes Moduls bestanden, das eine hat.
   icon: 🏅
   rule: { exams: 5 }
 - id: hangar-stammgast

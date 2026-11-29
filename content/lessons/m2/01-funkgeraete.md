@@ -1,10 +1,10 @@
 ---
 id: m2-l1
-module: m2
-order: 1
+module: g4
+order: 3
 title: Funkgeräte im Cockpit
-summary: UHF, VHF-AM, VHF-FM – welches Band wofür da ist und was in F-16, Hornet, Tomcat, A-10 und deinen weiteren Mustern steckt, vom Warbird bis zum Hubschrauber.
-minutes: 8
+summary: UHF, VHF-AM, VHF-FM – welches Band wofür da ist, was in F-16, Hornet, Tomcat, A-10 und deinen weiteren Mustern steckt, vom Warbird bis zum Hubschrauber, und wie du mit zwei Geräten und dem Intercom funkst.
+minutes: 11
 xp: 80
 sources:
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (UNIFORM, VICTOR, FOX MIKE)"
@@ -38,6 +38,12 @@ sources:
   - title: "DCS World: Scripts/UI/RadioCommandDialogPanel/Config/Common/ATC.lua (Menüpunkt „I'm lost“, geladen über FighterWWII.lua der Warbirds); DCS P-51D Flight Manual S. 174–175"
   - title: "DCS F/A-18C Flight Manual (liegt DCS bei), Gashebel: Funkschalter COMM1 – COMM2 – MIDS A – MIDS B"
   - title: "Science Museum Group Collection, Objekt co202100: TR1196, Kurzwellen-Sender/Empfänger mit vier Quarzkanälen"
+  - title: "DCS-SRS Wiki, Startseite: Controls („Radio Switch works as PTT“)"
+    url: https://github.com/ciribob/DCS-SimpleRadioStandalone/wiki
+  - title: "DCS-SRS Quellcode: Tastenbelegungen (Radio 1 bis 10, Intercom Select), Empfangslogik"
+    url: https://github.com/ciribob/DCS-SimpleRadioStandalone
+  - title: "Falcon BMS Technical Manual 4.38.1, Abs. 5 – kein Radio Check, KI-Wingmen; Comms & Nav Book 4.38.2 – Switch Flight Uniform, Backup-UHF"
+  - title: "Heatblur F-14 Manual (liegt DCS bei), S. 307–309, 537–541; Heatblur F-4E Manual, S. 404–405, 817 – Intercom (ICS)"
 ---
 
 ## Drei Bänder, drei Welten
@@ -56,7 +62,7 @@ Cockpit können oft mehr (siehe die Kästen unten).
 brauchst du, sobald du mit zivilen Stellen sprichst. **VHF-FM** ist der Bereich der Heeresfunkgeräte.
 Wer Luftnahunterstützung fliegt, will die Soldaten am Boden direkt erreichen. Die Seite
 [Frequenzbänder, Modulation und Reichweite](/wissen/frequenzbaender-und-reichweite) fasst Bänder, AM gegen FM und die
-Reichweite zusammen. Warum VHF und UHF nur bis zum Horizont tragen und Berge abschatten, steht in Modul 1, Lektion 5
+Reichweite zusammen. Warum VHF und UHF nur bis zum Horizont tragen und Berge abschatten, steht in Modul 1, Lektion 8
 (Funk und Physik).
 
 Und der **eigene Flight**? Dafür gibt es keine feste Regel – welches Gerät er nutzt, legt der **:term[Comm Plan]** im Briefing fest – die Liste, wer auf welcher Frequenz funkt. In der F-16 läuft er meist über VHF, das DCS-Handbuch der A-10C nennt UHF.
@@ -74,6 +80,10 @@ Damit niemand lange erklären muss, welches Gerät gemeint ist, gibt es Brevity-
 ---
 
 ::drill{id=m2-l1-match-bands}
+
+---
+
+::drill{id=m2-l5-horizon-low}
 
 ---
 
@@ -115,11 +125,11 @@ Jedes Muster ist anders ausgestattet. Die Kästen unten zeigen die Flugzeuge, di
 gewählt hast. Bezeichnungen wie AN/ARC-164 sind schlicht die Typnamen der Funkgeräte. Die Handgriffe, die
 bei allen gleich sind, fasst die Seite [Funkgerät bedienen](/wissen/funkgeraet-bedienen) zusammen.
 
-Zwei Wörter stehen in fast jedem Kasten und werden erst in den nächsten Lektionen genau erklärt:
+Zwei Wörter stehen in fast jedem Kasten und werden in eigenen Lektionen genau erklärt:
 **:term[Presets]** sind im Funkgerät gespeicherte Frequenzen, die du über eine Nummer wählst – im Funk
-heißt sie „:term[Kanal]“ („channel“ oder „button“; Lektion 2).
+heißt sie „:term[Kanal]“ („channel“ oder „button“; Lektion 4).
 **:term[Guard]** ist die Notfrequenz, 243.0 MHz auf UHF und 121.5 MHz auf VHF, die viele Geräte
-mithören (Lektion 3). Tippe die Wörter an, wenn du sie im Kasten brauchst.
+mithören (Modul 3, Lektion 1). Tippe die Wörter an, wenn du sie im Kasten brauchst.
 
 :::aircraft{aircraft=f16}
 **F-16C (DCS)**
@@ -163,7 +173,7 @@ mithören (Lektion 3). Tippe die Wörter an, wenn du sie im Kasten brauchst.
   ICS (:term[Intercom], die Bordsprechanlage), UHF 1 und UHF 2, der RIO mit dem Wahlschalter XMTR SEL und
   drückt die Fußtaste.
 - Wer welches Gerät **einstellt**, ist also fest verteilt, wer wann **spricht**, klärt die Besatzung
-  (später geplante Spur D).
+  (später geplantes Modul Z1, Mehrsitzer-Crew).
 :::
 
 :::aircraft{aircraft=f4}
@@ -204,6 +214,90 @@ am Boden auf deren Frequenzen.
 
 ---
 
+## Eine Sprechtaste, mehrere Funkgeräte
+
+Mit zwei Geräten hörst du auf **beiden gleichzeitig**, sendest aber nur auf **einem**. Im Cockpit wählt der
+Funkschalter am Gashebel das Gerät (siehe die Kästen oben). SRS hat **eine gemeinsame Sprechtaste (PTT)** und dazu
+Tasten, mit denen du das Funkgerät wählst („Radio 1“ bis „Radio 10“, dazu „nächstes“ und „voriges“ Gerät). Gesendet
+wird immer auf dem **gewählten** Gerät. Gehört wird auf **allen** Geräten gleichzeitig.
+
+Genau daraus entsteht der häufigste Fehler: Du hörst den Flight auf Funkgerät 2, sendest aber auf
+Funkgerät 1 – beim Tower. Im echten Cockpit passiert dasselbe mit dem Funkschalter am Gashebel.
+
+:::tip
+Die Option **„Radio Switch works as Push To Talk (PTT)“** macht in SRS jede Wahltaste selbst zur
+Sprechtaste: „Radio 1“ halten heißt dann senden auf Gerät 1. Viele legen so Gerät 1 und 2 auf die
+beiden Richtungen des Funkschalters am :term[HOTAS]. Dann gibt es keinen Zweifel mehr, auf welchem Gerät du
+sprichst.
+:::
+
+Ob alle im Flight auf der richtigen Frequenz und dem richtigen Gerät sind, prüft der Lead vor dem Anlassen mit einem
+Radio Check im Flight – mit der Lesbarkeit aus Modul 2, Lektion 8:
+
+::call{id=m2-flight-radio-check}
+
+:::sim{sim=bms}
+In BMS hörst du UHF und VHF gleichzeitig. Das Handbuch empfiehlt UHF für Tower und andere Flights, VHF für den
+eigenen Flight.
+
+Einen **Radio Check** mit den KI-Wingmen gibt es nicht („radio checks are not possible“, BMS Technical Manual). Frag
+stattdessen etwas, das sie beantworten, etwa nach dem Treibstoff. Bleibt die Antwort aus,
+bist du vermutlich nicht auf der VHF-Frequenz deines Flights. Auf VHF bleiben die KI-Wingmen immer auf ihrer
+Flight-Frequenz (Preset 15–19). Deinen UHF-Wechseln (ATC, Tactical, Tanker) folgen sie dagegen.
+
+Ist dein VHF- oder UHF-Gerät ausgefallen, kannst du sie über das **Backup-UHF** befehligen: C&I-Knopf
+auf BACKUP, Backup-Preset gleich deinem VHF-Preset (z. B. 15), Modus PRESET, dann der Befehl **„Switch
+Flight Uniform“** (BMS Comms & Nav Book).
+:::
+
+---
+
+::drill{id=m2-l5-ptt}
+
+---
+
+::drill{id=m2-l5-no-answer}
+
+---
+
+## Intercom im Mehrsitzer
+
+Fliegst du mit einem Menschen im zweiten Sitz (F-14, F-4, AH-64 …), braucht die Besatzung einen
+eigenen Kanal. SRS hat dafür ein **:term[Intercom]**, das nur die Besatzung hört (mehr auf der Seite
+[Funkgerät bedienen](/wissen/funkgeraet-bedienen)). Du wählst es über
+**„Intercom Select“** und sprichst mit PTT. Bei manchen Mustern geht es auch freihändig über
+**Sprachaktivierung (VOX)** auf dem Intercom. Diese Option ist standardmäßig aus.
+
+::call{id=m2-intercom-check}
+
+:::warn
+Die klassische Panne im Zweisitzer: Der Pilot will dem :term[RIO] (Rücksitz) etwas sagen und hat noch das Funkgerät
+gewählt. Dann hört der ganze Flight – oder der Tower – mit. Ein Intercom-Check vor dem Anlassen deckt
+das auf.
+:::
+
+Im Cockpit selbst gibt es dafür drei Stellungen am Intercom-Bedienteil, in F-14 und F-4E gleich:
+**HOT MIC** (Intercom ohne Taste, alles wird gehört), **COLD MIC** (Intercom nur mit Taste) und
+**RADIO OVERRIDE** (Intercom bekommt Vorrang vor dem Funk).
+
+:::aircraft{aircraft=f14}
+In der F-14 tastet der Pilot das Intercom mit dem Funkschalter am Gashebel (Stellung ICS), der RIO mit
+der linken Fußtaste. Die Checklisten stellen beide Sitze auf **COLD MIC**. Jester beginnt den Kaltstart
+mit einem „Comms Check“ – ein gutes Vorbild für eine Besatzung aus zwei Menschen.
+:::
+
+:::aircraft{aircraft=f4}
+In der F-4E tasten Pilot und :term[WSO] das Intercom mit dem Schalter am Gashebel (**hinten = Intercom**,
+vorn = Funk). Die Checkliste stellt das Intercom auf **HOT MIC**. Achtung: Ist der :term[Crew Chief] (Techniker am Boden) per
+Kabel angeschlossen, blockieren sich WSO und Chief gegenseitig – kurz sprechen, Pausen lassen.
+:::
+
+---
+
+::drill{id=m2-l5-intercom}
+
+---
+
 ## Weitere Muster: Warbirds
 
 Hier stehen die Muster aus dem Zweiten Weltkrieg. Fliegst du keins davon, kannst du die Seite überspringen – die
@@ -216,8 +310,8 @@ stellst du keine Frequenz ein: Das VHF-Gerät hat **vier feste Kanäle** (A–D)
 hat vier Stellungen mit einem Feintrieb. Welche Frequenz dahinter liegt, legt in DCS die **Mission** fest; im Flug
 lässt sie sich nicht ändern. Was auf welchem Kanal liegt, steht im **Briefing** oder auf dem Kneeboard. Ganz
 früh im Krieg sah es noch anders aus: 1940 flogen die RAF-Jäger mit dem TR.9D und nur zwei Kanälen (Hangar-Karte
-„Ein Kanal für eine ganze Staffel“ in Modul 4, Lektion 1). In IL-2 gibt es gar kein Funkgerät zum Einstellen – dort
-wählst du in SRS einen Kanal (Lektion 5).
+„Ein Kanal für eine ganze Staffel“ in Modul 4, Lektion 2). In IL-2 gibt es gar kein Funkgerät zum Einstellen – dort
+wählst du in SRS einen Kanal (Modul 1, Lektion 2).
 :::
 
 :::aircraft{aircraft=p51,p47}
@@ -239,7 +333,7 @@ wählst du in SRS einen Kanal (Lektion 5).
   und REM wie beim SCR-522. Historisch war das der Vierkanal-VHF-Satz TR.1143 bzw. das amerikanische SCR-522.
   ⚠ Das DCS-Handbuch nennt das Gerät „TR 1196A“ – im Original war das TR.1196 ein Kurzwellengerät.
 - Die Reichweite wächst mit der Höhe. Laut Handbuch etwa 30 Meilen auf 1.000 ft, 120 Meilen auf
-  10.000 ft und 180 Meilen auf 20.000 ft – der Funkhorizont (Hangar-Karte in Modul 1, Lektion 5).
+  10.000 ft und 180 Meilen auf 20.000 ft – der Funkhorizont (Hangar-Karte in Modul 1, Lektion 8).
 - Orientierung verloren? Im ATC-Menü der DCS-Warbirds heißt der Punkt **„I'm lost“** – der Tower peilt dich an
   und gibt dir einen Kurs zum Platz. Ältere Handbücher nennen ihn noch „Request Azimuth“.
 :::
@@ -400,6 +494,21 @@ eingeklappt.
 **UHF-AM** = militärisches Hauptband. **VHF-AM** = zivil. **VHF-FM** = Bodentruppen, meist auch der JTAC. Auf
 welchem Gerät der eigene Flight liegt, sagt der Comm Plan. Kurzformen: **uniform, victor, fox mike.**
 Frequenz und Modulation müssen beide stimmen.
+
+**Hören auf allen Geräten, senden nur auf dem gewählten.** Im Mehrsitzer das Intercom nutzen. Vor dem Anlassen:
+Radio Check im Flight und Intercom-Check.
+:::
+
+:::sim{sim=srs}
+**SRS mit mehreren Funkgeräten** – die Checkliste aus Modul 1, Lektion 2, erweitert für den Flight:
+
+1. **Tasten belegen:** Zu „Push To Talk – PTT“ und „Overlay Toggle“ kommen „Radio 1“ und „Radio 2“ (oder die Option
+   „Radio Switch works as PTT“) und „Intercom Select“. „Toggle Guard“ und „Radio 3“ bis „Radio 10“ folgen später.
+2. **Funkgeräte einstellen** nach der Comm Card der Mission: Flight-Frequenz auf das eine Gerät, die erste Stelle
+   (meist Ground) auf das andere.
+3. **Erster Radio Check im Flight:** Der Lead ruft „radio check“, du antwortest mit deiner Nummer und der
+   Lesbarkeit. Kommt nichts an: Sendegerät, Frequenz und Modulation im Overlay prüfen.
+4. **Im Zweisitzer:** vor dem Anlassen ein Intercom-Check.
 :::
 
 :::sim{sim=dcs}
