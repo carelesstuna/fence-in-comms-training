@@ -1,9 +1,11 @@
 /**
  * Schematische Platzkarte (Airport Diagram) und Anflugkarte (Approach Chart) als SVG im Papier-Look.
  * Elemente sind antippbar (chart-tap): Frequenzen, Platzhöhe, TACAN, Runway-Enden, FAF, DA, MSA …
+ * Alles auf der Karte ist englisch wie auf echten Karten; deutsch sind nur die Erklärkärtchen (ChartZone/ZoneTip),
+ * die Bildunterschrift (ChartBlock) und die Namen für Bildschirmleser.
  */
 import { useId, type ReactNode } from 'react'
-import type { ChartData, ChartFreq } from '../core/charts/chart'
+import { chartFooter, type ChartData, type ChartFreq } from '../core/charts/chart'
 import {
   AIRPORT_VIEW,
   airportHeadingLabels,
@@ -182,7 +184,7 @@ const freqText = (f: ChartFreq) => (f.mhz !== undefined ? formatFrequency(f.mhz)
 function Footer({ data, y }: { data: ChartData; y: number }) {
   return (
     <text x={210} y={y} fontSize={6.5} fill={FAINT} textAnchor="middle" fontFamily="monospace">
-      SCHEMATISCH · NICHT ZUR NAVIGATION · Frequenzen: {data.freqSource === 'real' ? 'echtes AIP' : 'Sim / Comm Plan'}
+      {chartFooter(data.freqSource)}
     </text>
   )
 }

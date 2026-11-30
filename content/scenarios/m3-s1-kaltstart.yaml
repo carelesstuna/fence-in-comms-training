@@ -22,7 +22,7 @@ kneeboard:
   stations: [atis, ground, tower, departure]
   airfield: af
   rows:
-    - { label: Flight, value: "{flight} – {flightSize} Flugzeuge, du bist Lead" }
+    - { label: Flight, value: "{flight}, {flightSize}-ship, you lead" }
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte; ATIS, Ground und Departure kommen hier aus der Comm Card der Mission."
     bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard. Am Startplatz: UHF-Preset 2 Ground, 3 Tower, 4 Departure/Approach; die ATIS liegt auf VHF 2 – so auch die Comm Card hier."

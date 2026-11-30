@@ -35,7 +35,7 @@ vars:
   samType: { oneOf: [SA-6, SA-8, SA-11, SA-15] }
   samDir: { number: cardinal }
 kneeboard:
-  title: "Line-up-Card {flight} – CAS"
+  title: "Line-up Card {flight} – CAS"
   rows:
     - { label: "AWACS", value: "{awacs}" }
     - { label: "AWACS (UHF)", value: "{aw}" }
@@ -43,7 +43,7 @@ kneeboard:
     - { label: "JTAC (VHF-FM)", value: "{fm}" }
     - { label: "Flight", value: "{flightSize}× A-10C" }
     - { label: "IP", value: "{cas.ip}" }
-    - { label: "Bewaffnung (Flight)", value: "{ord}" }
+    - { label: "Ordnance (flight)", value: "{ord}" }
     - { label: "Playtime", value: "{playtime}" }
   where:
     dcs: "Missionsbriefing bzw. Kneeboard der Mission. In der A-10C stellst du den JTAC am VHF-FM-Gerät ein."

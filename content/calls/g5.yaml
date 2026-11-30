@@ -1,0 +1,1127 @@
+# Funksprüche für Modul 5 (IFR): Freigabe, Abflug, Center, Anflug, RAPCON und PAR, Durchstarten und Funkausfall,
+# lost wingman in den Wolken, Checkride.
+#
+# Grundlage (am FAA-Original gelesen):
+# - Freigabe: JO 7110.65 4-2-1 (Reihenfolge: Rufzeichen, Freigabegrenze, SID/Vektoren, Route, Höhe, Frequenz und Squawk),
+#   4-3-2 und 4-3-3 (CLEARED TO … AIRPORT AS FILED, MAINTAIN …, EXPECT … MINUTES AFTER DEPARTURE), AIM 4-4-3, 4-4-7
+#   (Readback, Freigabe aufschreiben), 5-2-6 (Erstanruf „IFR …“; „as filed“ enthält keine Reiseflughöhe).
+# - Abflug und Strecke: AIM 5-2-8, 5-3-1 (Erstanruf LEVEL … bzw. LEAVING … CLIMBING TO …), 5-3-3 (Meldungen ohne
+#   Aufforderung), JO 7110.65 4-5-7 (CLIMB/DESCEND AND MAINTAIN, AT PILOT'S DISCRETION, MAINTAIN BLOCK … THROUGH …),
+#   5-6-2 (Vektoren, RESUME OWN NAVIGATION), 4-2-5 (CLEARED DIRECT … AIRPORT), 14 CFR 91.121 (18.000 ft).
+# - Anflug: AIM 5-3-8 und JO 7110.65 4-6-1/4-6-4 (Warteschleife), 4-7-5 (EXPECT … APPROACH, RADAR VECTORS …), 4-8-1,
+#   5-9-4 (MAINTAIN … UNTIL ESTABLISHED ON THE LOCALIZER, CLEARED ILS RUNWAY … APPROACH), AIM 5-4-3, 5-4-4.
+# - PAR: JO 7110.65 5-10-2, 5-10-4, 5-10-9, 5-10-10, 5-10-14, 5-12-1 bis 5-12-7; AIM 5-4-11.
+# - Durchstarten und Funkausfall: AIM 5-4-21, 5-3-3, 6-4-1 bis 6-4-3, 14 CFR 91.185, JO 7110.65 4-8-9, 10-4-4.
+# - Verband: JO 7110.65 2-1-13, AFMAN 11-2F-16 V3 (3.30.2, 4.3, 7.9), Korea-BEM 3.3.1.
+# Höhen über der Platzhöhe gewürfelt (above). Die Streckenkontrolle heißt in den Übungen einfach „Center“: Ihren Namen
+# und ihre Frequenz legt das Missionsbriefing fest (Comm Card), im echten US-Luftraum trägt sie den Namen einer Stadt.
+
+# ------------------------------------------------------------ g5-freigabe: Die IFR-Freigabe
+# m3-ifr-clearance stand bis Etappe 4 in m3-l3 (Ground); die ID bleibt.
+- id: m3-ifr-clearance
+  title: IFR-Freigabe bei Clearance Delivery
+  context: >-
+    Bevor der Flight rollt, holt der Lead die Streckenfreigabe für einen Flug nach Instrumentenflugregeln.
+    An großen Plätzen ist dafür Clearance Delivery zuständig, an kleineren Ground. Die Freigabe selbst übt die App
+    an jedem Platz in der US-Form (FAA).
+  freq: "Clearance · {airfield.gnd} {airfield.gnd.band}"
+  place: "{airfield.name}"
+  vars:
+    airfield: { pool: airfields }
+    dest: { pool: airfields, sameMap: airfield, distinctFrom: [airfield] }
+    atis: { letter: true }
+    # Mindestens 2.000 ft über dem Platz (E3-01)
+    alt: { number: altitude, range: [4000, 9000], step: 1000, above: { airfield: airfield, add: 2000 } }
+    sq: { number: squawk }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{airfield.name} Clearance"
+          role: addressee
+          alt: ["{airfield.name} Clearance Delivery", "{airfield.name} Delivery", "{airfield.name} Ground", "{airfield.alias} Clearance", "{airfield.alias} Ground"]
+          note: >-
+            Clearance Delivery, kurz „Clearance“ (USA) oder „Delivery“ (Europa). Gibt es die Stelle nicht,
+            fragst du Ground.
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+        - text: "flight of {flightSize|spoken}"
+          role: info
+          optional: true
+          note: Der Lead holt die Freigabe für den ganzen Flight.
+        - text: "information {atis}"
+          role: info
+          alt: ["with {atis}"]
+          free: true
+          note: Auch hier zeigst du, dass du die aktuelle ATIS kennst.
+        - text: "request IFR clearance to {dest.name}"
+          role: request
+          alt: ["IFR to {dest.name}, request clearance", "request clearance to {dest.name}", "IFR {dest.name}", "IFR to {dest.name}"]
+          note: >-
+            Dein Anliegen mit dem Ziel aus dem Flugplan. Die FAA-Beispiele sind noch kürzer: Art des Flugs und Ziel, also
+            „IFR {dest.name}“ (AIM 5-2-6).
+    - speaker: "{airfield.name} Clearance"
+      segments:
+        - text: "{callsign|spoken}"
+          role: addressee
+        - text: "cleared to {dest.name} airport"
+          role: instruction
+          note: >-
+            Die Freigabegrenze – bis wohin die Freigabe reicht. Ist es ein Flugplatz, hängt die FAA das Wort
+            „airport“ an.
+        - text: as filed
+          role: instruction
+          note: >-
+            Die Route wie im Flugplan. Nach ICAO heißt das „flight planned route“; oft kommt stattdessen eine
+            Abflugroute (SID).
+        - text: "maintain {alt|spoken}"
+          role: instruction
+          note: Die Höhe, die du bis zu einer neuen Freigabe hältst.
+        - text: "departure frequency {airfield.dep|spoken}"
+          role: value
+          note: Hierhin wechselst du nach dem Start.
+        - text: "squawk {sq|spoken}"
+          role: value
+          note: Der Transpondercode für den Flug. In der Formation squawkt ihn nur der Lead.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "cleared to {dest.name} airport"
+          role: instruction
+          critical: true
+          alt: ["cleared to {dest.name}"]
+          note: Die ganze Freigabe wird zurückgelesen – Streckenfreigaben gehören zur Readback-Pflicht.
+        - text: as filed
+          role: instruction
+          alt: ["flight planned route"]
+        - text: "maintain {alt|spoken}"
+          role: instruction
+          critical: true
+          alt: ["{airfield.climb} {alt|spoken}", "maintaining {alt|spoken}"]
+          weak: ["{airfield.climb.other} {alt|spoken}"]
+          weakNote: "In der {airfield.phraseology.form} heißt es „{airfield.climb}“"
+        - text: "departure frequency {airfield.dep|spoken}"
+          role: value
+          alt: ["departure {airfield.dep|spoken}"]
+        - text: "squawk {sq|spoken}"
+          role: value
+          critical: true
+          alt: ["squawking {sq|spoken}", "{sq|spoken}"]
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+    - speaker: "{airfield.name} Clearance"
+      segments:
+        - text: "{callsign|spoken}"
+          role: addressee
+        - text: readback correct
+          role: info
+          note: Der Lotse hat zugehört und bestätigt. Erst jetzt rufst du Ground zum Rollen.
+
+- id: g5-clearance-expect
+  title: Freigabe mit „expect“ – die Höhe für später
+  context: >-
+    Der Lead holt bei Clearance Delivery die Freigabe für den Flight nach {dest.name}. An die Höhe, die zunächst gilt,
+    hängt der Lotse eine Ankündigung an: welches Flight Level ihr nach dem Start erwarten dürft.
+  freq: "Clearance · {af.gnd} {af.gnd.band}"
+  place: "{af.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    alt: { number: altitude, range: [4000, 9000], step: 1000, above: { airfield: af, add: 2000 } }
+    fl: { int: [20, 33] }
+    min: { oneOf: [{ text: "5", spoken: five }, { text: "10", spoken: one zero }] }
+    sq: { number: squawk }
+  transmissions:
+    - speaker: "{af.name} Clearance"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "cleared to {dest.name} airport"
+          role: instruction
+          note: Die Freigabegrenze – hier der Zielplatz, mit dem Wort „airport“ dahinter (JO 7110.65, 4-2-1).
+        - text: as filed
+          role: instruction
+          note: >-
+            Die Route wie im Flugplan. Die Reiseflughöhe aus dem Flugplan gehört nicht dazu (AIM 5-2-6) – deshalb kommt
+            sie gleich eigens.
+        - text: "maintain {alt|spoken}"
+          role: instruction
+          note: Die Höhe, die jetzt gilt. Höher steigst du erst mit einer neuen Freigabe.
+        - text: "expect flight level {fl|spoken} zero {min|spoken} minutes after departure"
+          role: info
+          note: >-
+            Eine Ankündigung, keine Freigabe: Flight Level {fl}0 bekommst du voraussichtlich {min} Minuten nach dem Start.
+            Wichtig wird sie, wenn der Funk ausfällt – dann steigst du zu dieser Zeit selbst (14 CFR 91.185).
+        - text: "departure frequency {af.dep|spoken}"
+          role: value
+          note: Hierhin wechselst du nach dem Start, wenn der Tower dich schickt.
+        - text: "squawk {sq|spoken}"
+          role: value
+          note: Der Code für den ganzen Flight. In der Formation squawkt ihn nur der Lead.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "cleared to {dest.name} airport"
+          role: instruction
+          critical: true
+          alt: ["cleared to {dest.name}"]
+          note: Die ganze Freigabe zurück, in derselben Reihenfolge.
+        - text: as filed
+          role: instruction
+          alt: ["flight planned route"]
+        - text: "maintain {alt|spoken}"
+          role: instruction
+          critical: true
+          alt: ["maintaining {alt|spoken}"]
+          note: Die Höhe ist der wichtigste Teil – sie liest du immer zurück (AIM 4-4-7).
+        - text: "expect flight level {fl|spoken} zero {min|spoken} minutes after departure"
+          role: info
+          alt: ["expect flight level {fl|spoken} zero in {min|spoken} minutes"]
+          note: Auch die Ankündigung gehört zur Freigabe und wird zurückgelesen.
+        - text: "departure frequency {af.dep|spoken}"
+          role: value
+          alt: ["departure {af.dep|spoken}"]
+        - text: "squawk {sq|spoken}"
+          role: value
+          critical: true
+          alt: ["squawking {sq|spoken}", "{sq|spoken}"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{af.name} Clearance"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: readback correct, role: info, note: "Alles richtig angekommen. Jetzt ruft der Lead Ground zum Rollen." }
+
+# ------------------------------------------------------------ g5-abflug: Abflug und Steigflug nach Instrumenten
+- id: g5-dep-vector
+  title: Departure unter IFR – Kurs und Steigflug
+  context: >-
+    Der Tower hat dich nach dem Start zu Departure geschickt. Du meldest dich mit der Höhe, die du verlässt, und der Höhe
+    aus deiner Freigabe. Der Lotse führt dich mit einem Kurs aus dem Platzbereich und gibt das Flight Level frei, das in
+    der Freigabe angekündigt war.
+  freq: "Departure · {af.dep} {af.dep.band}"
+  place: "Im Abflug von {af.name}"
+  vars:
+    af: { pool: airfields }
+    # Höhen in Tausend Fuß über dem Platz (wie m3-departure-checkin): verlassene Höhe mindestens 1.000 ft, die Höhe aus
+    # der Freigabe mindestens 4.000 ft über Platzhöhe – damit liegt sie immer über der verlassenen.
+    altA: { int: [2, 4], above: { airfield: af, add: 1000, unit: 1000 } }
+    alt: { int: [6, 9], above: { airfield: af, add: 4000, unit: 1000 } }
+    lr: { oneOf: [left, right] }
+    hdg: { number: heading }
+    fl: { int: [20, 33] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Departure", role: addressee, alt: ["{af.alias} Departure", "Departure"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "leaving {altA|spoken} thousand"
+          role: value
+          alt: ["passing {altA|spoken} thousand"]
+          note: Die Höhe, die du gerade verlässt, auf hundert Fuß genau – wie in Modul 2 beim Abflug nach Sicht.
+        - text: "climbing to {alt|spoken} thousand"
+          role: value
+          critical: true
+          alt: ["climbing {alt|spoken} thousand"]
+          note: Die Höhe aus deiner Freigabe („maintain …“). Höher geht es erst, wenn Departure dich schickt.
+    - speaker: "{af.name} Departure"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: radar contact, role: info, note: "Du bist auf dem Schirm identifiziert. Ab jetzt führt dich der Lotse." }
+        - text: "turn {lr} heading {hdg|spoken}"
+          role: instruction
+          note: >-
+            Ein Radarvektor: sofort eindrehen und den Kurs halten, bis eine neue Anweisung kommt (AIM 4-4-10). Wozu er dient,
+            sagt der Lotse nicht immer.
+        - text: "{af.climb} flight level {fl|spoken} zero"
+          role: instruction
+          note: >-
+            Jetzt gibt er die Höhe frei, die in der Freigabe nur angekündigt war. In der US-Form (FAA) „climb and maintain“,
+            nach ICAO „climb to“.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{lr} heading {hdg|spoken}"
+          role: instruction
+          critical: true
+          alt: ["turn {lr} heading {hdg|spoken}", "turning {lr} heading {hdg|spoken}"]
+          note: Kurs mit Drehrichtung – in derselben Reihenfolge wie gehört (AIM 4-4-7).
+        - text: "{af.climb} flight level {fl|spoken} zero"
+          role: instruction
+          critical: true
+          alt: ["{af.climb.ing} flight level {fl|spoken} zero", "climbing flight level {fl|spoken} zero", "flight level {fl|spoken} zero"]
+          weak: ["{af.climb.other} flight level {fl|spoken} zero", "{af.climb.otherIng} flight level {fl|spoken} zero"]
+          weakNote: "In der {af.phraseology.form} heißt es „{af.climb}“"
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g5-dep-own-nav
+  title: resume own navigation – ab jetzt wieder selbst
+  context: >-
+    Departure hat dich mit Kursen aus dem Platzbereich geführt. Jetzt bist du auf deiner Route und sollst selbst
+    weiternavigieren.
+  freq: "Departure · {af.dep} {af.dep.band}"
+  place: "Im Abflug von {af.name}"
+  vars:
+    af: { pool: airfields }
+    nm: { oneOf: [{ text: "6", spoken: six }, { text: "7", spoken: seven }, { text: "8", spoken: eight }] }
+    dir: { number: cardinal }
+  transmissions:
+    - speaker: "{af.name} Departure"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "{nm|spoken} miles {dir} of {af.name}"
+          role: position
+          note: Erst sagt dir der Lotse, wo du bist – damit du weißt, von wo aus du weiternavigierst (JO 7110.65, 5-6-2).
+        - text: resume own navigation
+          role: instruction
+          note: >-
+            Die Vektoren sind zu Ende, du navigierst wieder selbst auf deiner freigegebenen Route (Pilot/Controller
+            Glossary). Die Höhe bleibt, wie sie ist.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: resume own navigation
+          role: instruction
+          critical: true
+          alt: ["resuming own navigation", "own navigation"]
+          note: Kurz bestätigen, dass du wieder selbst navigierst.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g5-radar-trail
+  title: Radar Trail – Meldungen im Flight
+  # Verfahren: AFMAN 11-2F-16 V3, Abs. 4.3 (20 s Abstand beim Start, „tied“, Meldung bei jeweils 5.000 ft mit Höhe und
+  # Kurs, bis alle „tied“ sind); Korea-BEM 3.3.1.3.5 und 3.3.1.3.7. Den genauen Wortlaut legen die Quellen nicht fest –
+  # er ist community.
+  layer: community
+  context: >-
+    Der Flight ist mit Abstand gestartet und steigt hintereinander durch die Wolken. Der Lead meldet unterwegs Höhe und
+    Kurs, damit alle wissen, wo er ist. Wer den Vordermann auf dem Radar sicher erfasst hat, meldet „tied“.
+  freq: Flight · VHF
+  place: Im Steigflug
+  perspective: [two]
+  vars:
+    p: { oneOf: [{ text: "5", spoken: five }, { text: "10", spoken: one zero }, { text: "15", spoken: one five }] }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{lead|spoken}", role: callsign, note: "Selbst begonnene Meldung – volles Rufzeichen." }
+        - text: "passing {p|spoken} thousand"
+          role: value
+          note: >-
+            Bei jeweils 5.000 Fuß meldet sich, wer vorn fliegt, mit Höhe und Kurs – so lange, bis alle „tied“ gemeldet
+            haben (AFMAN 11-2F-16 V3, Abs. 4.3.2.3).
+        - { text: "heading {hdg|spoken}", role: value, note: "Sein Kurs. Wer dahinter fliegt, gleicht damit Radar und eigenen Weg ab." }
+    - speaker: "{two}"
+      station: two
+      segments:
+        - { text: "{two|spoken}", role: callsign, critical: true, weak: [Two], weakNote: "Vorschrift: volles Flight-Rufzeichen „{two}“ bei selbst begonnenen Meldungen (AFMAN 11-2F-16 V3, Abs. 3.30)" }
+        - text: tied
+          role: brevity
+          critical: true
+          note: >-
+            „Ich habe den Vordermann auf dem Radar sicher erfasst.“ Ab jetzt hält Two den Abstand mit dem Radar
+            (AFMAN 11-2F-16 V3, Abs. 4.3.3.1).
+
+# ------------------------------------------------------------ g5-center: Unterwegs mit Center
+- id: g5-center-checkin
+  title: Übergabe an Center
+  context: >-
+    Du bist auf deinem Flight Level angekommen und verlässt den Bereich von Departure. Der Lotse gibt dich an die
+    Streckenkontrolle weiter. Ihre Frequenz steht auch auf deiner Comm Card.
+  freq: "Center · {ctrf} UHF"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    fl: { int: [20, 33] }
+    ctrf: { number: uhf }
+  transmissions:
+    - speaker: "{af.name} Departure"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "contact Center {ctrf|spoken}"
+          role: instruction
+          note: >-
+            Wechseln und melden. Im echten US-Luftraum trägt Center den Namen einer Stadt („Los Angeles Center“); wie die
+            Stelle in deiner Mission heißt, steht im Missionsbriefing.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "Center {ctrf|spoken}"
+          role: value
+          critical: true
+          alt: ["contact Center {ctrf|spoken}", "{ctrf|spoken}"]
+          note: Frequenz zurücklesen, dann umschalten.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{callsign}"
+      you: true
+      note: Auf der neuen Frequenz.
+      segments:
+        - { text: Center, role: addressee, note: "Die Streckenkontrolle. Sie ist in Sektoren geteilt, jeder mit eigener Frequenz (AIM 5-3-1)." }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "level flight level {fl|spoken} zero"
+          role: value
+          critical: true
+          alt: ["flight level {fl|spoken} zero", "maintaining flight level {fl|spoken} zero"]
+          note: >-
+            Mehr braucht der neue Lotse nicht: Er hat deine Daten schon. Mit „level“ sagst du, dass du deine Höhe hältst; im
+            Steigflug hieße es „leaving …, climbing to …“ (AIM 5-3-1).
+    - speaker: Center
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: Center, role: callsign }
+        - { text: roger, role: proword, note: "Der Lotse hat dich gehört und vergleicht deine Höhe mit der Anzeige auf dem Schirm." }
+
+- id: g5-center-descent
+  title: Sinkflug mit Höhenmesser
+  context: >-
+    Unterwegs auf deinem Flight Level. {dest.name} rückt näher, und Center lässt dich sinken – unter die Übergangshöhe.
+    Deshalb kommt der Luftdruck gleich mit.
+  freq: "Center · {ctrf} UHF"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    ctrf: { number: uhf }
+    dalt: { number: altitude, range: [9000, 14000], step: 1000, above: { airfield: dest, add: 5000 } }
+    p: { number: pressure, airfield: dest }
+  transmissions:
+    - speaker: Center
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "{dest.descend} {dalt|spoken}"
+          role: instruction
+          note: >-
+            Sinken und die Höhe halten. Ohne „at pilot's discretion“ beginnst du sofort (AIM 4-4-10). „Descend and
+            maintain“ ist die US-Form (FAA), nach ICAO heißt es „descend to“.
+        - text: "{p.word} {p|spoken}"
+          role: value
+          note: >-
+            Unter der Übergangshöhe gilt wieder der Luftdruck der Gegend. In der US-Form „altimeter“ in inHg, nach ICAO
+            „QNH“ in hPa.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{dest.descend} {dalt|spoken}"
+          role: instruction
+          critical: true
+          alt: ["{dest.descend.ing} {dalt|spoken}"]
+          weak: ["{dest.descend.other} {dalt|spoken}", "{dest.descend.otherIng} {dalt|spoken}"]
+          weakNote: "In der {dest.phraseology.form} heißt es „{dest.descend}“"
+        - text: "{p.word} {p|spoken}"
+          role: value
+          critical: true
+          weak: ["{p.other} {p|spoken}"]
+          weakNote: "In der {dest.phraseology.form} heißt der Luftdruck „{p.word}“"
+          note: Den Luftdruck liest du immer zurück – ein falscher Wert verschiebt alle Höhen.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g5-center-block
+  title: Ein Höhenblock für Übungen
+  context: >-
+    Laut Missionsbriefing übt der Flight unterwegs die Bedienung des Radars. Dafür braucht er Platz nach oben und unten. Der
+    Lead bittet Center um einen Höhenblock – innerhalb dieses Blocks darf er jede Höhe fliegen.
+  freq: "Center · {ctrf} UHF"
+  place: Auf der Strecke
+  vars:
+    ctrf: { number: uhf }
+    b1: { int: [19, 26] }
+    b2: { derive: offset, from: b1, add: 4 }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: Center, role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "request block flight level {b1|spoken} zero through flight level {b2|spoken} zero"
+          role: request
+          critical: true
+          alt: ["request block flight level {b1|spoken} zero to flight level {b2|spoken} zero", "request block {b1|spoken} zero through {b2|spoken} zero"]
+          note: >-
+            Untergrenze, dann Obergrenze. Den Wortlaut der Anfrage legt die FAA nicht fest; „block … through …“ übernimmt die
+            Form, in der der Lotse antwortet.
+    - speaker: Center
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "maintain block flight level {b1|spoken} zero through flight level {b2|spoken} zero"
+          role: instruction
+          note: >-
+            Der Block ist freigegeben: jede Höhe zwischen FL {b1}0 und FL {b2}0, ohne weitere Meldung (JO 7110.65,
+            4-5-7). Raus aus dem Block geht es nur mit neuer Freigabe.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "maintain block flight level {b1|spoken} zero through flight level {b2|spoken} zero"
+          role: instruction
+          critical: true
+          alt: ["block flight level {b1|spoken} zero through flight level {b2|spoken} zero", "maintaining block flight level {b1|spoken} zero through flight level {b2|spoken} zero"]
+          note: Beide Grenzen zurücklesen – sie sind Höhen wie jede andere.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g5-center-moa-exit
+  title: Aus dem MOA zurück auf die Strecke
+  # Wortlaut der Anfrage: community (die FAA-Quellen legen ihn nicht fest). Die Antwort nutzt belegte Formen:
+  # CLEARED DIRECT (destination) AIRPORT (JO 7110.65 4-2-5) und CLIMB AND MAINTAIN (4-5-7).
+  layer: community
+  context: >-
+    Laut Missionsbriefing hat der Flight im Übungsgebiet {moa} MOA geübt. Jetzt ist er fertig und will zurück nach
+    {dest.name}. Dafür braucht er wieder eine Freigabe von Center.
+  freq: "Center · {ctrf} UHF"
+  place: "Im {moa} MOA"
+  vars:
+    dest: { pool: airfields }
+    ctrf: { number: uhf }
+    moa: { oneOf: [Bronco, Saber, Tiger, Viking, Falcon] }
+    fl: { int: [20, 28] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: Center, role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{moa} MOA complete"
+          role: info
+          alt: ["leaving {moa} MOA", "complete in {moa} MOA"]
+          note: Wo du bist und dass du fertig bist. Die genaue Form ist Praxis, nicht Vorschrift.
+        - text: "request clearance to {dest.name}"
+          role: request
+          critical: true
+          alt: ["request direct {dest.name}", "request IFR clearance to {dest.name}", "request clearance direct {dest.name}"]
+          note: Ohne Freigabe geht es nicht zurück auf die Strecke.
+    - speaker: Center
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "cleared direct {dest.name} airport"
+          role: instruction
+          note: Direkt zum Zielplatz (JO 7110.65, 4-2-5). Der Rest der Freigabe von vorhin gilt weiter.
+        - text: "{dest.climb} flight level {fl|spoken} zero"
+          role: instruction
+          note: Die Höhe für den Rückweg – in der US-Form „climb and maintain“, nach ICAO „climb to“.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "cleared direct {dest.name} airport"
+          role: instruction
+          critical: true
+          alt: ["cleared direct {dest.name}", "direct {dest.name}"]
+        - text: "{dest.climb} flight level {fl|spoken} zero"
+          role: instruction
+          critical: true
+          alt: ["{dest.climb.ing} flight level {fl|spoken} zero", "climbing flight level {fl|spoken} zero", "flight level {fl|spoken} zero"]
+          weak: ["{dest.climb.other} flight level {fl|spoken} zero", "{dest.climb.otherIng} flight level {fl|spoken} zero"]
+          weakNote: "In der {dest.phraseology.form} heißt es „{dest.climb}“"
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+# ------------------------------------------------------------ g5-anflugkarte und g5-anflug: Anflug nach Instrumenten
+# Plätze mit ILS, die Anflugkarte ohne Wetter: Dann ist die Bahn der Karte immer die ILS-Bahn, und „localizer“ passt.
+# Wind still, damit die Bahn auch zur ATIS passt.
+- id: g5-app-checkin
+  title: Erstanruf bei Approach – mit dem Anflug von der Karte
+  context: >-
+    Center hat dich an Approach von {af.name} abgegeben. Die ATIS hast du gehört, die Anflugkarte liegt auf dem Knie. Du
+    meldest dich mit Höhe und ATIS-Buchstaben und nennst den Anflug, den du fliegen willst – so, wie er auf der Karte
+    heißt.
+  freq: "Approach · {cp.approach.freq} {cp.approach.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields, require: [ils] }
+    cp: { commplan: true, airfield: af }
+    apc: { chart: approach, airfield: af, commplan: cp, freqs: sim }
+    info: { letter: true }
+    alt: { number: altitude, range: [8000, 12000], step: 1000, above: { airfield: af, add: 5000 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "level {alt|spoken}"
+          role: value
+          critical: true
+          alt: ["{alt|spoken}", "maintaining {alt|spoken}"]
+          note: Deine Höhe, damit der Lotse die Anzeige auf dem Schirm prüfen kann.
+        - text: "information {info}"
+          role: info
+          alt: ["with information {info}", "with {info}"]
+          note: Mit dem ATIS-Buchstaben muss dir der Lotse Wetter und Luftdruck nicht vorlesen (JO 7110.65, 4-7-10).
+        - text: "request {apc.type} runway {apc.runway|spoken} approach"
+          role: request
+          critical: true
+          alt: ["request {apc.type} runway {apc.runway|spoken}", "request {apc.type} approach runway {apc.runway|spoken}"]
+          note: >-
+            Der Anflug mit seinem Namen von der Karte: Art und Bahn. Die Karte heißt „{apc.navaid}“.
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{af.name} Approach", role: callsign }
+        - text: "expect {apc.type} approach to runway {apc.runway|spoken}"
+          role: info
+          note: >-
+            Eine Ankündigung, keine Freigabe (AIM 5-4-4). Du briefst den Anflug und bereitest das Cockpit vor – fliegen darfst
+            du ihn erst mit „cleared“.
+        - text: radar vectors to final approach course
+          role: info
+          note: Der Lotse führt dich mit Kursen bis auf den Endanflug (JO 7110.65, 4-7-5).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "expect {apc.type} runway {apc.runway|spoken}", role: info, optional: true, alt: ["expect {apc.type} approach to runway {apc.runway|spoken}"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, note: "Eine Ankündigung musst du nicht zurücklesen – dein Rufzeichen bestätigt, dass sie angekommen ist." }
+
+- id: g5-holding
+  title: Warteschleife über dem TACAN
+  context: >-
+    Vor {af.name} ist viel los. Approach schickt dich zum TACAN des Platzes und lässt dich dort warten. Die Schleife ist
+    nicht auf der Karte eingezeichnet – deshalb kommen alle Angaben im Funk.
+  freq: "Approach · {cp.approach.freq} {cp.approach.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields, require: [tacan] }
+    cp: { commplan: true, airfield: af }
+    hold:
+      oneOf:
+        - { text: "north on the 360 radial", spoken: north on the three six zero radial }
+        - { text: "east on the 090 radial", spoken: east on the zero niner zero radial }
+        - { text: "south on the 180 radial", spoken: south on the one eight zero radial }
+        - { text: "west on the 270 radial", spoken: west on the two seven zero radial }
+    halt: { number: altitude, range: [6000, 9000], step: 1000, above: { airfield: af, add: 4000 } }
+    efc: { number: time }
+  transmissions:
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "cleared to {af.name} TACAN"
+          role: instruction
+          note: Die neue Freigabegrenze – ein Funkfeuer, mit seiner Art dahinter (JO 7110.65, 4-2-1).
+        - text: "hold {hold|spoken}"
+          role: instruction
+          note: >-
+            Richtung vom Funkfeuer und Radial, auf dem du hältst. Die Schleife liegt {hold} – du fliegst auf dem Radial zum
+            Funkfeuer hin und drehst dort (JO 7110.65, 4-6-4).
+        - text: left turns
+          role: instruction
+          note: Normal sind Rechtskurven. Linkskurven sagt der Lotse ausdrücklich an (AIM 5-3-8).
+        - text: "maintain {halt|spoken}"
+          role: instruction
+          note: Die Höhe in der Warteschleife.
+        - text: "expect further clearance {efc|spoken}"
+          role: info
+          note: >-
+            Um diese Uhrzeit (UTC) geht es voraussichtlich weiter. Wichtig, falls der Funk ausfällt – dann verlässt du die
+            Schleife zu genau dieser Zeit (14 CFR 91.185).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "cleared to {af.name} TACAN"
+          role: instruction
+          critical: true
+          alt: ["cleared {af.name} TACAN"]
+        - text: "hold {hold|spoken}"
+          role: instruction
+          critical: true
+        - { text: left turns, role: instruction, critical: true }
+        - text: "maintain {halt|spoken}"
+          role: instruction
+          critical: true
+          alt: ["maintaining {halt|spoken}"]
+        - text: "expect further clearance {efc|spoken}"
+          role: info
+          alt: ["further clearance {efc|spoken}", "E F C {efc|spoken}"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g5-app-cleared
+  title: Die Freigabe zum Anflug
+  context: >-
+    Approach hat dich mit Kursen an den Endanflug herangeführt. Jetzt kommt der letzte Kurs, die Höhe bis zum Endanflug und
+    die Freigabe für den Anflug von der Karte.
+  freq: "Approach · {cp.approach.freq} {cp.approach.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields, require: [ils] }
+    cp: { commplan: true, airfield: af }
+    apc: { chart: approach, airfield: af, commplan: cp, freqs: sim }
+    # Abfangkurs 30° schräg zum Endanflugkurs der Karte
+    side: { oneOf: ["30", "-30"] }
+    ihdg: { derive: sum, of: [apc.course, side], kind: heading }
+    fafd: { oneOf: [{ text: "3", spoken: three }, { text: "4", spoken: four }, { text: "5", spoken: five }] }
+  transmissions:
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "{fafd|spoken} miles from final approach fix"
+          role: position
+          note: Wo du gerade bist – vor dem FAF, an dem der Endanflug beginnt (JO 7110.65, 5-9-4).
+        - text: "fly heading {ihdg|spoken}"
+          role: instruction
+          note: Der letzte Kurs, schräg auf den Endanflugkurs {apc.course} zu.
+        - text: "maintain {apc.faf.alt|spoken} until established on the localizer"
+          role: instruction
+          note: >-
+            Diese Höhe hältst du, bis du auf dem Localizer bist – „established“ heißt: stabil auf dem Kurs (Pilot/Controller
+            Glossary). Danach gelten die Höhen der Karte.
+        - text: "cleared ILS runway {apc.runway|spoken} approach"
+          role: instruction
+          note: Die Freigabe für den Anflug, mit dem Namen von der Karte (JO 7110.65, 4-8-1). Erst jetzt drehst du auf den Endanflug ein.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "heading {ihdg|spoken}"
+          role: instruction
+          critical: true
+          alt: ["fly heading {ihdg|spoken}", "flying heading {ihdg|spoken}"]
+        - text: "maintain {apc.faf.alt|spoken} until established"
+          role: instruction
+          critical: true
+          alt: ["maintain {apc.faf.alt|spoken} until established on the localizer", "{apc.faf.alt|spoken} until established", "maintaining {apc.faf.alt|spoken} until established"]
+        - text: "cleared ILS runway {apc.runway|spoken} approach"
+          role: instruction
+          critical: true
+          alt: ["cleared ILS runway {apc.runway|spoken}", "cleared ILS approach runway {apc.runway|spoken}"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g5-app-tower
+  title: Von Approach zum Tower
+  context: >-
+    Du bist auf dem Localizer und hast den FAF fast erreicht. Approach gibt dich an den Tower ab, der dir die Landefreigabe
+    gibt.
+  freq: "Approach · {cp.approach.freq} {cp.approach.band}"
+  place: "Im Endanflug auf {af.name}"
+  vars:
+    af: { pool: airfields, require: [ils] }
+    cp: { commplan: true, airfield: af }
+    apc: { chart: approach, airfield: af, commplan: cp, freqs: sim }
+  transmissions:
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "contact tower {cp.tower.freq|spoken}"
+          role: instruction
+          note: Vor dem FAF wechselst du zum Tower (JO 7110.65, 5-9-4). Die Frequenz steht auch im Kopf der Anflugkarte, fett gedruckt.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "tower {cp.tower.freq|spoken}"
+          role: value
+          critical: true
+          alt: ["contact tower {cp.tower.freq|spoken}", "{cp.tower.freq|spoken}"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{callsign}"
+      you: true
+      note: Auf der Frequenz des Towers.
+      segments:
+        - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "ILS runway {apc.runway|spoken}"
+          role: position
+          critical: true
+          alt: ["on the ILS runway {apc.runway|spoken}", "ILS {apc.runway|spoken}"]
+          note: >-
+            Wo du bist: im Instrumentenanflug auf diese Bahn. Einen festen Wortlaut für diesen Erstanruf gibt die FAA nicht
+            vor; Anflug und Bahn genügen dem Tower.
+    - speaker: "{af.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: wind calm, role: value }
+        - { text: "runway {apc.runway|spoken}", role: value }
+        - { text: cleared to land, role: instruction, note: "Die Landefreigabe – Bahn und Freigabe liest du zurück." }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "runway {apc.runway|spoken}", role: value, critical: true, free: true }
+        - { text: cleared to land, role: instruction, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+# ------------------------------------------------------------ g5-rapcon-par: Militärische Anflüge
+- id: g5-rapcon-checkin
+  title: Recovery – Erstanruf bei RAPCON
+  # Aufbau wie der Erstanruf bei Approach; Positionsformat „… miles …“ wie im Beispiel des BMS Comms & Nav Book (S. 17),
+  # an manchen Basen auch Radial und DME vom TACAN (unsicher, je Basis). „PAR“ statt „GCA“: Pilot/Controller Glossary.
+  context: >-
+    Der Flight kommt zurück zur Air Base. Ihre Radar-Anflugkontrolle heißt RAPCON, gerufen wird sie als „Approach“. Der Lead
+    meldet sich mit Größe des Flights, Position, Höhe und ATIS und bittet um einen Radaranflug.
+  freq: "Approach · {cp.approach.freq} {cp.approach.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: imc }
+    cp: { commplan: true, airfield: af }
+    info: { letter: true }
+    nm: { int: [20, 40], step: 5 }
+    dir: { number: cardinal }
+    alt: { number: altitude, range: [10000, 16000], step: 1000, above: { airfield: af, add: 6000 } }
+    dalt: { number: altitude, range: [4000, 6000], step: 1000, above: { airfield: af, add: 2500 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"], note: "An einer USAF-Basis ist das die RAPCON. Gerufen wird sie meist als „Approach“." }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "flight of {flightSize|spoken}", role: info, optional: true, note: "Wie viele ihr seid – wichtig für Staffelung und Landefolge." }
+        - text: "{nm|spoken} miles {dir}"
+          role: position
+          alt: ["{nm|spoken} miles {dir} of the field"]
+          note: >-
+            Wo du bist. Militärisch hört man auch Radial und Entfernung vom TACAN; welche Form eine Basis erwartet, steht im
+            Briefing.
+        - text: "{alt|spoken}"
+          role: value
+          critical: true
+          alt: ["level {alt|spoken}", "descending {alt|spoken}"]
+          note: Deine Höhe – bei ATC in Fuß bzw. Flight Level, nie in „angels“.
+        - { text: "information {info}", role: info, alt: ["with information {info}", "with {info}"] }
+        - text: "request PAR runway {wx.runway|spoken}"
+          role: request
+          critical: true
+          alt: ["request PAR approach runway {wx.runway|spoken}", "request precision approach runway {wx.runway|spoken}"]
+          note: >-
+            Der Radaranflug mit Höhenführung heißt im Funk „PAR“. Das FAA-Glossar rät, ihn so zu nennen und nicht „GCA“.
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{af.name} Approach", role: callsign }
+        - { text: radar contact, role: info }
+        - text: "{af.descend} {dalt|spoken}"
+          role: instruction
+          note: Sinken auf die Höhe für die Radarführung – in der US-Form „descend and maintain“, nach ICAO „descend to“.
+        - { text: "{wx.pressure.word} {wx.pressure|spoken}", role: value }
+        - text: "expect precision approach to runway {wx.runway|spoken}"
+          role: info
+          note: Die Ankündigung des PAR-Anflugs (JO 7110.65, 4-7-5).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{af.descend} {dalt|spoken}"
+          role: instruction
+          critical: true
+          alt: ["{af.descend.ing} {dalt|spoken}"]
+          weak: ["{af.descend.other} {dalt|spoken}", "{af.descend.otherIng} {dalt|spoken}"]
+          weakNote: "In der {af.phraseology.form} heißt es „{af.descend}“"
+        - text: "{wx.pressure.word} {wx.pressure|spoken}"
+          role: value
+          critical: true
+          weak: ["{wx.pressure.other} {wx.pressure|spoken}"]
+          weakNote: "In der {af.phraseology.form} heißt der Luftdruck „{wx.pressure.word}“"
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g5-par-start
+  title: Zum Final Controller
+  context: >-
+    RAPCON hat dich mit Kursen auf den Endanflug geführt. Den letzten Teil übernimmt ein eigener Lotse am Präzisionsradar,
+    der Final Controller, auf seiner eigenen Frequenz.
+  freq: "Final · {fcf} UHF"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: imc }
+    fcf: { number: uhf }
+  transmissions:
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "contact {af.name} final controller on {fcf|spoken}"
+          role: instruction
+          note: Wechsel zum Lotsen am Präzisionsradar, mit dem Namen der Stelle (JO 7110.65, 5-10-8).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "final controller {fcf|spoken}"
+          role: value
+          critical: true
+          alt: ["{fcf|spoken}", "final {fcf|spoken}", "contact final controller {fcf|spoken}"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{af.name} Final"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{af.name} final controller", role: callsign }
+        - text: how do you hear me
+          role: request
+          note: Der Funkcheck vor dem Endanflug (JO 7110.65, 5-10-9). Gleich spricht nur noch er – dann muss die Verbindung sicher stehen.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: loud and clear
+          role: info
+          critical: true
+          alt: ["five by five", "read you five", "read you loud and clear"]
+          note: Die Lesbarkeit, wie beim Radio Check.
+    - speaker: "{af.name} Final"
+      segments:
+        - text: "this will be a PAR approach to runway {wx.runway|spoken}"
+          role: info
+          note: Art des Anflugs und Bahn (JO 7110.65, 5-10-2).
+        - text: do not acknowledge further transmissions
+          role: instruction
+          note: >-
+            Ab jetzt antwortest du nicht mehr – du fliegst nur noch nach seinen Anweisungen. Er spricht etwa alle fünf
+            Sekunden; bleibt er still, stimmt etwas nicht (JO 7110.65, 5-10-10 und 5-12-4).
+
+- id: g5-par-talkdown
+  title: PAR – der Lotse spricht dich herunter
+  context: >-
+    Der Final Controller sieht dich auf zwei Schirmen: einer zeigt die Richtung, einer die Höhe zum Gleitpfad. Er sagt dir,
+    was du korrigieren sollst. Du antwortest nicht – du fliegst.
+  freq: "Final · {fcf} UHF"
+  place: "Im Endanflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: imc }
+    apc: { chart: approach, airfield: af, weather: wx, freqs: sim }
+    fcf: { number: uhf }
+    hl: { derive: offset, from: apc.course, add: -2, kind: heading }
+    dev: { oneOf: ["slightly above glidepath", "slightly below glidepath", "well above glidepath", "slightly above glidepath, coming down"] }
+  transmissions:
+    - speaker: "{af.name} Final"
+      segments:
+        - { text: approaching glidepath, role: info, note: "Gleich beginnt der Sinkflug – etwa 10 bis 30 Sekunden vorher (JO 7110.65, 5-12-1)." }
+    - speaker: "{af.name} Final"
+      segments:
+        - { text: begin descent, role: instruction, note: "Jetzt auf den Gleitpfad sinken (5-12-3)." }
+    - speaker: "{af.name} Final"
+      segments:
+        - { text: "{dev}", role: info, note: "Abweichung vom Gleitpfad: „slightly“ wenig, „well“ deutlich; dazu, wohin es gerade geht (5-12-4)." }
+        - { text: on course, role: info, note: Richtung stimmt. }
+    - speaker: "{af.name} Final"
+      segments:
+        - { text: "four miles from touchdown", role: info, note: "Mindestens einmal pro Meile die Entfernung (5-12-5)." }
+        - { text: slightly left of course, role: info }
+        - { text: "heading {hl|spoken}", role: instruction, note: "Ein neuer Kurs zum Korrigieren – du drehst, ohne zu antworten." }
+    - speaker: "{af.name} Final"
+      segments:
+        - { text: "runway {wx.runway|spoken}", role: value }
+        - { text: cleared to land, role: instruction, note: "Die Landefreigabe holt der Final Controller beim Tower und gibt sie weiter (5-10-13)." }
+    - speaker: "{af.name} Final"
+      segments:
+        - { text: on glidepath, role: info }
+        - { text: on course, role: info }
+        - { text: at decision altitude, role: info, note: "Jetzt entscheidest du: Bahn in Sicht – landen. Sonst durchstarten (5-12-6)." }
+
+# ------------------------------------------------------------ g5-lost-comms: Durchstarten und Funkausfall unter IFR
+- id: g5-missed-approach
+  title: Missed approach – melden und neu anfragen
+  context: >-
+    An der Entscheidungshöhe ist keine Bahn zu sehen. Du startest durch und fliegst den Fehlanflug von der Karte. Erst dann
+    sagst du es dem Tower, der dich zurück zu Approach schickt – und dort fragst du, wie es weitergeht.
+  freq: "Tower · {cp.tower.freq} {cp.tower.band}"
+  place: "Im Fehlanflug von {af.name}"
+  vars:
+    af: { pool: airfields, require: [ils] }
+    cp: { commplan: true, airfield: af }
+    apc: { chart: approach, airfield: af, commplan: cp, freqs: sim }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: missed approach
+          role: intent
+          critical: true
+          note: >-
+            So sagt der Pilot, dass er den Fehlanflug fliegt (Pilot/Controller Glossary). Fliegen geht vor: erst
+            durchstarten, dann melden.
+    - speaker: "{af.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "contact {af.name} Approach {cp.approach.freq|spoken}"
+          role: instruction
+          note: Der Tower gibt dich an Approach zurück – die Stelle, die dich wieder einreiht.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "Approach {cp.approach.freq|spoken}"
+          role: value
+          critical: true
+          alt: ["contact Approach {cp.approach.freq|spoken}", "{cp.approach.freq|spoken}"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{callsign}"
+      you: true
+      note: Auf der Frequenz von Approach.
+      segments:
+        - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: missed approach, role: intent, critical: true }
+        - text: "climbing to {apc.missedAlt|spoken}"
+          role: value
+          alt: ["climbing {apc.missedAlt|spoken}"]
+          note: Die Höhe aus dem Fehlanflug der Karte – damit prüft der Lotse deine Höhenanzeige.
+        - text: "request another ILS approach"
+          role: request
+          critical: true
+          alt: ["request ILS approach", "request another approach", "request ILS runway {apc.runway|spoken}"]
+          note: >-
+            Was du jetzt willst: noch ein Anflug oder ein Ausweichplatz. Nach einem Fehlanflug gehört die Bitte um die
+            nächste Freigabe dazu (AIM 5-3-3).
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: radar contact, role: info }
+        - text: "fly heading {hdg|spoken}"
+          role: instruction
+          note: Statt des veröffentlichten Fehlanflugs gelten jetzt die Kurse des Lotsen (AIM 5-4-21).
+        - text: "maintain {apc.missedAlt|spoken}"
+          role: instruction
+        - { text: "expect vectors for ILS runway {apc.runway|spoken} approach", role: info }
+
+- id: g5-lostcomms-ident
+  title: Der Lotse sucht dich – mit dem Transponder
+  context: >-
+    Dein Sender ist ausgefallen, empfangen kannst du noch. Approach bekommt keine Antwort mehr von dir und versucht, die
+    Verbindung über den Transponder herzustellen.
+  freq: "Approach · {cp.approach.freq} {cp.approach.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    cp: { commplan: true, airfield: af }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: reply not received
+          role: info
+          note: Der Lotse sagt, dass er dich nicht hört – und bittet um eine Antwort ohne Worte (JO 7110.65, 10-4-4).
+        - text: squawk ident
+          role: instruction
+          note: Ident-Taste drücken (in Militärjets oft I/P). Dein Punkt leuchtet auf dem Schirm auf – so weiß er, dass du ihn hörst.
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: ident observed
+          role: info
+          note: Angekommen. Ab jetzt kann er dir Anweisungen geben, die du mit dem Transponder oder mit Kurven bestätigst.
+        - { text: "fly heading {hdg|spoken}", role: instruction }
+
+# ------------------------------------------------------------ g5-lost-wingman: Lost wingman in den Wolken
+# m4-lost-wingman stand bis Etappe 4 in m4-l7 (Modul 4); die ID bleibt.
+- id: m4-lost-wingman
+  title: Lost Wingman – Two ist getrennt
+  # Verfahren: AFMAN 11-2F-16 V3, Abs. 7.9 (PDF-S. 42–43): Wingman informiert den Lead, der Lead bestätigt und
+  # gibt Fluglage, Kurs, Höhe und Geschwindigkeit, Wiederanschluss nur mit Freigabe des Leads (core).
+  # Den Wortlaut der Rufe legt die Quelle nicht fest – er ist community, ebenso das Wort „rejoin“.
+  layer: community
+  context: >-
+    Der Flight fliegt in Wolken, und Two verliert den Anschluss zum Lead. Two geht auf Instrumente,
+    dreht weg und informiert den Lead. Der Lead antwortet mit vier Angaben, damit Two weiß, wo er
+    hin muss. Erst mit Freigabe schließt Two wieder an.
+  freq: Flight · UHF
+  place: In den Wolken
+  perspective: [two, lead]
+  vars:
+    # Gesprochen die volle Form, geschrieben die kurze – beide zählen beim Tippen
+    att:
+      oneOf:
+        - { text: level, spoken: wings level }
+        - { text: left turn, spoken: in a left turn }
+        - { text: right turn, spoken: in a right turn }
+    hdg: { number: heading }
+    # Als `thousands`, damit die Fuß-Angabe deutsch geschrieben erscheint ({alt.feet} = „24.500“)
+    alt: { number: thousands, range: [8, 25], step: 0.5 }
+    spd: { number: speed }
+  transmissions:
+    - speaker: "{two}"
+      station: two
+      segments:
+        - { text: "{two|spoken}", role: callsign, critical: true, weak: [Two], weakNote: "Vorschrift: volles Flight-Rufzeichen „{two}“ bei selbst begonnenen Meldungen (AFMAN 11-2F-16 V3, Abs. 3.30)", note: "Selbst begonnene Meldung – volles Flight-Rufzeichen." }
+        - text: lost wingman
+          role: info
+          critical: true
+          note: >-
+            „Ich habe den Anschluss verloren.“ Parallel dazu geht Two auf Instrumente und dreht nach dem
+            Verfahren weg. Der Funkspruch ist kurz – Fliegen geht vor.
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: Two, role: addressee, note: "Der Lead bestätigt, indem er Two direkt anspricht." }
+        - text: "{att|spoken}"
+          role: info
+          critical: true
+          alt: ["{att}"]
+          note: Seine Fluglage – Two braucht sie, um auf Instrumenten sicher zu bleiben.
+        - text: "heading {hdg|spoken}"
+          role: value
+          critical: true
+          alt: ["{hdg|spoken}"]
+          note: Sein Steuerkurs.
+        - text: "altitude {alt.feet|spoken}"
+          role: value
+          critical: true
+          alt: ["{alt.feet|spoken}"]
+          note: Seine Höhe in Fuß ({alt.feet} ft).
+        - text: "airspeed {spd|spoken}"
+          role: value
+          critical: true
+          alt: ["{spd|spoken} knots", "{spd|spoken}"]
+          note: >-
+            Seine Geschwindigkeit in Knoten. Fluglage, Steuerkurs, Höhe, Geschwindigkeit – das sind die vier Angaben der
+            Vorschrift. Die Einleitungswörter („heading“, „altitude“, „airspeed“) machen die Zahlen eindeutig.
+    - speaker: "{two}"
+      station: two
+      note: Später, wenn Two wieder Sicht oder eine sichere Lage hat.
+      segments:
+        - { text: "{two|spoken}", role: callsign, critical: true, weak: [Two], weakNote: "Vorschrift: volles Flight-Rufzeichen „{two}“ bei selbst begonnenen Meldungen (AFMAN 11-2F-16 V3, Abs. 3.30)" }
+        - text: request rejoin
+          role: request
+          critical: true
+          note: >-
+            Two bittet um Erlaubnis. Anschließen ohne Freigabe ist nicht erlaubt. ⚠ „rejoin“ ist
+            verbreitete Praxis, kein Eintrag der ATP 1-02.1.
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: Two, role: addressee }
+        - { text: cleared to rejoin, role: instruction, note: Erst jetzt darf Two wieder an den Lead heran. }
+
+- id: g5-lw-clearance
+  title: Lost wingman – eine eigene Freigabe
+  # AFMAN 11-2F-16 V3, Abs. 7.9.1: nach dem sicheren Abstand eine eigene Freigabe für Hindernis- und Verkehrsfreiheit.
+  # Den Wortlaut der Anfrage legt die Quelle nicht fest – community. Eigener Code beim Aufteilen: JO 7110.65 2-1-13.
+  layer: community
+  context: >-
+    Two hat in den Wolken den Anschluss verloren, ist weggedreht und hat den Lead informiert. Für die Flugsicherung war der
+    Flight bisher ein einziger Verkehr. Jetzt fliegt Two allein und braucht eine eigene Freigabe – und einen eigenen Code.
+  freq: "Approach · {cp.approach.freq} {cp.approach.band}"
+  place: "In den Wolken vor {af.name}"
+  perspective: [two]
+  vars:
+    af: { pool: airfields }
+    cp: { commplan: true, airfield: af }
+    sq: { number: squawk }
+    hdg: { number: heading }
+    alt: { number: altitude, range: [6000, 9000], step: 1000, above: { airfield: af, add: 3000 } }
+  transmissions:
+    - speaker: "{two}"
+      station: two
+      segments:
+        - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"] }
+        - { text: "{two|spoken}", role: callsign, critical: true, note: "Two spricht jetzt selbst mit der Flugsicherung – mit vollem Rufzeichen." }
+        - text: lost wingman
+          role: info
+          critical: true
+          note: Was passiert ist. Der Lotse weiß damit, dass aus einem Punkt auf seinem Schirm gleich zwei werden.
+        - text: request separate clearance
+          role: request
+          critical: true
+          alt: ["request clearance", "request own clearance"]
+          note: >-
+            Eine eigene Freigabe sichert Abstand zu Gelände und anderem Verkehr (AFMAN 11-2F-16 V3, Abs. 7.9.1). Der Wortlaut
+            ist Praxis, nicht Vorschrift.
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{two|spoken}", role: addressee }
+        - text: "squawk {sq|spoken}"
+          role: instruction
+          note: Ein eigener Code – bisher hat nur der Lead für den ganzen Flight gesquawkt (JO 7110.65, 2-1-13).
+        - { text: "fly heading {hdg|spoken}", role: instruction }
+        - { text: "maintain {alt|spoken}", role: instruction }
+    - speaker: "{two}"
+      station: two
+      segments:
+        - { text: "squawk {sq|spoken}", role: value, critical: true, alt: ["{sq|spoken}", "squawking {sq|spoken}"] }
+        - { text: "heading {hdg|spoken}", role: instruction, critical: true, alt: ["fly heading {hdg|spoken}"] }
+        - { text: "maintain {alt|spoken}", role: instruction, critical: true, alt: ["maintaining {alt|spoken}"] }
+        - { text: "{two|spoken}", role: callsign, critical: true }

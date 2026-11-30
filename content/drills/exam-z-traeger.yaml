@@ -1,0 +1,322 @@
+# Prüfungsfragen für Modul Z4 (Trägerbetrieb). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen.
+# Fragen nur für ein Muster tragen `aircraft:` wie die Übungen in z-traeger.yaml.
+
+# ------------------------------------------------------------ z-traeger-deck
+- id: z-traeger-deck-x-suspend
+  type: call
+  exam: true
+  call: z-traeger-suspend
+  self: "{modex}"
+  situation: >-
+    Du stehst unter Spannung auf dem Katapult, volle Leistung. Gerade merkst du, dass die Klappen nicht in Startstellung
+    sind. Salutiert hast du noch nicht.
+  prompt: Halte den Start über Funk an.
+
+- id: z-traeger-deck-x-departure
+  type: call
+  exam: true
+  call: z-traeger-departure-checkin
+  self: "{modex}"
+  situation: >-
+    Nach dem Katapult und dem Clearing Turn fliegst du parallel zur BRC. Der Tower hat dich zu Departure geschickt, die
+    Frequenz ist eingestellt.
+  prompt: Melde dich bei Departure.
+
+- id: z-traeger-deck-x-radio
+  type: choice
+  exam: true
+  prompt: Was gilt auf dem Flugdeck eines Trägers für den Funk?
+  options:
+    - Beim Rollen und am Katapult wird nicht gefunkt – geführt wird mit Handzeichen
+    - Rollfreigaben gibt der Tower über Funk, wie an Land
+    - Der Plane Director spricht über Funk mit dir, die Handzeichen sind nur Ergänzung
+    - "Zum Start meldest du dich mit „ready for departure“ beim Tower"
+  answer: 0
+  explain: >-
+    Auf dem Deck führen die gelben Westen mit Handzeichen; Funk beim Rollen ist tabu (DCS Supercarrier Operations Guide). Den
+    Tower rufst du nur in Ausnahmen, etwa wenn du den Director aus den Augen verloren hast (CNATRA P-1211).
+
+- id: z-traeger-deck-x-ready
+  type: match
+  exam: true
+  prompt: Ordne zu – was heißt das am Katapult?
+  pairs:
+    - [Salut, Am Tag ist der Pilot bereit für den Schuss]
+    - [Positionslichter auf Dauerlicht, Nachts ist der Pilot bereit für den Schuss]
+    - [Gekreuzte Arme über dem Kopf, Start anhalten (suspend)]
+    - [Katapultoffizier berührt das Deck, Gleich kommt der Schuss]
+  explain: >-
+    Am Tag salutiert der Pilot, nachts schaltet er die Positionslichter auf Dauerlicht (NAVEDTRA 14310). Gekreuzte Arme heißen
+    „suspend“ (CNATRA P-1211). Berührt der Katapultoffizier das Deck, wird gleich geschossen (DCS Supercarrier Operations
+    Guide).
+
+- id: z-traeger-deck-x-clearing
+  type: choice
+  exam: true
+  vars:
+    cat: { oneOf: [{ text: "1", spoken: one }, { text: "2", spoken: two }] }
+  prompt: Case-I-Start von Katapult {cat} am Bug. Wohin führt der Clearing Turn direkt nach dem Abheben?
+  options:
+    - Nach rechts, dann parallel zur BRC
+    - Nach links, dann parallel zur BRC
+    - Geradeaus bis 7 NM, ohne Kurve
+    - Nach rechts, direkt auf den Abflugkurs
+  answer: 0
+  explain: >-
+    Von den Bug-Katapulten rechts, von den seitlichen Katapulten 3 und 4 links – danach parallel zur BRC in 500 ft bis 7 NM
+    (DCS Supercarrier Operations Guide).
+
+# ------------------------------------------------------------ z-traeger-marshal
+- id: z-traeger-marshal-x-checkin
+  type: call
+  exam: true
+  call: z-traeger-marshal-checkin
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Ihr seid zu zweit auf dem Rückweg zum Schiff, auf dem Radial **{rad}** in **{dme} NM**, in **{ang}.000 ft**. Du hast
+    **{hi}**, dein Wingman ({modex2}) **{low}**. Die Marshal-Frequenz ist eingestellt.
+  prompt: Melde den Flight bei Marshal an.
+
+- id: z-traeger-marshal-x-readback
+  type: call
+  exam: true
+  call: z-traeger-marshal-case3
+  transmission: 2
+  show: 2
+  self: "{modex}"
+  situation: Case III, nachts. Du hast dich bei Marshal angemeldet, Marshal hat dir deine Zuweisung gegeben.
+  prompt: Lies die Zuweisung zurück.
+
+- id: z-traeger-marshal-x-dme
+  type: input
+  exam: true
+  vars:
+    a: { int: [6, 14] }
+    d: { derive: offset, from: a, add: 15 }
+  prompt: Im Case III hält jedes Flugzeug hinter dem Schiff. Auf welcher Entfernung (DME) liegt der Warteplatz für **angels {a}**?
+  accept: ["{d}", "{d|spoken}", "{d} DME", "{d|spoken} DME"]
+  placeholder: z. B. 23
+  explain: Höhe in Tausend Fuß plus 15 – angels {a} liegt auf {d} DME (NAVEDTRA 14342A, Tab. 11-11).
+
+- id: z-traeger-marshal-x-position
+  type: choice
+  exam: true
+  vars:
+    to: { number: bearing }
+    rad: { derive: reciprocal, from: to }
+    dme: { number: distance, range: [20, 48] }
+  prompt: >-
+    Dein TACAN zeigt zum Schiff die Peilung **{to}** und **{dme} NM**. Welche Position meldest du bei Marshal?
+  options:
+    - "mother's {rad} for {dme}"
+    - "mother's {to} for {dme}"
+    - "bullseye {to}/{dme}"
+    - "{dme} miles from mother, heading {to}"
+  answer: 0
+  explain: >-
+    Die Position geht vom Schiff aus: das Radial ist der Gegenkurs zur Peilung zum Schiff, also {rad}. Mit dem Bullseye hat
+    das nichts zu tun – Bezugspunkt ist hier MOTHER, das eigene Schiff.
+
+- id: z-traeger-marshal-x-ack
+  type: choice
+  exam: true
+  prompt: >-
+    Case I. Marshal antwortet auf deine Anmeldung mit Case, erwartetem BRC, Höhenmesser und „report see me at ten“. Was
+    funkst du zurück?
+  options:
+    - Nur deine Side Number
+    - BRC und Höhenmesser vollständig zurücklesen
+    - "„see you at ten“"
+    - Nichts – die Antwort ist nur eine Information
+  answer: 0
+  explain: >-
+    Eine kurze Quittung mit der Side Number genügt – so antwortet das DCS-Funkmenü im Case I. „See you at ten“ kommt erst,
+    wenn du das Schiff siehst. Hat Marshal dir eine Höhe zugewiesen, liest du sie zurück.
+
+# ------------------------------------------------------------ z-traeger-case1
+- id: z-traeger-case1-x-seeyou
+  type: call
+  exam: true
+  call: z-traeger-see-you
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Case I. Dein Flight ist bei Marshal angemeldet und auf seiner Höhe für den Stack. Etwa 10 NM vor dem Schiff hast du es in
+    Sicht.
+  prompt: Melde es Marshal.
+
+- id: z-traeger-case1-x-ball
+  type: call
+  exam: true
+  call: z-traeger-ball
+  self: "{modex}"
+  situation: >-
+    Case I. Du fliegst eine **{ac.type}**, bist im Groove und siehst den Ball. Treibstoff: **{fuel}** (Tausend Pfund).
+  prompt: Gib deinen Ball Call.
+
+- id: z-traeger-case1-x-break
+  type: choice
+  exam: true
+  prompt: Case I – welcher Funkspruch kommt nach dem „Charlie“ des Towers als nächster von dir?
+  options:
+    - Der Ball Call im Groove
+    - Eine Meldung beim Break
+    - Eine Meldung im Downwind mit Treibstoff
+    - Eine Bitte um Landefreigabe auf der 45
+  answer: 0
+  explain: >-
+    Initial, Break, Downwind und die Kurve fliegst du schweigend. Der nächste Funkspruch ist der Ball Call – und „roger ball“
+    ist zugleich deine Landefreigabe (DCS Supercarrier Guide).
+
+- id: z-traeger-case1-x-signals
+  type: match
+  exam: true
+  prompt: Ordne die Signale am Träger zu.
+  pairs:
+    - [Charlie, Raus aus dem Stack und landen]
+    - [Delta, Halten und Treibstoff sparen]
+    - [see you at ten, Der Lead hat das Schiff in Sicht]
+    - [roger ball, "Der LSO hat dich – du darfst landen"]
+  explain: >-
+    CHARLIE und DELTA sind Marine-Brevity (ATP 1-02.1), „see you at ten“ ist die Sichtmeldung an Marshal (CNATRA P-1211), „roger
+    ball“ die Antwort des LSO auf den Ball Call.
+
+- id: z-traeger-case1-x-case
+  type: choice
+  exam: true
+  prompt: Ein klarer, ruhiger Abend nach Sonnenuntergang – Wolken keine, Sicht 10 NM. Welches Verfahren gilt am Träger?
+  options:
+    - Case III
+    - Case I
+    - Case II
+    - Der Air Boss entscheidet frei zwischen I und II
+  answer: 0
+  explain: Nachts gilt immer Case III, egal wie gut das Wetter ist (DCS Supercarrier Guide; NAVEDTRA 14342A).
+
+# ------------------------------------------------------------ z-traeger-case3
+- id: z-traeger-case3-x-commencing
+  type: call
+  exam: true
+  call: z-traeger-commencing
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Case III. Deine Anflugzeit ist erreicht, du verlässt die Warteschleife. Höhenmesser **{altim}**, Treibstoff **{st}**
+    (Tausend Pfund).
+  prompt: Melde es Marshal.
+
+- id: z-traeger-case3-x-needles
+  type: call
+  exam: true
+  call: z-traeger-needles
+  transmission: 1
+  show: 1
+  self: "{modex}"
+  situation: >-
+    Case III, 6 NM vor dem Schiff. Laut deinen Instrumenten liegst du **{gs}** und **{crs}**. Approach fragt nach deinen Nadeln.
+  prompt: Antworte Approach.
+
+- id: z-traeger-case3-x-platform
+  type: choice
+  exam: true
+  prompt: Case III – was meldest du mit „platform“?
+  options:
+    - Ich bin durch 5.000 ft und sinke ab jetzt langsamer
+    - Ich bin auf 1.200 ft und waagerecht
+    - Ich habe das Schiff in Sicht
+    - Ich verlasse die Warteschleife
+  answer: 0
+  explain: >-
+    Platform ist der 5.000-ft-Punkt im Anflug, normalerweise etwa 20 NM vor dem Schiff: ab hier höchstens 2.000 ft pro Minute
+    (NAVEDTRA 14342A, Tab. 11-1). Das Verlassen der Schleife heißt „commencing“.
+
+- id: z-traeger-case3-x-order
+  type: sequence
+  exam: true
+  prompt: Case III – in welcher Reihenfolge funkst du?
+  items:
+    - "„established angels …“"
+    - "„commencing“"
+    - "„checking in“ bei Approach"
+    - "„platform“"
+    - "Antwort auf „say needles“"
+    - Der Ball Call
+  explain: >-
+    Schleife – raus – Approach – 5.000 ft – Nadeln – Ball (DCS Supercarrier Guide S. 76–81).
+
+- id: z-traeger-case3-x-bullseye
+  type: choice
+  exam: true
+  prompt: Am Träger sagt Approach „fly bullseye“. Was ist gemeint?
+  options:
+    - Nach den ICLS-Nadeln des Schiffs fliegen
+    - Zum Bullseye-Punkt des Einsatzgebiets fliegen
+    - Direkt auf das Schiff zu, egal auf welchem Kurs
+    - Den Ball melden
+  answer: 0
+  explain: >-
+    Am Träger heißt das Instrumentenlandesystem „bullseye“ (DCS Supercarrier Guide; NAVEDTRA 14342A). Mit dem BULLSEYE der
+    Luftkampf-Brevity hat es nichts zu tun.
+
+# ------------------------------------------------------------ z-traeger-lso
+- id: z-traeger-lso-x-clara
+  type: call
+  exam: true
+  call: z-traeger-clara
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Du rollst hinter dem Schiff in den Groove aus, aber den Ball siehst du im Dunst nicht. Du fliegst eine **{ac.type}**.
+  prompt: Sag es dem LSO.
+
+- id: z-traeger-lso-x-bingo
+  type: call
+  exam: true
+  call: z-traeger-bingo
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Nach einem Bolter und einem Wave-off zeigt dein Treibstoff den gebrieften Bingo-Wert. Bisher hat dich niemand gefragt.
+  prompt: Melde es dem Schiff.
+
+- id: z-traeger-lso-x-power
+  type: choice
+  exam: true
+  prompt: Im Groove ruft der LSO „right for lineup“. Was tust du?
+  options:
+    - Sofort nach rechts zurück auf die Mittellinie, dann Flügel gerade – ohne Funk
+    - "„roger“ funken und dann korrigieren"
+    - Durchstarten
+    - Nichts – das ist nur ein Hinweis
+  answer: 0
+  explain: >-
+    „right for lineup“ ist ein Befehl (imperative call): sofort ausführen. Geantwortet wird mit dem Flugzeug (CNATRA P-1211).
+
+- id: z-traeger-lso-x-lights
+  type: choice
+  exam: true
+  prompt: Zip Lip, kein Funk. Beim Einrollen in den Groove leuchten über dem Ball kurz die grünen Cut Lights auf. Was heißt das?
+  options:
+    - "„roger ball“ – du darfst landen"
+    - Sofort durchstarten
+    - Mehr Leistung
+    - Zum Ausweichflugplatz fliegen
+  answer: 0
+  explain: >-
+    Das erste kurze Aufleuchten der Cut Lights ersetzt „roger ball“, ein weiteres heißt „power“. Durchstarten zeigen die roten
+    Wave-off-Lichter, den Weg zum Ausweichflugplatz beide im Wechsel (CNATRA P-1211; DCS Supercarrier Guide, Glossar).
+
+- id: z-traeger-lso-x-foul
+  type: choice
+  exam: true
+  prompt: Der LSO ruft „wave off, wave off, wave off, foul deck“. Was bedeutet der Zusatz?
+  options:
+    - Die Landebahn ist nicht frei – der Wave-off ist nicht dein Fehler
+    - Dein Fahrwerk ist nicht ausgefahren
+    - Du sollst zum Ausweichflugplatz fliegen
+    - Du darfst trotzdem landen, aber vorsichtig
+  answer: 0
+  explain: >-
+    „Foul deck“: Im Landebereich stehen Flugzeuge oder Menschen. Durchstarten musst du trotzdem sofort – benotet wird so ein
+    Anflug nicht (CNATRA P-1211). Für ein vergessenes Fahrwerk heißt es „wave off, gear“ (DCS Supercarrier Guide).

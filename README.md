@@ -28,7 +28,7 @@ belong there.
   (Kokoro-82M, with AM, FM and intercom sound) run entirely on your own PC.
 - **Sim-agnostic.** Official phraseology first, then community practice, then the details of each sim (DCS, BMS,
   IL-2, SRS) – filtered by the sims and aircraft in your profile.
-- **Hangar and glossary.** 62 background cards on history, technology and physics, plus more than 200 brevity
+- **Hangar and glossary.** 100 background cards on history, technology and physics, plus more than 200 brevity
   codes, prowords and the phonetic alphabet.
 
 <p>
@@ -39,24 +39,29 @@ belong there.
 ### Curriculum
 
 The curriculum follows the path of a flight school: first the traffic pattern, then cross-country, emergencies,
-formation and IFR. After that come add-on qualifications for your aircraft and mission training.
+formation and IFR. After that come add-on qualifications for your aircraft, mission training and full missions. All
+modules are available. Every rank from Wingman to Mission Commander has its own checkride; nothing is locked – the
+path only recommends.
 
-| | Topics | Status |
-|---|---|---|
-| **Basic training** | | |
-| Module 1 – Traffic pattern without a tower | Self-announcing, the radio, numbers, alphabet, the pattern and its calls, radio physics, overhead break | available |
-| Module 2 – Cross-country with ATC | Charts, frequency plan, ATIS, crew chief, roger and wilco, readback, ground, tower, departure | available |
-| Module 3 – Guard & emergencies | Guard, mayday and pan-pan; more emergencies to follow | partly |
-| Module 4 – Formation | Callsigns in a flight, lead and wingman, two radios, comm card, push, formation calls, fuel, lost wingman | available |
-| Module 5 – IFR | Clearance, departure, center, approach, RAPCON and PAR, lost comms | planned |
-| **Add-on qualifications** | | |
-| Module Z2 – Warbirds & Cold War | Channels instead of presets, IL-2 without a radio, GCI instead of AWACS | available |
-| Modules Z1, Z3, Z4 | Multi-crew, air-to-air refueling, carrier operations | planned |
-| **Mission training** | | |
-| Module E1 – AWACS, bullseye & brevity | Fence in/out, check-in, bullseye, BRAA and bogey dope, picture, declare, CAP station | available |
-| Module E2 – Air combat as a flight | BVR/WVR brevity, engaged/support, spiked, fox, splash | planned |
-| Module E3 – CAS with a JTAC | JTAC check-in, 9-line, talk-on, in/off, cleared hot | available |
-| **Full missions** | Cold start → mission → landing, randomized and across modules | planned |
+| | Topics |
+|---|---|
+| **Basic training** | |
+| Module 1 – Traffic pattern without a tower | Self-announcing, the CTAF, numbers, alphabet, taxiing, the pattern and its calls, joining, radio physics, overhead break |
+| Module 2 – Cross-country with ATC | Charts, frequency plan, ATIS, crew chief, roger and wilco, readback, ground, tower, departure, flight following, arrival, radio horizon |
+| Module 3 – Guard & emergencies | Guard, mayday and pan-pan, fuel emergencies, lost, radio failure and light signals, emergency landing, helping others |
+| Module 4 – Formation | Callsigns in a flight, lead and wingman, two radios, comm card, push, the flight on the ground, formation calls, fuel, both blind and NORDO – checkride for **Wingman** |
+| Module 5 – IFR | Clearance, departure, center, approach charts, holding and ILS, RAPCON and PAR, missed approach and lost comms, lost wingman – checkride for **Element Lead** |
+| **Add-on qualifications** | |
+| Module Z1 – Multi-crew | Who talks where, intercom discipline, checklists on the ground, callouts in flight (F-14, F-4E, F-15E) |
+| Module Z2 – Warbirds & Cold War | Channels instead of presets, IL-2 without a radio, GCI instead of AWACS |
+| Module Z3 – Air-to-air refueling | Tanker card and first call, rendezvous, boom, basket, breakaway, EMCON |
+| Module Z4 – Carrier operations | Deck and catapult, marshal, case I, case III and II, ball call, LSO, bolter and bingo (F/A-18, F-14) |
+| **Mission training** | |
+| Module E1 – AWACS, bullseye & brevity | Fence in/out, check-in, bullseye, BRAA and bogey dope, picture, declare, CAP station, a mission as a flight |
+| Module E2 – Air combat as a flight | Commit, targeting in a 2-ship, fox and timeline, spiked and defensive, engaged and supporting, splash and bugout – checkride for **Flight Lead** |
+| Module E3 – CAS with a JTAC | JTAC check-in, 9-line, talk-on, in/off, cleared hot |
+| **Full missions** | |
+| Module GM – Full missions | The frag as a timetable, hand-offs between stations, whole missions from preparation to landing (DCA, CAS, from the carrier, with a tanker) – checkride for **Mission Commander** |
 
 ## Installation (Windows)
 
@@ -79,7 +84,7 @@ speech recognition fast (about one second per call); on the CPU it takes a few s
 ## Built by AI – standing on the shoulders of thousands
 
 Let's be honest up front: almost everything in this repository was written by an AI (Claude by Anthropic) – the
-code, the 52 lessons, the 600-odd drills, the glossary, the hangar stories, the tests and, yes, this README too.
+code, the 100 lessons, the 1,100-odd drills, the glossary, the hangar stories, the tests and, yes, this README too.
 My own contribution: the need ("I want to stop sounding like a tourist on SRS"), a lot of guiding and steering
 ("no, a wingman would never say that"), testing – and pressing the push-to-talk key far more often than any real
 pilot ever would. So think of me less as the author and more as a flight lead whose vocabulary is mostly
@@ -96,7 +101,7 @@ please open an issue. The AI will apologise profusely (it is really good at that
 
 ## Status and feedback
 
-Version 0.4 – early public release. Bugs, wrong phraseology, ideas: please open an
+Version 0.5 – early public release. Bugs, wrong phraseology, ideas: please open an
 [issue](https://github.com/carelesstuna/fence-in-comms-training/issues) and paste the small `Ref …` line shown
 below the exercise (a click copies it). Corrections from real-world pilots, controllers, JTACs and veteran simmers are
 especially welcome. How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).

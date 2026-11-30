@@ -1,0 +1,85 @@
+# Prüfungsfragen für Modul 3 zur Lektion „Funkausfall unter VFR“ (g3-funkausfall).
+# Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen oder der Einstufung.
+
+- id: g3-funkausfall-x-code
+  type: input
+  exam: true
+  prompt: Dein Funkgerät ist ausgefallen. Welchen Code stellst du am Transponder ein? (vier Ziffern)
+  accept: ["7600", "seven six zero zero"]
+  placeholder: z. B. 1234
+  explain: 7600 heißt Funkausfall (FAA AIM 6-4-2). 7700 ist der allgemeine Notfall, 7500 die Entführung.
+
+- id: g3-funkausfall-x-blind
+  type: call
+  exam: true
+  call: g3-blind-receiver
+  transmission: 0
+  situation: >-
+    Du bist rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft** und willst dort landen. Seit dem Wechsel auf den Tower
+    hörst du auf keinem Gerät mehr etwas; deine Checks haben nichts gefunden. Ob dein Sender noch geht, weißt du nicht.
+  prompt: Ruf den Tower so, wie es die Vorschrift für einen ausgefallenen Empfänger verlangt.
+  explain: >-
+    Vorwort „transmitting blind due to receiver failure“ (ICAO Annex 10 Bd. II, 5.2.2.7), dann wer, wo, wie hoch, die
+    Landeabsicht und die Bitte um Lichtzeichen (FAA AIM 4-2-13) – und das Ganze noch einmal.
+
+- id: g3-funkausfall-x-flashing-red
+  type: choice
+  exam: true
+  vars:
+    dest: { pool: airfields }
+  prompt: >-
+    Ohne Funk im Gegenanflug von {dest.name}. Der Tower richtet ein **rot blinkendes** Licht auf dich. Was bedeutet das?
+  options:
+    - Der Platz ist nicht sicher – hier nicht landen.
+    - Anderen Verkehr vorlassen und weiter kreisen.
+    - Zur Landung zurückkommen, die Freigabe folgt.
+    - Allgemeine Warnung, aber Landen ist frei.
+  answer: 0
+  explain: >-
+    Rot blinkend in der Luft: Platz unsicher, nicht landen (FAA AIM 4-3-13). Rotes Dauerlicht hieße vorlassen und weiter
+    kreisen, grün blinkend wiederkommen, Rot-Grün im Wechsel äußerste Vorsicht.
+
+- id: g3-funkausfall-x-taxi
+  type: choice
+  exam: true
+  prompt: >-
+    Du stehst ohne Funk am Rollhalt vor der Piste. Der Tower richtet ein **grün blinkendes** Licht auf dich. Was darfst du?
+  options:
+    - Rollen – aber nicht starten.
+    - Starten.
+    - Nichts – du sollst zum Abstellplatz zurück.
+    - Die Piste kreuzen und auf der anderen Seite starten.
+  answer: 0
+  explain: >-
+    Grün blinkend am Boden heißt rollen frei, erst Grün als Dauerlicht ist die Startfreigabe (FAA AIM 4-3-13). Zurück zum
+    Ausgangspunkt hieße weiß blinkend.
+
+- id: g3-funkausfall-x-ack-night
+  type: choice
+  exam: true
+  prompt: >-
+    Nachts ohne Funk in der Platzrunde. Der Tower gibt dir ein Lichtzeichen. Wie bestätigst du, dass du es gesehen hast?
+  options:
+    - Mit Lande- oder Positionslichtern blinken.
+    - Mit den Flächen wackeln.
+    - Die Ident-Taste drücken.
+    - Gar nicht – Lichtzeichen werden nicht bestätigt.
+  answer: 0
+  explain: >-
+    Nachts blinkst du mit Lande- oder Positionslichtern, bei Tag wackelst du in der Luft mit den Flächen, am Boden bewegst du
+    Querruder oder Seitenruder (FAA AIM 4-2-13 und 4-3-13, JO 7110.65 3-2-3). Wackeln sieht im Dunkeln niemand.
+
+- id: g3-funkausfall-x-practicable
+  type: choice
+  exam: true
+  prompt: >-
+    Unter Sichtflugbedingungen fällt dein Funk ganz aus. Was verlangt die FAA für den weiteren Flug?
+  options:
+    - Nach Sicht weiterfliegen und landen, sobald es sinnvoll möglich ist – nicht zwingend auf dem nächstbesten Platz.
+    - Sofort auf dem nächsten Platz landen, egal ob er für dein Flugzeug taugt.
+    - Den Flug nach Instrumenten fortsetzen, damit dich die Lotsen staffeln.
+    - Am Ort kreisen, bis der Funk wieder geht.
+  answer: 0
+  explain: >-
+    Nach Sicht weiter und „land as soon as practicable“ (FAA AIM 6-4-1, nach 14 CFR 91.185). Das heißt nicht „so schnell
+    wie möglich“: Du musst weder auf einem ungeeigneten Platz noch wenige Minuten vor deinem Ziel landen.

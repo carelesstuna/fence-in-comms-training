@@ -1,0 +1,368 @@
+# CHECKRIDE FLIGHT LEAD (Modul E2, Lektion e2-checkride) – in curriculum.yaml als Checkride des Rangs „Flight Lead“
+# eingetragen. Ein 2-ship auf Sweep als Lead gegen ein gewürfeltes Picture: in der Lektion mit Hilfen, im Checkride ohne.
+#
+# Ablauf: fence in (Flight) → AWACS einstellen, Check-in as fragged → Picture (Core Information, vor dem Commit) → der AWACS
+# empfiehlt den Commit, der Lead ruft ihn → Picture mit Label → Two die trail group zuteilen → eigene Gruppe mit „targeted“ →
+# Fox-Call → crank (Richtung vom Kneeboard) → pitbull → spiked von einer neuen Gruppe → notch → naked → Two meldet seinen
+# Treffer, eigener splash → Two meldet bingo → bugout (Kurs vom Kneeboard) → fence out.
+# Wortlaut: ATP 3-52.4 (2021), Kap. V (Commit S. 48–49, Targeted S. 49, Fox-Call S. 51, Spike S. 59), ATP 1-02.1 (2020/21),
+# Korea-BEM (2005) Abs. 4.8.8.6 (2-ship: Lead die nächste, Two die zweitnächste Gruppe), Tabelle 4.14 (Notch). SPLASH mit
+# Gruppenname und Bestätigungen im Flight („Two“) sind Praxis.
+# Kritisch (Durchfallen bei Fehler): alle Segmente mit critical: true – vor allem Rufzeichen und Brevity in Commit, Zielaufteilung,
+# Fox-Call, spiked und bugout. Gewürfelt: AWACS, Comm Plan, Missionsnummer, Lage (`pic`: two groups range, hostile; dazu eine
+# Threat-Gruppe aus derselben eigenen Position), Crank-Richtung, Bugout-Kurs, Joker/Bingo.
+id: e2-s1-zwei-gegen-picture
+title: "Zwei gegen Picture: {flight} auf Sweep"
+summary: Ein 2-ship als Lead – Commit, Zielaufteilung, Fox-Call und Zeitleiste, ein Spike mit Notch, Splash und der Weg hinaus.
+layer: community
+as: lead
+sources:
+  - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), Kap. V-3, V-5, V-7, V-13 (S. 48–51, 59)"
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021)"
+    url: https://www.alssa.mil/MTTPs/Brevity/
+  - title: "Korea-BEM (Einsatzhandbuch F-16 der koreanischen Luftwaffe, 2005; liegt Falcon BMS bei), Abs. 4.7.7.8, 4.8.8.6, Tabelle 4.14"
+  - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025)"
+    url: https://en.wikipedia.org/wiki/Multiservice_tactical_brevity_code
+vars:
+  cp: { commplan: true }
+  awacs: { pool: callsigns.awacs }
+  mn: { int: [1000, 9999] }
+  pic: { geo: true, groups: 2, label: range, id: hostile }
+  spk: { derive: offset, from: pic.threat.braa.bearing, add: 0, kind: bearing }
+  spkDir: { derive: offset, from: pic.threat.braa.bearing, add: 0, kind: cardinal }
+  nR: { derive: offset, from: pic.threat.braa.bearing, add: 90, kind: heading }
+  nL: { derive: offset, from: pic.threat.braa.bearing, add: -90, kind: heading }
+  crk: { oneOf: [left, right] }
+  hh: { number: heading }
+  bingo: { number: fuel, range: [2.5, 3.5] }
+  jadd: { oneOf: ["1.0", "1.5"] }
+  joker: { derive: sum, of: [bingo, jadd], kind: fuel }
+place: Unterwegs zur Station
+kneeboard:
+  title: "Line-up Card {flight} – Sweep"
+  commplan: cp
+  stations: [flight, awacs]
+  rows:
+    - { label: "Flight", value: "{flight}, 2-ship" }
+    - { label: "AWACS", value: "{awacs}" }
+    - { label: "Mission number", value: "{mn}" }
+    - { label: "Commit authority", value: "Flight lead (AWACS may recommend)" }
+    - { label: "Targeting", value: "Lead: nearest group / #2: next nearest" }
+    - { label: "ROE", value: "Engage HOSTILE only" }
+    - { label: "Post-shot crank", value: "{crk}" }
+    - { label: "Bugout heading", value: "{hh}" }
+    - { label: "Joker / Bingo", value: "{joker} / {bingo}" }
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Flight- und AWACS-Frequenz legt der Missionsersteller fest – sie stehen im Briefing."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard. In BMS liegt Tactical (AWACS) auf UHF-Preset 6, die Flight-Frequenz auf VHF 15."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing oder Comm Card."
+steps:
+  # ------------------------------------------------------------ Hinein
+  - stage: Fence in
+    tune: { name: "{cp.flight.name}", freq: "{cp.flight.freq}", channel: "{cp.flight.channel}" }
+    situation: >-
+      Dein Flight hat **2** Flugzeuge und nähert sich dem Einsatzgebiet. Laut Missionsbriefing setzt ihr vor der Grenze auf der
+      Flight-Frequenz die Schalter für den Einsatz.
+    task: Stell die Flight-Frequenz ein und lass deinen Flight die Schalter setzen.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: fence in, role: brevity, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+    explain: >-
+      Fence in kennst du aus Modul E1, Lektion 1: Waffen, Sensoren, Lichter, Transponder nach Briefing. Two quittiert mit der
+      Nummer.
+
+  - stage: Check-in
+    tune: { name: "{awacs} ({cp.awacs.name})", freq: "{cp.awacs.freq}", channel: "{cp.awacs.channel}" }
+    situation: Ihr fliegt genau nach Einsatzbefehl. Two hat das AWACS-Netz ebenfalls eingestellt.
+    task: Stell das AWACS-Netz ein und melde deinen Flight an.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – mission number … – checking in as fragged
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+          - { text: "mission number {mn|spoken}", role: info, optional: true }
+          - { text: checking in as fragged, role: intent, critical: true, alt: [as fragged] }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{flight|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: contact, role: info }
+    explain: Die kurze Anmeldung aus Modul E1, Lektion 2. Ab jetzt spricht der Lead für den Flight mit dem AWACS.
+
+  # ------------------------------------------------------------ Lagebild und Commit
+  - stage: Picture
+    place: Auf Station
+    situation: Ihr seid auf Station. Commit seid ihr noch nicht – das Lagebild kommt deshalb ohne Label.
+    task: Frag den AWACS nach dem Lagebild.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: picture, role: request, critical: true }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{awacs}", role: callsign }
+          - { text: two groups, role: info, note: Gesamtzahl – Core Information vor dem Commit. }
+          - { text: "group bullseye {pic.g1.bulls|spoken}, {pic.g1.alt|spoken}, track {pic.g1.track}, hostile", role: value, note: "Erste Gruppe: {pic.g1.bulls}, {pic.g1.alt}." }
+          - { text: "group bullseye {pic.g2.bulls|spoken}, {pic.g2.alt|spoken}, track {pic.g2.track}, hostile", role: value, note: "Zweite Gruppe: {pic.g2.bulls}, {pic.g2.alt}." }
+
+  - stage: Commit
+    situation: >-
+      Kurz darauf meldet sich der AWACS wieder. Laut Kneeboard darf der Lead selbst committen, der AWACS darf es empfehlen.
+    task: Reagiere auf den AWACS.
+    hear:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{awacs}", role: callsign }
+          - { text: "group bullseye {pic.g1.bulls|spoken}, {pic.g1.alt|spoken}, hostile", role: value }
+          - { text: "recommend {flightName} commit", role: brevity, note: Eine Empfehlung – entscheiden darfst du. }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName} commit", role: brevity, critical: true }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{awacs}", role: callsign }
+          - { text: "{pic.head|spoken}", role: brevity, note: "Nach dem Commit mit Label: {pic.head}." }
+          - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
+          - { text: "{pic.g2.call|spoken}", role: value, note: "{pic.g2.call}" }
+    explain: >-
+      „{flightName} commit“ – Flight-Name und Brevity, nicht „committing“. Danach kommt das Picture mit Label: zwei Gruppen
+      hintereinander, die lead group vorn ist euch am nächsten.
+
+  # ------------------------------------------------------------ Zielaufteilung
+  - stage: Targeting
+    situation: >-
+      Zwei Gruppen hintereinander. Die Zielaufteilung für das 2-ship steht auf dem Kneeboard.
+    task: Teil Two seine Gruppe zu.
+    you:
+      mode: type
+      hint: Adressat – Anweisung mit Gruppenname
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{wingman|spoken}", role: addressee, critical: true }
+          - { text: target trail group, role: instruction, critical: true }
+    reply:
+      - speaker: "{wingman}"
+        station: two
+        segments:
+          - { text: "{wingman|spoken}", role: callsign }
+          - { text: targeted trail group, role: brevity, note: Two hat die Gruppe im Radar und übernimmt sie. }
+    explain: >-
+      Lead die nächste Gruppe (lead group), Two die zweitnächste (trail group) – so steht es auf dem Kneeboard und im Korea-BEM
+      für das 2-ship.
+
+  - stage: Targeting
+    situation: >-
+      Dein Radar hält die lead group. Euer Datenlink zum AWACS läuft.
+    task: Übernimm deine Gruppe.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: targeted lead group, role: brevity, critical: true }
+    explain: >-
+      Mit Datenlink reicht der Gruppenname. Der AWACS schweigt – alles passt zu seinem Bild. Für die lead group entfällt jetzt
+      die Threat-Warnung: Sie ist deine.
+
+  # ------------------------------------------------------------ Schuss und Zeitleiste
+  - stage: Fox
+    situation: >-
+      Die lead group ist hostile, die Einsatzregeln erlauben den Schuss. Deine AIM-120 ist eben gestartet – dein Radar zeigt die
+      Gruppe bei **bullseye {pic.g1.bulls}**, **{pic.g1.alt}**.
+    task: Meld den Schuss.
+    you:
+      mode: type
+      hint: Rufzeichen – Brevity – Gruppe mit Bullseye – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: fox three, role: brevity, critical: true }
+          - { text: "lead group bullseye {pic.g1.bulls|spoken}", role: position, critical: true, tolerance: 3 }
+          - { text: "{pic.g1.alt|spoken}", role: value, optional: true, tolerance: 2 }
+    reply:
+      - speaker: "{wingman}"
+        station: two
+        segments:
+          - { text: "{wingman|spoken}", role: callsign }
+          - { text: fox three, role: brevity }
+          - { text: "trail group {pic.g2.alt|spoken}", role: position, note: Two schießt auf seine Gruppe. }
+    explain: >-
+      Gruppe mit Bullseye und Höhe – so können der AWACS und Two den Schuss zuordnen, und niemand schießt ein zweites Mal auf
+      dieselbe Gruppe (ATP 3-52.4).
+
+  - stage: Fox
+    situation: Beide Raketen sind unterwegs. Nach dem Schuss dreht ihr laut Kneeboard ab, während eure Radare die Ziele halten.
+    task: Gib dem Flight die Richtung.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "crank {crk}", role: brevity, critical: true }
+    explain: Crank in die gebriefte Richtung ({crk}) – nur so weit, dass das Radar das Ziel am Rand noch hält.
+
+  - stage: Fox
+    situation: Dein Display zeigt, dass der Suchkopf deiner AIM-120 jetzt selbst sucht.
+    task: Meld es.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: pitbull, role: brevity, critical: true }
+    explain: Pitbull – ab jetzt braucht die Rakete dein Radar nicht mehr.
+
+  # ------------------------------------------------------------ Defensiv
+  - stage: Spiked
+    situation: >-
+      Plötzlich zeigt dein Radarwarner ein Jägerradar, das dich verfolgt – aus Peilung **{spk}** ({spkDir}). Eine Gruppe in
+      dieser Richtung kam im Picture nicht vor.
+    task: Meld es dem AWACS.
+    you:
+      mode: type
+      hint: Rufzeichen – Brevity mit Richtung
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "spiked {spk|spoken}", role: brevity, critical: true, tolerance: 15, alt: ["spiked {spkDir}"] }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "spike range {pic.threat.braa.range|spoken}", role: value, note: "In deiner Richtung: eine Gruppe {pic.threat.braa.range} Meilen entfernt." }
+          - { text: "{pic.threat.alt|spoken}", role: value }
+          - { text: "{pic.threat.aspect}", role: brevity }
+          - { text: hostile, role: brevity }
+    explain: >-
+      SPIKED mit Richtung – Peilung ({spk}) oder Himmelsrichtung ({spkDir}). Der AWACS antwortet mit Entfernung, Höhe, Aspekt
+      und Declaration der Gruppe, die dort steht.
+
+  - stage: Spiked
+    situation: >-
+      Die Gruppe ist nah und kommt auf dich zu. Deine Rakete braucht dein Radar nicht mehr – du drehst quer zur Bedrohung
+      (Peilung {spk}).
+    task: Sag deinem Flight, was du tust und wohin.
+    you:
+      mode: type
+      hint: Rufzeichen – notch mit Kurs (Peilung ± 90)
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "spiked {spkDir}", role: brevity, optional: true }
+          - { text: "notch {nR|spoken}", role: brevity, critical: true, tolerance: 20, alt: ["notch {nL|spoken}", "notching {nR|spoken}", "notching {nL|spoken}"] }
+    reply:
+      - speaker: "{wingman}"
+        station: two
+        segments:
+          - { text: "{wingman|spoken}", role: callsign, note: "Two weiß jetzt, dass du ausweichst." }
+    explain: >-
+      Quer zur Bedrohung: Kurs {nR} oder {nL}. Den Kurs sagst du dazu – Two weiß dann, wohin du fliegst und dass du gerade
+      nicht angreifst.
+
+  - stage: Spiked
+    situation: Nach einigen Sekunden im Notch ist dein Radarwarner wieder leer.
+    task: Meld es deinem Flight.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: naked, role: brevity, critical: true }
+    explain: Naked – der Radarwarner ist leer. Two weiß, dass du wieder angreifen oder unterstützen kannst.
+
+  # ------------------------------------------------------------ Ergebnis und Ausstieg
+  - stage: Ergebnis
+    situation: >-
+      Two meldet sich zuerst. Dann siehst du selbst in der Ferne, wie deine Rakete ein Flugzeug der lead group trifft.
+    task: Meld deinen Treffer.
+    hear:
+      - speaker: "{wingman}"
+        station: two
+        segments:
+          - { text: "{wingman|spoken}", role: callsign }
+          - { text: splash trail group, role: brevity, note: Two hat seinen Treffer gesehen. }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: splash lead group, role: brevity, critical: true, alt: [splash one, splash] }
+    explain: >-
+      Splash mit Gruppenname – nur, weil du den Treffer gesehen hast. Ohne Sicht hättest du „timeout“ gerufen.
+
+  - stage: Ausstieg
+    place: Auf dem Rückweg
+    situation: Kurz darauf meldet Two seinen Treibstoff.
+    task: Reagiere – den Kurs nach Hause findest du auf dem Kneeboard.
+    hear:
+      - speaker: "{wingman}"
+        station: two
+        segments:
+          - { text: "{wingman|spoken}", role: callsign }
+          - { text: bingo, role: brevity, note: "Twos Treibstoff hat den Bingo-Stand ({bingo}) erreicht." }
+    you:
+      mode: type
+      hint: Flight-Name – Brevity mit Kurs
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "bugout {hh|spoken}", role: brevity, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+    explain: >-
+      Bingo heißt: Treibstoff nur noch für den Heimweg. Bugout mit Kurs ({hh}) – raus, ohne zurückzukehren, und zwar beide:
+      Wer Bingo hat, fliegt nicht allein.
+
+  - stage: Ausstieg
+    situation: Ihr habt das Einsatzgebiet hinter euch gelassen.
+    task: Lass den Flight die Schalter für den Rückflug setzen.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: fence out, role: brevity, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+    explain: >-
+      Fence out – und danach der Battle Damage Check wie in Modul E1, Lektion 1. Der Einsatz ist vorbei: Commit, Zielaufteilung,
+      Schuss, ein Spike, Treffer und ein sauberer Ausstieg.

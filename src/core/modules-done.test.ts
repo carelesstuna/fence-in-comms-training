@@ -78,11 +78,16 @@ describe('Neue Lektion in einem erledigten Modul', () => {
     // … v6: darum gilt auch seine Bullseye-Lektion als erledigt, ohne XP
     expect(progress.lessons['m2-l10']).toMatchObject({ attempts: 0 })
     expect(progress.xp).toBe(0)
-    // Die neuen Module erledigen sich über ihre Lektionen (der Store ruft das beim Start) – Modul 3 ist im Aufbau:
-    // erledigt, aber nicht in modulesDone
+    // Die neuen Module erledigen sich über ihre Lektionen (der Store ruft das beim Start)
     const now = recordModulesDone(index, progress)
-    expect(now.modulesDone).toEqual(['m2', 'g2'])
-    expect(moduleState(index, now, 'g3')).toBe('done')
+    // Modul 2 hat seit Etappe 2 neue Lektionen (Flight Following, Ankunft …): offen, die alten Lektionen bleiben erledigt
+    expect(now.modulesDone).toEqual(['m2'])
+    expect(moduleState(index, now, 'g2')).toBe('available')
+    expect(lessonState(index, now, 'm3-l1')).toBe('done')
+    // Modul 3 hat seit Etappe 3 neue Lektionen (Notruf, verirrt, Funkausfall, Notlandung, Anderen helfen): offen, Guard (m2-l3) bleibt erledigt
+    expect(moduleState(index, now, 'g3')).toBe('available')
+    expect(lessonState(index, now, 'm2-l3')).toBe('done')
+    expect(lessonState(index, now, 'g3-funkausfall')).toBe('available')
     // Modul 1 (Platzrunde ohne Tower) hat neue Lektionen: nicht erledigt, aber offen – die alten Lektionen bleiben erledigt
     expect(moduleState(index, now, 'g1')).toBe('available')
     const g1 = mod('g1').lessons
@@ -115,36 +120,40 @@ describe('Neue Lektion in einem erledigten Modul', () => {
 
 describe('Module im Aufbau (building)', () => {
   const g3 = mod('g3')
+  /** Der Lehrplan mit Modul 3 als „im Aufbau“ (seit Etappe 3 ist es fertig ausgebaut) – so bleibt der Mechanismus geprüft. */
+  function asBuilding(base: ContentIndex, moduleId: string): ContentIndex {
+    const modules = base.curriculum.modules.map((m) => (m.id === moduleId ? { ...m, building: true } : m))
+    return { ...base, curriculum: { ...base.curriculum, modules }, modules: new Map(modules.map((m) => [m.id, m])) }
+  }
+  const building = asBuilding(index, 'g3')
 
-  it('Modul 3 (Guard & Notfälle) ist im Lehrplan als im Aufbau gekennzeichnet, sonst keins', () => {
-    expect(index.curriculum.modules.filter((m) => m.building).map((m) => m.id)).toEqual(['g3'])
+  it('im Lehrplan ist derzeit kein Modul als im Aufbau gekennzeichnet', () => {
+    expect(index.curriculum.modules.filter((m) => m.building).map((m) => m.id)).toEqual([])
   })
 
   it('gilt mit allen bisherigen Lektionen als erledigt, kommt aber nicht in modulesDone', () => {
-    const p = recordModulesDone(index, { ...EMPTY_PROGRESS, lessons: done([...mod('g1').lessons, ...mod('g2').lessons, ...g3.lessons]) })
+    const p = recordModulesDone(building, { ...EMPTY_PROGRESS, lessons: done([...mod('g1').lessons, ...mod('g2').lessons, ...g3.lessons]) })
     expect(p.modulesDone).toEqual(['g1', 'g2'])
-    expect(isModuleDone(index, g3, p)).toBe(true)
+    expect(isModuleDone(building, building.modules.get('g3')!, p)).toBe(true)
     // Kommt eine Lektion dazu, ist es wieder offen – die neue Lektion zählt
-    const bigger = withExtraLesson('g3', 'm2-l1')
+    const bigger = asBuilding(withExtraLesson('g3', 'm2-l1'), 'g3')
     expect(isModuleDone(bigger, bigger.modules.get('g3')!, p)).toBe(false)
     expect(moduleState(bigger, p, 'g3')).toBe('available')
   })
 
   it('ein schon gespeichertes g3 in modulesDone fällt heraus und zählt nicht mehr', () => {
     const stored: ProgressState = { ...EMPTY_PROGRESS, lessons: done(g3.lessons), modulesDone: ['g1', 'g3'] }
-    const bigger = withExtraLesson('g3', 'm2-l1')
+    const bigger = asBuilding(withExtraLesson('g3', 'm2-l1'), 'g3')
     // Auch bevor der Store aufräumt: modulesDone zählt für ein Modul im Aufbau nicht
     expect(isModuleDone(bigger, bigger.modules.get('g3')!, stored)).toBe(false)
-    const cleaned = recordModulesDone(index, stored)
+    const cleaned = recordModulesDone(building, stored)
     expect(cleaned.modulesDone).toEqual(['g1'])
-    expect(isModuleDone(index, g3, cleaned)).toBe(true)
-    expect(recordModulesDone(index, cleaned)).toBe(cleaned)
+    expect(isModuleDone(building, building.modules.get('g3')!, cleaned)).toBe(true)
+    expect(recordModulesDone(building, cleaned)).toBe(cleaned)
   })
 
   it('ohne Kennzeichnung (fertig ausgebaut) wie jedes andere Modul', () => {
-    const modules = index.curriculum.modules.map((m) => (m.id === 'g3' ? { ...m, building: undefined } : m))
-    const finished: ContentIndex = { ...index, curriculum: { ...index.curriculum, modules }, modules: new Map(modules.map((m) => [m.id, m])) }
-    expect(recordModulesDone(finished, { ...EMPTY_PROGRESS, lessons: done(g3.lessons) }).modulesDone).toEqual(['g3'])
+    expect(recordModulesDone(index, { ...EMPTY_PROGRESS, lessons: done(g3.lessons) }).modulesDone).toEqual(['g3'])
   })
 })
 
@@ -156,9 +165,9 @@ describe('Store hält erledigte Module fest', () => {
     expect(useApp.getState().progress.modulesDone).toEqual(['g1'])
   })
 
-  it('räumt beim Start ein gespeichertes Modul im Aufbau aus modulesDone', () => {
+  it('behält Modul 3 beim Start, seit es fertig ausgebaut ist (Aufräumen im Aufbau: siehe oben)', () => {
     useApp.setState({ progress: { ...EMPTY_PROGRESS, lessons: done(mod('g3').lessons), modulesDone: ['g3'] } })
     useApp.getState().refreshAchievements()
-    expect(useApp.getState().progress.modulesDone).toEqual([])
+    expect(useApp.getState().progress.modulesDone).toEqual(['g3'])
   })
 })

@@ -98,13 +98,20 @@ function LessonRun({ id, target, from }: { id: string; target: ExplainTarget | n
   const run = useMemo(() => makeRun(profile, seed), [seed])
   const compact = !!run.profile.compact
   // Übungen, die nicht zu Sims/Flugzeugen im Profil passen, werden übersprungen
+  // Szenario-Seiten mit Auswahl (::scenario{pick=…}): je Durchlauf eines gewürfelt, bevorzugt eines, das zum Profil passt
   const lessonSteps = useMemo<LessonStep[]>(
     () =>
-      lesson?.steps.filter((s) => {
-        if (s.kind === 'drill') return matchesProfile(content.drills.get(s.drillId) ?? {}, run.profile)
-        if (s.kind === 'scenario') return matchesProfile(content.scenarios.get(s.scenarioId) ?? {}, run.profile)
-        return true
-      }) ?? [],
+      lesson?.steps
+        .map((s, i): LessonStep => {
+          if (s.kind !== 'scenario' || !s.pick?.length) return s
+          const fits = s.pick.filter((id) => matchesProfile(content.scenarios.get(id) ?? {}, run.profile))
+          return { kind: 'scenario', scenarioId: run.envFor(`pick${i}`).rng.pick(fits.length ? fits : s.pick) }
+        })
+        .filter((s) => {
+          if (s.kind === 'drill') return matchesProfile(content.drills.get(s.drillId) ?? {}, run.profile)
+          if (s.kind === 'scenario') return matchesProfile(content.scenarios.get(s.scenarioId) ?? {}, run.profile)
+          return true
+        }) ?? [],
     [lesson, run],
   )
   // Aufwärmen: Auswahl zum Start des Durchlaufs (gespielte Lektionen von da an); beim Fortsetzen die gespeicherte

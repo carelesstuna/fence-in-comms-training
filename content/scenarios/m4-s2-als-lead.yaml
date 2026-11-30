@@ -1,9 +1,10 @@
-# Modul 4, Zugabe zum Checkride (Lektion m4-l6): derselbe Einsatz, diesmal führst du den Flight.
+# Modul E1, Lektion e1-einsatz-verband: derselbe Einsatz wie m4-s1-checkride-wingman, diesmal führst du den Flight.
+# Bis Etappe 3 die Zugabe zum Wingman-Checkride in Modul 4; die ID bleibt.
 # Die App spielt die Wingmen. Im 2-ship entfallen Three und Four automatisch.
 # Treibstoff: Two ist der Niedrigste im Flight – den musst du bei WHAT STATE melden.
 id: m4-s2-als-lead
-title: "Als Lead: {flight} führen"
-summary: Diesmal gibst du die Anweisungen – push, check, fence in, pushing, Ops Check, WHAT STATE, RTB und BD-Check.
+title: "Im Einsatz als Lead: {flight} führen"
+summary: Derselbe Einsatz, diesmal gibst du die Anweisungen – push, check, fence in, pushing, Ops Check, WHAT STATE, RTB und BD-Check.
 layer: community
 as: lead
 sources:
@@ -32,14 +33,14 @@ vars:
   mi: { int: [1, 2] }
 place: "Abflug von {af.name}"
 kneeboard:
-  title: "Line-up-Card {flight}"
+  title: "Line-up Card {flight}"
   commplan: cp
   stations: [departure, awacs, approach]
   rows:
     - { label: "AWACS", value: "{awacs}" }
-    - { label: "Push-Zeit", value: "{push}Z" }
+    - { label: "Push time", value: "{push}Z" }
     - { label: "Joker / Bingo", value: "{joker} / {bingo}" }
-    - { label: "Ops Check", value: "Nummer und Treibstoff" }
+    - { label: "Ops check", value: "number and fuel" }
   airfield: af
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Netze wie AWACS legt der Missionsersteller fest – sie stehen im Briefing."
@@ -117,7 +118,7 @@ steps:
     explain: >-
       Das Gespräch mit dem AWACS führst du für den Flight, mit dem Flight-Rufzeichen. „As fragged“ ist die kurze
       Anmeldung: Ihr fliegt wie geplant. Anzahl und Höhe gehören zur vollen Anmeldung und dürfen hier dabei sein,
-      müssen aber nicht (ATP 3-52.4 (2021), S. 7–9). Mehr dazu in Modul E1.
+      müssen aber nicht (ATP 3-52.4 (2021), S. 7–9). Mehr dazu in Modul E1, Lektion 2.
 
   - stage: Push Point
     place: Am Push Point
@@ -371,5 +372,5 @@ steps:
         segments:
           - { text: Four, role: callsign }
     explain: >-
-      Alle da. Jetzt übernimmt Approach – wie es dort weitergeht, folgt im später geplanten
+      Alle da. Jetzt übernimmt Approach – wie es dort nach Instrumenten weitergeht, steht in
       Modul 5 (IFR).

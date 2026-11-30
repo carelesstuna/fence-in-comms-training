@@ -1,0 +1,145 @@
+# Übungen für Modul 3 (Guard & Notfälle): Mayday, Pan-Pan und der Treibstoff (g3-notruf) und Verirrt – um Hilfe
+# bitten (g3-verirrt). Funksprüche: content/calls/g3-notruf.yaml, Prüfungsfragen: drills/exam-g3-notruf.yaml.
+
+# ------------------------------------------------------------ g3-notruf
+- id: g3-notruf-build-mayday
+  type: build
+  call: g3-mayday-approach
+  transmission: 0
+  situation: >-
+    **{emerg}.** Du bist **{dist} NM {dir}** von {af.name} auf **{alt} ft**, Kurs **{hdg}**, und willst in {af.name}
+    landen. Approach hast du schon auf der Frequenz.
+  prompt: Setz den Notruf an Approach zusammen.
+  vars:
+    # Wie am Funkspruch; dazu ein anderer Notfall als Störbaustein.
+    emerg:
+      oneOf:
+        - { text: "Dein Triebwerk ist ausgefallen", spoken: engine failure }
+        - { text: "Die Feuerwarnleuchte brennt", spoken: fire light }
+        - { text: "Im Cockpit ist Rauch", spoken: smoke in the cockpit }
+        - { text: "Beide Hydrauliksysteme sind ausgefallen", spoken: dual hydraulic failure }
+    emergX:
+      oneOf:
+        - { text: "Dein Triebwerk ist ausgefallen", spoken: engine failure }
+        - { text: "Die Feuerwarnleuchte brennt", spoken: fire light }
+        - { text: "Im Cockpit ist Rauch", spoken: smoke in the cockpit }
+        - { text: "Beide Hydrauliksysteme sind ausgefallen", spoken: dual hydraulic failure }
+      distinctFrom: [emerg]
+  distractors:
+    - pan pan, pan pan, pan pan
+    - "{af.name} Tower"
+    - minimum fuel
+    - request flight following
+    - "{emergX|spoken}"
+    - squawk VFR
+  pick: 3
+  explain: >-
+    Signal dreimal, Stelle, Rufzeichen, was los ist, was du vorhast, Position, Höhe, Kurs (ICAO Annex 10, FAA AIM
+    6-3-2). Bei Feuer, Rauch oder Triebwerksausfall ist es eine Notlage – „pan pan“ wäre zu wenig. „minimum fuel“ ist gar
+    kein Notruf.
+
+- id: g3-notruf-squawk-readback
+  type: call
+  call: g3-squawk-mayday
+  transmission: 1
+  show: 1
+  situation: >-
+    Du hattest mit niemandem Kontakt und hast Approach direkt mit einem Mayday gerufen. Der Transponder steht noch auf
+    dem alten Code. Der Lotse antwortet dir.
+  prompt: Lies die Anweisung zurück.
+  hint: Anweisung mit Code – Rufzeichen
+  explain: >-
+    Code zurücklesen und 7700 einstellen. „squawk mayday on seven seven zero zero“ ist der Wortlaut der FAA (JO 7110.65,
+    5-2-3), nach ICAO heißt es „squawk mayday code seven seven zero zero“. Hättest du schon einen Code von einem Lotsen
+    gehabt, wäre er geblieben.
+
+- id: g3-notruf-call-pan
+  type: call
+  call: g3-pan-pan
+  transmission: 0
+  situation: >-
+    **{urgent}** – kurz gesagt: „{urgent|spoken}“. Du bist **{dist} NM {dir}** von {af.name} auf **{alt} ft**, Kurs
+    **{hdg}**, und willst vorsorglich dort landen. Approach hast du schon auf der Frequenz.
+  prompt: Melde die Lage an Approach – mit dem passenden Signal.
+  hint: Signal (dreimal) – Adressat – Rufzeichen – was los ist – Absicht – Position – Höhe – (Kurs)
+  explain: >-
+    Ein ernstes Problem, aber keine unmittelbare Gefahr: also „pan pan“, dreimal. Danach derselbe Aufbau wie beim
+    Mayday. Wird es schlimmer, stufst du auf Mayday hoch.
+
+- id: g3-notruf-match-fuel
+  type: match
+  prompt: Ordne jede Meldung ihrer Bedeutung zu.
+  pairs:
+    - [minimum fuel, "Keine Verzögerung mehr möglich – kein Notfall, kein Vorrang"]
+    - ["mayday, mayday, mayday fuel", "Treibstoff-Notlage nach ICAO – ohne Vorrang reicht es nicht"]
+    - [emergency fuel, "Treibstoff-Notlage der US Air Force – direkt zum Platz, Vorrang erwartet"]
+    - ["one two minutes of fuel remaining", "Restflugzeit, die Reserve eingerechnet"]
+    - [pan pan, "Dringlichkeit – ernst, aber keine unmittelbare Gefahr"]
+  explain: >-
+    „minimum fuel“ ist nur ein Hinweis (FAA AIM 5-5-15). Vorrang gibt es erst mit einem erklärten Notfall: „mayday fuel“
+    nach ICAO, „emergency fuel“ bei der US Air Force, den Rest in Minuten (Pilot/Controller Glossary, „fuel remaining“).
+
+# ------------------------------------------------------------ g3-verirrt
+- id: g3-verirrt-match-cs
+  type: match
+  prompt: Du hast dich unter VFR verflogen. Ordne jedes der fünf C zu, was du dabei tust.
+  pairs:
+    - [Climb, "Steigen, soweit Wolken und Luftraum es erlauben – mehr Funk- und Radarreichweite"]
+    - [Communicate, "Eine Stelle rufen, die dich hören und auf dem Radar sehen kann"]
+    - [Confess, "Klar sagen, dass du nicht weißt, wo du bist"]
+    - [Comply, "Anweisungen befolgen, zurücklesen und nachfragen, wenn etwas unklar ist"]
+    - [Conserve, "Treibstoff sparen statt mit viel Leistung planlos zu suchen"]
+  explain: >-
+    Die fünf C sind eine Merkhilfe aus der Flugausbildung. Die FAA nennt dieselben Schritte (AIM 6-3-2, Pilot's
+    Handbook Kap. 16) – ausdrücklich nicht unbedingt in dieser Reihenfolge.
+
+- id: g3-verirrt-build-pan
+  type: build
+  call: g3-lost-pan
+  transmission: 0
+  situation: >-
+    Unterwegs von {af.name} nach {dest.name} findest du dich auf der Karte nicht mehr. Sicher warst du zuletzt um
+    **{t}** – **{lkd} NM {lkdir}** von {af.name}. Seitdem fliegst du Kurs **{hdg}** auf **{alt} ft**. Approach hast du
+    eingestellt.
+  prompt: Bitte Approach um Hilfe.
+  distractors:
+    - mayday, mayday, mayday
+    - "{dest.name} Tower"
+    - minimum fuel
+    - radar contact
+    - request flight following
+    - squawk VFR
+  pick: 3
+  explain: >-
+    Signal, Stelle, Rufzeichen, „lost“, dann statt der Position die letzte sichere mit Uhrzeit, der Kurs seitdem, Höhe und
+    was du brauchst (FAA AIM 6-3-2). „radar contact“ sagt der Lotse, nicht du – und „flight following“ hilft nicht, wenn
+    du nicht weißt, wo du bist.
+
+- id: g3-verirrt-vector-readback
+  type: call
+  call: g3-lost-vector
+  transmission: 1
+  show: 1
+  situation: >-
+    Du hast dich bei {dest.name} Approach als verirrt gemeldet und den Code mit Ident gesetzt. Der Lotse meldet sich.
+  prompt: Lies die Anweisung zurück.
+  hint: Drehrichtung und Kurs – Rufzeichen
+  explain: >-
+    Den Kurs liest du immer zurück, am besten mit der Drehrichtung – dann fällt eine Kurve in die falsche Richtung
+    sofort auf. Die Position merkst du dir: Mit ihr findest du dich auf der Karte wieder.
+
+- id: g3-verirrt-no-answer
+  type: choice
+  prompt: >-
+    Du hast dich unter VFR verflogen und die Radarstelle der Gegend zweimal gerufen – keine Antwort. Über dir ist der
+    Himmel frei, der Treibstoff reicht noch eine gute halbe Stunde. Was tust du?
+  options:
+    - Steigen, 7700 einstellen und auf Guard rufen.
+    - Tief bleiben und weiter nach bekannten Landmarken suchen, ohne zu funken.
+    - Auf Guard erst einen Radio Check senden, ob dich überhaupt jemand hört.
+    - 7600 einstellen, weil die Stelle nicht antwortet.
+  answer: 0
+  explain: >-
+    Höhe bringt Funk-, Radar- und Peilreichweite. Ohne Kontakt stellst du 7700 ein (FAA AIM 6-2-2) und rufst auf 121.5
+    bzw. 243.0 – dort hören Türme, Radarstellen und Peilstationen mit (AIM 6-3-1). 7600 heißt Funkausfall, und der Radio
+    Check auf Guard verschenkt Zeit: Sag gleich, was los ist.

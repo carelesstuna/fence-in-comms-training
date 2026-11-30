@@ -5,13 +5,14 @@
 # (m3-l4-x-… gehört zu m3-l4). Weitere Prüfungsfragen stehen als `exam: true` in m3.yaml und m3-ohne-atc.yaml:
 #   m3-l1: m3-l1-atis-runway, m3-l1-why-letter, m3-l1-anatomy-instruction
 #   m3-l2: m3-l2-channel, m3-l2-anatomy-clear, m3-l2-after-disconnect
-#   m3-l3: m3-l3-clearance-items, m3-l3-progressive, m3-l3-anatomy-turn, m3-l3-hold-vs-short
+#   m3-l3: m3-l3-progressive, m3-l3-anatomy-turn, m3-l3-hold-vs-short (die Fragen zur IFR-Freigabe stehen seit
+#          Etappe 4 als g5-freigabe-x-… in exam-g5.yaml)
 #   m3-l4: m3-l4-hands, m3-l4-order
-#   m3-l5: m3-l5-interval, m3-l5-ack-clearance
-#   m3-l6: m3-l6-flight-level, m3-l6-formation-squawk
+#   m3-l6: m3-l6-flight-level
+# Die Fragen zu Startintervall, Quittung im Flight und Squawk im Verband stehen als g4-boden-x-… in exam-m4.yaml.
 #   m3-l7: m3-l7-please-advise, m3-l7-order
 # Funkspruch produzieren (U2-01, getippt oder gebaut): m3-l1-x-build-initial, m3-l3-x-giving-way,
-# m3-l3-x-clearance-readback, m3-l5-x-lineup-readback, m3-l5-x-takeoff-readback, m3-l6-x-fl-readback.
+# m3-l5-x-lineup-readback, m3-l5-x-takeoff-readback, m3-l6-x-fl-readback.
 
 # ------------------------------------------------------------ m3-l1 (Modul 2): ATIS
 - id: m3-l1-x-attention-all
@@ -109,29 +110,6 @@
   explain: >-
     Zurücklesen statt „roger“: in der „-ing“-Form („giving way to the …“) mit dem Flugzeugtyp, am Ende dein Rufzeichen. So
     weiß Ground, dass du das richtige Flugzeug gefunden hast und schon tust, was verlangt war.
-
-- id: m3-l3-x-clearance-readback
-  type: build
-  exam: true
-  call: m3-ifr-clearance
-  transmission: 2
-  situation: >-
-    Du stehst noch auf dem Vorfeld. Für den Flug nach Instrumentenflugregeln hast du die Streckenfreigabe angefragt,
-    Clearance hat sie dir eben gegeben.
-  prompt: Lies die Freigabe vollständig zurück.
-  distractors:
-    - readback correct
-    - "hold short of runway {airfield.runway|spoken}"
-    - roger
-    - "cleared to {airfield.name} airport"
-    - cleared for takeoff
-    - request taxi
-    - "{airfield.descend} {alt|spoken}"
-  pick: 4
-  explain: >-
-    Ziel, Route, Höhe, Abflugfrequenz und Squawk in der Reihenfolge der Freigabe, dein Rufzeichen am Ende. Ziel ist
-    {dest.name}, nicht der Platz, auf dem du stehst. Ein „roger“ reicht bei einer Streckenfreigabe nie. „readback
-    correct“ sagt der Lotse, nicht du.
 
 # ------------------------------------------------------------ m3-l4 (Modul 2): EOR
 - id: m3-l4-x-after-landing

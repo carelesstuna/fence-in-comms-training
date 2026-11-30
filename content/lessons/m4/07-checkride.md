@@ -1,39 +1,63 @@
 ---
 id: m4-l6
 module: g4
-order: 9
+order: 11
 title: "Checkride: Ein Flug im Verband"
-summary: Ein ganzer Einsatz am Stück – erst als Two im Checkride, dann als Lead, der die Anweisungen gibt.
-minutes: 15
-xp: 150
+summary: Ein Verbandsflug mit Lotsen von A nach B – erst als Two im Checkride, dann derselbe Flug als Lead, der für alle spricht.
+minutes: 25
+xp: 180
 layer: community
 sources:
-  - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025)"
+  - title: "FAA JO 7110.65 – 2-1-13 Formation Flights"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_1.html
+  - title: "AFMAN 11-2F-16 Vol. 3 (2020), Abs. 3.12.2, 3.30, 3.30.2, 3.30.4"
+    url: https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2f-16v3/afman11-2f-16v3.pdf
+  - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025) – PUSH, CHECK, BLIND, VISUAL, JOKER"
     url: https://en.wikipedia.org/wiki/Multiservice_tactical_brevity_code
-  - title: "USAF TPS: Flight Test Brevity, Appendix B"
-    url: https://usaftps.github.io/flight-test-brevity/multiservice-codes-applicable-to-flight-test.html
+  - title: "Korea-BEM (Einsatzhandbuch F-16 der koreanischen Luftwaffe, 2005; liegt Falcon BMS bei) – Freigaben im Formationsflug"
 ---
 
 ## Der Checkride
 
-Ein **Checkride** ist ein Prüfungsflug: Ein Prüfer fliegt mit und schaut, ob du alles beherrschst.
-Hier ist es ein ganzer Einsatz am Stück, und du bist **Two**.
+Ein **Checkride** ist ein Prüfungsflug: Ein Prüfer fliegt mit und schaut, ob du alles beherrschst. Hier ist es ein ganzer
+**Verbandsflug von A nach B** – von einem Platz mit Tower zu einem anderen auf derselben Karte, nach Sicht und mit
+Lotsen. Du bist **Two**.
 
-In dieser Lektion fliegst du ihn zur Übung – mit Hinweisen und Erklärungen nach jedem Schritt. Den
-echten Checkride findest du danach auf dem Ausbildungsweg: ohne Hilfen, mit Bestehensgrenze, neu
-gewürfelt. Wer ihn besteht und genug XP hat, wird **Wingman**. Durchgefallen ist, wer „blind“ ohne die
-genaue Höhe meldet oder einen Pflichtteil vergisst. Wer nach „push“ noch antwortet, verliert Punkte.
+In dieser Lektion fliegst du ihn zur Übung – mit Hinweisen und Erklärungen nach jedem Schritt. Den echten Checkride
+findest du danach auf dem Ausbildungsweg: ohne Hilfen, mit Bestehensgrenze, neu gewürfelt. Wer ihn besteht und genug XP
+hat, wird **Wingman**. Durchgefallen ist, wer „blind“ ohne die genaue Höhe meldet oder einen Pflichtteil vergisst. Wer
+nach „push“ oder auf eine Freigabe für den Lead noch funkt, verliert Punkte.
 
-Alles, was du brauchst, kennst du aus den Lektionen 1 bis 7, fence in/out aus Lektion 5 (ausführlich in Modul E1, Lektion 1). Lektion 8 mit lost wingman und NORDO ist Zusatzwissen, im Checkride kommt sie nicht vor:
+**Der Flug:**
 
-- auf **push** schweigen, beim **Check** die Nummer
-- auf **fence in** und **fence out** die Nummer
-- beim **Ops Check** Nummer und Treibstoff
-- **blind** sofort und mit der Höhe auf hundert Fuß („blind one six point niner“ – die angels-Form zählt hier
-  nicht), **visual**, wenn du ihn wieder siehst
-- **joker** und **bingo** ungefragt, sobald du sie erreichst – mit dem vollen Rufzeichen, denn du funkst von dir aus (die Kurzform „Two, …“ gilt, kostet aber Punkte – eine schlechte Angewohnheit)
+1. Auf dem Vorfeld der **Check** auf der Flight-Frequenz.
+2. **Ground:** Der Lead holt die Rollfreigabe für alle, du hörst mit.
+3. Am Rollhalt **push** zum Tower, Check, die Startfreigabe für den Flight.
+4. Nach dem Start push zu **Departure**, Check, Flight Following – und der Transponder.
+5. Unterwegs auf der Flight-Frequenz: **Ops Check**, Kurswechsel, einmal **blind** und wieder **visual**, **joker**.
+6. Am Zielplatz push zu Approach und Tower, Landung als Flight, zum Schluss Ground.
 
-Die Frequenzen stehen auf deiner **Line-up-Card** – schlag sie nach, wenn der Lead ein Netz nennt.
+---
+
+## Was du dafür brauchst
+
+Alles kommt aus diesem Modul:
+
+- Rufzeichen im Flight und auf einen Ruf des Leads nur die Nummer (Lektion 1 und 2)
+- zwei Funkgeräte: die Lotsen auf dem einen, die Flight-Frequenz auf dem anderen (Lektion 3); die Comm Card (Lektion 4)
+- auf **push** schweigen und mit der Comm Card wechseln, beim **Check** die Nummer (Lektion 5)
+- am Boden und beim Start spricht der Lead für alle, und nur er squawkt (Lektion 6)
+- **check** links oder rechts, **blind** sofort mit der Höhe auf hundert Fuß („blind five point eight“ – die angels-Form
+  zählt hier nicht), **visual**, wenn du ihn wieder siehst (Lektion 7)
+- beim **Ops Check** Nummer und Treibstoff, **joker** ungefragt mit dem vollen Rufzeichen, denn du funkst von dir aus;
+  die Kurzform „Two, …“ gilt, kostet aber Punkte (Lektion 8)
+
+Den Flug selbst – Ground, Tower, Departure mit Flight Following, Ankunft am Zielplatz – kennst du aus dem Checkride von
+Modul 2 (Modul 2, Lektion 17). Lektion 9 (beide blind, NORDO) und der Funkausfall aus Modul 3, Lektion 4 sind
+Zusatzwissen; im Checkride kommen sie nicht vor.
+
+Die Frequenzen stehen auf deiner **Comm Card** im Kneeboard, auch die des Zielplatzes. Wer mit den Lotsen spricht, steht
+ebenfalls darauf.
 
 ---
 
@@ -45,7 +69,7 @@ Die Frequenzen stehen auf deiner **Line-up-Card** – schlag sie nach, wenn der 
 
 ---
 
-::scenario{id=m4-s1-checkride-wingman}
+::scenario{id=g4-s1-verband-two}
 
 ---
 
@@ -55,15 +79,19 @@ Die Frequenzen stehen auf deiner **Line-up-Card** – schlag sie nach, wenn der 
 
 ## Rollentausch: Du führst
 
-Jetzt sitzt du vorn. Derselbe Einsatz, aber diesmal gibst **du** die Anweisungen, und die App spielt
-die Wingmen. Achte auf zwei Dinge, die nur der Lead hat:
+Jetzt sitzt du vorn. Derselbe Flug, aber diesmal gibst **du** die Anweisungen und sprichst mit den Lotsen – die App
+spielt die Wingmen. Achte auf das, was nur der Lead hat:
 
-- **Mitzählen** beim Check – ist jeder da?
-- **Merken**, wer beim Ops Check am wenigsten Treibstoff hat. Danach fragt dich der AWACS.
+- **Nach außen** sprichst du für den ganzen Flight: mit deinem eigenen Rufzeichen und „flight of …“, du liest zurück und
+  squawkst als Einziger (Lektion 6).
+- **push** mit dem Namen der Stelle oder dem Kanal von der Comm Card – und auf der neuen Frequenz sofort der **Check**.
+  Zähl mit: Ist jeder da?
+- Beim Ops Check **merkst** du dir den niedrigsten Stand. Wer zuerst Joker erreicht, ist meist ein Wingman.
+- Meldet Two **blind**, antwortest du mit „visual“ und sagst, wo er dich findet – aus **seiner** Sicht (Lektion 7).
 
 ---
 
-::scenario{id=m4-s2-als-lead}
+::scenario{id=g4-s2-verband-lead}
 
 ---
 
@@ -76,7 +104,9 @@ die Wingmen. Achte auf zwei Dinge, die nur der Lead hat:
 :::example
 **Funkdisziplin im Verband heißt: so wenig wie möglich, so viel wie nötig.**
 
-Als Two sprichst du, wenn du gefragt wirst (mit der Nummer) und wenn der Lead etwas wissen muss
-(joker, bingo, blind). Als Lead zählst du mit, merkst dir den niedrigsten Stand und sprichst für den
-ganzen Flight nach außen.
+Als Two sprichst du, wenn du gefragt wirst (mit der Nummer) und wenn der Lead etwas wissen muss (blind, joker) – mit den
+Lotsen spricht der Lead. Als Lead sprichst du nach außen für den ganzen Flight, schickst ihn mit push von Stelle zu Stelle,
+zählst beim Check mit und merkst dir den niedrigsten Stand.
 :::
+
+Ein ganzer Einsatz mit AWACS, Push Point und fence in folgt in Modul E1, Lektion 9 – nach den Lektionen zum Lagebild.

@@ -1,0 +1,76 @@
+# Prüfungsfragen zu Modul GM (Gesamtmissionen), Lektion gm-mission. Sie kommen nur in der Modulprüfung vor (exam: true),
+# in keiner Lektion und keiner Einstufung. Die Lektion ergibt sich aus der ID (gm-mission-x-…).
+
+- id: gm-mission-x-way-home
+  type: sequence
+  exam: true
+  prompt: Ende der Arbeit bis zur Landung – bring die Schritte des Leads in die richtige Reihenfolge.
+  items:
+    - "Two meldet bingo – „[Flight], RTB“"
+    - fence out
+    - "Beim AWACS abmelden: RTB, request pigeons"
+    - "„[Flight], push Approach“, dann check"
+    - Erstanruf bei Approach
+    - "Tower: Anmeldung und Landefreigabe"
+  explain: >-
+    Erst der Flight (RTB, fence out), dann die Stelle, die du verlässt (abmelden beim AWACS), dann der Wechsel mit push und
+    check – und erst auf der neuen Frequenz der Erstanruf.
+
+- id: gm-mission-x-frag
+  type: form
+  exam: true
+  vars:
+    cp: { commplan: true }
+    awacs: { pool: callsigns.awacs }
+    tanker: { pool: callsigns.tanker }
+    mn: { int: [1000, 9999] }
+    to: { number: time }
+    ab: { number: bearing }
+    ad: { int: [30, 80] }
+    tfl: { oneOf: ["180", "200", "220", "240"] }
+  prompt: Laut Frag tankt dein Flight vor dem Auftrag. Wann startest du, und wen rufst du zum Tanken auf welchem Kanal?
+  context: |
+    **Frag – ATO line**
+
+    | Item | Entry |
+    |---|---|
+    | Mission | {mn} |
+    | Callsign | {flight} |
+    | Tasking | ESCORT |
+    | Takeoff | {to}Z |
+    | Tanker | {tanker}, bullseye {ab}/{ad}, FL {tfl}, Ch {cp.tanker.channel} |
+    | Control | {awacs}, Ch {cp.awacs.channel} |
+  fields:
+    - { label: Startzeit (Zulu), accept: ["{to}", "{to}Z", "{to|spoken}"], placeholder: z. B. 1430 }
+    - { label: Rufzeichen des Tankers, accept: ["{tanker}"], placeholder: Rufzeichen eintippen … }
+    - { label: Kanal des Tankers, accept: ["{cp.tanker.channel}", "{cp.tanker.channel|spoken}"], placeholder: z. B. 13 }
+  explain: >-
+    Takeoff {to}Z, Tanker {tanker} auf Kanal {cp.tanker.channel} – der AWACS ({awacs}, Kanal {cp.awacs.channel}) ist eine
+    andere Stelle.
+
+- id: gm-mission-x-checkout
+  type: call
+  exam: true
+  call: m5-awacs-checkout
+  situation: >-
+    Die CAP-Zeit laut Frag ist um, dein Flight hat fence out gemacht und fliegt nach Hause. Der AWACS führt euch noch – laut
+    Frag geht es gleich über Approach weiter.
+  prompt: Melde dich beim AWACS ab und lass dir den Weg nach Hause geben.
+  explain: >-
+    Erst abmelden, dann wechseln: „{awacs}, {callsign}, RTB, request pigeons“. Ohne Abmeldung sucht der AWACS dich weiter,
+    während du schon bei Approach bist (Praxis).
+
+- id: gm-mission-x-checkin
+  type: call
+  exam: true
+  call: gm-naht-awacs
+  transmission: 5
+  show: 0
+  situation: >-
+    Dein Flight hat **2** Flugzeuge. Departure hat euch entlassen, du hast den Flight auf das Netz von **{awacs}** geschickt,
+    und Two hat sich beim Check gemeldet. Laut Frag: Mission **{mn}**, ihr fliegt genau wie geplant.
+  prompt: Melde deinen Flight beim AWACS an.
+  hint: Adressat – Flight-Rufzeichen – Missionsnummer – wie geplant
+  explain: >-
+    „{awacs}, {flight}, mission number {mn}, checking in as fragged“ – mehr braucht der AWACS nicht, den Rest kennt er aus der
+    ATO (Modul E1, Lektion 2).

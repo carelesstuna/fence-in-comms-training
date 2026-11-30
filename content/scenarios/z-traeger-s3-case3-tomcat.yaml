@@ -1,0 +1,374 @@
+# Modul Z4, Checkride (z-traeger-checkride), Variante Case III mit der F-14 – zweisitzig. Laut Briefing führt der RIO den
+# Funk mit Marshal und Approach, der Pilot sagt die Needles und den Ball Call (er sieht beides). Du sitzt hinten.
+# Gewürfelt gegen z-traeger-s1-case1 und z-traeger-s2-case3-hornet (::scenario{pick=…}).
+#
+# Ablauf: Marshal einstellen → Check-in → Readback (kritisch) → Zuweisung über das Intercom nach vorn → established → zur
+# EAT commencing → switch approach → Approach einstellen, checking in → platform → fly bullseye → say needles (der Pilot,
+# du schweigst) → Ball Call des Piloten (schweigen) → Bolter (schweigen) → Treibstoff querab → zweiter Anflug (schweigen).
+# Die Arbeitsteilung ist Crew-Praxis: Beide Sitze können auf beiden Funkgeräten senden (Heatblur F-14 Manual).
+# Quellen: NAVEDTRA 14342A, CNATRA P-1211, DCS Supercarrier Guide S. 75–87, Heatblur F-14 Manual (ICS, Funkgeräte, ARA-63,
+# APN-154).
+id: z-traeger-s3-case3-tomcat
+title: "Case III an der {carrier.short} – Tomcat"
+summary: Nachts zu zweit zurück an Bord – du führst hinten den Funk mit Marshal und Approach, gibst die Zahlen nach vorn und schweigst, wenn der Pilot dran ist.
+layer: community
+aircraft: [f14]
+self: "{modex}"
+sources:
+  - title: "NAVEDTRA 14342A Air Traffic Controller, Kap. 11 – Aircraft Recovery Information, CV-1-Marshal, PALS"
+    url: https://navyaviation.tpub.com/14342A/Aircraft-Recovery-Information-388.html
+  - title: "CNATRA P-1211 Carrier Qualification – Ball Call, Touch and Go/Bolter"
+    url: http://navyflightmanuals.tpub.com/P-1211/index.htm
+  - title: "DCS Supercarrier Operations Guide – Case III Recovery, S. 75–87 (liegt DCS bei)"
+  - title: "Heatblur F-14 Manual – ICS, UHF 1 (ARC-159), V/UHF 2 (ARC-182), ARA-63, APN-154"
+    url: https://f14.manuals.heatblur.se/f14ab.html
+vars:
+  carrier: { pool: carriers }
+  modex: { number: modex }
+  rad: { number: bearing }
+  dme: { number: distance, range: [35, 48] }
+  ang: { int: [20, 28] }
+  fb: { derive: offset, from: carrier.brc, add: -10, kind: heading }
+  mrad: { derive: reciprocal, from: fb }
+  mang: { int: [6, 10] }
+  mdme: { derive: offset, from: mang, add: 15, kind: distance }
+  eat: { int: [10, 55] }
+  btn: { number: channel }
+  mch: { number: channel, distinctFrom: [btn] }
+  mf: { number: uhf }
+  apf: { number: uhf, distinctFrom: [mf] }
+  altim: { number: altimeter }
+  st0: { number: fuel, range: [7.0, 8.5] }
+  st1: { derive: offset, from: st0, add: -0.4 }
+  st2: { derive: offset, from: st0, add: -1.2 }
+  st3: { derive: offset, from: st0, add: -1.6 }
+  st4: { derive: offset, from: st0, add: -2.2 }
+  st5: { derive: offset, from: st0, add: -2.7 }
+  dist: { derive: offset, from: mdme, add: -1 }
+  d: { int: [5, 7] }
+  gs: { oneOf: [down, "on", up] }
+  crs: { oneOf: [left, "on", right] }
+  wod: { number: distance, range: [20, 30] }
+place: "Rückkehr zur {carrier.short}"
+kneeboard:
+  title: "Comm Card {modex} – Return to {carrier.short}"
+  rows:
+    - { label: Carrier, value: "{carrier.name} ({carrier.hull}), callsign Mother" }
+    - { label: Side number, value: "{modex} (F-14, pilot and RIO)" }
+    - { label: Crew coord, value: "RIO: Marshal and Approach comms. Pilot: needles and ball call." }
+    - { label: Marshal, value: "{mf} · Ch {mch}" }
+    - { label: Approach, value: "{apf} · Ch {btn}" }
+    - { label: TACAN, value: "{carrier.tacan}" }
+    - { label: ICLS, value: "Ch {carrier.icls} (pilot, ARA-63)" }
+    - { label: Recovery, value: "Case III, night" }
+  where:
+    dcs: "Missionsbriefing bzw. Kneeboard: Frequenz, TACAN und ICLS des Trägers. Mit Jester führst du den Funk selbst über das Menü; zu zweit gilt eure Absprache. Die KI-Flugsicherung nutzt eine einzige Frequenz – über SRS sind es oft getrennte, so wie hier."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist. Wer in der Tomcat welches Gerät bedient, legt ihr vorher fest."
+steps:
+  # ------------------------------------------------------------ Marshal
+  - stage: Marshal
+    tune: { name: Marshal, freq: "{mf}", channel: "{mch}" }
+    situation: >-
+      Nacht. Ihr kommt zurück und seid innerhalb von 50 NM. Laut Crew-Absprache führt der RIO – also du auf dem hinteren Sitz –
+      den Funk mit dem Schiff. Euer TACAN zeigt das Radial **{rad}** in **{dme} NM**, ihr fliegt in **{ang}.000 ft**.
+      Treibstoff: **{st0}** (Tausend Pfund).
+    task: Stell Marshal ein und meldet euch an.
+    you:
+      mode: type
+      hint: Marshal – Side Number – Position vom Schiff – angels – Treibstoff
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Marshal, role: addressee, critical: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - text: "mother's {rad|spoken} for {dme|spoken}"
+            role: position
+            critical: true
+            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+          - { text: "angels {ang|spoken}", role: value, critical: true }
+          - { text: "state {st0|spoken}", role: value, critical: true, alt: ["low state {st0|spoken}"] }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "Case III recovery, CV-1 approach", role: info }
+          - { text: "expected final bearing {fb|spoken}", role: value }
+          - { text: "altimeter {altim|spoken}", role: value }
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "marshal mother's {mrad|spoken} radial", role: instruction }
+          - { text: "{mdme|spoken} DME", role: instruction }
+          - { text: "angels {mang|spoken}", role: instruction }
+          - { text: "expected approach time {eat|spoken}", role: value }
+          - { text: "approach button {btn|spoken}", role: value }
+    explain: >-
+      Nach draußen gibt es nur das Flugzeug: Der RIO meldet sich mit der Side Number, nicht als „RIO“. Im Case III ohne Anzahl.
+
+  - stage: Marshal
+    critical: true
+    situation: Marshal hat eure Zuweisung gegeben, du hast mitgeschrieben.
+    task: Lies sie zurück.
+    you:
+      mode: type
+      hint: Side Number – Radial – DME – angels – Anflugzeit – (Kanal)
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - text: "marshal on the {mrad|spoken} radial"
+            role: instruction
+            critical: true
+            alt: ["marshal on the {mrad|spoken}", "{mrad|spoken} radial", "marshal mother's {mrad|spoken} radial"]
+          - { text: "{mdme|spoken} DME", role: instruction, critical: true, alt: ["for {mdme|spoken} DME", "{mdme.digits|spoken} DME"] }
+          - { text: "angels {mang|spoken}", role: instruction, critical: true }
+          - { text: "expected approach time {eat|spoken}", role: value, critical: true, alt: ["approach time {eat|spoken}", "EAT {eat|spoken}"] }
+          - { text: "approach button {btn|spoken}", role: value, optional: true, alt: ["approach button is {btn|spoken}", "button {btn|spoken}"] }
+          - { text: "final bearing {fb|spoken}", role: value, optional: true, free: true, alt: ["expected final bearing {fb|spoken}"] }
+          - { text: "altimeter {altim|spoken}", role: value, optional: true, free: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: readback correct, role: info }
+    explain: Radial, DME, angels und Anflugzeit sind Pflicht, dazu der Approach-Kanal (DCS Supercarrier Guide S. 76).
+
+  - stage: Crew
+    freq: "Pilot · Intercom"
+    situation: Der Readback ist bestätigt. Der Pilot muss jetzt wissen, wohin, wie hoch und wann – er fliegt.
+    task: Gib dem Piloten die Zuweisung über das Intercom.
+    you:
+      mode: type
+      hint: (Pilot) – Radial und DME – angels – Anflugzeit
+      transmission:
+        speaker: RIO
+        channel: intercom
+        segments:
+          - { text: Pilot, role: addressee, optional: true }
+          - text: "marshal {mrad|spoken} radial, {mdme|spoken} DME"
+            role: instruction
+            critical: true
+            alt: ["{mrad|spoken} radial, {mdme|spoken} DME", "{mrad|spoken} for {mdme|spoken}", "marshal on the {mrad|spoken} radial, {mdme|spoken} DME"]
+          - { text: "angels {mang|spoken}", role: instruction, critical: true }
+          - { text: "approach time {eat|spoken}", role: value, critical: true, alt: ["expected approach time {eat|spoken}", "EAT {eat|spoken}"] }
+    reply:
+      - speaker: Pilot
+        channel: intercom
+        segments:
+          - { text: copy, role: proword }
+    explain: >-
+      Auf dem Intercom gibt es kein Rufzeichen und keine Förmlichkeiten – nur die Zahlen, die vorn gebraucht werden. Wie ihr
+      euch im Cockpit verständigt, gehört zur Crew-Absprache (Praxis).
+
+  # ------------------------------------------------------------ Stack
+  - stage: Stack
+    tune: { name: Marshal, freq: "{mf}", channel: "{mch}" }
+    place: Im Marshal-Stack
+    situation: Ihr seid auf dem Radial {mrad} in {mdme} NM angekommen und kreist in {mang}.000 ft. Treibstoff **{st1}**.
+    task: Melde Marshal, dass ihr angekommen seid.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "established angels {mang|spoken}", role: position, critical: true, alt: ["established, angels {mang|spoken}"] }
+          - { text: "state {st1|spoken}", role: value, critical: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: roger, role: proword }
+          - { text: "state {st1|spoken}", role: value }
+    explain: Zurück auf der Marshal-Frequenz – das Intercom war nur im Cockpit.
+
+  - stage: Commencing
+    situation: >-
+      Es ist xx:{eat}, der Pilot verlässt die Warteschleife. Höhenmesser {altim}, Treibstoff **{st2}** (Tausend Pfund).
+    task: Melde den Beginn des Anflugs.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: commencing, role: intent, critical: true }
+          - { text: "altimeter {altim|spoken}", role: value, critical: true, alt: ["{altim|spoken}"] }
+          - { text: "state {st2|spoken}", role: value, critical: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "radar contact {mdme|spoken} miles", role: info }
+          - { text: "expected final bearing {fb|spoken}", role: value }
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: switch approach, role: instruction }
+
+  - stage: Commencing
+    place: Im Sinkflug zum Schiff
+    situation: Marshal schickt euch zu Approach.
+    task: Quittiere.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+
+  # ------------------------------------------------------------ Approach
+  - stage: Approach
+    tune: { name: Approach, freq: "{apf}", channel: "{btn}" }
+    situation: Im Sinkflug, {dist} NM vor dem Schiff. Treibstoff **{st2}** (Tausend Pfund).
+    task: Stell Approach ein und meldet euch.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Approach, role: addressee, optional: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: checking in, role: info, critical: true }
+          - { text: "{dist|spoken} miles", role: position, critical: true, alt: ["{dist.digits|spoken} miles"] }
+          - { text: "state {st2|spoken}", role: value, critical: true, alt: ["{st2|spoken}"] }
+    reply:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "final bearing {fb|spoken}", role: value }
+
+  - stage: Approach
+    situation: Ihr geht durch 5.000 ft, der Pilot nimmt die Sinkrate zurück.
+    task: Melde es Approach.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: platform, role: position, critical: true }
+    reply:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: roger, role: proword }
+
+  - stage: Approach
+    place: Endanflug
+    situation: >-
+      Ihr seid auf dem Final Bearing und sinkt auf 1.200 ft. Der Pilot hat den ICLS-Kanal vorn eingestellt, du hast die Bake
+      APN-154 auf ACLS geschaltet.
+    task: Reagiere auf Approach.
+    hear:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: fly bullseye, role: instruction }
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+    explain: „fly bullseye“ – nach ICLS fliegen. Quittung mit der Side Number.
+
+  - stage: Needles
+    situation: "{d} NM vor dem Schiff, in 1.200 ft. Die Nadeln sieht der Pilot im HUD und VDI."
+    task: Reagiere auf den Funkverkehr.
+    hear:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "ACLS lock on, {d|spoken} miles", role: info }
+          - { text: say needles, role: request }
+      - speaker: "{modex} (Pilot)"
+        segments:
+          - { text: "{modex|spoken}", role: callsign }
+          - { text: "{gs} and {crs}", role: info }
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: concur, role: info }
+    silence: true
+    explain: >-
+      Die Needles beantwortet laut Absprache der Pilot – er sieht sie. Würdet ihr beide antworten, sendet ihr gleichzeitig und
+      Approach hört nur Pfeifen.
+
+  - stage: Ball
+    place: Im Groove
+    situation: Auf dem Gleitpfad, ¾ NM vor dem Heck. Treibstoff **{st3}**.
+    task: Reagiere auf den Funkverkehr.
+    hear:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "on glidepath, on course", role: info }
+          - { text: "three-quarter mile, call the ball", role: instruction }
+      - speaker: "{modex} (Pilot)"
+        segments:
+          - { text: "{modex|spoken}", role: callsign }
+          - { text: Tomcat, role: info }
+          - { text: ball, role: info }
+          - { text: "{st3|spoken}", role: value }
+      - speaker: Paddles
+        segments:
+          - { text: roger ball, role: proword }
+          - { text: "{wod|spoken} knots, axial", role: info }
+    silence: true
+    explain: Der Ball Call kommt von vorn – „Tomcat ball“ mit dem Treibstoff. Hinten hältst du die Frequenz frei.
+
+  - stage: Bolter
+    situation: Aufgesetzt, volle Leistung – aber der Haken springt über die Seile.
+    task: Reagiere.
+    hear:
+      - speaker: Paddles
+        segments:
+          - { text: "bolter, bolter, bolter", role: instruction }
+    silence: true
+    explain: >-
+      Der Pilot fliegt weiter und steigt auf 1.200 ft, Fahrwerk ein, Klappen unten (DCS Supercarrier Guide S. 87). Im Funk
+      bleibt es still.
+
+  - stage: Bolter
+    place: Gegenanflug neben dem Schiff
+    situation: In 1.200 ft im Gegenanflug, jetzt querab vom Schiff. Treibstoff **{st4}** (Tausend Pfund).
+    task: Melde Approach euren Stand.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: abeam, role: position, optional: true }
+          - { text: "state {st4|spoken}", role: value, critical: true }
+    reply:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: roger, role: proword }
+    explain: Querab den Treibstoff melden – das übernimmt laut Absprache wieder der RIO.
+
+  - stage: Ball
+    place: Im Groove
+    situation: Zweiter Anflug, ¾ NM vor dem Heck. Treibstoff **{st5}**.
+    task: Reagiere auf den Funkverkehr.
+    hear:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "on glidepath, on course", role: info }
+          - { text: "three-quarter mile, call the ball", role: instruction }
+      - speaker: "{modex} (Pilot)"
+        segments:
+          - { text: "{modex|spoken}", role: callsign }
+          - { text: Tomcat, role: info }
+          - { text: ball, role: info }
+          - { text: "{st5|spoken}", role: value }
+      - speaker: Paddles
+        segments:
+          - { text: roger ball, role: proword }
+    silence: true
+    explain: >-
+      Wieder der Pilot. Diesmal fängt der Haken – willkommen an Bord. In einer Hornet hättest du das alles allein gesagt; in der
+      Tomcat teilt ihr es auf, und jeder weiß, wann er schweigt.

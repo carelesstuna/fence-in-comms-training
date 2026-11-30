@@ -20,24 +20,44 @@ ranks:
     name: Wingman
     xp: 400
     description: Du hältst Funkdisziplin und antwortest sauber im Verband.
-    # Checkride: der ganze Einsatz aus Lektion m4-l6 als Two, ohne Hilfen. Er enthält fence in/out (m4-l3, jetzt E1).
+    # Checkride: der VFR-Verbandsflug von A nach B aus Lektion m4-l6 als Two, ohne Hilfen. Der frühere Checkride (ein
+    # Einsatz mit fence in/out) steht seit Etappe 3 als Übung in E1 (Lektion e1-einsatz-verband); wer ihn bestanden hat,
+    # bleibt Wingman (gespeichert je Rang).
     checkride:
-      scenario: m4-s1-checkride-wingman
-      requires: [g4, m4-l3]
+      scenario: g4-s1-verband-two
+      requires: [g4]
       passScore: 0.8
       noCritical: true
   - id: element-lead
     name: Element Lead
     xp: 1200
     description: Du führst ein Element und sprichst für es mit allen Bodenstellen – auch nach Instrumenten.
+    # Checkride: der IFR-Verbandsflug aus Lektion g5-checkride als Lead, ohne Hilfen.
+    checkride:
+      scenario: g5-s1-ifr-verband
+      requires: [g5]
+      passScore: 0.8
+      noCritical: true
   - id: flight-lead
     name: Flight Lead
     xp: 2500
     description: Du führst den Flight durch alle Funkphasen einer Mission.
+    # Checkride: „Zwei gegen Picture“ aus Lektion e2-checkride als Lead eines 2-ship, ohne Hilfen.
+    checkride:
+      scenario: e2-s1-zwei-gegen-picture
+      requires: [e2]
+      passScore: 0.8
+      noCritical: true
   - id: mission-commander
     name: Mission Commander
     xp: 5000
     description: Du koordinierst ganze Pakete – und bringst anderen das Funken bei.
+    # Checkride: die DCA-Mission aus Lektion gm-checkride als Lead eines 2-ship, ohne Hilfen – vom Vorfeld bis zur Landung.
+    checkride:
+      scenario: gm-s1-dca
+      requires: [gm]
+      passScore: 0.8
+      noCritical: true
 
 modules:
   # ------------------------------------------------------------ Grundausbildung
@@ -65,7 +85,7 @@ modules:
         - g1-runde-legs-order
         - m3-l7-when
         - g1-einflug-entry
-        - m1-l7-mountain
+        - m1-l7-horizon-match
       passScore: 0.8
     exam:
       size: 14
@@ -73,17 +93,19 @@ modules:
   - id: g2
     code: "2"
     title: Überlandflug mit ATC
-    subtitle: Karten, Frequenzfahrplan, ATIS, Crew Chief, roger und wilco, Readback, Ground, Tower, Departure
+    subtitle: Karten, Frequenzfahrplan, ATIS, Crew Chief, roger und wilco, Readback, Ground, Tower, Departure, Flight Following, Ankunft, Funkhorizont
     group: core
     status: available
     description: >-
       Von einem Platz zum anderen: erst die Vorbereitung mit Karten und Frequenzfahrplan, dann der Flug mit
-      Lotsen – ATIS, Ground, Tower und Departure. Hier kommen Anweisungen, also auch roger, wilco und der Readback.
+      Lotsen – ATIS, Ground, Tower und Departure, unterwegs Flight Following, am Ziel die Platzrunde mit Tower. Hier
+      kommen Anweisungen, also auch roger, wilco und der Readback. Zum Schluss ein Checkride: der ganze Flug von A
+      nach B.
     # m2-l9 (Platzinfos) steht vor m2-l6 (Frequenzfahrplan); die IDs stammen aus dem alten Lehrplan.
-    lessons: [m2-l8, m2-l7, m2-l9, m2-l6, m3-l1, m3-l2, m1-l5, m1-l6, m3-l3, m3-l4, m3-l5, m2-l4, m3-l6]
+    lessons: [m2-l8, m2-l7, m2-l9, m2-l6, m3-l1, m3-l2, m1-l5, m1-l6, m3-l3, m3-l4, m3-l5, m2-l4, m3-l6, g2-flight-following, g2-ankunft, g2-funkhorizont, g2-checkride]
     placement:
       drills:
-        - m2-l7-strip-order
+        - m2-l7-match-abbr
         - m2-l6-sequence-plan
         - m3-l1-atis-form
         - m3-l1-atis-letter
@@ -99,35 +121,36 @@ modules:
         - m2-l9-bms-tower
       passScore: 0.8
     exam:
-      size: 15
+      size: 18
 
   - id: g3
     code: "3"
     title: Guard & Notfälle
-    subtitle: Guard, Mayday und Pan-Pan – weitere Notfälle folgen
+    subtitle: Guard, Mayday und Pan-Pan, Treibstoff-Notfälle, verirrt, Funkausfall und Lichtzeichen, Notlandung, anderen helfen
     group: core
     status: available
-    building: true
     description: >-
-      Die Frequenz, die alle hören, und wie ein Notruf klingt. In Vorbereitung: Notcodes, Funkausfall,
-      Orientierung verloren, Notlandung und anderen helfen.
-    lessons: [m2-l3]
-    # Prüfungsfragen zu m2-l3 (Guard) gibt es schon; solange das Modul nur eine Lektion hat, kommen alle aus ihr.
+      Die Frequenz, die alle hören, der vollständige Notruf mit Squawk 7700, Treibstoff-Notfälle, was du tust, wenn
+      du dich verflogen hast, Funkausfall mit den Lichtzeichen des Towers, die Notlandung – mit einem Jet auch der
+      Flameout-Anflug – und wie du anderen hilfst. Zum Schluss ein Checkride mit einer gewürfelten Notlage.
+    lessons: [m2-l3, g3-notruf, g3-verirrt, g3-funkausfall, g3-notlandung, g3-helfen, g3-checkride]
+    # Prüfungsfragen: m2-l3 in m2.yaml und exam-m2.yaml, g3-notruf und g3-verirrt in exam-g3-notruf.yaml,
+    # g3-funkausfall in exam-g3-funkausfall.yaml, g3-notlandung und g3-helfen in exam-g3-notlandung.yaml.
     exam:
-      size: 4
+      size: 12
 
   - id: g4
     code: "4"
     title: Im Verband
-    subtitle: Rufzeichen im Flight, Lead und Wingman, zwei Funkgeräte, Comm Card, push, Formationsfunk, Treibstoff, lost wingman
+    subtitle: Rufzeichen im Flight, Lead und Wingman, zwei Funkgeräte, Comm Card, push, Formationsfunk, Treibstoff, beide blind und NORDO
     group: core
     status: available
     description: >-
       Ab jetzt fliegst du zu zweit oder zu viert: wer spricht und wer bestätigt, zwei Funkgeräte für außen und
-      innen, Frequenzwechsel ohne Verluste, Formationsfunk und Treibstoff im Verband – zum Schluss ein Checkride
-      als Two und derselbe Flug als Lead.
-    # m4-l6 ist der Checkride für den Rang Wingman; m4-l7 (lost wingman, NORDO) steht davor.
-    lessons: [m1-l4, m4-l1, m2-l1, m2-l2, m4-l2, m4-l5, m4-l4, m4-l7, m4-l6]
+      innen, Frequenzwechsel ohne Verluste, Formationsfunk und Treibstoff im Verband – zum Schluss ein Checkride:
+      ein Verbandsflug mit Lotsen von A nach B als Two, danach derselbe Flug als Lead.
+    # m4-l6 ist der Checkride für den Rang Wingman; m4-l7 (beide blind, NORDO) steht davor. Lost wingman steht seit Etappe 4 in g5.
+    lessons: [m1-l4, m4-l1, m2-l1, m2-l2, m4-l2, g4-boden, m4-l5, m4-l4, m4-l7, g4-physik, m4-l6]
     placement:
       drills:
         - m1-l4-check-wrong
@@ -143,7 +166,7 @@ modules:
         - m4-l5-check-right
         - m4-l4-match
         - m4-l4-decide-joker
-        - m4-l7-priorities
+        - m4-l7-nordo-first
       passScore: 0.8
     exam:
       size: 14
@@ -151,25 +174,54 @@ modules:
   - id: g5
     code: "5"
     title: IFR
-    subtitle: Freigabe, Abflug, Center, Anflug, RAPCON und PAR, Lost Comms, lost wingman
+    subtitle: Freigabe, Abflug, Center, Anflugkarte, Warteschleife und ILS, RAPCON und PAR, Fehlanflug und Funkausfall, lost wingman
     group: core
-    status: planned
-    plannedFor: Etappe 4
-    description: Fliegen nach Instrumenten mit Lotsen – vom Freigabe-Readback bis zum Anflug, zum Schluss als Verband.
-    lessons: []
+    status: available
+    description: >-
+      Fliegen nach Instrumenten mit Lotsen: die Streckenfreigabe für den Flight, Abflug und Steigflug durch die
+      Übergangshöhe, unterwegs mit Center, Anflugkarte, Warteschleife und ILS-Anflug, der militärische Radaranflug,
+      Fehlanflug und Funkausfall in den Wolken und lost wingman. Zum Schluss ein Checkride: ein IFR-Verbandsflug als
+      Lead – danach bist du Element Lead.
+    # g5-rapcon-par ist Pflicht nur mit Jet im Profil (requiredFor); g5-lost-wingman steht als Abstand vor dem Checkride.
+    lessons: [g5-freigabe, g5-abflug, g5-center, g5-anflugkarte, g5-anflug, g5-rapcon-par, g5-lost-comms, g5-lost-wingman, g5-checkride]
+    placement:
+      drills:
+        - g5-freigabe-order
+        - m3-l3-build-clearance-readback
+        - g5-freigabe-expect-meaning
+        - g5-abflug-call-vector
+        - g5-abflug-match-icao
+        - g5-center-build-checkin
+        - g5-center-pd
+        - m2-l7-strip-order
+        - g5-anflugkarte-tap-missed
+        - g5-anflug-call-cleared
+        - g5-anflug-match-holding
+        - g5-rapcon-par-match
+        - g5-lost-comms-route
+        - m4-l7-priorities
+      passScore: 0.8
+    exam:
+      size: 16
 
   # ------------------------------------------------------------ Zusatzqualifikationen
   - id: z-crew
     code: Z1
     title: Mehrsitzer-Crew
-    subtitle: Pilot ↔ RIO/WSO, Intercom-Disziplin, Callouts, Rollenverteilung
+    subtitle: Wer spricht wo, Intercom-Disziplin, Checklisten am Boden, Callouts im Flug, Checkride „Zwei Kanäle“
     group: extra
-    status: planned
-    plannedFor: Etappe 5
+    status: available
     opensAfter: [g2]
     aircraft: [f14, f4, f15e]
-    description: Zusammenarbeit im Mehrsitzer – wer spricht wann, auf welchem Gerät, mit welchen Worten.
-    lessons: []
+    description: >-
+      Zusammenarbeit im Zweisitzer: wer mit wem funkt und welches Gerät einstellt, ein knappes Intercom, das dem Funk den
+      Vortritt lässt, Checklisten im Wechsel von vorn und hinten, Callouts und die Übergabe der Steuerung. Zum Schluss ein
+      Checkride, in dem Intercom und Funk sich abwechseln – mal vorn, mal hinten.
+    # Radar- und Waffenabsprachen sowie Defensiv-Kommandos vom Rücksitz kommen später als Mehrsitzer-Kästen in E2.
+    # z-crew-checkride würfelt den Sitz: Szenario z-crew-s1-vorn (Pilot) oder z-crew-s2-hinten (RIO/WSO).
+    lessons: [z-crew-wer-spricht, z-crew-disziplin, z-crew-checklisten, z-crew-callouts, z-crew-checkride]
+    exam:
+      size: 8
 
   - id: z-warbirds
     code: Z2
@@ -185,40 +237,51 @@ modules:
   - id: z-tanker
     code: Z3
     title: Luftbetankung
-    subtitle: Rendezvous, Boom oder Korb, EMCON
+    subtitle: Briefing und Erstanruf, Rendezvous, Boom, Korb, Breakaway, EMCON
     group: extra
-    status: planned
-    plannedFor: Etappe 5
+    status: available
     opensAfter: [g4]
-    aircraft: [f16, f15e, a10, fa18, f14]
-    description: Vom Treffpunkt bis „disconnect“ – Luftbetankung am Boom oder am Korb, auch ohne Funk.
-    lessons: []
+    aircraft: [f16, f15e, f15c, a10, f4, fa18, f14]
+    description: >-
+      Vom Briefing bis „disconnect“: den Tanker finden und anmelden, das Rendezvous mit 1.000 Fuß Abstand, die Freigaben am
+      Boom oder am Korb, der Ruf „breakaway“ und das Tanken fast ohne Worte.
+    # Boom und Korb sind beide für alle offen; Übungen nur für ein Verfahren tragen `aircraft:` (refuel in pools/aircraft.yaml).
+    lessons: [z-tanker-rendezvous, z-tanker-boom, z-tanker-korb, z-tanker-emcon, z-tanker-track, z-tanker-checkride]
+    exam:
+      size: 10
 
   - id: z-traeger
     code: Z4
     title: Trägerbetrieb
-    subtitle: Deckcrew, Marshal, Case I/II/III, Ball Call, LSO
+    subtitle: Deck und Katapult, Marshal, Case I, Case III und II, Ball Call, LSO, Bolter und Bingo
     group: extra
-    status: planned
-    plannedFor: Etappe 5
+    status: available
     opensAfter: [g4]
     aircraft: [fa18, f14]
-    description: Trägerbetrieb vom Katapult bis zum Ball Call – inklusive Marshal-Stack und LSO.
-    lessons: []
+    description: >-
+      Vom Katapult bis zum Fangseil – für Hornet und Tomcat: warum auf dem Deck niemand funkt, die Anmeldung bei Marshal
+      mit Side Number und Readback, der Case I mit „see you at ten“, Charlie und Break, der Case-III-Anflug aus dem
+      Marshal-Stack mit Platform und Needles, der Ball Call und was der LSO sagt – bis zu Bolter, Wave-off und Bingo.
+    # Hornet und Tomcat: Unterschiede in :::aircraft-Kästen und Übungen mit `aircraft:`; der Checkride würfelt Case I
+    # (beide) oder Case III (Hornet bzw. Tomcat mit Crew).
+    lessons: [z-traeger-deck, z-traeger-marshal, z-traeger-case1, z-traeger-case3, z-traeger-lso, z-traeger-checkride]
+    exam:
+      size: 10
 
   # ------------------------------------------------------------ Einsatzausbildung
   - id: e1
     code: E1
     title: AWACS, Bullseye & Brevity
-    subtitle: Fence in/out, Check-in, Bullseye, BRAA und Bogey Dope, Picture, Declare, CAP-Station
+    subtitle: Fence in/out, Check-in, Bullseye, BRAA und Bogey Dope, Picture, Declare, CAP-Station, Einsatz im Verband
     group: ops
     status: available
     opensAfter: [g4]
     description: >-
       In den Einsatz: die Fence-Checks, die wichtigsten Gespräche mit AWACS und GCI und wie man Lagebilder im
       BRAA- und Bullseye-Format versteht, auf der Karte verortet und mit Declare klärt, wer Freund und wer Feind
-      ist. Zum Schluss eine ganze CAP-Station.
-    lessons: [m4-l3, m5-l1, m2-l10, m5-l2, m5-l3, m5-l4, m5-l5, m5-l6]
+      ist. Zum Schluss eine ganze CAP-Station und ein Einsatz im Verband – als Two und als Lead.
+    # e1-einsatz-verband spielt die Szenarien m4-s1/m4-s2 (bis Etappe 3 der Wingman-Checkride und seine Zugabe als Lead).
+    lessons: [m4-l3, m5-l1, m2-l10, m5-l2, m5-l3, m5-l4, m5-l5, m5-l6, e1-einsatz-verband]
     placement:
       drills:
         - m4-l3-call-feet
@@ -242,13 +305,17 @@ modules:
   - id: e2
     code: E2
     title: Luftkampf im Verband
-    subtitle: BVR/WVR-Brevity, Engaged/Support, Spiked, Fox, Splash
+    subtitle: Commit, Zielaufteilung im 2-ship, Fox und Zeitleiste, Spiked und Defensiv, Engaged und Supporting, Splash und Ausstieg
     group: ops
-    status: planned
-    plannedFor: Etappe 6
+    status: available
     opensAfter: [e1]
-    description: Funk im Gefecht – kurz, eindeutig und unter Druck.
-    lessons: []
+    description: >-
+      Funk im Gefecht – kurz, eindeutig und unter Druck: vom Commit über die Zielaufteilung im 2-ship und den Schuss auf große
+      Entfernung bis zum Kurvenkampf auf Sicht, dazu die Rufe, wenn du selbst angegriffen wirst, und wie ihr nach dem Gefecht
+      wieder zusammenkommt. Zum Schluss ein Checkride als Lead – danach bist du Flight Lead.
+    lessons: [e2-commit, e2-targeting, e2-fox, e2-defensiv, e2-wvr, e2-ergebnis, e2-checkride]
+    exam:
+      size: 12
 
   - id: e3
     code: E3
@@ -269,10 +336,17 @@ modules:
   - id: gm
     code: GM
     title: Gesamtmissionen
-    subtitle: Kaltstart → Mission → Landung, gewürfelt und modulübergreifend
+    subtitle: Frag und Phasen, Nahtstellen zwischen den Stellen, ganze Missionen von der Vorbereitung bis zur Landung
     group: final
-    status: planned
-    plannedFor: Etappe 6
+    status: available
     opensAfter: [e1]
-    description: Komplette Missionen, in denen alles Gelernte zusammenkommt.
-    lessons: []
+    description: >-
+      Hier kommt alles zusammen: Du liest die Frag wie einen Fahrplan, kennst die Phasen einer Mission und die Nahtstellen
+      dazwischen – wer dich entlässt, wo du dich abmeldest, wann du den Flight weiterschickst. Zum Schluss ein Checkride: eine
+      ganze Mission als Lead, gewürfelt passend zu deinem Flugzeug – DCA ab Land, CAS mit JTAC, vom Träger oder mit Tanker.
+      Danach bist du Mission Commander.
+    # gm-checkride würfelt mit ::scenario{pick=…} eine der vier Missionen (gm-s1 … gm-s4, mit `aircraft:` nach Profil);
+    # der Checkride des Rangs Mission Commander ist die DCA-Mission (gm-s1-dca), die allgemeinste.
+    lessons: [gm-mission, gm-checkride]
+    exam:
+      size: 4

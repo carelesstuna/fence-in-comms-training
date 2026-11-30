@@ -106,8 +106,8 @@ describe('Themenseiten im Inhalt', () => {
     expect(text('m1-l3')).toContain(':term[ATC]')
     expect(text('m1-l6')).toContain('(/wissen/squawk-transponder-iff)')
     expect(text('m2-l6')).toContain('(/wissen/atc-stellen)')
-    expect(text('m3-l3')).toContain('(/wissen/squawk-transponder-iff)')
-    expect(text('m3-l6')).toContain('(/wissen/squawk-transponder-iff)')
+    expect(text('g5-freigabe')).toContain('(/wissen/squawk-transponder-iff)')
+    expect(text('g4-boden')).toContain('(/wissen/squawk-transponder-iff)')
   })
 
   it('„Wo dir das begegnet“ nennt nur Lektionen, die es gibt (Validator), und mindestens drei', () => {

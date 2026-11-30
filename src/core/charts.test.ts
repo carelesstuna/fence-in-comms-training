@@ -119,6 +119,24 @@ describe('Karten', () => {
     expect(msgs).toContain('sameMap "af" braucht pool: airfields')
   })
 
+  it('Pool-Filter neighbor: nur Plätze mit einem zweiten Platz auf der Karte', () => {
+    for (let i = 0; i < 40; i++) {
+      const v = resolveVars(
+        { af: { pool: 'airfields', neighbor: true }, dest: { pool: 'airfields', sameMap: 'af', distinctFrom: ['af'] } },
+        env(`nb${i}`),
+      )
+      const a = index.airfields.find((x) => x.name === v.af.text)!
+      expect(index.airfields.filter((x) => x.map === a.map).length).toBeGreaterThan(1)
+      expect(v.dest.text).not.toBe(v.af.text)
+    }
+    const files = { ...raw }
+    files['content/drills/zz-nb.yaml'] = stringify([
+      { id: 'zz-n1', type: 'choice', prompt: 'x', options: ['a', 'b'], answer: 0, vars: { cs: { pool: 'callsigns.fighter', neighbor: true } } },
+    ])
+    const msgs = buildContentIndex(files).errors.map((e) => e.message).join('\n')
+    expect(msgs).toContain('neighbor gibt es nur bei pool: airfields')
+  })
+
   it('chart-tap löst rwy:active zur konkreten Bahn auf', () => {
     const d = resolveDrill(index.drills.get('beispiel-karte-startbahn')!, env('tap'))
     if (d.kind !== 'chart-tap') throw new Error('falscher Typ')

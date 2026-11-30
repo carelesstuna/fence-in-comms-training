@@ -1,0 +1,133 @@
+# Modul 3, Checkride (g3-checkride), Notlage eines anderen: Ein tief fliegendes Flugzeug hinter einem Bergrücken erreicht
+# Approach nicht – du hörst beide und reichst die Meldungen weiter (Relais).
+# Wortlaut wie in g3-relay (Prinzipien nach ICAO Annex 10 Vol II 5.2.2.4 und Doc 4444; fester Wortlaut fehlt: Praxis).
+id: g3-s4-relais
+title: "Notlage unterwegs: Ein anderer kommt nicht durch"
+summary: Ein Flugzeug hinter dem Kamm erreicht Approach nicht – du reichst seine Meldung weiter und die Antwort zurück.
+layer: community
+sources:
+  - title: "ICAO Annex 10, Volume II, 5.2.2.4 – Relay of communications"
+  - title: "UK CAA CAP 413 Radiotelephony Manual – relay of messages"
+vars:
+  dest: { pool: airfields }
+  wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
+  cpd: { commplan: true, airfield: dest }
+  alt: { number: altitude, range: [5500, 8500], step: 1000, above: { airfield: dest, add: 4000 } }
+  oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+  othNum: { int: [2, 8] }
+  onm: { oneOf: [{ text: "20", spoken: two zero }, { text: "25", spoken: two five }, { text: "30", spoken: three zero }] }
+  odir: { number: cardinal }
+  oalt: { number: altitude, range: [1500, 2500], step: 500, above: { airfield: dest, add: 1000 } }
+  sq: { number: squawk }
+place: "Unterwegs nach {dest.name}"
+sketch: { airfield: dest, weather: wxd, kind: pattern, side: left, atc: tower }
+kneeboard:
+  title: "Kneeboard {dest.name}"
+  commplan: cpd
+  stations: [atis, approach, tower, ground]
+  airfield: dest
+  rows:
+    - { label: Route, value: "VFR to {dest.name}, cruise {alt} ft" }
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card. Am Zielplatz: UHF-Preset 2 Ground, 3 Tower, 4 Approach, ATIS auf VHF 2."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
+steps:
+  - stage: Strecke
+    pos: inbound
+    tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}", channel: "{cpd.approach.channel}" }
+    situation: Du fliegst hoch über einem Bergrücken auf **{alt} ft** Richtung {dest.name}.
+    task: Stell Approach ein und melde dich.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Approach", role: addressee, alt: ["Approach", "{dest.alias} Approach"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{alt|spoken}", role: value, critical: true }
+    reply:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{dest.name} Approach", role: callsign }
+
+  - stage: Relais
+    pos: inbound
+    situation: >-
+      Auf der Frequenz ruft jemand Approach – zum zweiten Mal. Approach antwortet nicht: Das andere Flugzeug fliegt tief
+      hinter dem Kamm, du dagegen hörst beide klar.
+    task: Biete Approach an, die Meldung weiterzugeben – mit dem, was der andere gesagt hat.
+    hear:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "{dest.name} Approach", role: addressee }
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+          - { text: "{onm|spoken} miles {odir}", role: position }
+          - { text: "{oalt|spoken}", role: value }
+          - { text: inbound for landing, role: intent }
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – von wem – Position – Höhe – Absicht des anderen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Approach", role: addressee, alt: ["{dest.alias} Approach", "Approach"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "relay from {oth} {othNum|spoken} one", role: info, critical: true, alt: ["relay for {oth} {othNum|spoken} one", "relaying for {oth} {othNum|spoken} one", "relaying {oth} {othNum|spoken} one"] }
+          - { text: "{onm|spoken} miles {odir}", role: position, critical: true }
+          - { text: "{oalt|spoken}", role: value, critical: true }
+          - { text: inbound for landing, role: intent, alt: ["landing", "inbound"] }
+    reply:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "relay to {oth} {othNum|spoken} one", role: instruction }
+          - { text: "squawk {sq|spoken}", role: instruction }
+    explain: >-
+      Erst sagen, von wem die Meldung kommt, dann sie wörtlich weitergeben. Approach gibt dir die Antwort mit „relay to …“
+      mit.
+
+  - stage: Relais
+    pos: inbound
+    situation: Approach hat dir eine Anweisung für das andere Flugzeug mitgegeben.
+    task: Gib sie an das andere Flugzeug weiter.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – von wem – Anweisung
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{oth} {othNum|spoken} one", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "relay from {dest.name} Approach", role: info, alt: ["{dest.name} Approach advises", "{dest.name} Approach requests", "from {dest.name} Approach", "Approach advises", "relay from Approach"] }
+          - { text: "squawk {sq|spoken}", role: instruction, critical: true }
+    reply:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "squawk {sq|spoken}", role: value }
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+
+  - stage: Relais
+    pos: inbound
+    situation: Das andere Flugzeug hat den Code zurückgelesen – du hast es gehört, Approach nicht.
+    task: Gib den Readback an Approach zurück.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – wer – was er zurückgelesen hat
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Approach", role: addressee, alt: ["{dest.alias} Approach", "Approach"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{oth} {othNum|spoken} one", role: info, critical: true }
+          - { text: "squawking {sq|spoken}", role: value, critical: true, alt: ["squawk {sq|spoken}", "squawking {sq|spoken}, wilco"] }
+    reply:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "thanks for the relay", role: info, note: Praxis – ein fester Wortlaut dafür steht in keiner Vorschrift. }
+    explain: >-
+      Der Kreis ist geschlossen: Meldung hin, Anweisung zurück, Readback wieder hin. Sobald das andere Flugzeug steigt
+      und über den Kamm kommt, spricht Approach wieder direkt mit ihm.

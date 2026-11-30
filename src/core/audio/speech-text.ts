@@ -47,6 +47,8 @@ const WRITTEN: [RegExp, string | ((...a: string[]) => string)][] = [
   // „Osan AB“ – im Funk nur der Name
   [/\s+AB\b/g, ''],
   [/°/g, ''],
+  // Träger (Modul Z4): „Case I“ bis „Case III“ spricht man als Zahl – „case one“, „case three“
+  [/\bCase (III|II|I)\b/g, (_m: string, r: string) => `Case ${r === 'I' ? 'one' : r === 'II' ? 'two' : 'three'}`],
 ]
 
 export function speakable(text: string): string {

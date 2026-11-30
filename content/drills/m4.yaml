@@ -243,7 +243,7 @@
   context: |
     **Comm Card {af.name}**
 
-    | Stelle | Kanal | Frequenz |
+    | Station | Chan | Freq |
     |---|---|---|
     | {cp.ground.name} | {cp.ground.channel} | {cp.ground.freq} |
     | {cp.tower.name} | {cp.tower.channel} | {cp.tower.freq} |
@@ -588,7 +588,7 @@
     - [blind, Freund nicht in Sicht]
     - [tally, Gegner in Sicht]
     - [no joy, Gegner nicht in Sicht]
-  explain: visual und blind gelten für Freunde, tally und no joy für Gegner. Mehr zu tally kommt im später geplanten Modul E2 (Luftkampf im Verband).
+  explain: visual und blind gelten für Freunde, tally und no joy für Gegner. Mehr zu tally steht in Modul E2, Lektion 5.
 
 - id: m4-l5-check-right
   type: input
@@ -691,14 +691,18 @@
 - id: m4-l6-silence
   type: choice
   layer: community
-  prompt: Du bist Two. Wann ist **Schweigen** die richtige Antwort? (Alles Zutreffende)
+  prompt: >-
+    Ein Verbandsflug mit Lotsen, du bist Two. Laut Briefing spricht nur der Lead mit den Lotsen. Wann ist **Schweigen** die
+    richtige Antwort? (Alles Zutreffende)
   options:
-    - Der Lead funkt „push Strike“
-    - Die Missionsleitung funkt „rolex plus five“ an deinen Flight, der Lead bestätigt
-    - Der Lead funkt „fence in“
+    - Der Lead funkt „push Tower“
+    - Der Tower gibt dem Lead die Startfreigabe für den Flight, der Lead liest zurück
+    - Der Lead funkt auf der neuen Frequenz „check“
     - Der Lead funkt „ops check“
   answer: [0, 1]
-  explain: Auf push antwortet niemand, und was an den Flight geht, bestätigt der Lead. Fence in und ops check beantwortest du mit deiner Nummer.
+  explain: >-
+    Auf push antwortet niemand, und was die Lotsen dem Flight sagen, bestätigt der Lead. Den Check beantwortest du mit
+    deiner Nummer, den Ops Check mit Nummer und Treibstoff.
 
 # Regeln des Checkrides in der App – bewusst Lektionsübungen, keine Prüfungsfragen (P1-11)
 - id: m4-l6-critical
@@ -711,11 +715,11 @@
     - Eine „blind“-Meldung ohne Höhe auf hundert Fuß
     - Ein vergessener Pflichtteil in einem eigenen Funkspruch, etwa deine Nummer
     - "Die joker-Meldung mit dem vollen Rufzeichen statt der Kurzform „Two, joker“"
-    - Die Antwort „Two“ auf „fence in“, ohne roger und wilco
+    - Die Antwort „Two“ auf den Check des Leads, ohne roger und wilco
   answer: [0, 1]
   explain: >-
     Durchgefallen ist, wer „blind“ ohne die genaue Höhe meldet oder einen Pflichtteil vergisst. Das volle Rufzeichen ist
-    bei der joker-Meldung sogar die bessere Form, und die bloße Nummer ist auf „fence in“ genau die richtige Antwort.
+    bei der joker-Meldung sogar die bessere Form, und die bloße Nummer ist auf den Check genau die richtige Antwort.
 
 - id: m4-l6-retry
   type: choice
@@ -725,76 +729,14 @@
     - Du kannst ihn jederzeit wiederholen, und jeder Versuch ist neu gewürfelt
     - Du musst zuerst Modul 4 noch einmal komplett durcharbeiten
     - Du kannst ihn nur einmal pro Woche wiederholen
-    - Du wiederholst genau denselben Einsatz mit denselben Werten
+    - Du wiederholst genau denselben Flug mit denselben Werten
   answer: 0
   explain: >-
     Den Checkride kannst du jederzeit wiederholen, und jeder Versuch wird neu gewürfelt. Ein bestandener Checkride bleibt
     bestanden.
 
-# ------------------------------------------------------------ m4-l7 (Modul 4): Lost Wingman und NORDO
-- id: m4-l7-priorities
-  type: choice
-  prompt: >-
-    Du fliegst als Two in einem 2-ship (Flight aus zwei Flugzeugen) durch Wolken und verlierst den Anschluss an den Lead – „lost
-    wingman“. Was hat **zuerst** Vorrang?
-  options:
-    - Sicheren Abstand zu den anderen Flugzeugen herstellen
-    - Dem Lead per Funk erklären, was passiert ist
-    - Sofort wieder an den Lead anschließen
-    - Eine neue Freigabe von der Flugsicherung einholen
-  answer: 0
-  explain: >-
-    Erste Priorität ist der sichere Abstand (Wingman, Tanker, andere Flugzeuge), danach eine eigene
-    Freigabe. Gleichzeitig gehst du auf Instrumente und informierst den Lead (AFMAN 11-2F-16 V3,
-    Abs. 7.9.1 und 7.9.3).
-
-- id: m4-l7-call-two
-  type: call
-  call: m4-lost-wingman
-  as: two
-  transmission: 0
-  situation: >-
-    Du fliegst im Verband. Der Lead ist plötzlich in der Wolke verschwunden; du gehst auf Instrumente und drehst
-    weg.
-  prompt: Informiere den Lead mit einem kurzen Ruf.
-  hint: Rufzeichen – Brevity
-  explain: >-
-    Rufzeichen und „lost wingman“ – mehr nicht, denn Fliegen geht vor. Der Wortlaut ist Praxis; belegt ist
-    nur, dass du den Lead informierst (AFMAN 11-2F-16 V3, Abs. 7.9.3).
-
-- id: m4-l7-call-lead
-  type: call
-  call: m4-lost-wingman
-  as: lead
-  transmission: 1
-  situation: >-
-    Two hat eben den Anschluss verloren. Deine Fluglage: **{att|spoken}**, Steuerkurs **{hdg}**,
-    Höhe **{alt.feet}** Fuß, Geschwindigkeit **{spd}** Knoten.
-  prompt: Antworte Two mit deinen Werten.
-  hint: >-
-    Adressat – Fluglage – Kurs – Höhe – Geschwindigkeit (die Zahlen am besten mit „heading“, „altitude“ und
-    „airspeed“ einleiten)
-  explain: >-
-    Der Lead bestätigt und gibt Fluglage, Steuerkurs, Höhe und Geschwindigkeit durch – so weiß Two, wo der Lead
-    ist, und kann auf Instrumenten sicher bleiben. Kürzere Formen wie „right turn“ oder Zahlen ohne Einleitungswort
-    zählen auch; mit „heading“, „altitude“ und „airspeed“ ist aber jede Zahl eindeutig.
-
-- id: m4-l7-rejoin
-  type: choice
-  prompt: >-
-    Du bist Two und hast nach „lost wingman“ wieder eine sichere Lage und siehst den Lead in der Ferne.
-    Wann darfst du wieder an ihn heranfliegen?
-  options:
-    - Erst nach ausdrücklicher Freigabe des Leads
-    - Sofort, sobald du ihn siehst
-    - Sobald du auf seiner Höhe bist
-    - Nach 60 Sekunden ohne Funkspruch
-  answer: 0
-  explain: >-
-    Nach dem Lost-Wingman-Verfahren brauchst du die Erlaubnis des Leads zum Wiederanschluss (AFMAN
-    11-2F-16 V3, Abs. 7.9.3). Wer auf eigene Faust zurückkehrt, riskiert genau die Begegnung, die das
-    Verfahren vermeiden soll.
-
+# ------------------------------------------------------------ m4-l7 (Modul 4): beide blind und NORDO
+# (die Übungen zu lost wingman stehen seit Etappe 4 in drills/g5.yaml, Lektion g5-lost-wingman)
 - id: m4-l7-both-blind
   type: call
   call: m4-blind-both

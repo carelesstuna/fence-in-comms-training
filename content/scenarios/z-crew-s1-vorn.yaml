@@ -1,0 +1,389 @@
+# Modul Z1, Checkride „Zwei Kanäle“ (z-crew-checkride), Sitz vorn: Du bist der Pilot eines Zweisitzers. Das Gegenstück aus
+# Sicht des hinteren Sitzes ist z-crew-s2-hinten; die Lektion würfelt je Durchlauf eines von beiden.
+#
+# Ablauf: Intercom-Check → Aufteilung ansagen (vorn ATC, hinten AWACS) → Rollfreigabe zurücklesen → Checkliste beim Rollen
+# (Challenge von hinten) → Ground unterbricht mit „hold position“ → Checkliste beim offenen Punkt weiter → Startfreigabe →
+# Departure ruft, während hinten spricht: „standby“ an Bord, Readback, „go ahead“ → hinten meldet beim AWACS an (du
+# schweigst, kritisch) → Steering von hinten zurücklesen.
+# Kritisch: der Schritt, in dem hinten beim AWACS anmeldet (Schweigen ist Pflicht – zwei Stimmen überlagern sich), und
+# alle Segmente mit critical: true. Intercom-Wortlaute sind Praxis (`community`), Funk nach außen wie in Modul 2.
+# Grundlage: Heatblur F-14 Manual (Pre-Start, ICS), Heatblur F-4E Manual (Before Takeoff, Intercom), FAA JO 7110.65
+# (Rollen, Start), ATP 3-52.4 (Check-in).
+id: z-crew-s1-vorn
+title: "Zwei Kanäle – vorn in {af.name}"
+summary: Als Pilot vom Intercom-Check bis auf Station – Funk mit den Lotsen, Checkliste mit hinten, und Stille, wenn hinten draußen spricht.
+layer: community
+as: pilot
+sources:
+  - title: "Heatblur F-14 Manual (liegt DCS bei), S. 307–309 (ICS), S. 543–546 (Pre-Start für Pilot und RIO)"
+  - title: "Heatblur F-4E Manual (liegt DCS bei), S. 405 (Intercom-Taste) und S. 845 (Before Takeoff)"
+  - title: "FAA JO 7110.65 – 3-7-2 Taxi and Ground Movement Operations"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_7.html
+  - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), S. 8 – Check-in"
+vars:
+  af: { pool: airfields }
+  wx: { weather: true, airfield: af, sky: vmc }
+  cp: { commplan: true, airfield: af }
+  awacs: { pool: callsigns.awacs }
+  mn: { int: [1000, 9999] }
+  pic: { geo: true, groups: 1 }
+  twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
+  twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot], distinctFrom: [twA] }
+  wpn: { int: [2, 6] }
+  hdg: { number: heading }
+  lr: { oneOf: [left, right] }
+  h2: { number: heading, distinctFrom: [hdg] }
+  h3: { number: heading, distinctFrom: [h2] }
+  dist: { number: distance, range: [12, 40] }
+place: "{af.name}"
+sketch: { airfield: af, weather: wx }
+kneeboard:
+  title: "Comm Card {callsign}"
+  commplan: cp
+  stations: [ground, tower, departure, awacs]
+  airfield: af
+  rows:
+    - { label: "AWACS (callsign)", value: "{awacs}" }
+    - { label: Mission number, value: "{mn}" }
+    - { label: Crew coord, value: "front seat: Ground, Tower, Departure · back seat: AWACS" }
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte; Ground, Departure und AWACS kommen aus der Comm Card der Mission."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card. Das Intercom ist in SRS ein eigenes Gerät ohne Frequenz."
+steps:
+  # ------------------------------------------------------------ Vorfeld
+  - stage: Intercom
+    pos: parking
+    freq: Intercom
+    situation: >-
+      Ihr sitzt angeschnallt im kalten Cockpit auf dem Vorfeld, die Batterie ist an. Hinten sitzt ein zweiter Mensch – ihr
+      sprecht heute zum ersten Mal an Bord.
+    task: Prüf zuerst, ob ihr euch hört.
+    you:
+      mode: type
+      hint: Anrede nach Position – Anfrage
+      transmission:
+        speaker: Pilot
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: Back seat, role: addressee, alt: [rear seat] }
+          - { text: intercom check, role: request, critical: true, alt: [comm check, comms check] }
+    reply:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: loud and clear, role: info }
+    explain: >-
+      Auf dem Intercom gibt es kein Rufzeichen – die Position reicht. Käme die Antwort vom Tower, wärt ihr auf dem falschen
+      Gerät.
+
+  - stage: Intercom
+    pos: parking
+    freq: Intercom
+    situation: Ihr hört euch. Die Comm Card liegt auf dem Kneeboard.
+    task: Sag hinten an, wer draußen mit wem spricht – so, wie es auf der Comm Card steht.
+    you:
+      mode: type
+      hint: Anrede – was du übernimmst – was hinten übernimmt
+      transmission:
+        speaker: Pilot
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: Back seat, role: addressee, optional: true, alt: [rear seat] }
+          - text: I've got ATC
+            role: intent
+            alt: ["I have ATC", "I've got tower", "I've got ground and tower", "I've got ground, tower and departure", "I've got the controllers"]
+          - text: "you've got {awacs}"
+            role: instruction
+            critical: true
+            alt: ["you have {awacs}", "you've got AWACS", "you've got the AWACS", "you have AWACS"]
+    reply:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: copy, role: proword }
+          - { text: "{awacs}, {cp.awacs.freq|spoken}", role: value }
+    explain: >-
+      Die Aufteilung steht im Briefing, an Bord wird sie vor dem ersten Funkspruch gesagt. Hinten bestätigt mit Frequenz –
+      so prüft ihr die Comm Card gleich mit (Modul Z1, Lektion 1).
+
+  - stage: Ground
+    pos: parking
+    tune: { name: "{af.name} Ground", freq: "{cp.ground.freq}", channel: "{cp.ground.channel}" }
+    situation: >-
+      Die Triebwerke laufen, hinten ist ausgerichtet und hat „ready to taxi“ gemeldet. Laut Absprache hast du Ground um die
+      Rollfreigabe gebeten.
+    task: Stell Ground ein und lies die Rollfreigabe zurück.
+    hear:
+      - speaker: "{af.name} Ground"
+        radio: uhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "runway {wx.runway|spoken}", role: value }
+          - { text: "taxi via {twA}, {twB}", role: instruction }
+          - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
+    you:
+      mode: type
+      hint: Runway – Rollweg – hold short – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        radio: uhf
+        segments:
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
+          - { text: "via {twA}, {twB}", role: instruction, alt: ["taxi via {twA}, {twB}"] }
+          - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: Der Readback auf dem Funk kommt von vorn – hinten hört mit und schweigt.
+
+  # ------------------------------------------------------------ Rollen mit Checkliste
+  - stage: Rollen
+    pos: taxi
+    freq: "Intercom · Ground {cp.ground.freq}"
+    situation: >-
+      Ihr rollt über {twA} Richtung Runway **{wx.runway}**. Hinten liest die Checkliste vor dem Start. Deine Haube ist zu, der
+      Hebel eingerastet, die Warnlampe aus.
+    task: Antworte auf den Prüfpunkt.
+    hear:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: before takeoff checklist, role: request }
+          - { text: canopy, role: request }
+    you:
+      mode: type
+      hint: Der Zustand, den du siehst
+      transmission:
+        speaker: Pilot
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: closed and locked, role: info, critical: true, alt: ["closed, locked", closed and checked, closed] }
+    reply:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: ejection seats, role: request }
+    explain: Die Response ist der Zustand, den du gerade gesehen hast – nicht „check“ und nicht „copy“.
+
+  - stage: Rollen
+    pos: taxi
+    freq: "Ground · {cp.ground.freq} + Intercom"
+    situation: Hinten hat eben den nächsten Prüfpunkt gelesen – da ruft Ground.
+    task: Reagiere.
+    hear:
+      - speaker: "{af.name} Ground"
+        radio: uhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: hold position, role: instruction }
+    you:
+      mode: type
+      hint: Anweisung – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        radio: uhf
+        segments:
+          - { text: hold position, role: instruction, critical: true, alt: [holding position, holding] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: >-
+      Funk geht vor – die Checkliste wartet. „hold position“ liest du zurück und hältst an. Die Antwort auf den Prüfpunkt
+      kommt danach.
+
+  - stage: Rollen
+    pos: taxi
+    freq: Intercom
+    situation: Ihr steht. Dein Schleudersitz ist scharf.
+    task: Mach mit der Checkliste weiter.
+    hear:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: ejection seats, role: request }
+    you:
+      mode: type
+      hint: Der Zustand deines Sitzes
+      transmission:
+        speaker: Pilot
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: armed front, role: info, critical: true, alt: [front armed, front seat armed, armed] }
+    reply:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: armed back, role: info }
+          - { text: before takeoff checklist complete, role: info }
+    explain: >-
+      Hinten hat den offenen Punkt nach der Unterbrechung noch einmal gelesen – so fällt keiner durch die Lücke. Mit
+      „complete“ ist nichts mehr offen.
+
+  # ------------------------------------------------------------ Start
+  - stage: Tower
+    pos: holdshort
+    tune: { name: "{af.name} Tower", freq: "{cp.tower.freq}", channel: "{cp.tower.channel}" }
+    situation: >-
+      Ground hat euch weiterrollen lassen und zum Tower geschickt. Ihr steht am Rollhalt von Runway **{wx.runway}**, und du
+      hast euch beim Tower startbereit gemeldet.
+    task: Stell den Tower ein und lies die Freigabe zurück.
+    hear:
+      - speaker: "{af.name} Tower"
+        radio: uhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "wind {wx.wind|spoken}", role: value }
+          - { text: "runway {wx.runway|spoken}", role: value }
+          - { text: cleared for takeoff, role: instruction }
+    you:
+      mode: type
+      hint: Runway – Freigabe – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        radio: uhf
+        segments:
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
+          - { text: cleared for takeoff, role: instruction, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: Vorn liest zurück, hinten hört mit. Zwei Readbacks auf eine Freigabe würden sich nur überlagern.
+
+  # ------------------------------------------------------------ Departure: Funk geht vor
+  - stage: Departure
+    pos: airborne
+    place: "Im Abflug von {af.name}"
+    tune: { name: "{af.name} Departure", freq: "{cp.departure.freq}", channel: "{cp.departure.channel}" }
+    situation: >-
+      Ihr seid in der Luft und habt euch bei Departure gemeldet. Hinten erklärt dir gerade den weiteren Weg – da ruft
+      Departure euer Rufzeichen.
+    task: Sorg zuerst an Bord für Ruhe, damit du den Readback geben kannst.
+    hear:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: Front seat, role: addressee }
+          - { text: "after waypoint {wpn|spoken}, steer {hdg|spoken}", role: info }
+      - speaker: "{af.name} Departure"
+        radio: uhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "turn {lr} heading {h2|spoken}", role: instruction }
+    you:
+      mode: type
+      hint: Ein Standardwort
+      transmission:
+        speaker: Pilot
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: standby, role: proword, critical: true, alt: [stand by] }
+    explain: >-
+      „standby“ auf dem Intercom: hinten bricht ab, du kannst dich auf den Funk konzentrieren. Ein Rufzeichen oder „Departure“
+      gehört hier nicht hinein – das Wort ist für den anderen Sitz.
+
+  - stage: Departure
+    pos: airborne
+    freq: "Departure · {cp.departure.freq}"
+    situation: Hinten ist still. Departure wartet.
+    task: Lies die Anweisung zurück.
+    you:
+      mode: type
+      hint: Drehrichtung und Kurs – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        radio: uhf
+        segments:
+          - { text: "{lr} heading {h2|spoken}", role: instruction, critical: true, alt: ["turn {lr} heading {h2|spoken}", "turning {lr} heading {h2|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: Kurs mit Drehrichtung zurück, wie immer. Ein Vektor von Departure geht dem Weg zum Wegpunkt vor.
+
+  - stage: Departure
+    pos: airborne
+    freq: Intercom
+    situation: Der Readback ist draußen, du drehst auf den neuen Kurs. Hinten wartet seit deinem „standby“.
+    task: Gib hinten das Wort zurück.
+    you:
+      mode: type
+      hint: Ein Standardwort
+      transmission:
+        speaker: Pilot
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: go ahead, role: proword, critical: true }
+    reply:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: "copy {lr} {h2|spoken}", role: value }
+          - { text: "after waypoint {wpn|spoken}, steer {hdg|spoken}", role: info }
+    explain: >-
+      „go ahead“ – Funk erledigt. Hinten fängt den Satz von vorn an und hat den neuen Kurs mitgehört. Was gilt: der Vektor,
+      bis Departure euch wieder selbst navigieren lässt.
+
+  # ------------------------------------------------------------ AWACS: hinten spricht
+  - stage: AWACS
+    pos: airborne
+    place: Unterwegs ins Einsatzgebiet
+    freq: "{awacs} · {cp.awacs.freq}"
+    critical: true
+    situation: >-
+      Departure hat euch freigegeben. Hinten hat das AWACS eingestellt. Auf der Frequenz meldet sich euer Flugzeug an.
+    task: Hör mit und reagiere, wenn es nötig ist.
+    hear:
+      - speaker: "{callsign}"
+        radio: uhf
+        segments:
+          - { text: "{awacs}", role: addressee }
+          - { text: "{callsign|spoken}", role: callsign }
+          - { text: "mission number {mn|spoken}", role: info }
+          - { text: checking in as fragged, role: intent }
+          - { text: request alpha check bullseye, role: request }
+      - speaker: "{awacs}"
+        radio: uhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: contact, role: info }
+          - { text: "alpha check bullseye {pic.own.bulls|spoken}", role: value }
+    silence: true
+    reply:
+      - speaker: "{callsign}"
+        radio: uhf
+        segments:
+          - { text: "{callsign|spoken}", role: callsign }
+    explain: >-
+      Nichts sagen – nicht auf dem Funk und nicht an Bord. Laut Absprache spricht hinten mit dem AWACS und quittiert auch.
+      Zwei Stimmen auf der Frequenz überlagern sich, und mitten in den Check-in gesprochen lenkt jeder Satz an Bord ab.
+
+  - stage: AWACS
+    pos: airborne
+    freq: Intercom
+    situation: Der Check-in ist durch. Ihr dürft wieder selbst navigieren, hinten führt.
+    task: Bestätige hinten den neuen Kurs.
+    hear:
+      - speaker: Hinterer Sitz
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: "steer {h3|spoken}", role: instruction }
+          - { text: "{dist|spoken} miles to waypoint {wpn|spoken}", role: value }
+    you:
+      mode: type
+      hint: Die Zahl genügt
+      transmission:
+        speaker: Pilot
+        channel: intercom
+        radio: intercom
+        segments:
+          - { text: "steer {h3|spoken}", role: value, critical: true, alt: ["{h3|spoken}", "coming to {h3|spoken}", "heading {h3|spoken}"] }
+    explain: >-
+      Kurz die Zahl zurück – an Bord, nicht auf dem Funk. Jetzt seid ihr dort, wo die Arbeit anfängt: vorn fliegt, hinten
+      spricht mit dem AWACS, und beide wissen, wer gerade dran ist.

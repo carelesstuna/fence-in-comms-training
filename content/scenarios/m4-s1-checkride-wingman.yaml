@@ -1,8 +1,8 @@
-# CHECKRIDE WINGMAN (Modul 4, Lektion m4-l6) – in curriculum.yaml als Checkride des Rangs „Wingman“
-# eingetragen. In der Lektion läuft es als normales Szenario mit Hilfen, im Checkride ohne Hilfen.
-# Kritisch (Durchfallen bei Fehler): die blind-Meldung (Schritt mit critical: true, Höhe nur auf hundert Fuß,
-# AFMAN 11-2F-16 V3, Abs. 3.12.2.1) und alle Segmente mit critical: true. Funken nach „push“ kostet Punkte, ist
-# aber kein K.-o.: Die ATP 1-02.1 sagt „keine Bestätigung nötig“, nicht „verboten“.
+# Modul E1, Lektion e1-einsatz-verband: ein ganzer Einsatz als Two. Bis Etappe 3 war das der Checkride des Rangs
+# „Wingman“ (heute g4-s1-verband-two, ein VFR-Verbandsflug in Modul 4); die ID bleibt, damit nichts verloren geht.
+# Die Schritte mit critical: true (blind nur mit Höhe auf hundert Fuß, AFMAN 11-2F-16 V3, Abs. 3.12.2.1) bleiben stehen,
+# wirken aber nur, falls das Szenario wieder als Checkride läuft. Funken nach „push“ kostet Punkte, ist aber kein K.-o.:
+# Die ATP 1-02.1 sagt „keine Bestätigung nötig“, nicht „verboten“.
 # Alle Schritte sind getippt (mode: type).
 #
 # Ablauf: push AWACS → Check → push Strike → Check → ROLEX → pushing + fence in → Ops Check →
@@ -10,8 +10,8 @@
 # Du bist immer Two. Im 2-ship entfallen Three und Four automatisch.
 # Treibstoff: Two ist der Niedrigste im Flight (Wingmen regeln ständig nach und verbrauchen mehr).
 id: m4-s1-checkride-wingman
-title: "Checkride Wingman: {flight} im Einsatz"
-summary: Ein ganzer Einsatz als Two – zuhören, mit deiner Nummer antworten und melden, wenn der Lead etwas wissen muss.
+title: "Im Einsatz als Two: {flight}"
+summary: Ein ganzer Einsatz als Two – AWACS, Push Point, fence in und out, zuhören, mit deiner Nummer antworten und melden, wenn der Lead etwas wissen muss.
 layer: community
 as: two
 sources:
@@ -47,15 +47,15 @@ vars:
   hl: { oneOf: [high, low] }
 place: "Abflug von {af.name}"
 kneeboard:
-  title: "Line-up-Card {flight}"
+  title: "Line-up Card {flight}"
   commplan: cp
   stations: [departure, awacs, strike, approach]
   rows:
     - { label: "AWACS", value: "{awacs}" }
     - { label: "Package Commander", value: "{pkg} {pkgNum}" }
-    - { label: "Push-Zeit", value: "{push}Z" }
+    - { label: "Push time", value: "{push}Z" }
     - { label: "Joker / Bingo", value: "{joker} / {bingo}" }
-    - { label: "Ops Check", value: "Nummer und Treibstoff" }
+    - { label: "Ops check", value: "number and fuel" }
   airfield: af
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Netze wie AWACS oder Strike legt der Missionsersteller fest – sie stehen im Briefing."
@@ -79,7 +79,7 @@ steps:
     explain: >-
       Auf push antwortet niemand. Du wechselst sofort – welcher Kanal „{cp.awacs.name}“ ist, steht auf
       deiner Line-up-Card. Laut ATP 1-02.1 ist keine Bestätigung nötig; eine Antwort kostet Zeit und kann
-      den Check auf dem neuen Netz überlagern. Im Checkride kostet sie Punkte. In einer Mission kann das
+      den Check auf dem neuen Netz überlagern. In der App kostet sie Punkte. In einer Mission kann das
       Briefing eine Bestätigung vereinbaren.
 
   - stage: AWACS
@@ -301,7 +301,7 @@ steps:
     explain: >-
       Sofort melden, mit vollem Rufzeichen und Höhe – so kann der Lead beurteilen, ob ihr euch gefährlich
       nahe kommt. Die Vorschrift verlangt die Höhe auf hundert Fuß genau: „blind {a2|spoken}“ (AFMAN
-      11-2F-16 V3, Abs. 3.12.2.1). Im Checkride zählt nur diese Form, „angels {a2.angels|spoken}“ verschenkt bis
+      11-2F-16 V3, Abs. 3.12.2.1). Hier zählt nur diese Form, „angels {a2.angels|spoken}“ verschenkt bis
       zu 500 Fuß. Die Kurzform „Two, blind, …“ wird akzeptiert, besser ist das volle Rufzeichen.
 
   - stage: Im Gebiet

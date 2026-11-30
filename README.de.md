@@ -25,7 +25,7 @@ der Schritt davor – damit du auf einem Server voller echter Menschen klingst, 
   AM-, FM- und Intercom-Klang) laufen auf Wunsch komplett auf deinem eigenen Rechner.
 - **Für alle Sims.** Erst die offizielle Phraseologie, dann die Praxis der Community, dann die Besonderheiten der
   einzelnen Sims (DCS, BMS, IL-2, SRS) – gefiltert nach den Sims und Flugzeugen in deinem Profil.
-- **Hangar und Glossar.** 62 Hintergrundkarten zu Geschichte, Technik und Physik, dazu über 200 Brevity-Codes,
+- **Hangar und Glossar.** 100 Hintergrundkarten zu Geschichte, Technik und Physik, dazu über 200 Brevity-Codes,
   Standardwörter und das Funkalphabet.
 
 <p>
@@ -36,24 +36,29 @@ der Schritt davor – damit du auf einem Server voller echter Menschen klingst, 
 ### Lehrplan
 
 Der Lehrplan folgt dem Weg einer Flugschule: erst die Platzrunde, dann Überlandflug, Notfälle, Verband und IFR.
-Danach kommen Zusatzqualifikationen je nach Flugzeug und die Einsatzausbildung.
+Danach kommen Zusatzqualifikationen je nach Flugzeug, die Einsatzausbildung und ganze Missionen. Alle Module sind
+verfügbar. Jeder Rang von Wingman bis Mission Commander hat seinen eigenen Checkride; gesperrt ist nichts – der Weg
+gibt nur Empfehlungen.
 
-| | Themen | Stand |
-|---|---|---|
-| **Grundausbildung** | | |
-| Modul 1 – Platzrunde ohne Tower | Selbstansage, Funkgerät, Zahlen, Alphabet, Platzrunde und ihre Ansagen, Funk und Physik, Overhead Break | verfügbar |
-| Modul 2 – Überlandflug mit ATC | Karten, Frequenzfahrplan, ATIS, Crew Chief, roger und wilco, Readback, Ground, Tower, Departure | verfügbar |
-| Modul 3 – Guard & Notfälle | Guard, Mayday und Pan-Pan; weitere Notfälle folgen | teilweise |
-| Modul 4 – Im Verband | Rufzeichen im Flight, Lead und Wingman, zwei Funkgeräte, Comm Card, push, Formationsfunk, Treibstoff, lost wingman | verfügbar |
-| Modul 5 – IFR | Freigabe, Abflug, Center, Anflug, RAPCON und PAR, Lost Comms | geplant |
-| **Zusatzqualifikationen** | | |
-| Modul Z2 – Warbirds & Kalter Krieg | Kanäle statt Presets, IL-2 ohne Funkgerät, Leitstelle statt AWACS | verfügbar |
-| Modul Z1, Z3, Z4 | Mehrsitzer-Crew, Luftbetankung, Trägerbetrieb | geplant |
-| **Einsatzausbildung** | | |
-| Modul E1 – AWACS, Bullseye & Brevity | Fence in/out, Check-in, Bullseye, BRAA und Bogey Dope, Picture, Declare, CAP-Station | verfügbar |
-| Modul E2 – Luftkampf im Verband | BVR/WVR-Brevity, Engaged/Support, Spiked, Fox, Splash | geplant |
-| Modul E3 – CAS mit JTAC | JTAC-Check-in, 9-Line, Talk-on, In/Off, Cleared Hot | verfügbar |
-| **Gesamtmissionen** | Kaltstart → Mission → Landung, gewürfelt und modulübergreifend | geplant |
+| | Themen |
+|---|---|
+| **Grundausbildung** | |
+| Modul 1 – Platzrunde ohne Tower | Selbstansage, Platzfrequenz, Zahlen, Alphabet, Rollen, die Platzrunde und ihre Ansagen, Einflug, Funk und Physik, Overhead Break |
+| Modul 2 – Überlandflug mit ATC | Karten, Frequenzfahrplan, ATIS, Crew Chief, roger und wilco, Readback, Ground, Tower, Departure, Flight Following, Ankunft, Funkhorizont |
+| Modul 3 – Guard & Notfälle | Guard, Mayday und Pan-Pan, Treibstoff-Notfälle, verirrt, Funkausfall und Lichtzeichen, Notlandung, anderen helfen |
+| Modul 4 – Im Verband | Rufzeichen im Flight, Lead und Wingman, zwei Funkgeräte, Comm Card, push, der Flight am Boden, Formationsfunk, Treibstoff, beide blind und NORDO – Checkride für **Wingman** |
+| Modul 5 – IFR | Freigabe, Abflug, Center, Anflugkarte, Warteschleife und ILS, RAPCON und PAR, Fehlanflug und Funkausfall, lost wingman – Checkride für **Element Lead** |
+| **Zusatzqualifikationen** | |
+| Modul Z1 – Mehrsitzer-Crew | Wer spricht wo, Intercom-Disziplin, Checklisten am Boden, Callouts im Flug (F-14, F-4E, F-15E) |
+| Modul Z2 – Warbirds & Kalter Krieg | Kanäle statt Presets, IL-2 ohne Funkgerät, Leitstelle statt AWACS |
+| Modul Z3 – Luftbetankung | Tankerkarte und Erstanruf, Rendezvous, Boom, Korb, Breakaway, EMCON |
+| Modul Z4 – Trägerbetrieb | Deck und Katapult, Marshal, Case I, Case III und II, Ball Call, LSO, Bolter und Bingo (F/A-18, F-14) |
+| **Einsatzausbildung** | |
+| Modul E1 – AWACS, Bullseye & Brevity | Fence in/out, Check-in, Bullseye, BRAA und Bogey Dope, Picture, Declare, CAP-Station, Einsatz im Verband |
+| Modul E2 – Luftkampf im Verband | Commit, Zielaufteilung im 2-ship, Fox und Zeitleiste, Spiked und Defensiv, Engaged und Supporting, Splash und Ausstieg – Checkride für **Flight Lead** |
+| Modul E3 – CAS mit JTAC | JTAC-Check-in, 9-Line, Talk-on, In/Off, Cleared Hot |
+| **Gesamtmissionen** | |
+| Modul GM – Gesamtmissionen | Frag als Fahrplan, Übergänge zwischen den Stellen, ganze Missionen von der Vorbereitung bis zur Landung (DCA, CAS, vom Träger, mit Tanker) – Checkride für **Mission Commander** |
 
 ## Installation (Windows)
 
@@ -77,7 +82,7 @@ kannst ihn exportieren und importieren.
 ## Mit KI gebaut – auf den Schultern von Tausenden
 
 Gleich vorweg: Fast alles in diesem Repository hat eine KI geschrieben (Claude von Anthropic) – der Code, die
-52 Lektionen, die gut 600 Übungen, das Glossar, die Hangar-Geschichten, die Tests und, ja, auch dieses README.
+100 Lektionen, die gut 1.100 Übungen, das Glossar, die Hangar-Geschichten, die Tests und, ja, auch dieses README.
 Mein eigener Anteil: der Bedarf („Ich will auf SRS nicht mehr klingen wie ein Tourist“), viel Lenken und
 Gegensteuern („Nein, so redet kein Wingman“), Testen – und deutlich öfter die Sprechtaste drücken als jeder echte
 Pilot. Ich bin hier also weniger Autor als ein Flight Lead, dessen Wortschatz vor allem aus „push two“,
@@ -95,7 +100,7 @@ sich dann ausführlich (das kann sie wirklich gut) und korrigiert es.
 
 ## Stand und Rückmeldung
 
-Version 0.4 – eine frühe öffentliche Fassung. Fehler, falsche Phraseologie, Ideen: bitte ein
+Version 0.5 – eine frühe öffentliche Fassung. Fehler, falsche Phraseologie, Ideen: bitte ein
 [Issue](https://github.com/carelesstuna/fence-in-comms-training/issues) aufmachen. Korrekturen von echten
 Pilotinnen und Piloten, Lotsen, JTACs und erfahrenen Simmern sind besonders willkommen. Wie du beitragen kannst:
 [CONTRIBUTING.md](CONTRIBUTING.md) (auf Englisch).

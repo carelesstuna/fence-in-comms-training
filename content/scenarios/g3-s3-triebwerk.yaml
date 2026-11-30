@@ -1,0 +1,125 @@
+# Modul 3, Checkride (g3-checkride), Notlage „Triebwerk“: Normaler Anflug mit Tower, dann fällt kurz vor dem Platz das
+# Triebwerk aus (bzw. brennt die Feuerwarnleuchte) – Mayday, straight-in, Landefreigabe.
+# Wortlaut wie in g3-mayday-straight-in (ICAO Annex 10 Vol II 5.3.2, FAA JO 7110.65 10-2-1, 3-10-5; AIM 6-3-1).
+id: g3-s3-triebwerk
+title: "Notlage unterwegs: Triebwerk vor {dest.name}"
+summary: Erstanruf beim Tower wie immer – dann fällt das Triebwerk aus. Mayday, straight-in und Landung.
+sources:
+  - title: "FAA AIM 6-3-1 – Distress and Urgency Communications"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap6_section_3.html
+  - title: "FAA JO 7110.65 – 10-2-1 Information Requirements, 3-10-5 Landing Clearance"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_2.html
+  - title: "ICAO Annex 10, Volume II, 5.3.2 – Radiotelephony distress communications"
+vars:
+  dest: { pool: airfields }
+  wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
+  cpd: { commplan: true, airfield: dest }
+  infod: { letter: true }
+  emerg:
+    oneOf:
+      - { text: "Das Triebwerk ist ausgefallen", spoken: engine failure }
+      - { text: "Die Feuerwarnleuchte brennt", spoken: fire light }
+  nm: { oneOf: [{ text: "12", spoken: one two }, { text: "15", spoken: one five }] }
+  nm2: { oneOf: [{ text: "5", spoken: five }, { text: "6", spoken: six }] }
+  dir: { number: cardinal }
+  alt: { number: altitude, range: [4000, 6000], step: 500, above: { airfield: dest, add: 3500 } }
+place: "Im Anflug auf {dest.name}"
+sketch: { airfield: dest, weather: wxd, kind: pattern, side: left, atc: tower }
+kneeboard:
+  title: "Kneeboard {dest.name}"
+  commplan: cpd
+  stations: [atis, approach, tower, ground]
+  airfield: dest
+  rows:
+    - { label: Route, value: "VFR to {dest.name}, single-engine" }
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card. Am Zielplatz: UHF-Preset 2 Ground, 3 Tower, 4 Approach, ATIS auf VHF 2."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
+steps:
+  - stage: Anflug
+    pos: inbound
+    tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}", channel: "{cpd.tower.channel}" }
+    situation: >-
+      Du bist rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft** und willst dort landen. Die ATIS **{infod}** hast
+      du gehört.
+    task: Stell den Tower ein und mach deinen Erstanruf.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Position – Höhe – Absicht – ATIS
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{nm|spoken} miles {dir}", role: position, critical: true, alt: ["{nm|spoken} miles {dir} of the field"] }
+          - { text: "{alt|spoken}", role: value, optional: true }
+          - { text: inbound for landing, role: intent, critical: true, alt: ["landing", "inbound full stop", "full stop"] }
+          - { text: "with information {infod}", role: info, alt: ["information {infod}", "with {infod}"] }
+    reply:
+      - speaker: "{dest.name} Tower"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "report midfield left downwind runway {wxd.runway|spoken}", role: instruction }
+
+  - stage: Anflug
+    pos: inbound
+    situation: Der Tower hat dir mit deinem Rufzeichen geantwortet.
+    task: Lies die Anweisung zurück.
+    you:
+      mode: type
+      hint: Seite und Piste – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "left downwind runway {wxd.runway|spoken}", role: value, critical: true, alt: ["report midfield left downwind runway {wxd.runway|spoken}", "midfield left downwind runway {wxd.runway|spoken}", "wilco, left downwind runway {wxd.runway|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+  - stage: Notfall
+    pos: inbound
+    critical: true
+    situation: >-
+      Rund **{nm2} NM {dir}** vom Platz: **{emerg}.** Du hast noch genug Höhe, um die Piste im Gleitflug direkt zu
+      erreichen – für eine ganze Platzrunde reicht es nicht.
+    task: Funk den Tower an und bitte um den direkten Weg auf die Piste.
+    you:
+      mode: type
+      hint: Notruf – Adressat – Rufzeichen – Notlage – Anfrage – Position
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "mayday, mayday, mayday", role: proword, critical: true, alt: ["mayday mayday mayday"] }
+          - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{emerg|spoken}", role: info, critical: true }
+          - { text: "request straight-in runway {wxd.runway|spoken}", role: request, critical: true, alt: ["request straight-in approach runway {wxd.runway|spoken}", "request straight-in", "straight-in runway {wxd.runway|spoken}"] }
+          - { text: "{nm2|spoken} miles {dir}", role: position, optional: true, alt: ["{nm2|spoken} miles {dir} of the field"] }
+    reply:
+      - speaker: "{dest.name} Tower"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: roger mayday, role: proword }
+          - { text: make straight-in, role: instruction }
+          - { text: "runway {wxd.runway|spoken}", role: value }
+          - { text: "wind {wxd.wind|spoken}", role: value }
+          - { text: cleared to land, role: instruction }
+    explain: >-
+      Erst fliegen, dann funken – aber früh: „mayday“ dreimal, wer du bist, was los ist, was du willst. Statt der Runde
+      direkt in den Endanflug. Den Rettungsdienst alarmiert der Tower von sich aus.
+
+  - stage: Landung
+    pos: final
+    situation: Der Tower hat deinen Notruf bestätigt.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      hint: (straight-in) – Piste – Freigabe – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: straight-in, role: instruction, optional: true, free: true }
+          - { text: "runway {wxd.runway|spoken}", role: value, critical: true, free: true }
+          - { text: cleared to land, role: instruction, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: >-
+      Kurz und vollständig – mehr braucht es nicht. Alles Weitere klärt sich nach der Landung.

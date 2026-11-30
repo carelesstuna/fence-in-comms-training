@@ -1,0 +1,642 @@
+# Funksprüche für Modul 3 (Guard & Notfälle): Notlandung (g3-notlandung) und Anderen helfen (g3-helfen).
+#
+# Grundlage (am Original gelesen):
+# - Notruf: ICAO Annex 10 Bd. II 5.3.1, 5.3.2.1 (Reihenfolge: Stelle, Rufzeichen, Art der Notlage, Absicht, Position/Höhe),
+#   5.3.2.2 (die gerufene Stelle bestätigt sofort); FAA AIM 6-3-1, 6-3-2; JO 7110.65 10-1-1, 10-2-1 (zuerst Kennung und
+#   Typ, Art der Notlage, Wunsch des Piloten), 10-1-7 (Kampfjets: wenig Funk, kein Frequenzwechsel).
+# - Vorrang und straight-in: ICAO Doc 4444 7.7.3 (Vorrang für Landungen wegen Triebwerksausfall), 15.1.2, 12.3.3 j
+#   (REQUEST STRAIGHT-IN … APPROACH), 12.3.4.13 c (MAKE STRAIGHT-IN APPROACH, RUNWAY …); FAA Pilot/Controller Glossary
+#   (STRAIGHT-IN APPROACH VFR); UK CAA CAP 413, 8.13 (Beispiel Mayday mit „make straight in approach“).
+# - Landefreigabe beim US-Militär mit Piste und Wind: JO 7110.65 3-10-5.
+# - SFO: JO 7110.65 3-10-13 (Tower holt die High-Key-Höhe ein, REPORT HIGH/LOW KEY, an Low Key Freigabe zum Low Approach,
+#   straight-in: REPORT (distance) MILE SIMULATED FLAMEOUT FINAL); AFMAN 11-2F-16 V3 (2020) 7.11.2.3 (kein Aufsetzen aus
+#   dem SFO), 7.11.2.4 (Mindestrufe „High Key“, „Low Key“, „Base Key, Gear Down, (Intentions)“), 3.16 (gear down am
+#   Base Key). Die Anfrage selbst regelt das örtliche Verfahren – „request SFO“ mit High-Key-Höhe ist Praxis.
+# - Fangseil: JO 7110.65 3-3-6 („barrier“/„cable“ allein meint das Bahnende, das Seil am Pistenanfang wird ausdrücklich
+#   verlangt; BARRIER/CABLE INDICATES UP/DOWN; CABLE – CABLE – CABLE).
+# - Relais: Annex 10 5.2.2.4.1 (jedes geeignete Relais), 5.2.2.7.2.1 b (andere Flugzeuge um Weitergabe bitten), 5.2.3.2.3
+#   (die Quittung muss zurückkommen); JO 7110.65 2-4-7 (Quelle nennen), 4-2-2 („ATC clears/advises/requests“), 4-2-4
+#   (Freigaben wörtlich weitergeben). Ein fester Pilotenwortlaut für das Weitergeben steht in keiner dieser Quellen.
+# - Mayday mithören und weitergeben: Annex 10 5.3.1.4, 5.3.2.1.1 Note 1 f (wer nicht selbst in Not ist, sagt es klar),
+#   5.3.2.3 (STOP TRANSMITTING – MAYDAY), 5.3.2.4 (Funkstille, weiter zuhören), 5.3.2.5.3 (DISTRESS TRAFFIC ENDED);
+#   AIM 6-3-1; CAP 413 8.24–8.26.
+# - Notsender: AIM 6-2-4 (melden: Position beim ersten und letzten Hören, Position mit dem stärksten Signal, Höhe,
+#   Frequenz); JO 7110.65 10-2-10.
+# - Pilot down: AFMAN 11-2F-16 V3 7.12 (Squawk, Talk, Mark, Separate, Bingo); AIM 6-2-6 (Observance of Downed Aircraft).
+#   Einen festen Wortlaut gibt keine der Quellen vor.
+
+# ------------------------------------------------------------ Notlandung (g3-notlandung)
+- id: g3-mayday-straight-in
+  title: Notruf beim Tower – gerade zur Piste
+  context: >-
+    Ein paar Meilen vor {af.name} ist dein Triebwerk ausgefallen – oder die Feuerwarnleuchte brennt. Du willst auf dem
+    kürzesten Weg landen: ohne Platzrunde, gerade in den Endanflug. Den Tower hast du schon eingestellt.
+  freq: "Tower · {af.twr} {af.twr.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: vmc }
+    # text = Lage auf Deutsch (Übung), spoken = was du funkst
+    emerg:
+      oneOf:
+        - { text: "Dein Triebwerk ist ausgefallen", spoken: engine failure }
+        - { text: "Die Feuerwarnleuchte brennt", spoken: fire light }
+    nm: { oneOf: [{ text: "4", spoken: four }, { text: "5", spoken: five }, { text: "6", spoken: six }] }
+    dir: { number: cardinal }
+    alt: { number: altitude, range: [4000, 6000], step: 500, above: { airfield: af, add: 3500 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: mayday, mayday, mayday
+          role: proword
+          critical: true
+          note: >-
+            Notlage, dreimal gesprochen. Ab jetzt hast du Vorrang, und alle anderen auf der Frequenz halten Funkstille.
+            Um Vorrang musst du nicht extra bitten – das Mayday sagt es schon.
+        - text: "{af.name} Tower"
+          role: addressee
+          alt: ["{af.alias} Tower", "Tower"]
+          note: Die Stelle, mit der du gerade sprichst – der Notruf bleibt auf ihrer Frequenz.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{emerg|spoken}"
+          role: info
+          critical: true
+          note: Was los ist, so knapp wie möglich. Die Einzelheiten fragt der Lotse nach, wenn er sie braucht.
+        - text: "request straight-in runway {wx.runway|spoken}"
+          role: request
+          critical: true
+          alt: ["request straight-in approach runway {wx.runway|spoken}", "request straight-in", "straight-in runway {wx.runway|spoken}"]
+          note: >-
+            Was du willst: ohne Platzrunde gerade in den Endanflug. „request straight-in“ steht so in der ICAO-Phraseologie
+            (Doc 4444, 12.3.3); die FAA nennt das einen „straight-in approach“.
+        - text: "{nm|spoken} miles {dir}"
+          role: position
+          critical: true
+          alt: ["{nm|spoken} miles {dir} of the field"]
+          note: Wo du bist – Entfernung und Richtung vom Platz.
+        - text: "{alt|spoken}"
+          role: value
+          note: Deine Höhe. Zusammen mit der Entfernung sieht der Lotse, ob du die Piste im Gleitflug erreichst.
+    - speaker: "{af.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: roger mayday
+          role: proword
+          note: >-
+            Die Bestätigung. Die gerufene Stelle bestätigt einen Notruf sofort und übernimmt den Funk (Annex 10, 5.3.2.2).
+            Erst jetzt weißt du, dass dich jemand gehört hat.
+        - text: make straight-in
+          role: instruction
+          note: Deine Bitte ist genehmigt – gerade in den Endanflug.
+        - text: "runway {wx.runway|spoken}"
+          role: value
+          note: Die Piste steht vor der Freigabe, damit du sofort hörst, wofür sie gilt.
+        - text: "wind {wx.wind|spoken}"
+          role: value
+          note: Beim US-Militär gehört der Wind in jede Landefreigabe (FAA JO 7110.65, 3-10-5). Zurückgelesen wird er nicht.
+        - { text: cleared to land, role: instruction, note: Landefreigabe. Den Rettungsdienst alarmiert der Tower von sich aus. }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: straight-in, role: instruction, optional: true, free: true }
+        - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
+        - { text: cleared to land, role: instruction, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g3-mayday-downwind
+  title: Triebwerksausfall im Gegenanflug
+  context: >-
+    Du fliegst die Platzrunde von {af.name}, der Tower ist besetzt. Mitten im Gegenanflug setzt das Triebwerk aus. Die
+    Piste liegt querab. Jetzt zählt jede Sekunde: Fliegen geht vor, der Funk ist kurz.
+  freq: "Tower · {af.twr} {af.twr.band}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: vmc }
+    side: { oneOf: [left, right] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "mayday, mayday, mayday", role: proword, critical: true, note: "Notlage – alle anderen auf der Frequenz schweigen jetzt." }
+        - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: engine failure, role: info, critical: true, note: Was los ist. }
+        - text: "{side} downwind runway {wx.runway|spoken}"
+          role: position
+          critical: true
+          alt: ["{side} downwind", "midfield {side} downwind runway {wx.runway|spoken}", "midfield {side} downwind"]
+          note: >-
+            Wo du bist – mit den Namen der Platzrunde. Die kennen alle auf der Frequenz, und alle wissen sofort, wo sie dich
+            suchen müssen.
+        - text: landing
+          role: intent
+          critical: true
+          alt: ["landing runway {wx.runway|spoken}", "turning base"]
+          note: Was du vorhast. Der Tower räumt dir die Piste frei.
+    - speaker: "{af.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: roger mayday, role: proword }
+        - { text: "runway {wx.runway|spoken}", role: value }
+        - { text: "wind {wx.wind|spoken}", role: value }
+        - text: cleared to land
+          role: instruction
+          note: >-
+            Du bist Nummer eins. Die anderen in der Runde schickt der Tower aus dem Weg – verlängern, durchstarten,
+            warten.
+
+# Nur als Hörprobe in der Übung g3-notlandung-tap-hear: ein anderer Pilot meldet seinen Notfall im Queranflug bzw.
+# Endanflug. af, wx und side bekommen die Werte der Zeichnung.
+- id: g3-mayday-base
+  title: Triebwerksausfall im Queranflug
+  context: Ein anderer Pilot meldet einen Triebwerksausfall im Queranflug.
+  freq: "Tower · {af.twr} {af.twr.band}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: vmc }
+    side: { oneOf: [left, right] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "mayday, mayday, mayday", role: proword, critical: true }
+        - { text: "{af.name} Tower", role: addressee, alt: ["Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: engine failure, role: info, critical: true }
+        - { text: "{side} base runway {wx.runway|spoken}", role: position, critical: true, alt: ["{side} base"] }
+        - { text: landing, role: intent, critical: true }
+
+- id: g3-mayday-final
+  title: Triebwerksausfall im Endanflug
+  context: Ein anderer Pilot meldet einen Triebwerksausfall im Endanflug.
+  freq: "Tower · {af.twr} {af.twr.band}"
+  place: "Platzrunde {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: vmc }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "mayday, mayday, mayday", role: proword, critical: true }
+        - { text: "{af.name} Tower", role: addressee, alt: ["Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: engine failure, role: info, critical: true }
+        - { text: "final runway {wx.runway|spoken}", role: position, critical: true, alt: ["short final runway {wx.runway|spoken}", "final"] }
+        - { text: landing, role: intent, critical: true }
+
+- id: g3-sfo
+  title: Flameout-Anflug üben – SFO mit Tower
+  context: >-
+    Mit einem einmotorigen Jet übst du den Anflug ohne Triebwerk: Das Triebwerk läuft im Leerlauf, geflogen wird die
+    Spirale über High Key, Low Key und Base Key. Geübt wird nur bei Tag, guter Sicht und mit besetztem Tower, aufgesetzt
+    wird nicht – am Ende steht ein Low Approach.
+  freq: "Tower · {af.twr} {af.twr.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: vmc }
+    nm: { oneOf: [{ text: "10", spoken: one zero }, { text: "12", spoken: one two }, { text: "15", spoken: one five }] }
+    dir: { number: cardinal }
+    # High Key laut BMS-Trainingshandbuch (F-16) 7.000–10.000 ft über dem Platz, je nach Gewicht
+    hk: { number: altitude, range: [7000, 10000], step: 500, above: { airfield: af, add: 7000 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{nm|spoken} miles {dir}", role: position, critical: true, note: Wo du bist. }
+        - text: request SFO
+          role: request
+          critical: true
+          alt: ["request simulated flameout", "request SFO runway {wx.runway|spoken}", "request high key"]
+          note: >-
+            SFO heißt Simulated Flameout, geübter Triebwerksausfall. Wie man ihn anfragt, legt der Platz in seinem
+            Verfahren fest – diese Form ist Praxis, kein vorgeschriebener Wortlaut.
+        - text: "high key {hk|spoken}"
+          role: value
+          critical: true
+          alt: ["high key altitude {hk|spoken}"]
+          note: >-
+            Die Höhe, in der du über dem Platz einsteigst. Der Tower braucht sie, bevor er den Anflug genehmigt – so steht
+            es in FAA JO 7110.65, 3-10-13.
+    - speaker: "{af.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: report high key
+          role: instruction
+          note: Genehmigt – melde dich, wenn du am Einstiegspunkt über der Piste bist.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: high key
+          role: position
+          critical: true
+          note: Über der Piste, etwa ein Drittel hinter ihrem Anfang. Von hier geht es in der Spirale abwärts.
+    - speaker: "{af.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: report low key, role: instruction }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: low key
+          role: position
+          critical: true
+          note: Im Gegenanflug, querab der Stelle, an der du aufsetzen würdest.
+    - speaker: "{af.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "runway {wx.runway|spoken}", role: value }
+        - { text: "wind {wx.wind|spoken}", role: value }
+        - text: cleared low approach
+          role: instruction
+          note: >-
+            An Low Key kommt die Freigabe (JO 7110.65, 3-10-13). Beim Üben ist es ein Low Approach: tief über die Piste,
+            ohne aufzusetzen (AFMAN 11-2F-16 V3, 7.11.2.3).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: base key
+          role: position
+          critical: true
+          note: In der Mitte der Kurve in den Endanflug.
+        - text: gear down
+          role: info
+          critical: true
+          note: Beim SFO meldest du das Fahrwerk hier, am Base Key (AFMAN 11-2F-16 V3, 3.16).
+        - text: low approach
+          role: intent
+          critical: true
+          alt: ["low approach only"]
+          note: >-
+            Deine Absicht. Diese drei Meldungen – High Key, Low Key und Base Key mit Fahrwerk und Absicht – verlangt die US
+            Air Force mindestens (AFMAN 11-2F-16 V3, 7.11.2.4).
+
+- id: g3-approach-end-cable
+  title: Das Fangseil am Pistenanfang anfordern
+  context: >-
+    Den Notfall hast du schon erklärt: Die Hydraulik ist ausgefallen, auf die Radbremsen ist kein Verlass. Dein Jet hat
+    einen Fanghaken. Statt bis ans Ende der Piste zu rollen, willst du gleich nach dem Aufsetzen ins Seil am Pistenanfang.
+  freq: "Tower · {af.twr} {af.twr.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: vmc }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: request approach-end cable
+          role: request
+          critical: true
+          alt: ["request approach end cable", "request the approach-end cable", "request approach-end cable runway {wx.runway|spoken}"]
+          note: >-
+            Nur „cable“ oder „barrier“ heißt für den Tower: das Seil bzw. Netz am Bahnende. Das Seil am Pistenanfang musst du
+            ausdrücklich verlangen (FAA JO 7110.65, 3-3-6).
+    - speaker: "{af.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: cable indicates up
+          role: info
+          note: >-
+            So meldet der Tower, was seine Anzeige sagt: Das Seil steht oben. Ob es wirklich liegt, sieht er von dort nicht –
+            daher „indicates“.
+        - { text: "runway {wx.runway|spoken}", role: value }
+        - { text: "wind {wx.wind|spoken}", role: value }
+        - { text: cleared to land, role: instruction }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: cable up, role: info, optional: true, free: true, alt: ["cable indicates up"] }
+        - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
+        - { text: cleared to land, role: instruction, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+# ------------------------------------------------------------ Anderen helfen (g3-helfen)
+- id: g3-relay
+  title: Funkspruch weiterleiten – Relais für ein tiefes Flugzeug
+  context: >-
+    Du fliegst hoch und hörst Approach und ein anderes Flugzeug, das tief hinter einem Kamm fliegt. Approach hört den
+    anderen nicht. Also reichst du die Meldung weiter – und die Antwort zurück.
+  layer: community
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "Unterwegs nach {af.name}"
+  vars:
+    af: { pool: airfields }
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [2, 8] }
+    onm: { oneOf: [{ text: "20", spoken: two zero }, { text: "25", spoken: two five }, { text: "30", spoken: three zero }] }
+    odir: { number: cardinal }
+    oalt: { number: altitude, range: [1500, 2500], step: 500, above: { airfield: af, add: 1000 } }
+    sq: { number: squawk }
+  transmissions:
+    - speaker: "{oth} {othNum}-1"
+      note: Approach antwortet nicht – das andere Flugzeug ist zu tief, der Kamm liegt zwischen ihm und der Antenne.
+      segments:
+        - { text: "{af.name} Approach", role: addressee }
+        - { text: "{oth} {othNum|spoken} one", role: callsign }
+        - { text: "{onm|spoken} miles {odir}", role: position }
+        - { text: "{oalt|spoken}", role: value }
+        - { text: inbound for landing, role: intent }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "relay from {oth} {othNum|spoken} one"
+          role: info
+          critical: true
+          alt: ["relay for {oth} {othNum|spoken} one", "relaying for {oth} {othNum|spoken} one", "relaying {oth} {othNum|spoken} one"]
+          note: >-
+            Wessen Meldung das ist. Ohne diesen Teil hielte der Lotse sie für deine. Einen festen Wortlaut gibt es dafür
+            nicht – wichtig ist, dass die Quelle drinsteht.
+        - text: "{onm|spoken} miles {odir}"
+          role: position
+          critical: true
+          note: Die Position des anderen, nicht deine – genau so, wie sie gefunkt wurde.
+        - { text: "{oalt|spoken}", role: value, critical: true }
+        - { text: inbound for landing, role: intent, alt: ["landing", "inbound"] }
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "relay to {oth} {othNum|spoken} one"
+          role: instruction
+          note: Der Lotse nimmt das Angebot an. Was jetzt kommt, gibst du wörtlich weiter.
+        - text: "squawk {sq|spoken}"
+          role: instruction
+          note: Ein Code, damit Approach das andere Flugzeug auf dem Radar findet, sobald es höher oder näher ist.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{oth} {othNum|spoken} one", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "relay from {af.name} Approach"
+          role: info
+          critical: true
+          alt: ["{af.name} Approach advises", "{af.name} Approach requests", "from {af.name} Approach", "Approach advises", "relay from Approach"]
+          note: >-
+            Die Quelle zuerst. Die FAA verlangt das von Lotsen, die etwas weitergeben (JO 7110.65, 2-4-7); bei Freigaben
+            über Dritte heißt es „ATC clears“, „ATC advises“ oder „ATC requests“ (4-2-2).
+        - text: "squawk {sq|spoken}"
+          role: instruction
+          critical: true
+          note: Wörtlich, ohne etwas wegzulassen oder umzuformulieren (JO 7110.65, 4-2-4).
+    - speaker: "{oth} {othNum}-1"
+      segments:
+        - { text: "squawk {sq|spoken}", role: value }
+        - { text: "{oth} {othNum|spoken} one", role: callsign }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Approach", role: addressee, optional: true, alt: ["Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{oth} {othNum|spoken} one squawking {sq|spoken}"
+          role: info
+          critical: true
+          alt: ["{oth} {othNum|spoken} one squawk {sq|spoken}", "{oth} {othNum|spoken} one read back squawk {sq|spoken}"]
+          note: >-
+            Die Quittung des anderen geht zurück an Approach. Erst dann ist klar, dass die Anweisung richtig angekommen ist
+            (Annex 10, 5.2.3.2.3).
+
+- id: g3-distress-heard
+  title: Ein Mayday, das nicht dir gilt
+  context: >-
+    Auf der Frequenz von Approach ruft ein anderes Flugzeug Mayday. Approach antwortet sofort. Für dich heißt das: zuhören,
+    schweigen – und mitdenken, ob du helfen kannst.
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "Unterwegs nach {af.name}"
+  vars:
+    af: { pool: airfields }
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [2, 8] }
+    oemerg: { oneOf: [engine failure, fire light, dual hydraulic failure] }
+    onm: { oneOf: [{ text: "15", spoken: one five }, { text: "20", spoken: two zero }, { text: "25", spoken: two five }] }
+    odir: { number: cardinal }
+    oalt: { number: altitude, range: [3000, 6000], step: 500, above: { airfield: af, add: 2000 } }
+  transmissions:
+    - speaker: "{oth} {othNum}-1"
+      segments:
+        - { text: "mayday, mayday, mayday", role: proword, note: Ab jetzt schweigen alle anderen auf dieser Frequenz. }
+        - { text: "{af.name} Approach", role: addressee }
+        - { text: "{oth} {othNum|spoken} one", role: callsign }
+        - { text: "{oemerg}", role: info }
+        - { text: "returning to {af.name}", role: intent }
+        - { text: "{onm|spoken} miles {odir}", role: position }
+        - { text: "{oalt|spoken}", role: value }
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{oth} {othNum|spoken} one", role: addressee }
+        - text: roger mayday
+          role: proword
+          note: Die gerufene Stelle hat bestätigt und führt jetzt den Notfunk. Du bleibst still und hörst weiter zu.
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: all stations, role: addressee, note: An alle auf der Frequenz. }
+        - { text: "{af.name} Approach", role: callsign }
+        - text: stop transmitting
+          role: instruction
+          note: >-
+            Funkstille. Das dürfen nur das Flugzeug in Not und die Stelle, die den Notfunk führt (Annex 10, 5.3.2.3). Nicht
+            quittieren – schweigen ist die Antwort.
+        - { text: mayday, role: proword }
+
+- id: g3-mayday-relay
+  title: Mayday weitergeben, wenn niemand antwortet
+  context: >-
+    Ein anderes Flugzeug ruft Mayday und Approach, aber es kommt keine Antwort – Approach hört den Notruf offenbar nicht.
+    Du hast ihn klar verstanden. Dann bist du dran: Du gibst den Notruf weiter und sagst deutlich, dass nicht du in Not
+    bist.
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "Unterwegs nach {af.name}"
+  vars:
+    af: { pool: airfields }
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [2, 8] }
+    oemerg:
+      oneOf:
+        - { text: Triebwerksausfall, spoken: engine failure }
+        - { text: Feuerwarnleuchte, spoken: fire light }
+    onm: { oneOf: [{ text: "15", spoken: one five }, { text: "20", spoken: two zero }, { text: "25", spoken: two five }] }
+    odir: { number: cardinal }
+    oalt: { number: altitude, range: [2000, 4000], step: 500, above: { airfield: af, add: 1500 } }
+  transmissions:
+    - speaker: "{oth} {othNum}-1"
+      note: Danach bleibt es still – Approach antwortet nicht.
+      segments:
+        - { text: "mayday, mayday, mayday", role: proword }
+        - { text: "{af.name} Approach", role: addressee }
+        - { text: "{oth} {othNum|spoken} one", role: callsign }
+        - { text: "{oemerg|spoken}", role: info }
+        - { text: forced landing, role: intent }
+        - { text: "{onm|spoken} miles {odir} of {af.name}", role: position }
+        - { text: "{oalt|spoken}", role: value }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: mayday, mayday, mayday
+          role: proword
+          critical: true
+          note: Auch weitergegeben beginnt der Notruf mit Mayday – er hat denselben Vorrang.
+        - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "relaying mayday from {oth} {othNum|spoken} one"
+          role: info
+          critical: true
+          alt: ["mayday relay from {oth} {othNum|spoken} one", "relay mayday from {oth} {othNum|spoken} one", "have intercepted mayday from {oth} {othNum|spoken} one"]
+          note: >-
+            Der wichtigste Teil: Nicht du bist in Not, sondern das andere Flugzeug. Annex 10 verlangt nur, dass das klar gesagt wird
+            (5.3.2.1.1, Note 1 f). Das britische Funkhandbuch CAP 413 sagt „have intercepted mayday from …“ –
+            „intercepted“ heißt hier „aufgefangen“, nicht „abgefangen“.
+        - { text: "{oemerg|spoken}", role: info, critical: true, note: Die Notlage des anderen. }
+        - { text: forced landing, role: intent, note: Die Absicht des anderen. }
+        - text: "{onm|spoken} miles {odir} of {af.name}"
+          role: position
+          critical: true
+          alt: ["{onm|spoken} miles {odir}"]
+          note: Die Position des anderen, so wie sie gefunkt wurde.
+        - { text: "{oalt|spoken}", role: value, critical: true, note: Die Höhe des anderen. }
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: roger your relayed mayday
+          role: proword
+          note: >-
+            Angekommen. Ab jetzt führt Approach den Notfunk. Ist das andere Flugzeug dort weiterhin nicht zu hören, kann
+            Approach dich bitten, das Relais zu bleiben.
+
+- id: g3-elt-report
+  title: Notsender auf Guard melden
+  context: >-
+    Auf dem Guard-Empfänger hörst du einen Heulton, der immer wieder von hoch nach tief gleitet: ein Notsender. Du meldest ihn bei der
+    Flugsicherung, mit der du gerade sprichst – mit den Positionen, an denen du ihn gehört hast.
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "Unterwegs nach {af.name}"
+  vars:
+    af: { pool: airfields }
+    gf:
+      oneOf:
+        - { text: "243.0", spoken: two four three point zero }
+        - { text: "121.5", spoken: one two one point five }
+    d1: { oneOf: [{ text: "25", spoken: two five }, { text: "30", spoken: three zero }, { text: "35", spoken: three five }] }
+    dir1: { number: cardinal }
+    d2: { oneOf: [{ text: "8", spoken: eight }, { text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
+    dir2: { number: cardinal, distinctFrom: [dir1] }
+    alt: { number: altitude, range: [6000, 9000], step: 500, above: { airfield: af, add: 4000 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "ELT signal on {gf|spoken}"
+          role: info
+          critical: true
+          alt: ["ELT on {gf|spoken}", "emergency beacon on {gf|spoken}", "ELT signal on guard", "ELT on guard"]
+          note: >-
+            Was du hörst und auf welcher Frequenz. ELT heißt Emergency Locator Transmitter, der Notsender eines Flugzeugs.
+            Die Frequenz gehört dazu – 121.5 oder 243.0 (FAA AIM 6-2-4).
+        - text: "first heard {d1|spoken} miles {dir1} of {af.name}"
+          role: position
+          critical: true
+          alt: ["first heard {d1|spoken} miles {dir1}"]
+          note: Wo du ihn zum ersten Mal gehört hast.
+        - text: "strongest {d2|spoken} miles {dir2} of {af.name}"
+          role: position
+          critical: true
+          alt: ["strongest {d2|spoken} miles {dir2}", "strongest signal {d2|spoken} miles {dir2} of {af.name}", "maximum signal {d2|spoken} miles {dir2} of {af.name}"]
+          note: >-
+            Wo er am lautesten war. Aus mehreren solchen Punkten grenzt die Rettungsleitstelle die Stelle ein.
+        - text: "{alt|spoken}"
+          role: value
+          critical: true
+          note: Deine Höhe – sie bestimmt, wie weit du den Sender hören kannst.
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: roger, role: proword }
+        - text: report when you lose the signal
+          role: instruction
+          note: Auch der Punkt, an dem das Signal verschwindet, gehört in die Meldung (AIM 6-2-4).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: wilco, role: proword, critical: true, note: "Verstanden, wird gemacht." }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g3-pilot-down
+  title: Pilot down – Meldung von über der Stelle
+  context: >-
+    Ein anderes Flugzeug in deiner Nähe ist abgestürzt, die Besatzung ist ausgestiegen, du siehst einen Fallschirm. Du
+    bleibst über der Stelle und meldest Approach sofort, was passiert ist.
+  layer: community
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "Über der Absturzstelle"
+  vars:
+    af: { pool: airfields }
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    othNum: { int: [2, 8] }
+    d: { oneOf: [{ text: "15", spoken: one five }, { text: "20", spoken: two zero }, { text: "30", spoken: three zero }] }
+    dir: { number: cardinal }
+    alt: { number: altitude, range: [6000, 9000], step: 1000, above: { airfield: af, add: 4000 } }
+    fuel: { int: [20, 40], step: 5 }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: mayday, mayday, mayday
+          role: proword
+          critical: true
+          note: >-
+            Ein Mensch ist in Not – also Mayday, auch wenn es nicht um dich geht. Dass nicht du betroffen bist, sagt der
+            nächste Teil.
+        - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{oth} {othNum|spoken} one ejected"
+          role: info
+          critical: true
+          alt: ["{oth} {othNum|spoken} one has ejected", "{oth} {othNum|spoken} one bailed out"]
+          note: Wer und was – klar getrennt von dir.
+        - text: "{d|spoken} miles {dir} of {af.name}"
+          role: position
+          critical: true
+          alt: ["{d|spoken} miles {dir}"]
+          note: >-
+            Wo – so genau wie möglich, bezogen auf einen Punkt, den alle kennen. Die US Air Force nennt das „Mark“: die
+            letzte bekannte Position festhalten und weitergeben (AFMAN 11-2F-16 V3, 7.12.3).
+        - text: one parachute
+          role: info
+          alt: ["one good chute", "good chute", "parachute seen"]
+          note: Gibt es Überlebende? Ein offener Schirm ist die wichtigste Nachricht für die Retter.
+        - text: "orbiting overhead {alt|spoken}"
+          role: intent
+          alt: ["orbiting overhead at {alt|spoken}", "remaining overhead {alt|spoken}", "overhead {alt|spoken}"]
+          note: >-
+            Was du tust: über der Stelle kreisen, oberhalb des Fallschirms, und die Retter heranführen (FAA AIM 6-2-6).
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: roger mayday, role: proword }
+        - text: say fuel remaining
+          role: instruction
+          note: Wie lange du bleiben kannst – danach richtet sich, wann jemand anderes übernehmen muss.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{fuel|spoken} minutes"
+          role: value
+          critical: true
+          alt: ["{fuel|spoken} minutes of fuel", "fuel {fuel|spoken} minutes", "{fuel|spoken} minutes to bingo"]
+          note: >-
+            Treibstoff in Minuten, nicht in Pfund (FAA AIM 6-3-2). Über deinen Bingo-Wert hinaus bleibst du nicht – sonst
+            braucht bald jemand für dich Hilfe.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }

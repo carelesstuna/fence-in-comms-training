@@ -130,7 +130,7 @@ export function targetStep(steps: readonly PlayStep[], target: ExplainTarget): n
   const k = steps.findIndex((s) =>
     target.kind === 'drill'
       ? s.kind === 'drill' && s.drillId === target.id
-      : s.kind === 'scenario' && s.scenarioId === target.id,
+      : s.kind === 'scenario' && (s.scenarioId === target.id || !!s.pick?.includes(target.id)),
   )
   return k >= 0 ? k : null
 }

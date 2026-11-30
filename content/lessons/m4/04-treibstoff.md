@@ -1,7 +1,7 @@
 ---
 id: m4-l4
 module: g4
-order: 7
+order: 8
 title: Treibstoff im Verband – ops check, state, joker, bingo
 summary: Treibstoff melden, den niedrigsten Stand weitergeben und joker und bingo zur rechten Zeit rufen.
 minutes: 10
@@ -134,8 +134,8 @@ Wie man dabei die Raketen eines ganzen Flights zusammenfasst, regelt ebenfalls d
 Beide Werte stehen im Missionsbriefing:
 
 - **Bingo** – der Stand, den du für Heimflug und Landung samt Reserve brauchst. Spätestens jetzt geht es
-  zurück. Am Träger ist damit meist der Weg zum Ausweichflugplatz gemeint (mehr im später geplanten
-  Modul Z4, Trägerbetrieb).
+  zurück. Am Träger ist damit meist der Weg zum Ausweichflugplatz gemeint (mehr in
+  Modul Z4, Lektion 5).
 - **Joker** – eine Schwelle **über** Bingo. Ab hier beendest du das laufende Ereignis – du löst dich vom
   Gefecht oder brichst ab – und fängst kein neues an. Der Rest reicht für den übrigen Flug, ohne dass Bingo
   mitten im Einsatz kommt. Es kann auch mehrere Joker-Stände geben.

@@ -35,7 +35,7 @@ nacheinander, mit kurzer Pause dazwischen.
 Zwei Dinge machen einen Funkspruch schwer verständlich, und sie klingen verschieden:
 
 - **Rauschen** ist gleichmäßig. Es kommt vom Empfänger selbst und wird lauter, je schwächer das Signal ist, also mit
-  der Entfernung, am Rand des Funkhorizonts oder hinter einem Berg (Modul 1, Lektion 8).
+  der Entfernung, am Rand des Funkhorizonts (Modul 1, Lektion 8) oder hinter einem Berg (Modul 2, Lektion 16).
 - **Störungen** sind unruhig: Knacken und Prasseln, kurze Aussetzer, ein Schwund, bei dem die Stimme an- und
   abschwillt, manchmal ein leises Pfeifen von einem fremden Sender. Sie kommen von Gewittern, Zündanlagen, anderen
   Sendern und einem wackeligen Signalweg.

@@ -62,8 +62,8 @@ Cockpit können oft mehr (siehe die Kästen unten).
 brauchst du, sobald du mit zivilen Stellen sprichst. **VHF-FM** ist der Bereich der Heeresfunkgeräte.
 Wer Luftnahunterstützung fliegt, will die Soldaten am Boden direkt erreichen. Die Seite
 [Frequenzbänder, Modulation und Reichweite](/wissen/frequenzbaender-und-reichweite) fasst Bänder, AM gegen FM und die
-Reichweite zusammen. Warum VHF und UHF nur bis zum Horizont tragen und Berge abschatten, steht in Modul 1, Lektion 8
-(Funk und Physik).
+Reichweite zusammen. Warum VHF und UHF nur bis zum Horizont tragen, steht in Modul 1, Lektion 8 (Funk und Physik), wie Berge
+abschatten in Modul 2, Lektion 16.
 
 Und der **eigene Flight**? Dafür gibt es keine feste Regel – welches Gerät er nutzt, legt der **:term[Comm Plan]** im Briefing fest – die Liste, wer auf welcher Frequenz funkt. In der F-16 läuft er meist über VHF, das DCS-Handbuch der A-10C nennt UHF.
 
@@ -173,7 +173,7 @@ mithören (Modul 3, Lektion 1). Tippe die Wörter an, wenn du sie im Kasten brau
   ICS (:term[Intercom], die Bordsprechanlage), UHF 1 und UHF 2, der RIO mit dem Wahlschalter XMTR SEL und
   drückt die Fußtaste.
 - Wer welches Gerät **einstellt**, ist also fest verteilt, wer wann **spricht**, klärt die Besatzung
-  (später geplantes Modul Z1, Mehrsitzer-Crew).
+  (Modul Z1, Lektion 1, „Wer spricht wo?“).
 :::
 
 :::aircraft{aircraft=f4}

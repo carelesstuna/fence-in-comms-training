@@ -1,0 +1,124 @@
+# Modul 3, Checkride (g3-checkride), Notlage „Funkausfall“: Im Anflug fällt der Empfänger aus. Radio Check ohne Antwort,
+# Squawk 7600, blind senden auf der Tower-Frequenz, Lichtzeichen des Towers in der Luft und am Boden deuten.
+# Wortlaut wie in g3-blind-receiver (ICAO Annex 10 Vol II 5.2.2.7, FAA AIM 4-2-13), Lichtzeichen nach FAA AIM 4-3-13.
+id: g3-s2-funkausfall
+title: "Notlage unterwegs: Funkausfall vor {dest.name}"
+summary: Der Empfänger schweigt – 7600, blind senden und mit den Lichtzeichen des Towers landen und rollen.
+sources:
+  - title: "FAA AIM 4-2-13 – Communications with Tower when Aircraft Transmitter or Receiver or Both are Inoperative"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_2.html
+  - title: "FAA AIM 4-3-13 – Traffic Control Light Signals; 6-4-2 – VFR Conditions"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html
+  - title: "ICAO Annex 10, Volume II, 5.2.2.7 – Transmitting blind"
+vars:
+  dest: { pool: airfields }
+  wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
+  cpd: { commplan: true, airfield: dest }
+  alt: { number: altitude, range: [2500, 4500], step: 500, above: { airfield: dest, add: 1500 } }
+  nm: { oneOf: [{ text: "8", spoken: eight }, { text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
+  dir: { number: cardinal }
+place: "Im Anflug auf {dest.name}"
+sketch: { airfield: dest, weather: wxd, kind: pattern, side: left, atc: tower }
+kneeboard:
+  title: "Kneeboard {dest.name}"
+  commplan: cpd
+  stations: [atis, approach, tower, ground]
+  airfield: dest
+  rows:
+    - { label: Route, value: "VFR to {dest.name}, left traffic" }
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card. Am Zielplatz: UHF-Preset 2 Ground, 3 Tower, 4 Approach, ATIS auf VHF 2."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
+steps:
+  - stage: Stille
+    pos: inbound
+    tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}", channel: "{cpd.approach.channel}" }
+    situation: >-
+      Seit ein paar Minuten ist es auf der Approach-Frequenz still – auch die anderen Flugzeuge hörst du nicht mehr.
+      Lautstärke, Rauschsperre und Stecker hast du geprüft, du bist hoch genug, kein Berg dazwischen.
+    task: Stell Approach noch einmal ein und mach einen Radio Check.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – radio check
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Approach", role: addressee, alt: ["Approach", "{dest.alias} Approach"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: radio check, role: request, critical: true, alt: ["radio check, how do you read", "how do you read"] }
+    explain: >-
+      Keine Antwort. Funkschatten und Bedienfehler hast du ausgeschlossen – du gehst von einem Ausfall des Empfängers
+      aus. Ob dein Sender noch geht, weißt du nicht.
+
+  - stage: Stille
+    pos: inbound
+    situation: Auch auf deinen Radio Check kommt nichts. Du fliegst weiter nach Sicht zum Zielplatz.
+    task: Stell den Transponder auf den passenden Code.
+    form:
+      prompt: "Welcher Code kommt jetzt in den Transponder?"
+      fields:
+        - { label: Transponder-Code, accept: ["7600", "seven six zero zero"], placeholder: vierstellig }
+    explain: >-
+      7600 heißt Funkausfall. Auf dem Weg dorthin keine 7500 oder 7700 durchdrehen – die lösen kurz falschen Alarm aus.
+      Unter VFR fliegst du weiter nach Sicht und landest, sobald es vernünftig geht.
+
+  - stage: Blind senden
+    pos: inbound
+    tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}", channel: "{cpd.tower.channel}" }
+    situation: >-
+      Rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft**. Vielleicht geht dein Sender noch – dann hört dich der
+      Tower, auch wenn du ihn nicht hörst.
+    task: Stell den Tower ein und sende blind, was du vorhast.
+    you:
+      mode: type
+      hint: Ankündigung – Adressat – Rufzeichen – Position – Höhe – Absicht – Bitte
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: transmitting blind due to receiver failure, role: proword, critical: true, weak: ["transmitting blind"], weakNote: "Weißt du, dass der Empfänger tot ist, sag es dazu: „due to receiver failure“." }
+          - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{nm|spoken} miles {dir}", role: position, critical: true, alt: ["{nm|spoken} miles {dir} of the field"] }
+          - { text: "{alt|spoken}", role: value, optional: true }
+          - { text: inbound for landing, role: intent, critical: true, alt: ["landing", "inbound full stop", "full stop"] }
+          - { text: request light signals, role: request, alt: ["request light gun signals", "request light gun", "request control by light signals"] }
+    explain: >-
+      Nach ICAO sendest du die ganze Meldung zweimal. Dann beobachtest du den Tower: Ab jetzt spricht er mit dir per
+      Lichtzeichen.
+
+  - stage: Lichtzeichen
+    pos: downwind
+    situation: >-
+      Du bist in den linken Gegenanflug von Runway **{wxd.runway}** eingeflogen. Vom Tower blinkt dir ein **grünes Licht**
+      entgegen.
+    task: Was bedeutet das Signal in der Luft? Antworte mit dem Wortlaut der FAA (englisch).
+    form:
+      prompt: "Grünes Blinklicht vom Tower – du bist in der Luft."
+      fields:
+        - { label: Bedeutung (englisch), accept: ["return for landing", "return for landing, to be followed by steady green"] }
+    explain: >-
+      „return for landing“: Komm zur Landung zurück – die eigentliche Landefreigabe ist das grüne Dauerlicht. Bei Tag
+      bestätigst du in der Luft mit Flächenwackeln, bei Nacht mit den Landescheinwerfern.
+
+  - stage: Lichtzeichen
+    pos: final
+    situation: Im Endanflug richtet der Tower ein **grünes Dauerlicht** auf dich.
+    task: Was bedeutet das Signal jetzt? Antworte mit dem Wortlaut der FAA (englisch).
+    form:
+      prompt: "Grünes Dauerlicht vom Tower – du bist im Endanflug."
+      fields:
+        - { label: Bedeutung (englisch), accept: ["cleared to land"] }
+    explain: Grünes Dauerlicht in der Luft heißt „cleared to land“ – deine Landefreigabe ohne Funk.
+
+  - stage: Am Boden
+    pos: clear
+    situation: Gelandet und von der Piste herunter. Vom Tower blinkt wieder ein **grünes Licht**.
+    task: Was bedeutet das Signal am Boden? Antworte mit dem Wortlaut der FAA (englisch).
+    form:
+      prompt: "Grünes Blinklicht vom Tower – du stehst am Boden."
+      fields:
+        - { label: Bedeutung (englisch), accept: ["cleared for taxi", "cleared to taxi"] }
+    explain: >-
+      Am Boden heißt grünes Blinken „cleared for taxi“: Du darfst rollen. Am Boden bestätigst du bei Tag mit Querruder oder
+      Seitenruder, bei Nacht mit dem Licht.

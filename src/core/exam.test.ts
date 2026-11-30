@@ -27,11 +27,11 @@ function fake(opts: { size: number; pool: Record<string, { sims?: string[]; type
 }
 
 describe('Modulprüfung: Pool', () => {
-  it('Modul 1, 2 und 3 haben eine Prüfung, geplante Module nicht', () => {
+  it('Modul 1, 2 und 3 haben eine Prüfung, Module ohne Prüfungseintrag (Z2) nicht', () => {
     expect(hasExam(index, 'g1')).toBe(true)
     expect(hasExam(index, 'g2')).toBe(true)
     expect(hasExam(index, 'g3')).toBe(true)
-    expect(hasExam(index, 'z-crew')).toBe(false)
+    expect(hasExam(index, 'z-warbirds')).toBe(false)
   })
 
   for (const m of examModules) {
@@ -100,11 +100,11 @@ describe('Modulprüfung: Auswahl', () => {
     expect(maxPerLesson(13, 15)).toBe(MAX_PER_LESSON)
     expect(maxPerLesson(1, 4)).toBe(4)
     expect(maxPerLesson(2, 5)).toBe(3)
-    // Modul 3 hat vorerst nur die Guard-Lektion: die ganze Prüfung kommt aus ihr
+    // Modul 3: jede Lektion mit Prüfungsfragen ist vertreten (der Checkride hat keine)
     const g3 = index.modules.get('g3')!
     const picked = pickExam(index, 'g3', createRng('g3'))
     expect(picked).toHaveLength(g3.exam!.size)
-    expect(new Set(picked.map((q) => q.lessonId))).toEqual(new Set(g3.lessons))
+    expect(new Set(picked.map((q) => q.lessonId))).toEqual(new Set(g3.lessons.filter((l) => l !== 'g3-checkride')))
   })
 
   it('gleicher Seed, gleiche Prüfung; andere Seeds, andere Zusammenstellung', () => {
@@ -115,7 +115,7 @@ describe('Modulprüfung: Auswahl', () => {
   })
 
   it('ohne Prüfungseintrag im Lehrplan gibt es keine Fragen', () => {
-    expect(pickExam(index, 'z-crew', createRng('x'))).toEqual([])
+    expect(pickExam(index, 'z-warbirds', createRng('x'))).toEqual([])
     expect(pickExam(index, 'gibt-es-nicht', createRng('x'))).toEqual([])
   })
 
@@ -274,7 +274,7 @@ describe('Modulprüfung: Fortschritt', () => {
   })
 
   it('Module ohne Prüfung: nie bestanden', () => {
-    expect(applyExamResult(index, EMPTY_PROGRESS, 'z-crew', 1).passed).toBe(false)
+    expect(applyExamResult(index, EMPTY_PROGRESS, 'z-warbirds', 1).passed).toBe(false)
   })
 
   it('weiß, womit ein Modul erledigt ist (P1-19: Einstufung ist nicht „per Lektionen“)', () => {

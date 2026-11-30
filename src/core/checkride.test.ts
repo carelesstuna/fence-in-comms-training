@@ -62,14 +62,15 @@ describe('Ränge mit Checkride', () => {
     expect(p.checkrides.wingman).toMatchObject({ attempts: 1, passed: false, bestScore: 0.6 })
 
     p = applyCheckrideResult(p, 'wingman', 0.9, true)
-    // Wingman per Checkride, Element Lead (1200 XP, ohne Checkride) gleich mit
-    expect(rankFor(idx, p).current.id).toBe('element-lead')
+    // Wingman per Checkride; Element Lead (1200 XP) verlangt seinen eigenen Checkride (Modul 5)
+    expect(rankFor(idx, p).current.id).toBe('wingman')
+    expect(rankFor(idx, p).next?.id).toBe('element-lead')
     expect(checkrideStatus(idx, p, 'wingman')!.state).toBe('passed')
 
     // Ein späterer schlechter Versuch nimmt den Rang nicht weg
     p = applyCheckrideResult(p, 'wingman', 0.2, false)
     expect(p.checkrides.wingman).toMatchObject({ attempts: 3, passed: true, bestScore: 0.9, score: 0.2 })
-    expect(rankFor(idx, p).current.id).toBe('element-lead')
+    expect(rankFor(idx, p).current.id).toBe('wingman')
   })
 
   it('alter Fortschritt ohne checkrides-Feld bricht nichts', () => {

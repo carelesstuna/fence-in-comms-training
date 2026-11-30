@@ -38,7 +38,7 @@ kaputte Querverweise. Dazu gehören fehlende Übungen, unbekannte Platzhalter un
 - **Querverweise:** Auf Lektionen verweist du mit „Modul N, Lektion M“. N ist der Code aus `curriculum.yaml` (1–5,
   Z1–Z4, E1–E3, GM), M zählt die Position im Modul wie die App, nicht die ID (`m3-l1` steht in Modul 2 an
   Position 5). Hangar-Karten nennst du mit Titel und Ort. Geplante Module ohne Lektionen stehen immer mit „später
-  geplant“ davor („im später geplanten Modul Z4 (Trägerbetrieb)“). Ein Test (`src/core/querverweise.test.ts`) prüft
+  geplant“ davor („im später geplanten Modul E2 (Luftkampf im Verband)“). Ein Test (`src/core/querverweise.test.ts`) prüft
   Lektionsnummern und diese Hinweise.
 
 ## Ordner
@@ -98,13 +98,16 @@ Text …
   sie zur **Serie** (siehe unten). Das ältere `::drill{id=… repeat=3}` legt die Übung einfach dreimal hintereinander an.
 - Eine Seite, die nur aus `::hangar{id=…}` besteht, zeigt eine **Hangar-Wissen-Karte**.
 - Eine Seite, die nur aus `::scenario{id=…}` besteht, spielt ein **Szenario** (siehe unten).
+  Mit `::scenario{pick=a,b,c}` würfelt die App je Durchlauf eines der Szenarien (bevorzugt eines, das zum Profil passt) –
+  etwa für einen Checkride mit gewürfelter Notlage.
 - Alle anderen Seiten sind **Leseseiten** (Markdown). Darin sind diese Bausteine erlaubt:
 
 | Baustein | Wirkung |
 |---|---|
 | `::call{id=…}` | Interaktiver Funkspruch mit farbigen, antippbaren Teilen. Gewürfelt, mit Knopf „neu würfeln“. Mit `as=two` aus Sicht einer Station. |
 | `::chart{kind=approach airfield=batumi freqs=real}` | Schematische Platz- oder Anflugkarte. `airfield` und `freqs` sind optional (ohne `airfield` wird gewürfelt). Mit `annotate` lässt sich die Karte erkunden: blaue Punkte, Erklärung beim Überfahren oder Antippen. |
-| `::sketch{kind=bullseye}` | Feste Skizze mit Bildunterschrift: `bullseye` (eine Meldung für alle), `from-to` (vom Bullseye und Gegenkurs zurück), `variation` (Missweisung Ost und West). Neue Skizzen kommen in `src/components/BullseyeSketch.tsx` und `SKETCHES` in `schema.ts`. |
+| `::sketch{kind=bullseye}` | Feste Skizze mit Bildunterschrift: `bullseye` (eine Meldung für alle), `from-to` (vom Bullseye und Gegenkurs zurück), `variation` (Missweisung Ost und West), `clock` (Verkehrshinweis nach der Uhr, Weg über Grund und Vorhaltewinkel), `light-signals` (Lichtkanone des Towers: sechs Signale zum Antippen, Bedeutung in der Luft und am Boden; blinkende Signale mit gestricheltem Ring, die Animation ruht bei „Bewegung reduzieren“), `tanker-boom` und `tanker-korb` (Positionen am Tanker von oben zum Antippen, mit Erklärung und dem Funk an dieser Stelle), `traeger-case1` (Case I am Träger von oben: Stack, Initial, Break, Downwind, Abeam, 90, 45, Groove) und `traeger-case3` (Case-III-Anflug im Seitenprofil: Marshal, Commencing, Platform, 1.200 ft, Needles, ¾ NM), beide ebenfalls zum Antippen. In Tanker- und Trägerskizze ist die Beschriftung englisch wie auf einer echten Skizze (Positionen, Fixe, Höhen), Bildunterschrift und Erklärkärtchen deutsch; `clock`, `light-signals` und die Bullseye-Skizzen sind reine Erklärbilder und bleiben deutsch. Neue Skizzen kommen in `src/components/BullseyeSketch.tsx` und `SKETCHES` in `schema.ts`. |
+| `::muster{doc=frag}` | Gewürfeltes Musterdokument passend zum Durchlauf, mit Erklärung je Zeile: `frag` (eigene Zeile aus der ATO), `commcard`, `spins`, `sop`, `tanker` (Tankerkarte aus dem Briefing; Boom oder Korb nach den Flugzeugen im Profil). Das Dokument selbst ist bei allen Arten englisch wie echte Unterlagen (Kopf, Art oben rechts wie „Frag – ATO line“, Labels und Werte, englisches Zahlenformat), die Erklärung je Zeile und die Bildunterschrift bleiben deutsch. Lehrstoff gehört in die Erklärung, nicht in den Wert. Neue Arten in `src/core/docs/`. |
 | `:::sim{sim=dcs}` … `:::` | Sim-Kasten. Wird nur gezeigt, wenn die Sim im Profil gewählt ist. Erlaubt: `dcs`, `bms`, `il2`, `srs` |
 | `:::aircraft{aircraft=f14}` … `:::` | Flugzeug-Kasten. IDs aus `pools/aircraft.yaml`; mehrere mit Komma (`aircraft=p51,p47`), dann gilt der Kasten für jedes dieser Muster |
 | `:::era{era=ww2}` … `:::` | Epochen-Kasten (`ww2`, `cold-war`, `modern`, auch als Liste `era=ww2,cold-war`). Aufgeklappt, wenn ein gewähltes Flugzeug aus einer dieser Epochen stammt oder keins gewählt ist |
@@ -383,6 +386,7 @@ des Funkspruchs**. Eine gleichnamige Übungs-Variable überschreibt die des Funk
 | `{ pool: airfields }` | zufälliger Flugplatz (Felder siehe unten); nur von Karten der Sims im Profil (BMS → Korea, DCS → DCS-Karten; gibt es dort keinen passenden Platz, z. B. nur IL-2, alle), `where`/`require` gelten vorher |
 | `{ pool: airfields, where: { map: caucasus } }` | gefiltert, Gleichheit auf Feldern |
 | `{ pool: airfields, sameMap: airfield, distinctFrom: [airfield] }` | zweiter Flugplatz auf derselben Karte wie `airfield` (z. B. Zielplatz); hat die Karte nur einen Platz, ist es derselbe |
+| `{ pool: airfields, neighbor: true }` | nur Plätze, deren Karte noch einen zweiten Platz hat – für den Startplatz einer Strecke von A nach B (Zielplatz dann mit `sameMap`) |
 | `{ pool: carriers }` | zufälliger Flugzeugträger (Felder siehe unten) |
 | `{ pool: aircraft, where: { service: usn, era: modern } }` | zufälliger Flugzeugtyp: `type` („F/A-18C“), `radio` („Hornet“), `id`. Sammel-Einträge (`group: true`) werden nie gewürfelt. Ohne `era` kommen auch Warbirds in Frage |
 | `{ pool: callsigns.awacs }` | Rufzeichen aus einem Pool: `fighter`, `attack`, `awacs`, `tanker`, `jtac` |
@@ -421,10 +425,15 @@ vars:
   joker: { number: fuel, range: [4.0, 6.0] }
   bingo: { derive: offset, from: joker, add: -1.5 }    # immer 1.5 unter Joker
   low: { derive: min, of: [joker, bingo] }             # auch max, sum
+  ihdg: { derive: offset, from: apc.course, add: 30, kind: heading }   # Unterfeld als Quelle (Endanflugkurs der Karte)
+  clk: { number: clock }                                # Bedrohung „right 3“ (Wert: 90° von der Nase)
+  dir: { derive: sum, of: [hdg, clk], kind: cardinal }  # Uhrzeit + eigener Kurs → Himmelsrichtung für den Funk
+  spk: { derive: offset, from: pic.threat.braa.bearing, add: 0, kind: cardinal }   # Peilung als Himmelsrichtung
 ```
 
 Das Format übernimmt die Zahlenart der Quelle (oder `kind: fuel` usw.). Kurse brechen bei 360 um,
-Zeiten bei 24 Uhr.
+Zeiten bei 24 Uhr. Die Quelle darf ein Unterfeld einer vorher definierten Variable sein (`apc.course`, `af.…`); Felder
+ohne eigene Zahlenart brauchen dann `kind`.
 
 ### Lagegeometrie (`geo`)
 
@@ -508,7 +517,9 @@ vars:
 
 Schematische **Platzkarte** (`airport`) oder **Anflugkarte** (`approach`) aus den Flugplatzdaten. Sie
 wird gezeichnet und stellt ihre Werte als Platzhalter bereit. Es sind Lernkarten im Papier-Look, keine
-Navigationskarten.
+Navigationskarten. Alles auf der Karte ist englisch wie auf echten Karten (bis zur Fußzeile „SCHEMATIC · NOT FOR
+NAVIGATION · FREQS: SIM / COMM PLAN“); die Erklärkärtchen, die Bildunterschrift und der Hinweis zur fehlenden
+Platzhöhe bleiben deutsch.
 
 ```yaml
 vars:
@@ -560,7 +571,10 @@ Begriffe, Erklärungen, Beispiel-Ansagen (Platzhalter `{af}`, `{callsign}`, `{ru
 `{from}`, `{alt}`, `{atis}`) und die Rundenhöhen stehen gesammelt in `src/core/charts/pattern.ts` (`PATTERN_TEXT`,
 `OVERHEAD_TEXT`, `PATTERN_ALTITUDE`). Erklärung und Beispiel gibt es je Stelle zweimal, gewählt mit `atc`: `none`
 (Standard, ohne Tower – Selbstansagen auf der Platzfrequenz; wo niemand funkt, sagt das Kärtchen das) und `tower`
-(mit Tower). Die Overhead-Ansagen ohne Tower sind als Praxis gekennzeichnet.
+(mit Tower). Die Overhead-Ansagen ohne Tower sind als Praxis gekennzeichnet. Beschriftungen wie auf einer echten Karte
+sind englisch – Abschnittsnamen, Pisten und die Zeile unter dem Schema („LEFT TRAFFIC · RWY 25 · SCHEMATIC · NOT FOR
+NAVIGATION“, `patternCaption`) –, die Erklärzeile zur Rundenhöhe und die Kärtchen deutsch. Ebenso die Platzskizze der
+Szenarien: Beschriftung und Hinweiszeile englisch.
 
 - **Leseseite:** `::pattern{variant=rect side=left atc=none pos=downwind annotate}` – alle Attribute optional. `pos` setzt das
   eigene Flugzeug, `annotate` macht das Schema erkundbar (Hervorheben beim Überfahren, Antippen oder per Tab, Kärtchen
@@ -607,7 +621,7 @@ Begriffe, Erklärungen, Beispiel-Ansagen (Platzhalter `{af}`, `{callsign}`, `{ru
 | `heading`, `bearing` | 090 → zero niner zero | 010–360 (Zehner) / 001–360 |
 | `altitude` | 15,500 → one five thousand five hundred (geschrieben in Cockpit-Form; in deutschem Fließtext `{x|spoken}` oder eigene Form nutzen) | 2.000–35.000 ft, Schritt 500 |
 | `angels` | 25 → two five | 5–35 |
-| `thousands` | 16.9 → one six point niner (blind-Ruf); Felder `.angels` (17 → one seven), `.feet` (16.900) | 5.0–35.0, Schritt 0.1 |
+| `thousands` | 16.9 → one six point niner (blind-Ruf); Felder `.angels` (17 → one seven), `.feet` (16.900), `.ft` (16,900 – englische Schreibweise für Kneeboards) | 5.0–35.0, Schritt 0.1 |
 | `uhf`, `vhf`, `vhf-fm` | 251.25 → two five one point two five | 225–399.75 / 118–136.95 / 30–87.95 MHz |
 | `altimeter` | 29.92 → two niner niner two | 29.70–30.30 inHg |
 | `qnh` | 1013 → one zero one three | 995–1030 hPa |
@@ -627,6 +641,8 @@ Begriffe, Erklärungen, Beispiel-Ansagen (Platzhalter `{af}`, `{callsign}`, `{ru
 | `distance` | 25 → twenty-five (Entfernung in Bullseye und BRAA); Feld `.digits` ziffernweise (two five) | 5–80 |
 | `meters` | 1200 → one thousand two hundred | 300–3.000, Schritt 100 |
 | `cardinal` | south → south, Feld `.opposite` (north) | 8er-Rose |
+| `clock` | 90 → right 3 → right three (Uhrzeit relativ zur Nase, Wert = Grad im Uhrzeigersinn; 6 Uhr ohne Seite); Felder `.hour`, `.side`, `.oclock` („3 o'clock“) | 30–330, Schritt 30 |
+| `offnose` | −30 → 30 left → thirty left (Ablage von der Nase, links negativ); Feld `.side` | −60–60, Schritt 10 |
 | `mgrs` | NK 1234 5678 → November Kilo one two three four … (`digits: 6/8/10`) | gewürfeltes Quadrat |
 | `initials` | AK → Alfa Kilo | zwei Buchstaben |
 
@@ -638,7 +654,7 @@ Begriffe, Erklärungen, Beispiel-Ansagen (Platzhalter `{af}`, `{callsign}`, `{ru
 |---|---|
 | Flugplatz (`pool: airfields`) | `name` (Funkname), `alias` (erster Alias, z. B. Kunsan), `code` (ICAO-Kennung, z. B. UGKO), `map`, `uhf`, `vhf`, `twr`, `gnd`, `app`, `dep` (je mit `.band`; Tower UHF, sonst VHF; Ground aus `freqs.ground`, sonst Tower; Approach/Departure aus `freqs`, sonst gewürfelt), `ctaf` (Platzfrequenz ohne Tower mit Band, bei UHF und VHF beide: „260.000 UHF / 132.000 VHF“), `twrAlt` (VHF neben UHF zum Einstellen, sonst leer – für `tune.alsoFreq`), `hf`, `vhfLow`, `runway`, `tacan`, `parking`, `taxi`, `arming`, `atis`, `ground`, `departure`, `approach`, `elevation`, `charts`, `real.tower` / `real.ground` / `real.atis` / `real.approach` / `real.departure` / `real.clearance`, `real.source`; Phraseologie (gesprochene Form nach Profil-Einstellung und Karte): `phraseology` („FAA“/„ICAO“, `.form` „US-Form (FAA)“/„ICAO-Form“, `.here` dieselbe Form mit Hinweis, wenn sie von der Karte abweicht, `.map` die Form der Karte mit `.map.form`), `faa`/`icao` („yes“ oder leer, für `when:`), `climb`, `descend` (mit `.ing`, `.other`, `.otherIng`) |
 | Träger (`pool: carriers`) | `name`, `short`, `hull`, `class`, `tacan` (gewürfelt), `icls` (gewürfelt), `brc` (gewürfelt) |
-| Flugzeug (`pool: aircraft`) | `type`, `radio`, `id` |
+| Flugzeug (`pool: aircraft`) | `type`, `radio`, `id`; filtern geht auch nach `refuel` (`where: { refuel: probe }`) |
 
 Flugplatz-Felder, die in der Datei fehlen, liefern „—“ (`parking`: „the ramp“, `arming`: „the
 arming area“). Neue optionale Felder in `airfields/*.yaml`: `freqs: { atis, ground, departure,
@@ -884,7 +900,8 @@ aller Formate stehen in `drills/beispiele-format.yaml`.
   type: form
   vars: { af: { pool: airfields }, wx: { weather: true, airfield: af }, info: { letter: true } }
   prompt: Schreib die wichtigsten Werte mit.
-  context: "{af.name} information {info}. Wind {wx.wind|spoken} …"   # Markdown, optional
+  context: "{af.name} information {info}. Wind {wx.wind|spoken} …"   # Markdown, optional; Unterlagen darin (Comm
+                              # Card, Tanker Card …) englisch: „| Station | Chan | Freq |“, Erklärsätze deutsch
   call: m3-atis               # optional: Funkspruch als Vorlage (neutral, ohne Farben)
   fields:
     - { label: Runway, accept: ["{wx.runway}"], placeholder: z. B. 31 }
@@ -985,6 +1002,7 @@ vars:
   wx: { weather: true, airfield: af, sky: vmc }
   cp: { commplan: true, airfield: af }
 as: lead                          # optional: eigene Station/Position
+self: "{modex}"                   # optional: Rufzeichen in der Rahmenleiste statt des eigenen (z. B. Side Number am Träger)
 place: "{af.name}"                # Ort zu Beginn (Rahmenleiste); Pflicht, hier oder am ersten Schritt
 sketch: { airfield: af, weather: wx }   # optional: Platzskizze mit aktiver Runway und Wind
 steps:
@@ -1007,6 +1025,14 @@ steps:
       hint: …                     # optional
     silence: false                # true = die richtige Antwort ist, nichts zu sagen (dann ohne you)
     decode: { area: cas }         # statt you: mitschreiben, was in hear kommt (9-Line, mit format: fiveline der 5-Line)
+    form:                         # statt you: Vorbereitung ohne Funk – Felder ausfüllen (braucht task)
+      prompt: "Lies die Platzkarte von {dest.name} und trag die Frequenzen ein."
+      chart: chd                  # optional: Karten-Variable als Vorlage
+      fields:
+        - { label: "Tower {dest.name}", accept: ["{chd.tower}", "{cpd.tower.freq}"] }
+    sketch: { airfield: dest, weather: wxd, kind: pattern, side: left, atc: tower }
+                                  # optional: ab diesem Schritt eine andere Skizze (z. B. die Platzrunde am Zielplatz);
+                                  # pos gilt dann für diese Skizze
     reply: [ … Übertragungen … ]  # was nach deinem Zug kommt
     explain: Erklärung nach dem Schritt (Markdown).
 ```
@@ -1023,16 +1049,23 @@ kneeboard:
   title: "Comm Card {af.name}"      # optional
   commplan: cp                      # Comm-Plan-Variable; ohne stations: alle Stationen daraus
   stations: [atis, ground, tower, departure]
-  rows:                             # freie Zeilen, z. B. eine Platzfrequenz ohne Comm Plan
-    - { label: "Platzfrequenz ({af.name} Traffic)", value: "{af.twr}" }
+  rows:                             # freie Zeilen, z. B. eine Platzfrequenz ohne Comm Plan (englisch, s. u.)
+    - { label: "CTAF ({af.name} Traffic)", value: "{af.twr}" }
   airfield: af                      # Flugplatz-Variable: Höhe, Bahnen, TACAN, ILS
-  chart: apch                       # optional: chart-Variable als aufklappbare Karte
+  chart: apch                       # optional: chart-Variable als aufklappbare Karte; ihre Frequenzen gelten als
+                                    # nachschlagbar (z. B. Platzkarte des Zielplatzes, tune ohne channel)
   where:                            # Wo steht das in der Sim? Gezeigt werden nur die Sims im Profil
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard …"
     bms: "Comm Plan im Briefing bzw. Line-up-Card …"
     il2: "…"
     srs: "…"
 ```
+
+Das Kneeboard selbst ist **englisch** wie eine echte Comm Card oder Line-up Card: `title` und alle `rows` (Label und Wert)
+kurz und im Kartenstil („Route“ → „VFR to {dest.name}, cruise {alt} ft“, „Ops check“ → „number and fuel“, „Push time“);
+die Platzzeilen heißen Airfield, Elevation, Runways. Deutsch bleiben `where` (Hilfe der App) und alles um die Karte
+herum. Ein Test (`src/core/kneeboard-english.test.ts`) findet deutsche Wörter und Umlaute auf den Kneeboards, in den
+Musterdokumenten, auf Platz- und Anflugkarten, in den Beschriftungen der Skizzen und in Comm-Card-Tabellen der Übungen.
 
 Ein Schritt mit `tune` lässt dich das Funkgerät einstellen, bevor du etwas hörst oder sagst.
 Angenommen werden der Kanal („4“, „ch 4“, „Kanal 4“, „button four“, Warbird-Kanäle „A“, „Kanal B“, „button C“) oder die Frequenz („251.25“,
@@ -1228,6 +1261,7 @@ dieser Datei sein.
   seats: 1
   role: multirole          # fighter | attack | multirole | helicopter | trainer | transport | bomber
   radios: [AN/ARC-164 (UHF), AN/ARC-222 (VHF)]   # nur Anzeige; Einträge mit Komma in Anführungszeichen
+  refuel: boom             # optional: Luftbetankung als Receiver – boom (Tanköffnung) oder probe (Sonde für den Korb)
   group: false             # true = Sammel-Eintrag „andere Muster“ (nur Profil, nie gewürfelt)
   note: …                  # optionaler Hinweis im Profil
 ```

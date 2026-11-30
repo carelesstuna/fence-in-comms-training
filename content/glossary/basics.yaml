@@ -50,6 +50,122 @@
     Der Rufname erinnert an die Kellen (paddles), mit denen LSOs früher einwiesen. DCS Supercarrier bildet die
     LSO-Station nach (Supercarrier Operations Guide, Abschnitt LSO); Navy P-1211 beschreibt Ball Call und LSO-Calls.
   see: [Side Number, Marshal]
+- word: CATCC
+  meaning: >-
+    Carrier Air Traffic Control Center – die Flugsicherung des Flugzeugträgers unter Deck. Dort sitzen Marshal, Approach,
+    Final Control und Departure; den Luftraum dicht am Schiff hat bei Sicht der Tower (Air Boss).
+  aliases: [Carrier Air Traffic Control Center]
+  note: >-
+    Zuständig für 50 NM um das Schiff (Carrier Control Area); die Zone bis 5 NM und 2.500 ft gehört bei Sicht dem Air Boss im
+    Tower (NAVEDTRA 14342A, Tab. 11-1). Mehr in Modul Z4, Lektion 1.
+  see: [Marshal, LSO, MOTHER]
+- word: Case
+  meaning: >-
+    Das Wetterverfahren am Träger. Case I: Tag, Wolken über 3.000 ft und Sicht über 5 NM – Stack über dem Schiff und Break.
+    Case II: Tag, Wolken über 1.000 ft – Anflug nach Instrumenten, die letzten 10 NM nach Sicht. Case III: nachts oder
+    darunter – Anflug nach Instrumenten aus dem Marshal-Stack hinter dem Schiff.
+  aliases: [Case I, Case II, Case III, Case 1, Case 3]
+  note: Grenzen nach CNATRA P-1211 und DCS Supercarrier Operations Guide. Mehr in Modul Z4, Lektion 3 und 4.
+  see: [Marshal, BRC]
+- word: BRC
+  meaning: Base Recovery Course – der magnetische Kurs, den der Träger während der Landungen fährt. Er steht in jeder Zuweisung von Marshal.
+  aliases: [Base Recovery Course]
+  note: >-
+    Die schräge Landebahn zeigt etwa 10 Grad links davon; deren Kurs heißt Final Bearing (CNATRA P-1211; DCS Supercarrier
+    Operations Guide, Glossar).
+  see: [Final Bearing, Case]
+- word: Final Bearing
+  meaning: >-
+    Der magnetische Kurs des Endanflugs am Träger – die verlängerte Mittellinie der schrägen Landebahn, etwa BRC minus 10 Grad.
+    Der Case-III-Stack liegt auf dem Gegenkurs dazu.
+  aliases: [FB]
+  note: NAVEDTRA 14342A, Tab. 11-1; DCS Supercarrier Operations Guide, Glossar.
+  see: [BRC, Marshal]
+- word: EAT
+  meaning: >-
+    Expected Approach Time – die Minute, zu der du im Case III die Warteschleife hinter dem Schiff verlässt und den Anflug
+    beginnst, auch ohne weitere Anweisung. Marshal nennt sie in der Zuweisung, du liest sie zurück.
+  aliases: [Expected Approach Time]
+  note: >-
+    NAVEDTRA 14342A, Tab. 11-1. Gesprochen als Minute nach der vollen Stunde („expected approach time four two“). Zwischen zwei
+    Flugzeugen liegt mindestens eine Minute (DCS Supercarrier Operations Guide).
+  see: [Marshal, Case]
+- word: Ball Call
+  meaning: >-
+    Die Meldung im Endanflug auf den Träger, sobald du den Ball siehst: Side Number, Flugzeugtyp, „ball“, Treibstoff in Tausend
+    Pfund („205, Hornet ball, 5.3“). Der LSO antwortet „roger ball“ – damit darfst du landen.
+  aliases: [Ball]
+  note: CNATRA P-1211 (Ball Call); NAVEDTRA 14342A (PALS). Siehst du den Ball nicht, meldest du „Clara“.
+  see: [LSO, Side Number, Meatball, Groove]
+- word: Meatball
+  meaning: >-
+    Der Lichtpunkt der optischen Landehilfe links neben der Landebahn des Trägers. Steht er zwischen den grünen Bezugslichtern,
+    bist du auf dem Gleitpfad; darüber zu hoch, darunter zu tief, rot heißt gefährlich tief.
+  aliases: [IFLOLS, Fresnel Lens, Optical Landing System]
+  note: >-
+    Über dem Linsenkasten sitzen grüne Cut Lights, an den Seiten rote Wave-off-Lichter – beide schaltet der LSO (DCS
+    Supercarrier Operations Guide, IFLOLS).
+  see: [Ball Call, LSO]
+- word: Groove
+  meaning: Der gerade Endanflug auf den Träger hinter dem Heck, auf der Mittellinie der schrägen Landebahn – etwa die letzte Dreiviertelmeile.
+  aliases: [in the groove]
+  see: [Ball Call, Meatball]
+- word: Zip Lip
+  meaning: >-
+    Am Träger: Funk auf das Nötigste beschränkt. Statt „roger ball“ blinken dann die grünen Cut Lights über dem Meatball.
+  note: >-
+    Laut DCS-Handbuch der F/A-18C im Case I am Tag üblich. EMCON geht weiter: dann sendet das Schiff fast gar nichts mehr
+    (DCS Supercarrier Operations Guide, Glossar).
+  see: [EMCON, Meatball, LSO]
+- word: Platform
+  meaning: >-
+    Der Punkt im Case-III-Anflug, an dem du durch 5.000 ft gehst – normalerweise etwa 20 NM vor dem Schiff. Ab hier sinkst du
+    höchstens 2.000 ft pro Minute. Du meldest ihn mit Side Number und „platform“.
+  note: NAVEDTRA 14342A, Tab. 11-1; DCS Supercarrier Operations Guide, Glossar.
+  see: [Case, EAT]
+- word: ICLS
+  meaning: >-
+    Instrument Carrier Landing System – das Instrumentenlandesystem des Trägers, wie ein ILS an Land: Nadeln für Kurs und
+    Gleitpfad. Im Funk heißt es „bullseye“: „fly bullseye“ = nach ICLS fliegen.
+  aliases: [Instrument Carrier Landing System]
+  note: Den Kanal legt die Mission fest (DCS Supercarrier Operations Guide; NAVEDTRA 14342A).
+  see: [ACLS, ILS]
+- word: ACLS
+  meaning: >-
+    Automatic Carrier Landing System – ein Radar am Schiff verfolgt dich und schickt Nadeln per Datenlink ins Cockpit; im Mode I
+    landet das Flugzeug damit sogar gekoppelt. Approach prüft es mit „say needles“.
+  aliases: [Automatic Carrier Landing System, PALS]
+  note: Modi I, IA, II und III nach DCS Supercarrier Operations Guide und NAVEDTRA 14342A (PALS).
+  see: [ICLS]
+- word: Clara
+  meaning: Am Träger die Meldung „ich sehe den Ball nicht“ – statt „ball“ im Ball Call. Der LSO führt dich dann mit Worten, bis du ihn siehst.
+  note: NAVEDTRA 14342A, Tab. 11-1; CNATRA P-1211. Ohne Ball nie unter 300 ft.
+  see: [Ball Call, LSO]
+- word: Bolter
+  meaning: >-
+    Aufgesetzt, aber kein Fangseil erwischt. Weil du beim Aufsetzen auf dem Träger immer volle Leistung gibst, fliegst du
+    einfach weiter und kommst zurück in die Runde. Der LSO ruft „bolter, bolter, bolter“.
+  see: [Wave-off, LSO]
+- word: Wave-off
+  meaning: >-
+    Durchstarten auf Befehl des LSO („wave off, wave off, wave off“ oder rote Lichter an der Landehilfe) – Pflicht und sofort.
+    Mit dem Zusatz „foul deck“ ist die Landebahn nicht frei.
+  aliases: [Foul Deck]
+  note: CNATRA P-1211; DCS Supercarrier Operations Guide. Benotet wird ein Wave-off wegen Foul Deck nicht.
+  see: [Bolter, LSO]
+- word: Plane Director
+  meaning: >-
+    Der Einweiser auf dem Flugdeck in gelber Weste. Er führt dich mit Handzeichen über das Deck und gibt dich an den nächsten
+    weiter. Bewegen darfst du dich nur auf sein Zeichen.
+  aliases: [Yellow Shirt, Taxi Director]
+  note: Auf dem Deck wird nicht gefunkt (DCS Supercarrier Operations Guide; CNATRA P-1211).
+  see: [Shooter]
+- word: Shooter
+  meaning: >-
+    Der Katapultoffizier. Er übernimmt dich vom Plane Director, lässt dich volle Leistung geben, nimmt dein Zeichen (am Tag
+    den Salut) und gibt das Startsignal.
+  aliases: [Catapult Officer, Katapultoffizier]
+  see: [Plane Director]
 - word: AWACS
   meaning: Fliegende Radar- und Leitstelle (z. B. E-3). Gibt das Lagebild, warnt vor Gegnern und leitet Jäger. Rufzeichen z. B. Darkstar, Magic, Overlord.
   see: [GCI, PICTURE, BOGEY DOPE]
@@ -59,6 +175,85 @@
 - word: Tanker
   meaning: Luftbetankungsflugzeug (z. B. KC-135). Du hängst dich dahinter und tankst im Flug nach. Rufzeichen z. B. Texaco, Arco, Shell.
   aliases: [Tankflugzeug]
+  note: Wer betankt wird, heißt Receiver. Mehr im Modul Z3 (Luftbetankung).
+  see: [Boom, Korb, BREAK AWAY]
+- word: Boom
+  meaning: >-
+    Starrer, ausfahrbarer Ausleger am Heck des Tankers. Der Boom Operator (kurz Boomer) steuert ihn in die Tanköffnung
+    des Receivers, der Receiver hält nur die Position. So tankt die US Air Force (F-16, F-15, A-10).
+  aliases: [Boomer, Boom Operator, flying boom]
+  note: >-
+    Der Boomer führt am Tanker den Funk mit den Receivern und gibt die Freigaben (pre-contact, contact). Die Lichter unter dem
+    Tanker zeigen dir, wohin du korrigieren musst (Korea-BEM 6.10–6.12).
+  see: [Korb, Pre-contact, Director Lights]
+- word: Korb
+  meaning: >-
+    Trichterförmiger Korb am Ende eines Schlauchs, den der Tanker hinter sich herzieht (probe and drogue). Der Receiver fliegt
+    seine Tanksonde selbst hinein. So tanken Navy, Marines und die meisten NATO-Luftwaffen.
+  aliases: [Drogue, Basket, Sonde, Probe, probe and drogue]
+  note: Lichter am Behälter des Schlauchs zeigen, ob der Korb bereit ist und ob Treibstoff fließt.
+  see: [Boom, Pre-contact]
+- word: Pre-contact
+  meaning: >-
+    Wartestellung direkt hinter Boom oder Korb – stabil, ohne Annäherung. Erst auf „cleared contact“ geht es weiter nach vorn.
+    Am Korb heißt sie auch „astern“.
+  aliases: [precontact, astern]
+  note: Am Boom etwa 50 Fuß hinter und leicht unter dem Boom (Korea-BEM 6.10). Gemeldet wird „stabilized and ready“.
+  see: [Boom, Korb, Observation Position]
+- word: Observation Position
+  meaning: >-
+    Warteplatz der übrigen Receiver am linken Flügel des Tankers, leicht dahinter. Wer dort wartet, sieht zu und lässt dem
+    Receiver am Boom Platz.
+  aliases: [observation, Beobachtungsposition, echelon left]
+  note: >-
+    Die Wingmen gehen erst auf Freigabe des Leads dorthin (Korea-BEM 6.8). Wer fertig getankt hat, sammelt sich rechts:
+    in der Reform-Position (auch echelon right).
+  see: [Pre-contact, Reform]
+- word: Reform
+  meaning: Sammelplatz am rechten Flügel des Tankers für alle, die fertig getankt haben.
+  aliases: [reform position, echelon right]
+  note: Laut Falcon-BMS-Handbüchern „Reform Area“; im Ablauf mit Readback „join echelon right“.
+  see: [Observation Position]
+- word: ARIP
+  meaning: Air Refueling Initial Point – Einstiegspunkt der Tankerstrecke für die Receiver. Von hier fliegen sie zum Tanker.
+  see: [ARCP, ARCT, ANCHOR]
+- word: ARCP
+  meaning: Air Refueling Control Point – Punkt auf der Tankerstrecke, an dem der Tanker wartet und das Rendezvous stattfinden soll.
+  see: [ARIP, ARCT]
+- word: ARCT
+  meaning: Air Refueling Control Time – die geplante Zeit, zu der Tanker und Receiver am ARCP zusammenkommen.
+  note: Steht mit Tanker-Rufzeichen, Strecke, Höhe, Frequenzen und Menge in den Unterlagen der Mission (Korea-BEM 6.2; AFMAN 11-2F-16 V3, Tabelle A2.3).
+  see: [ARIP, ARCP]
+- word: Offload
+  meaning: Treibstoffmenge, die der Tanker an einen Receiver abgibt – geplant im Missionsbriefing, meist in Tausend Pfund.
+  aliases: [off-load, fuel offload]
+  see: [Tanker]
+- word: EMCON
+  meaning: >-
+    Emission Control – Einschränkung von allem, was sendet: Funk, Radar, TACAN, Transponder. Beim Tanken gibt es vier Stufen,
+    von „alles erlaubt“ bis „völlige Funkstille“.
+  aliases: [Emission Control, Emissionskontrolle]
+  note: >-
+    Stufe 1 ohne Einschränkung, Stufe 2 der Normalfall mit wenigen Pflichtrufen, Stufe 3 stark eingeschränkt, Stufe 4 ohne
+    Funk und Emissionen (Korea-BEM 2005, 6.6). Die Stufe steht im Briefing.
+  see: [SNOOZE, ALARM]
+- word: Quick Flow
+  meaning: >-
+    Zügiges Tanken im Flight: Der Nächste wartet schon direkt neben dem Receiver am Boom („on deck“) und rückt nach, sobald
+    der fertig ist.
+  note: >-
+    Muss vorher mit dem Tanker abgestimmt sein, etwa mit „quick flow“ im Erstanruf; nur bei guter Sicht (TO 1F-16CM/AM-1 BMS,
+    37.12.13; AFMAN 11-2F-16 V3, 3.8.3).
+  see: [Observation Position, Reform]
+- word: Director Lights
+  meaning: >-
+    Zwei Lichterreihen unter dem Rumpf des Boom-Tankers. Buchstaben zeigen, wohin du korrigieren musst: U und D (hoch, runter),
+    F und A (vor, zurück).
+  aliases: [Pilot Director Lights, PDI, Richtungslichter]
+  note: >-
+    Leuchtet ein Licht stetig, ist die Korrektur groß, blinkt es, ist sie klein. Blinken alle, heißt das Breakaway (Korea-BEM
+    6.11 und 6.15.1).
+  see: [Boom, BREAK AWAY]
 - word: JTAC
   meaning: Joint Terminal Attack Controller – Fliegerleitoffizier am Boden. Weist Flugzeugen bei der Luftnahunterstützung (CAS) Ziele zu und gibt den Angriff frei.
   see: [CLEARED HOT, ABORT, FAC(A)]
@@ -180,6 +375,25 @@
 - word: Guard
   meaning: Notfrequenz, die viele Funkgeräte immer mithören – 243.0 MHz (UHF) und 121.5 MHz (VHF).
   see: [mayday, pan pan]
+- word: minimum fuel
+  meaning: >-
+    Hinweis an den Lotsen: Der Treibstoff reicht bis zur Landung, aber keine unnötige Verzögerung mehr. Kein Notfall,
+    kein Vorrang.
+  note: >-
+    Beim Erstanruf direkt hinter dem Rufzeichen (FAA AIM 5-5-15). Der Lotse gibt den Hinweis an jede nächste Stelle
+    weiter (JO 7110.65, 2-1-8), nach ICAO sagt er dazu, ob du mit Verzögerung rechnen musst (Doc 4444). Brauchst du
+    Vorrang, erklärst du einen Notfall und nennst den Rest in Minuten.
+  topic: guard-und-notfunk
+  see: [emergency fuel, mayday]
+- word: emergency fuel
+  meaning: >-
+    Treibstoff-Notfall in der Sprache der US Air Force: Du musst direkt zum Platz, Vorrang ist nötig und wird erwartet.
+  note: >-
+    AFMAN 11-202V3 (Begriffe im Anhang 1); die F-16-Vorschrift nennt feste Grenzwerte (AFMAN 11-2F-16 V3, 3.33.4). Einen
+    festen Funkwortlaut gibt die Air Force nicht vor. Nach ICAO heißt der Treibstoff-Notfall „mayday, mayday, mayday
+    fuel“.
+  topic: guard-und-notfunk
+  see: [minimum fuel, mayday]
 - word: GRCV
   meaning: Guard Receiver – Taste am UFC der F/A-18C, die den Guard-Empfänger zuschaltet. Das Funkgerät hört dann neben deinem Kanal auch Guard (243.0 bzw. 121.5 MHz) mit.
   layer: sim
@@ -226,6 +440,38 @@
   meaning: Weapon Systems Officer – Besatzungsmitglied im Rücksitz, z. B. in F-4E, F-15E und F/A-18F. Bedient Radar und Waffen; in der Navy-F-14 und -F-4 heißt dieselbe Rolle RIO.
   aliases: [Weapon Systems Officer]
   see: [RIO, Intercom]
+# Mehrsitzer (Modul Z1)
+- word: Hot Mic
+  meaning: Stellung am Intercom-Bedienteil – das Mikrofon ist ohne Taste offen, der andere Sitz hört alles. In SRS sendet das Intercom dann ohne Taste, ohne Sprachaktivierung (VOX) sogar ununterbrochen.
+  aliases: [hot mike]
+  topic: funkgeraet-bedienen
+  see: [Cold Mic, Radio Override, Intercom, VOX]
+- word: Cold Mic
+  meaning: Stellung am Intercom-Bedienteil – auf dem Intercom spricht nur, wer die Intercom-Taste drückt.
+  topic: funkgeraet-bedienen
+  see: [Hot Mic, Intercom]
+- word: Radio Override
+  meaning: Stellung am Intercom-Bedienteil – das Intercom läuft wie bei Hot Mic, dazu wird der Funk leiser. Für Momente, in denen das Bordgespräch vorgeht.
+  topic: funkgeraet-bedienen
+  see: [Hot Mic, Intercom]
+- word: COMM CMD
+  meaning: Knopf in der F-4E, der die Bedienung des einzigen Funkgeräts zwischen vorn und hinten übergibt. Eine grüne Lampe zeigt, welcher Sitz gerade einstellt.
+  see: [WSO, Intercom]
+- word: Challenge and Response
+  meaning: Art, eine Checkliste zu zweit abzuarbeiten – einer liest den Prüfpunkt (Challenge), der andere schaut hin und sagt den Zustand (Response). Am Ende „complete“.
+  aliases: [Challenge-Response, Challenge und Response]
+  see: [Intercom]
+- word: INS
+  meaning: Trägheitsnavigationssystem – bestimmt die Position aus den gemessenen Bewegungen des Flugzeugs. Muss nach dem Anlassen ausgerichtet werden; dabei darf das Flugzeug nicht rollen.
+  aliases: [Trägheitsnavigation, inertial navigation system]
+- word: CRM
+  meaning: Crew Resource Management – Training für die Zusammenarbeit im Cockpit, entstanden nach Unfällen Ende der 1970er-Jahre. Kern sind klare Ansagen, Zuhören und der Mut, Bedenken laut zu sagen.
+  aliases: [Crew Resource Management]
+- word: Sterile Cockpit
+  meaning: In kritischen Phasen (am Boden, Start, Landung, unter 10.000 Fuß) nur sprechen, was für den Flug nötig ist. Im US-Linienflug Vorschrift (14 CFR § 121.542), in Jets gute Praxis.
+  aliases: [steriles Cockpit, sterile cockpit rule]
+  layer: community
+  see: [CRM]
 - word: SRS
   meaning: SimpleRadio Standalone – Funk-Software für den DCS-Mehrspieler. Bildet die Funkgeräte des Flugzeugs mit echten Frequenzen nach.
   see: [IVC]
@@ -522,9 +768,9 @@
   topic: navigationshilfen
   see: [TACAN, DME]
 - word: VOX
-  meaning: Sprachaktivierung – deine Stimme schaltet das Mikrofon ein, ohne dass du eine Taste drückst. Läuft sie zu empfindlich, hören alle dich atmen.
+  meaning: Sprachaktivierung – deine Stimme schaltet das Mikrofon ein, ohne dass du eine Taste drückst. In SRS wirkt sie nur auf das Intercom von Zweisitzern, wenn das Cockpit Hot Mic meldet; läuft sie zu empfindlich, hört der andere Sitz dich atmen.
   topic: funkgeraet-bedienen
-  see: [Intercom, PTT]
+  see: [Intercom, PTT, Hot Mic]
 - word: Zulu
   meaning: Die Weltzeit UTC im Funk. Das Z im Buchstabieralphabet steht für sie. „one four three zero Zulu“ heißt 14:30 UTC.
   aliases: [UTC]
@@ -539,7 +785,7 @@
 - word: PMSV
   meaning: Pilot-to-Metro Service, auch METRO – Funkverbindung zu Wetterberatern oder Wetterbeobachtern des Militärs, um Vorhersage und aktuelles Wetter abzufragen.
   aliases: [METRO, Pilot-to-Metro Service]
-  note: Eine ältere USAF-Vorschrift (1996) nennt als Beispiel einen Wetterbericht aus der Luft (PIREP). Navy-Handbuch P-806, Abs. 409.
+  note: Navy-Handbuch P-806, Abs. 409.
   topic: atc-stellen
   see: [Base Ops, Tower]
 - word: PLB
@@ -574,6 +820,36 @@
   aliases: [targeting range]
   note: ATP 3-52.4 (2021), S. 25 („briefed targeting range“). Innerhalb der Reichweite gibt der Controller kein NEW PICTURE.
   see: [TARGETED, UNTARGETED, TARGET, THREAT, ADDITIONAL GROUP]
+- word: BVR
+  meaning: Beyond Visual Range – Luftkampf auf Entfernungen jenseits der Sicht, mit Radar und radargelenkten Raketen. Das Gegenstück ist WVR.
+  aliases: [beyond visual range]
+  note: Wo die Sichtgrenze liegt, hängt von Wetter, Licht und Zielgröße ab; im Funk zeigt MERGED den Übergang an (ATP 3-52.4, 2021, Kap. V-15).
+  see: [WVR, COMMIT, MERGED]
+- word: WVR
+  meaning: Within Visual Range – Luftkampf auf Sicht, mit Infrarotraketen und Kanone. Im Funk zählen dann TALLY, VISUAL und die Rollen ENGAGED und SUPPORTING.
+  aliases: [within visual range, visual arena]
+  see: [BVR, MERGED, ENGAGED]
+- word: WEZ
+  meaning: Weapon Engagement Zone – der Bereich um ein Flugzeug oder eine Stellung, in dem seine Waffe treffen kann.
+  aliases: [weapons engagement zone]
+  note: Begriff aus ATP 3-52.4 (2021) und Korea-BEM (2005), z. B. „stern WEZ“ (Bereich hinter einem Flugzeug, in dem eine Rakete es noch einholt).
+  see: [BREAK, THREAT]
+- word: Chaff
+  meaning: Düppel – Wolke aus Metall- oder metallisierten Fasern, die ein Flugzeug ausstößt, um Radar und radargelenkte Raketen zu täuschen.
+  note: >-
+    Kein Brevity-Code. „chaff“ als Anweisung im Funk oder an Bord ist Praxis von Crews und Staffeln. Ob eine Rakete sich täuschen
+    lässt, hängt vom Gerät ab (DCS F-16C Early Access Guide, S. 271).
+  see: [Flares, SPIKED, BREAK]
+- word: Flares
+  meaning: Leuchtkörper, die heißer brennen als die Triebwerke und wärmesuchende Lenkwaffen vom Flugzeug weglocken sollen.
+  aliases: [flare]
+  note: Kein Brevity-Code. „flares“ als Anweisung („break right, flares“) ist Praxis von Crews und Staffeln, nicht ATP 1-02.1.
+  see: [Chaff, BREAK, FOX TWO]
+- word: RTO
+  meaning: Range Training Officer – Trainingsleiter einer Luftkampfübung. Er wertet Schüsse aus und erklärt Flugzeuge im Training für abgeschossen („dead“).
+  aliases: [range training officer]
+  note: ATP 3-52.4 (2021), Kap. V-19 (VANISHED, DEADMAN). In Sim-Staffeln übernimmt oft der Missionsleiter oder ein Server-Skript diese Rolle.
+  see: [KILL, DEADMAN, VANISHED, KNOCK IT OFF]
 - word: Abort code
   meaning: Abbruchcode – ein vorab vereinbartes Codewort, mit dem ein Angriff abgebrochen wird. Gehört zum vollständigen Check-in beim AWACS (der Buchstabe A in MNPOPCA).
   aliases: [Abbruchcode, abort codes]

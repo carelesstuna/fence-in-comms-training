@@ -1,0 +1,275 @@
+# Prüfungsfragen für Modul Z3 (Luftbetankung). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen.
+# Fragen nur für Boom- bzw. Sonden-Flugzeuge tragen `aircraft:` wie die Übungen in z-tanker.yaml.
+
+# ------------------------------------------------------------ z-tanker-rendezvous
+- id: z-tanker-rendezvous-x-checkin
+  type: call
+  exam: true
+  call: z-tanker-checkin
+  transmission: 0
+  situation: >-
+    Dein Flight hat **{flightSize}** Flugzeuge und ist kurz vor dem ARIP, auf **FL {rfl}0**. Laut Tankerkarte wartet
+    {tanker} {tkn} auf FL {tfl}0 und gibt jedem **{off}**. Zur ARCT seid ihr **{timing}**. Die Tankerfrequenz ist
+    eingestellt.
+  prompt: Melde den Flight beim Tanker an.
+
+- id: z-tanker-rendezvous-x-altitude
+  type: choice
+  exam: true
+  vars:
+    tfl: { int: [20, 26] }
+    rfl: { derive: offset, from: tfl, add: -1 }
+    up: { derive: offset, from: tfl, add: 1 }
+  prompt: >-
+    Laut Briefing wartet der Tanker auf FL {tfl}0. Du fliegst vom ARIP zu ihm und siehst ihn noch nicht. In welcher Höhe
+    bleibst du?
+  options:
+    - "FL {rfl}0 – 1.000 Fuß unter dem Tanker, bis du ihn siehst"
+    - "FL {tfl}0 – auf seiner Höhe, damit das Radar ihn besser findet"
+    - "FL {up}0 – 1.000 Fuß über ihm, damit du von oben anschließen kannst"
+    - Egal – die Radarstelle staffelt euch bis zum Kontakt
+  answer: 0
+  explain: >-
+    Bis zum Sichtkontakt bleibst du 1.000 Fuß unter dem Tanker (Korea-BEM 6.5.1). Geht das Rendezvous schief, fliegst du
+    so sicher unter ihm durch.
+
+- id: z-tanker-rendezvous-x-terms
+  type: match
+  exam: true
+  prompt: Ordne die Begriffe der Tankerstrecke zu.
+  pairs:
+    - [ARIP, Hier steigen die Receiver in die Strecke ein]
+    - [ARCP, Hier wartet der Tanker auf die Receiver]
+    - [ARCT, Die geplante Zeit für das Treffen]
+    - [Anchor, "Eine Strecke, auf der der Tanker an einem Ort kreist"]
+  explain: >-
+    ARIP und ARCP sind Punkte, die ARCT ist eine Zeit. Ein Anchor ist eine Strecke, auf der der Tanker kreist – im
+    Unterschied zum Track, den er entlangfliegt (ATP 1-02.1: ANCHOR).
+
+- id: z-tanker-rendezvous-x-push
+  type: input
+  exam: true
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }] }
+  prompt: >-
+    Rendezvous mit {tanker} {tkn}: Er fliegt vor dir, aber langsamer als die Tankgeschwindigkeit, und du kommst zu schnell
+    näher. Was funkst du ihm?
+  accept:
+    - "{tanker} {tkn|spoken}, push it up"
+    - "{tanker} {tkn|spoken}, {callsign|spoken}, push it up"
+    - "{tanker}, push it up"
+  placeholder: Funkspruch eintippen …
+  explain: >-
+    „{tanker} {tkn|spoken}, push it up“ – damit geht der Tanker auf Tankgeschwindigkeit (Korea-BEM 6.5.1.1). Dein
+    Rufzeichen darfst du dazusagen.
+
+# ------------------------------------------------------------ z-tanker-boom
+- id: z-tanker-boom-x-ready
+  type: call
+  exam: true
+  call: z-tanker-boom-ready
+  transmission: 1
+  show: 1
+  situation: >-
+    Der Boomer hat dich hinter den Boom geholt. Du stehst still, etwa 50 Fuß dahinter und leicht darunter, ohne Annäherung.
+  prompt: Melde dem Boomer, dass du bereit bist.
+
+- id: z-tanker-boom-x-breakaway
+  type: call
+  exam: true
+  call: z-tanker-breakaway
+  situation: >-
+    Du wartest am linken Flügel von **{tanker} {tkn}**. Dein Wingman will gerade an den Boom und kommt viel zu schnell von
+    hinten unter den Tanker – er bremst nicht ab.
+  prompt: Reagiere sofort auf der Tankerfrequenz.
+
+- id: z-tanker-boom-x-precontact
+  type: choice
+  exam: true
+  prompt: Was ist „pre-contact“ am Boom-Tanker?
+  options:
+    - Die Wartestellung etwa 50 Fuß hinter und leicht unter dem Boom – dort meldest du „stabilized and ready“
+    - Der Funkspruch, mit dem du dem Boomer sagst, dass du bereit bist
+    - Der Warteplatz am linken Flügel des Tankers
+    - Die Meldung des Boomers, dass der Boom eingerastet ist
+  answer: 0
+  explain: >-
+    Pre-contact ist eine Position, kein Ruf. Bereit meldest du dich dort mit „stabilized and ready“ (Korea-BEM 6.10).
+    Links am Flügel ist die Beobachtung, „contact“ sagt der Boomer.
+
+- id: z-tanker-boom-x-lights
+  type: match
+  exam: true
+  prompt: Was zeigen dir die Director Lights unter einem Boom-Tanker? Ordne zu.
+  pairs:
+    - ["„D“ leuchtet stetig", Große Korrektur nach unten]
+    - ["„F“ blinkt", Kleine Korrektur nach vorn]
+    - [In beiden Reihen leuchten die mittleren Balken, Du stehst richtig]
+    - [Alle Lichter blinken, Breakaway]
+  explain: >-
+    Vor jeden Buchstaben ein „geh“: D runter, U hoch, F vor, A zurück. Stetig heißt große, blinkend kleine Korrektur. Blinken
+    alle Lichter, ist das das Zeichen zur Trennung (Korea-BEM 6.11, 6.12 und 6.15.1).
+
+- id: z-tanker-boom-x-unplanned
+  type: choice
+  exam: true
+  prompt: Mitten im Tanken trennt der Boom unerwartet. Was tust du?
+  options:
+    - Zurück in pre-contact, stabilisieren und auf die neue Freigabe des Boomers warten
+    - Sofort wieder nach vorn, damit der Boomer neu einrasten kann
+    - Breakaway rufen und nach unten wegfallen
+    - An den rechten Flügel – getankt ist getankt
+  answer: 0
+  explain: >-
+    Nach jeder ungeplanten Trennung zurück in pre-contact und auf die Freigabe warten (Korea-BEM 6.14; TO 1F-16CM/AM-1 BMS 37.12.11). Breakaway ist
+    für Gefahr, nicht für eine normale Trennung.
+
+# ------------------------------------------------------------ z-tanker-korb
+- id: z-tanker-korb-x-astern
+  type: call
+  exam: true
+  call: z-tanker-korb-astern
+  transmission: 1
+  show: 1
+  situation: Du wartest links neben einem Tanker mit zwei Korbbehältern. Laut Briefing gilt der Ablauf mit Readback.
+  prompt: Lies die Freigabe zurück.
+
+- id: z-tanker-korb-x-flight
+  type: choice
+  exam: true
+  prompt: >-
+    Der Lead bittet einen Korb-Tanker für seinen Flight um die Erlaubnis, sich anzuschließen. Warum sagt er „{flight|spoken}
+    flight“ und nicht nur „{flight|spoken}“?
+  options:
+    - Ohne „flight“ könnte ein einzelnes Flugzeug gemeint sein – so ist klar, dass alle gemeint sind
+    - Weil der Tanker sonst nicht weiß, dass es Jäger sind
+    - „flight“ ist das Codewort für Radar aus und Waffen gesichert
+    - Es ist reine Höflichkeit und kann wegfallen
+  answer: 0
+  explain: >-
+    Am Tanker muss eindeutig sein, wer gemeint ist – der ganze Flight oder ein Receiver. Deshalb wird „… flight“ nie
+    abgekürzt (IVAO Deutschland, Praxis).
+
+- id: z-tanker-korb-x-who-flies
+  type: choice
+  exam: true
+  prompt: Was ist der wichtigste Unterschied zwischen dem Tanken am Korb und am Boom?
+  options:
+    - Am Korb fliegt der Receiver seine Sonde selbst hinein, am Boom steuert der Boomer den Ausleger
+    - Am Korb gibt es keinen Breakaway
+    - Am Korb tankt immer nur ein Flugzeug gleichzeitig
+    - Am Korb wird nie gefunkt, am Boom immer
+  answer: 0
+  explain: >-
+    Am Boom fliegt der Boomer den Boom in deine Öffnung, am Korb steuerst du selbst. Breakaway gilt überall, und mit zwei
+    Behältern tanken am Korb sogar zwei gleichzeitig.
+
+- id: z-tanker-korb-x-join
+  type: call
+  exam: true
+  call: z-tanker-korb-join
+  transmission: 0
+  situation: >-
+    Dein Flight hat {tanker} {tkn} in Sicht, einen Tanker mit zwei Korbbehältern. Laut Briefing gilt am Tanker der Ablauf
+    mit Readback. Die Tankerfrequenz ist eingestellt.
+  prompt: Bitte den Tanker für den ganzen Flight, sich anschließen zu dürfen.
+
+# ------------------------------------------------------------ z-tanker-emcon
+- id: z-tanker-emcon-x-normal
+  type: choice
+  exam: true
+  prompt: Welche EMCON-Stufe ist beim Tanken der Normalfall – und welchen Ruf muss der Boomer dann noch sagen?
+  options:
+    - EMCON 2 – nur noch „cleared pre-contact“
+    - EMCON 1 – alle Rufe, auch „contact“ und „disconnect“
+    - EMCON 4 – gar keinen, alles läuft über Lichter
+    - EMCON 3 – nur noch „cleared contact“
+  answer: 0
+  explain: >-
+    EMCON 2 ist der Normalfall (Korea-BEM 6.5.1), der einzige Pflichtruf des Boomers ist dann „cleared pre-contact“
+    (Korea-BEM 6.6). Die Kontaktfreigabe gibt er mit dem stetigen „F“-Licht.
+
+- id: z-tanker-emcon-x-snooze
+  type: choice
+  exam: true
+  prompt: Mit welchem Brevity-Wort schaltet der Lead den Flight auf Emissionskontrolle – und mit welchem zurück?
+  options:
+    - SNOOZE – und ALARM, um sie zu beenden
+    - ALARM – und SNOOZE, um sie zu beenden
+    - STRANGLE – und SQUAWK, um sie zu beenden
+    - FENCE IN – und FENCE OUT, um sie zu beenden
+  answer: 0
+  explain: >-
+    SNOOZE beginnt die EMCON-Verfahren, ALARM beendet sie (ATP 1-02.1). STRANGLE schaltet ein einzelnes Gerät ab, FENCE IN
+    ist die Checkliste vor dem Einsatzgebiet.
+
+- id: z-tanker-emcon-x-breakaway
+  type: call
+  exam: true
+  call: z-tanker-breakaway
+  situation: >-
+    Laut Briefing tankt der Flight unter **EMCON 3**, Funk nur im Notfall. Du wartest am linken Flügel von **{tanker} {tkn}**. Der
+    Receiver hinter dem Boom kommt plötzlich mit viel zu viel Fahrt unter den Tanker.
+  prompt: Was tust du auf der Tankerfrequenz?
+
+- id: z-tanker-emcon-x-silent
+  type: call
+  exam: true
+  call: z-tanker-boom-ready
+  show: 1
+  expect: silence
+  situation: >-
+    Laut Briefing tankt der Flight unter **EMCON 3**. Der Boomer hat dich hinter den Boom geholt, du stehst jetzt stabil in
+    pre-contact.
+  prompt: Was funkst du jetzt?
+  explain: Nichts – der Boomer sieht, dass du stabil stehst, und gibt dich mit dem stetigen „F“-Licht frei (Korea-BEM 6.10).
+
+# ------------------------------------------------------------ z-tanker-track
+- id: z-tanker-track-x-arip
+  type: call
+  exam: true
+  call: z-tanker-report-arip
+  transmission: 2
+  show: 2
+  situation: Center hat dich gebeten, den ARIP zu melden. Jetzt überfliegst du ihn, auf **FL {rfl}0**.
+  prompt: Melde Center deine Position.
+
+- id: z-tanker-track-x-who-atc
+  type: choice
+  exam: true
+  prompt: Ihr hängt am Tanker und tankt. Wer spricht jetzt für dich mit der Flugsicherung?
+  options:
+    - Der Tanker – während der Betankung für alle Receiver
+    - Dein Lead auf der Frequenz der Flugsicherung
+    - Jeder Receiver für sich, auf seinem zweiten Funkgerät
+    - Niemand – auf der Tankerstrecke gibt es keine Flugsicherung
+  answer: 0
+  explain: >-
+    Während der Betankung führt der Tanker den Funk mit der Flugsicherung auch für die Receiver und navigiert die Strecke
+    (FAA JO 7110.65, 9-2-13). Du bleibst auf der Tankerfrequenz.
+
+- id: z-tanker-track-x-lost-comms
+  type: choice
+  exam: true
+  prompt: Funkausfall auf der Tankerstrecke. An welchem Ende des Höhenblocks verlässt du sie als Receiver?
+  options:
+    - Am unteren Ende – der Tanker oben
+    - Am oberen Ende – der Tanker unten
+    - In der Mitte, zusammen mit dem Tanker
+    - Egal, solange du 7600 setzt
+  answer: 0
+  explain: Receiver unten, Tanker oben, beide mit 7600 mindestens zwei Minuten vorher (FAA JO 7110.65, 9-2-13).
+
+- id: z-tanker-track-x-minutes
+  type: input
+  exam: true
+  vars:
+    off: { int: [3, 5] }
+    mins: { derive: sum, of: [off, off] }
+  prompt: >-
+    Vier Receiver bekommen je {off}.000 Pfund, der Tanker gibt rund 2.000 Pfund pro Minute ab. Wie viele Minuten reine
+    Tankzeit braucht der Flight zusammen?
+  accept: ["{mins}", "{mins} minutes", "{mins} minuten", "{mins} min"]
+  placeholder: Zahl eintippen …
+  explain: 4 × {off}.000 Pfund = {mins}.000 Pfund, bei 2.000 pro Minute also {mins} Minuten (TO 1F-16CM/AM-1 BMS, 37.4).

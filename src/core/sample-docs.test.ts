@@ -31,8 +31,23 @@ describe('Musterdokumente', () => {
     })
   }
 
+  it('tanker: Boom oder Korb nach den Flugzeugen im Profil', () => {
+    const muster = (aircraft: string[], seed: string) => buildSampleDoc('tanker', { ...env(seed), aircraft }).rows.find((r) => r.label === 'Type')?.value
+    for (let i = 0; i < 10; i++) {
+      expect(muster(['fa18'], `p${i}`)).toContain('drogue')
+      expect(muster(['f16', 'a10'], `b${i}`)).toMatch(/· Boom$/)
+    }
+  })
+
   it('frag trägt das eigene Flight-Rufzeichen', () => {
     const d = buildSampleDoc('frag', env('x'))
-    expect(d.rows.find((r) => r.label === 'Rufzeichen')?.value).toBe('COLT 3')
+    expect(d.rows.find((r) => r.label === 'Callsign')?.value).toBe('COLT 3')
+  })
+
+  it('Zahlen im englischen Format: Treibstoff mit Punkt', () => {
+    for (let i = 0; i < 10; i++) {
+      const fuel = buildSampleDoc('sop', env(`fuel${i}`)).rows.find((r) => r.label === 'Fuel')?.value
+      expect(fuel).toMatch(/^Joker \d\.\d, Bingo \d\.\d \(thousand lb\)$/)
+    }
   })
 })

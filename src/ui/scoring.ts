@@ -34,7 +34,7 @@ export function scenarioScore(s: ResolvedScenario, results: Record<number, numbe
   const parts: number[] = []
   s.steps.forEach((st, i) => {
     if (st.tune) parts.push(tunes[i] ?? 0)
-    if (st.you || st.silence || st.decode) parts.push(results[i] ?? 0)
+    if (st.you || st.silence || st.decode || st.form) parts.push(results[i] ?? 0)
   })
   if (parts.length === 0) return 1
   return parts.reduce((a, b) => a + b, 0) / parts.length

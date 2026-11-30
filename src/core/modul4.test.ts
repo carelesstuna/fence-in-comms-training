@@ -77,34 +77,48 @@ describe('Lost Wingman: Kurzformen des Leads (E1-09)', () => {
   })
 })
 
+// Seit Etappe 3 ist der Checkride Wingman der VFR-Verbandsflug g4-s1 (Lead-Zugabe g4-s2); der frühere Einsatz
+// (m4-s1, m4-s2) läuft in Modul E1 weiter. Die Regeln gelten für beide.
 describe('Checkride (E1-07, E1-18) und Lead-Szenario (P1-02)', () => {
   const scenario = (id: string, seed: string) => resolveScenario(index.scenarios.get(id)!, env(seed))
 
-  it('blind im Checkride nur mit der Höhe auf hundert Fuß', () => {
-    const sc = scenario('m4-s1-checkride-wingman', 'blind')
-    const step = sc.steps.find((s) => s.you?.transmission.segments.some((g) => g.text === 'blind'))!
-    expect(step.critical).toBe(true)
-    const segs = step.you!.transmission.segments
-    expect(scoreCall(segs.map((s) => s.text).join(', '), segs).correct).toBe(true)
-    expect(segs[2].alt ?? []).not.toContainEqual(expect.stringMatching(/angels/))
+  it('der Checkride Wingman ist der Verbandsflug als Two und verlangt Modul 4', () => {
+    const checkride = index.curriculum.ranks.find((r) => r.id === 'wingman')!.checkride!
+    expect(checkride.scenario).toBe('g4-s1-verband-two')
+    expect(index.scenarios.get(checkride.scenario)!.as).toBe('two')
+    expect(checkride.requires).toEqual(['g4'])
   })
 
-  it('Funken nach push ist im Checkride kein K.-o. mehr', () => {
-    const sc = scenario('m4-s1-checkride-wingman', 'push')
-    const silent = sc.steps.filter((s) => s.silence)
-    expect(silent.length).toBeGreaterThan(0)
-    for (const s of silent) expect(s.critical ?? false).toBe(false)
-  })
+  for (const id of ['g4-s1-verband-two', 'm4-s1-checkride-wingman']) {
+    it(`blind im Checkride nur mit der Höhe auf hundert Fuß (${id})`, () => {
+      const sc = scenario(id, 'blind')
+      const step = sc.steps.find((s) => s.you?.transmission.segments.some((g) => g.text === 'blind'))!
+      expect(step.critical).toBe(true)
+      const segs = step.you!.transmission.segments
+      expect(scoreCall(segs.map((s) => s.text).join(', '), segs).correct).toBe(true)
+      expect(segs[2].alt ?? []).not.toContainEqual(expect.stringMatching(/angels/))
+    })
 
-  it('der Lead darf mit der Kanalnummer pushen („push 6“)', () => {
-    for (const seed of ['p1', 'p2', 'p3']) {
-      const sc = scenario('m4-s2-als-lead', seed)
-      const segs = sc.steps[0].you!.transmission.segments
-      const channel = segs[2].alt!.at(-1)!
-      const r = scoreCall(`${segs[0].text}, push ${channel}`, segs)
-      expect(r.correct, channel).toBe(true)
-    }
-  })
+    it(`Funken nach push ist im Checkride kein K.-o. mehr (${id})`, () => {
+      const sc = scenario(id, 'push')
+      const silent = sc.steps.filter((s) => s.silence)
+      expect(silent.length).toBeGreaterThan(0)
+      for (const s of silent) expect(s.critical ?? false).toBe(false)
+    })
+  }
+
+  for (const id of ['g4-s2-verband-lead', 'm4-s2-als-lead']) {
+    it(`der Lead darf mit der Kanalnummer pushen („push 6“, ${id})`, () => {
+      for (const seed of ['p1', 'p2', 'p3']) {
+        const sc = scenario(id, seed)
+        const step = sc.steps.find((s) => s.you?.transmission.segments.some((g) => g.text === 'push'))!
+        const segs = step.you!.transmission.segments
+        const channel = segs[2].alt!.at(-1)!
+        const r = scoreCall(`${segs[0].text}, push ${channel}`, segs)
+        expect(r.correct, channel).toBe(true)
+      }
+    })
+  }
 })
 
 describe('Neue Glossar-Einträge (U1-04, U1-05, E2-09, E4-18, E5-14, P2-09, U2-10, U2-16)', () => {

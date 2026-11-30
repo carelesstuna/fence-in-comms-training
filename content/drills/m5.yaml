@@ -377,7 +377,7 @@
   call: m5-threat
   situation: Du hast nichts gefragt – der AWACS ruft dich von sich aus.
   prompt: Antworte dem AWACS.
-  explain: Nur dein Rufzeichen. Was du dann tust – abdrehen oder angreifen –, ist Thema des später geplanten Moduls E2 (Luftkampf im Verband).
+  explain: Nur dein Rufzeichen. Was du dann tust – übernehmen oder ausweichen –, steht in Modul E2, Lektion 2 und 4.
 
 - id: m5-l3-threat-bulls
   type: choice

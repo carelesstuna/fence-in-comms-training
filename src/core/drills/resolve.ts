@@ -33,6 +33,7 @@ import type {
   ResolvedScenario,
   ResolvedSegment,
   ResolvedTransmission,
+  ScenarioSketch,
   WhereMap,
 } from './types'
 import type { RadioStation } from '../scoring/tune'
@@ -620,26 +621,33 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
             return { format: st.decode.format, area, fields: nineLineFields(area, st.decode.format, st.decode.fields, observer) }
           })()
         : undefined,
+      form: st.form
+        ? {
+            prompt: f(st.form.prompt),
+            chart: st.form.chart ? (vars[st.form.chart]?.data as ChartData | undefined) : undefined,
+            fields: st.form.fields.map((fl) => ({ label: f(fl.label), accept: fl.accept.map(f), placeholder: fl.placeholder && f(fl.placeholder) })),
+          }
+        : undefined,
+      sketch: st.sketch ? resolveSketch(st.sketch) : undefined,
       reply: visible(st.reply),
       explain: st.explain && f(st.explain),
       critical: st.critical,
     }
   })
 
-  let sketch: ResolvedScenario['sketch']
-  if (sc.sketch) {
-    const af = vars[sc.sketch.airfield]
-    const wx = sc.sketch.weather ? vars[sc.sketch.weather] : undefined
-    if (af?.data) {
-      sketch = {
-        airfield: af.data as Airfield,
-        runway: af.fields?.runway?.text,
-        wind: sketchWind(wx),
-        kind: sc.sketch.kind,
-        ...(sc.sketch.kind === 'pattern' ? { variant: sc.sketch.variant ?? 'rect', side: sc.sketch.side ?? 'left', atc: sc.sketch.atc ?? 'none' } : {}),
-      }
+  function resolveSketch(spec: NonNullable<typeof sc.sketch>): ScenarioSketch | undefined {
+    const af = vars[spec.airfield]
+    const wx = spec.weather ? vars[spec.weather] : undefined
+    if (!af?.data) return undefined
+    return {
+      airfield: af.data as Airfield,
+      runway: af.fields?.runway?.text,
+      wind: sketchWind(wx),
+      kind: spec.kind,
+      ...(spec.kind === 'pattern' ? { variant: spec.variant ?? 'rect', side: spec.side ?? 'left', atc: spec.atc ?? 'none' } : {}),
     }
   }
+  const sketch: ResolvedScenario['sketch'] = sc.sketch ? resolveSketch(sc.sketch) : undefined
   // Alle Comm-Plan-Stationen (für „falsche Frequenz erwischt“) und das Kneeboard
   const commplanVar = Object.entries(sc.vars ?? {}).find(([, spec]) => 'commplan' in spec)?.[0]
   const cpFields = commplanVar ? vars[commplanVar]?.fields ?? {} : {}
@@ -662,11 +670,12 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
       .map((s) => ({ name: s.name.text, channel: s.channel.text, freq: s.freq.text }))
     const afv = kb.airfield ? vars[kb.airfield] : undefined
     const a = afv?.data as Airfield | undefined
+    // Kneeboard-Zeilen auf Englisch wie auf einer echten Comm Card (die Hilfe drumherum bleibt deutsch)
     const airfieldRows = a
       ? [
-          { label: 'Platz', value: `${a.name}${a.icao ? ` (${a.icao})` : ''}` },
-          { label: 'Platzhöhe', value: afv!.fields?.elevation?.text ?? 'unbekannt' },
-          { label: 'Bahnen', value: a.runways.join(', ') },
+          { label: 'Airfield', value: `${a.name}${a.icao ? ` (${a.icao})` : ''}` },
+          { label: 'Elevation', value: afv!.fields?.elevation?.text ?? 'unknown' },
+          { label: 'Runways', value: a.runways.join(', ') },
           ...(a.tacan ? [{ label: 'TACAN', value: a.tacan }] : []),
           ...(a.ils ? [{ label: 'ILS', value: a.ils }] : []),
         ]
@@ -680,7 +689,17 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
       where: fillWhere(kb.where, f),
     }
   }
-  return { id: sc.id, title: f(sc.title), summary: f(sc.summary), self: e.self, steps, sketch, kneeboard, stations }
+  return {
+    id: sc.id,
+    title: f(sc.title),
+    summary: f(sc.summary),
+    self: e.self,
+    ...(sc.self ? { selfLabel: f(sc.self) } : {}),
+    steps,
+    sketch,
+    kneeboard,
+    stations,
+  }
 }
 
 function fillWhere(where: Partial<Record<string, string>> | undefined, f: (t: string) => string): WhereMap | undefined {

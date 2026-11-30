@@ -106,7 +106,7 @@
   explain: >-
     Das ARC-159 („UHF 1“) hat sein Bedienteil beim Piloten, das ARC-182 („V/UHF 2“) beim RIO. Senden
     können beide auf beiden: der Pilot über den Funkschalter am Gashebel, der RIO über XMTR SEL und
-    Fußtaste. Wer wann spricht, ist Absprachesache – mehr im später geplanten Modul Z1 (Mehrsitzer-Crew).
+    Fußtaste. Wer wann spricht, ist Absprachesache – mehr in Modul Z1, Lektion 1 (Mehrsitzer-Crew).
 
 - id: m2-l1-scr522
   type: choice
@@ -301,7 +301,7 @@
   prompt: |
     Deine Comm Card:
 
-    | Kanal | Netz | Frequenz |
+    | Chan | Net | Freq |
     |---|---|---|
     | {cp.ground.channel} | {airfield.name} Ground | {cp.ground.freq} |
     | {cp.tower.channel} | {airfield.name} Tower | {cp.tower.freq} |
@@ -331,7 +331,7 @@
   prompt: |
     Deine Comm Card:
 
-    | Kanal | Netz | Frequenz |
+    | Chan | Net | Freq |
     |---|---|---|
     | {cp.ground.channel} | {airfield.name} Ground | {cp.ground.freq} |
     | {cp.tower.channel} | {airfield.name} Tower | {cp.tower.freq} |
@@ -581,7 +581,7 @@
   layer: community
   prompt: Auf der Frequenz hörst du minutenlang Atmen und Cockpitgeräusche. Was ist am wahrscheinlichsten los?
   options:
-    - Jemand hat eine hängende Sprechtaste oder die Sprachaktivierung (VOX) an.
+    - Jemand hat eine hängende Sprechtaste.
     - Der Server simuliert Funkrauschen und Cockpitgeräusche, weil die Funkeffekte eingeschaltet sind.
     - Ein AWACS hält die Frequenz offen, um gleich ein Lagebild durchzugeben.
     - Jemand sendet auf Guard, und dein Guard-Empfänger mischt es in die Frequenz.
@@ -701,7 +701,7 @@
   pairs:
     - ["Du hörst die anderen am Platz klar. Ein Pilot, der direkt neben dir auf dem Vorfeld steht, reagiert trotzdem nicht auf deine Ansage.", Falsches Funkgerät zum Senden gewählt]
     - ["Am Platz ist Betrieb, aber du hörst minutenlang keinen einzigen Funkspruch – obwohl das Overlay genau die Zahl aus dem Briefing zeigt.", Falsche Modulation (AM statt FM oder umgekehrt)]
-    - ["Andere fragen, warum ständig dein Lüfter und deine Tastatur auf der Frequenz zu hören sind.", Sprachaktivierung (VOX) an oder Sprechtaste hängt]
+    - ["Andere fragen, warum ständig dein Lüfter und deine Tastatur auf der Frequenz zu hören sind.", Sprechtaste hängt]
     - ["Tief im Tal reagiert am Platz niemand auf dich. Kaum bist du über den Kamm gestiegen, klappt es – ohne dass du etwas umgestellt hast.", Der Server rechnet die Sichtlinie]
   explain: >-
     So grenzt du ein: Hörst du die anderen, empfängst du richtig – dann sendest du auf dem falschen Gerät. Hörst du gar
@@ -812,7 +812,7 @@
   prompt: |
     Deine Comm Card:
 
-    | Kanal | Netz | Frequenz |
+    | Chan | Net | Freq |
     |---|---|---|
     | {cp.ground.channel} | {airfield.name} Ground | {cp.ground.freq} |
     | {cp.tower.channel} | {airfield.name} Tower | {cp.tower.freq} |
@@ -951,86 +951,6 @@
     - [TOWER, Bahn und Platzrunde]
     - [APP CON / DEP CON, Radarstelle für Anflug bzw. Abflug]
     - [PMSV, Wetterberatung für Militärpiloten (Pilot-to-Metro Service)]
-
-- id: m2-l7-strip-order
-  type: sequence
-  prompt: In welcher Reihenfolge stehen die Frequenzen im Kopf einer FAA-Anflugkarte?
-  items:
-    - ATIS
-    - APP CON (Approach)
-    - TOWER
-    - GND CON (Ground)
-    - CLNC DEL (Clearance Delivery)
-  explain: >-
-    In der Reihenfolge, in der du sie beim Anflug brauchst: erst Wetter, dann Approach, dann Tower zur
-    Landung, danach Ground zum Rollen. Die Tower-Frequenz ist fett gedruckt.
-
-- id: m2-l7-tap-tower
-  type: chart-tap
-  vars:
-    af: { pool: airfields }
-    cp: { commplan: true, airfield: af }
-    apc: { chart: approach, airfield: af, commplan: cp }
-  chart: apc
-  prompt: >-
-    Du fliegst den Instrumentenanflug auf **{af.name}**. Kurz vor dem FAF übergibt dich Approach an die
-    Stelle, die dir die Landefreigabe gibt. Tippe auf der Anflugkarte auf die Frequenz, die du dafür
-    vorbereitet hast.
-  target: tower
-  explain: >-
-    Ungefähr am FAF (Malteserkreuz im Profil) geht es von Approach zum Tower. Im Kopf der Karte stehen
-    die Frequenzen in der Reihenfolge des Anflugs – ATIS, Approach, Tower, Ground –, der Tower fett.
-
-- id: m2-l7-tower-bold
-  type: choice
-  prompt: Im Kommunikationsstreifen einer FAA-Anflugkarte ist eine Frequenz fett gedruckt. Welche?
-  options:
-    - Die Tower-Frequenz
-    - Die ATIS-Frequenz
-    - Die Notfrequenz Guard
-    - Die Frequenz von Approach
-  answer: 0
-  explain: Der Tower ist im Anflug die Stelle, die dir die Landefreigabe gibt – deshalb hebt die Karte ihn hervor.
-
-- id: m2-l7-match-parts
-  type: match
-  exam: true
-  prompt: Ordne die Teile einer Anflugkarte zu.
-  pairs:
-    - [Kopf (Briefing Strip), "Navigationshilfe, Anflugkurs, Höhen, Fehlanflug, Frequenzen"]
-    - [Draufsicht (Plan View), "Der Weg von oben mit Fixes, Warteschleife und MSA-Kreis"]
-    - [Profil, "Höhen entlang des Anflugs, Gleitpfad und FAF"]
-    - [Minima, Entscheidungshöhe und Sicht je Flugzeugkategorie]
-  explain: >-
-    Eine Anflugkarte hat vier Teile von oben nach unten: den Kopf mit Navigationshilfe, Fehlanflug und Frequenzen, die
-    Draufsicht, das Profil mit dem FAF und die Minima. Für den Funk zählt der Kopf.
-
-- id: m2-l7-faf
-  type: choice
-  prompt: Wann wechselst du im Instrumentenanflug in der Regel von Approach zum Tower?
-  options:
-    - Etwa am FAF, dem Beginn des Endanflugs.
-    - Schon vor dem Sinkflug, damit der Tower möglichst früh Bescheid weiß.
-    - Erst nach dem Aufsetzen, wenn du zum Abstellplatz rollst.
-    - Gar nicht – Approach gibt auch die Landefreigabe.
-  answer: 0
-  explain: >-
-    Der FAF ist auf der Karte als Malteserkreuz eingezeichnet. Ungefähr dort übergibt Approach an den
-    Tower, der dir die Landefreigabe gibt.
-
-- id: m2-l7-msa
-  type: choice
-  exam: true
-  prompt: Was zeigt der MSA-Kreis auf einer Anflugkarte?
-  options:
-    - Die Mindesthöhen für Notfälle rund um die Navigationshilfe.
-    - Die Höhe, auf der du den Endanflug beginnen musst, um den Gleitpfad zu treffen.
-    - Den Bereich, in dem du mit dem Tower funken darfst, ohne Approach zu fragen.
-    - Die maximale Höhe für die Platzrunde.
-  answer: 0
-  explain: >-
-    MSA heißt Minimum Safe Altitude: Wer die Orientierung verliert, steigt mindestens auf diese Höhe und
-    ist über allen Hindernissen im Kreis.
 
 - id: m2-l7-conflict
   type: choice
@@ -1294,7 +1214,7 @@
   context: |
     **{airfield.name}** – Airdrome Data
 
-    | Feld | Wert |
+    | Field | Value |
     |---|---|
     | ATC (MHz, AM) | {airfield.hf}, {airfield.vhfLow}, {airfield.vhf}, {airfield.uhf} |
     | TACAN | {airfield.tacan} |

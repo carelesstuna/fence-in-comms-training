@@ -92,4 +92,5 @@ Fehlt die Karte, frag im Text-Chat nach, nicht auf Guard.
 - [Platzinfos und Verfahren in deiner Sim](/lesson/m2-l9) (Modul 2): SPINS, SOP, Briefing.
 - [Lead und Wingman](/lesson/m4-l1) (Modul 4): Wer auf welchem Netz spricht.
 - [Kommen alle mit?](/lesson/m4-l2) (Modul 4): push, Netznamen und Zeitlinie.
-- [Checkride: Ein Flug im Verband](/lesson/m4-l6) (Modul 4): der Plan, den du im Kneeboard nachschlägst.
+- [Checkride: Ein Flug im Verband](/lesson/m4-l6) (Modul 4): die Comm Card, auf der du bei jedem push nachschlägst.
+- [Ein Einsatz im Verband](/lesson/e1-einsatz-verband) (Modul E1): Netze wie AWACS und Strike auf der Line-up-Card.

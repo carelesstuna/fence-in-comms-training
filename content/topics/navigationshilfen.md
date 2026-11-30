@@ -80,6 +80,7 @@ auseinanderliegen, steht in der Hangar-Karte „Zwei Norden“.
 
 - [Kanäle, Comm Card und „push“](/lesson/m2-l2) (Modul 4): der TACAN-Kanal im BMS-Kasten.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): TACAN und ILS auf der Platzkarte.
-- [Platz- und Anflugkarten lesen](/lesson/m2-l7) (Modul 2): Navigationshilfe im Kopf der Anflugkarte, Bausteine der Karte.
+- [Platzkarten lesen](/lesson/m2-l7) (Modul 2): TACAN auf der Platzkarte.
+- [Anflugkarten lesen](/lesson/g5-anflugkarte) (Modul 5): Navigationshilfe im Kopf der Anflugkarte, Bausteine der Karte.
 - [Die Karte in deiner Sim lesen](/lesson/m2-l8) (Modul 2): TACAN, ILS und NDB im Flugplatzfenster.
 - [Vier Knöpfe – Funk im Warbird](/lesson/w-l1) (Warbirds): Funkfeuer und Peilstationen.

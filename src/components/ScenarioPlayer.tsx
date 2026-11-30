@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CheckrideRule } from '../core/content/schema'
-import type { BuildDrill, ChoiceDrill, ResolvedScenario, ResolvedScenarioStep } from '../core/drills/types'
+import type { BuildDrill, ChoiceDrill, FormDrill, FormField, ResolvedScenario, ResolvedScenarioStep } from '../core/drills/types'
 import { checkTune, type TuneResult } from '../core/scoring/tune'
 import { evaluateCheckride, type CheckrideResult, type StepOutcome } from '../core/scoring/checkride'
 import { InlineMarkdown } from './Markdown'
@@ -198,10 +198,12 @@ export function ScenarioPlayer({
   const st = scenario.steps[step]
   // Position in der Skizze: die des Schritts, sonst die zuletzt genannte
   const sketchPos = st?.pos ?? [...scenario.steps.slice(0, step)].reverse().find((s) => s.pos)?.pos
+  // Skizze: die zuletzt (bis zu diesem Schritt) genannte, sonst die des Szenarios – z. B. die Platzrunde am Zielplatz
+  const sketch = [...scenario.steps.slice(0, step + 1)].reverse().find((s) => s.sketch)?.sketch ?? scenario.sketch
   const hintContext = useMemo(() => hintContextForScenario(scenario), [scenario])
   const typedDigits = typedDigitsFor({ scenarioId: scenario.id })
   const tuned = !st?.tune || tunes[step] !== undefined
-  const interactive = !!st?.you || !!st?.silence || !!st?.decode
+  const interactive = !!st?.you || !!st?.silence || !!st?.decode || !!st?.form
   const answered = tuned && (!interactive || results[step] !== undefined)
 
   // Im Log steht, was du wirklich gesagt hast – die Musterlösung gekennzeichnet daneben (im Checkride gar nicht)
@@ -293,6 +295,7 @@ export function ScenarioPlayer({
         calls={calls}
         tuneResults={tuneResults}
         decodes={decodes}
+        results={results}
         onRestart={onRestart}
       />
     )
@@ -328,6 +331,9 @@ export function ScenarioPlayer({
           explain: st.explain,
         }
       : null
+  const formDrill: FormDrill | null = st.form
+    ? { kind: 'form', id: `${scenario.id}-${step}`, prompt: st.form.prompt, chart: st.form.chart, fields: st.form.fields, explain: blind ? undefined : st.explain }
+    : null
   const choiceDrill: ChoiceDrill | null =
     st.you?.mode === 'choice'
       ? { kind: 'choice', id: `${scenario.id}-${step}`, prompt: 'Was funkst du?', options: st.you.options, correct: [st.you.correct], multi: false, mono: true, explain: st.explain }
@@ -366,7 +372,7 @@ export function ScenarioPlayer({
 
       {/* Rahmen: Rufzeichen, Ort und Funk – wie in den Funkspruch-Übungen immer an derselben Stelle */}
       <FrameBar
-        self={`${scenario.self.name} ${scenario.self.flight}-${scenario.self.position}`}
+        self={scenario.selfLabel ?? `${scenario.self.name} ${scenario.self.flight}-${scenario.self.position}`}
         place={st.place}
         freq={display}
         idle={!radio && !st.freq}
@@ -374,7 +380,7 @@ export function ScenarioPlayer({
 
       {/* Das Platzrunden-Schema hat mehr Beschriftung als die Platzskizze – etwas breiter, damit sie lesbar bleibt */}
       <div
-        className={`grid gap-4 ${scenario.sketch?.kind === 'pattern' ? 'md:grid-cols-[minmax(0,1fr)_300px]' : 'md:grid-cols-[minmax(0,1fr)_260px]'}`}
+        className={`grid gap-4 ${sketch?.kind === 'pattern' ? 'md:grid-cols-[minmax(0,1fr)_300px]' : 'md:grid-cols-[minmax(0,1fr)_260px]'}`}
       >
         <div className="min-w-0 space-y-3">
           <SituationTask situation={st.situation} task={st.task} />
@@ -446,6 +452,7 @@ export function ScenarioPlayer({
                     record(r.score)
                   }} />
                 )}
+                {formDrill && <DrillView key={step} drill={formDrill} onAnswered={(c) => record(c ? 1 : 0)} />}
                 {!interactive && !st.tune && <p className="text-sm text-muted">Hör zu.</p>}
               </>
             )}
@@ -478,6 +485,7 @@ export function ScenarioPlayer({
                 )}
                 {buildDrill && <DrillView drill={buildDrill} onAnswered={(c) => record(c ? 1 : 0)} />}
                 {choiceDrill && <DrillView drill={choiceDrill} onAnswered={(c) => record(c ? 1 : 0)} />}
+                {formDrill && <DrillView key={step} drill={formDrill} onAnswered={(c) => record(c ? 1 : 0)} />}
                 {!interactive && (
                   <div>
                     {!st.tune && <p className="text-sm text-muted">Hör zu – hier musst du nichts funken.</p>}
@@ -518,29 +526,31 @@ export function ScenarioPlayer({
           </div>
         </div>
 
-        {scenario.sketch && (
+        {sketch && (
           <aside className="space-y-2">
-            {scenario.sketch.kind === 'pattern' ? (
+            {sketch.kind === 'pattern' ? (
               <PatternSketch
-                airfield={scenario.sketch.airfield}
-                runway={scenario.sketch.runway}
-                wind={scenario.sketch.wind}
-                variant={scenario.sketch.variant}
-                side={scenario.sketch.side}
-                atc={scenario.sketch.atc}
+                key={sketch.airfield.id}
+                airfield={sketch.airfield}
+                runway={sketch.runway}
+                wind={sketch.wind}
+                variant={sketch.variant}
+                side={sketch.side}
+                atc={sketch.atc}
                 pos={isPatternPos(sketchPos) ? sketchPos : undefined}
               />
             ) : (
-              <AirfieldSketch sketch={scenario.sketch} pos={sketchPos} />
+              <AirfieldSketch key={sketch.airfield.id} sketch={sketch} pos={sketchPos} />
             )}
-            {(scenario.sketch.runway || scenario.sketch.wind) && (
+            {(sketch.runway || sketch.wind) && (
               <div className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-xs text-muted">
-                {scenario.sketch.runway && (
+                <div className="text-text">{sketch.airfield.name}</div>
+                {sketch.runway && (
                   <div>
-                    Runway: <span className="text-phosphor">{scenario.sketch.runway}</span>
+                    Runway: <span className="text-phosphor">{sketch.runway}</span>
                   </div>
                 )}
-                {scenario.sketch.wind && <div>Wind: {scenario.sketch.wind.text}</div>}
+                {sketch.wind && <div>Wind: {sketch.wind.text}</div>}
               </div>
             )}
           </aside>
@@ -554,6 +564,23 @@ export function ScenarioPlayer({
 // ---------------------------------------------------------------------------
 // Debriefing (Übungsszenario)
 // ---------------------------------------------------------------------------
+
+/** Vorbereitungsschritt im Debriefing: richtig oder die richtigen Werte. */
+function FormResult({ fields, ok, answered }: { fields: FormField[]; ok: boolean; answered: boolean }) {
+  if (ok) return <p className="text-emerald-300">✓ Alles richtig eingetragen</p>
+  return (
+    <div>
+      <p className="text-red-300">✗ {answered ? 'Nicht alles richtig – richtig wäre:' : 'Nicht ausgefüllt – richtig wäre:'}</p>
+      <ul className="mt-1 grid gap-x-4 font-mono text-xs sm:grid-cols-2">
+        {fields.map((f) => (
+          <li key={f.label}>
+            <span className="text-muted">{f.label}:</span> {f.accept[0]}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 const mark = (v: number) => (v >= 0.999 ? ['✓', 'text-emerald-300'] : v > 0 ? ['◐', 'text-amber-hud'] : ['✗', 'text-red-300'])
 
@@ -591,9 +618,9 @@ function ScenarioDebrief({
   inLesson: boolean
   onRestart?: () => void
 }) {
-  const steps = scenario.steps.map((st, i) => ({ st, i })).filter(({ st }) => st.tune || st.you || st.silence || st.decode)
+  const steps = scenario.steps.map((st, i) => ({ st, i })).filter(({ st }) => st.tune || st.you || st.silence || st.decode || st.form)
   const perfect = steps.filter(
-    ({ st, i }) => (!st.tune || tuneResults[i]?.correct) && (!(st.you || st.silence || st.decode) || (results[i] ?? 0) >= 0.999),
+    ({ st, i }) => (!st.tune || tuneResults[i]?.correct) && (!(st.you || st.silence || st.decode || st.form) || (results[i] ?? 0) >= 0.999),
   ).length
   return (
     <div className="space-y-4">
@@ -672,6 +699,7 @@ function ScenarioDebrief({
                   </span>
                 </p>
               )}
+              {st.form && <FormResult fields={st.form.fields} ok={value >= 0.999} answered={results[i] !== undefined} />}
               {st.decode && decodes[i] && value < 0.999 && (
                 <details className="mt-1.5">
                   <summary className="cursor-pointer text-muted select-none hover:text-text">Was war los?</summary>
@@ -717,6 +745,7 @@ function CheckrideDebrief({
   calls,
   tuneResults,
   decodes,
+  results,
   onRestart,
 }: {
   scenario: ResolvedScenario
@@ -727,6 +756,7 @@ function CheckrideDebrief({
   calls: Record<number, CallResult>
   tuneResults: Record<number, TuneResult>
   decodes: Record<number, NineLineResult>
+  results: Record<number, number>
   onRestart?: () => void
 }) {
   const pct = (x: number) => `${Math.round(x * 100)} %`
@@ -780,7 +810,7 @@ function CheckrideDebrief({
         {scenario.steps.map((st, i) => {
           const tr = tuneResults[i]
           const call = calls[i]
-          if (!st.tune && !st.you && !st.silence && !st.decode) return null
+          if (!st.tune && !st.you && !st.silence && !st.decode && !st.form) return null
           return (
             <section key={i} className="rounded-xl border border-line bg-panel p-4">
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -806,6 +836,7 @@ function CheckrideDebrief({
                 </p>
               )}
               {st.tune && !tr?.correct && <WhereHint where={st.tune.where} />}
+              {st.form && <FormResult fields={st.form.fields} ok={(results[i] ?? 0) >= 0.999} answered={results[i] !== undefined} />}
               {st.decode &&
                 (decodes[i] ? <NineLineResultList fields={st.decode.fields} result={decodes[i]} /> : <p className="text-sm text-red-300">✗ Nicht mitgeschrieben</p>)}
               {(st.you || st.silence) &&

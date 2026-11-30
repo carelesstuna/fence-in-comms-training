@@ -38,6 +38,31 @@
   description: Modul 4 erledigt – zwei Funkgeräte, Comm Card und Frequenzwechsel im Verband.
   icon: 🎛️
   rule: { module: g4 }
+- id: voll-getankt
+  title: Voll getankt
+  description: Modul Z3 erledigt – Luftbetankung vom Erstanruf bis zum Breakaway, am Boom oder am Korb.
+  icon: ⛽
+  rule: { module: z-tanker }
+- id: zwei-kanaele
+  title: Zwei Kanäle
+  description: Modul Z1 erledigt – Intercom und Funk im Zweisitzer auseinandergehalten, vorn wie hinten.
+  icon: 🎧
+  rule: { module: z-crew }
+- id: an-bord
+  title: Trap!
+  description: Modul Z4 erledigt – vom Katapult über Marshal und Case I/III bis zum Ball Call, mit Hornet oder Tomcat.
+  icon: ⚓
+  rule: { module: z-traeger }
+- id: splash
+  title: Splash
+  description: Modul E2 erledigt – Commit, Zielaufteilung, Fox, Spike und Bugout im 2-ship sauber gefunkt.
+  icon: 🎯
+  rule: { module: e2 }
+- id: mission-erfuellt
+  title: Mission erfüllt
+  description: Modul GM erledigt – eine ganze Mission von der Frag bis zur Landung, jede Nahtstelle sauber gefunkt.
+  icon: 🗺️
+  rule: { module: gm }
 - id: kenne-ich-schon
   title: Kenne ich schon
   description: Einen Einstufungstest bestanden.
@@ -48,12 +73,12 @@
   description: Eine Modulprüfung bestanden.
   icon: 📝
   rule: { exams: 1 }
-# exams zählt bestandene Prüfungen der heutigen Module – hier so viele, wie Module eine Prüfung haben (1, 2, 3, 4, E1)
+# exams zählt bestandene Prüfungen der heutigen Module – hier so viele, wie Module eine Prüfung haben (1, 2, 3, 4, 5, Z1, Z3, Z4, E1, E2, GM)
 - id: alle-pruefungen
   title: Alle Prüfungen bestanden
   description: Die Modulprüfung jedes Moduls bestanden, das eine hat.
   icon: 🏅
-  rule: { exams: 5 }
+  rule: { exams: 11 }
 - id: hangar-stammgast
   title: Hangar-Stammgast
   description: Zehn Hangar-Karten entdeckt.

@@ -22,11 +22,11 @@ vars:
 place: "{af.name}"
 sketch: { airfield: af, weather: wx, kind: pattern, side: left, variant: rect }
 kneeboard:
-  title: "Briefing {af.name} – ohne Tower"
+  title: "Briefing {af.name} – Non-towered"
   rows:
-    - { label: "Platzfrequenz ({af.name} Traffic)", value: "{af.ctaf}" }
+    - { label: "CTAF ({af.name} Traffic)", value: "{af.ctaf}" }
     - { label: Wind, value: "{wx.windShort}" }
-    - { label: Platzrunde, value: Linksrunde }
+    - { label: Pattern, value: "left traffic" }
   airfield: af
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Als Platzfrequenz dient hier die ATC-Frequenz des Platzes – die zeigt auch das Flugplatzfenster der F10-Karte."

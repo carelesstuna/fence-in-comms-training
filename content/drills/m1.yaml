@@ -1153,7 +1153,7 @@
     - ["VHF und UHF", "Breiten sich fast geradeaus aus – bis zum Funkhorizont"]
     - ["Ein Berg zwischen Sender und Empfänger", "Funkschatten – meist kein Kontakt, bis einer höher steigt"]
     - ["Rauschen im Empfänger", "Meist ist das Signal zu schwach – die Lesbarkeit sinkt"]
-    - ["Gleiche Frequenz, aber AM gegen FM", "Kein Kontakt – die Modulation muss passen"]
+    - ["Rauschsperre (Squelch) zu hoch eingestellt", "Schwache Stationen werden ganz weggeschnitten"]
 
 - id: m1-l7-horizon-match
   type: match

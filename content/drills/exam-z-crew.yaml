@@ -1,0 +1,250 @@
+# Prüfungsfragen für Modul Z1 (Mehrsitzer-Crew). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen.
+
+# ------------------------------------------------------------ z-crew-wer-spricht
+- id: z-crew-wer-spricht-x-ack
+  type: call
+  exam: true
+  call: z-crew-rear-checkin
+  as: rear
+  transmission: 2
+  show: 2
+  situation: >-
+    Du sitzt hinten und hast euer Flugzeug laut Absprache beim AWACS angemeldet. Der AWACS antwortet und nennt eure Position
+    vom Bullseye – sie passt zu eurem Navigationssystem.
+  prompt: Quittiere die Antwort.
+  explain: Quittiert wird nur mit dem Rufzeichen des Flugzeugs. Vorn hört mit und sagt nichts.
+
+- id: z-crew-wer-spricht-x-split
+  type: call
+  exam: true
+  call: z-crew-split
+  as: rear
+  show: 1
+  situation: Ihr sitzt vor dem Anlassen auf dem Vorfeld. Vorn sagt an, wer mit wem spricht.
+  prompt: Bestätige auf dem Intercom.
+  explain: >-
+    Kurz „copy“ und der Name dessen, den du übernimmst. Wer die Frequenz von der Comm Card dazusagt ({fr}), gibt vorn die
+    Chance, sie mitzuprüfen.
+
+- id: z-crew-wer-spricht-x-silent
+  type: choice
+  exam: true
+  prompt: >-
+    Laut Briefing spricht vorn mit den Lotsen, hinten mit dem AWACS. Der Tower gibt euch die Startfreigabe. Was tut, wer
+    hinten sitzt?
+  options:
+    - Mithören und schweigen – vorn liest zurück.
+    - Zur Sicherheit ebenfalls zurücklesen.
+    - Auf dem Intercom „cleared for takeoff“ wiederholen, bevor vorn zurückliest.
+    - Dem Tower mit „copy“ antworten.
+  answer: 0
+  explain: >-
+    Die Freigabe gilt dem Flugzeug, und zurückgelesen wird einmal – von dem Sitz, der laut Absprache mit den Lotsen spricht.
+    Zwei Sendungen zugleich würden sich überlagern.
+
+- id: z-crew-wer-spricht-x-outside
+  type: choice
+  exam: true
+  prompt: Was unterscheidet einen Funkspruch nach außen von einem Satz auf dem Intercom?
+  options:
+    - Nach außen gibt es nur das Rufzeichen des Flugzeugs; an Bord ruft man nach Position oder Name.
+    - Nach außen nennt man zusätzlich den Sitz („{callsign} back seat“).
+    - An Bord braucht jeder Satz das Rufzeichen, damit klar ist, wer spricht.
+    - Es gibt keinen Unterschied – beide hören dieselben Leute.
+  answer: 0
+  explain: Draußen gibt es ein Flugzeug mit einem Rufzeichen. An Bord seid ihr zu zweit – „back seat“ oder ein Name reicht.
+
+- id: z-crew-wer-spricht-x-f4
+  type: choice
+  exam: true
+  aircraft: [f4]
+  prompt: Wie viele Sender hat die F-4E, und wer stellt die Frequenz ein?
+  options:
+    - Einen. Einstellen kann der Sitz, an dem die grüne Lampe neben COMM CMD leuchtet.
+    - Zwei – jeder Sitz hat sein eigenes Gerät.
+    - Einen. Einstellen kann immer nur der Pilot.
+    - Zwei, aber senden kann nur der Pilot.
+  answer: 0
+  explain: >-
+    Ein Sender (COMM), dazu ein Empfänger zum Mithören (AUX). Wer einstellt, regelt COMM CMD; senden können beide
+    (Heatblur F-4E Manual, S. 407).
+
+# ------------------------------------------------------------ z-crew-disziplin
+- id: z-crew-disziplin-x-standby
+  type: input
+  exam: true
+  prompt: >-
+    Du sitzt vorn und sprichst laut Absprache mit den Lotsen. Hinten wird dir gerade etwas erklärt, da ruft Departure euer
+    Rufzeichen. Welches Standardwort sagst du auf dem Intercom?
+  accept: [standby, stand by]
+  placeholder: Ein Wort eintippen …
+  explain: „standby“ – kurz still, der Funk geht vor. Nach dem Readback gibst du mit „go ahead“ das Wort zurück.
+
+- id: z-crew-disziplin-x-goahead
+  type: call
+  exam: true
+  call: z-crew-standby
+  as: pilot
+  transmission: 4
+  show: 4
+  situation: >-
+    Du sitzt vorn. Departure hat euch einen neuen Kurs gegeben, du hast auf dem Funk zurückgelesen. Hinten wartet seit
+    deinem „standby“.
+  prompt: Gib hinten das Wort zurück – auf dem Intercom.
+  explain: „go ahead“ – Funk erledigt, hinten fängt den Satz von vorn an.
+
+- id: z-crew-disziplin-x-vox
+  type: choice
+  exam: true
+  prompt: Was macht die Sprachaktivierung (VOX) im SRS-Client?
+  options:
+    - Sie öffnet nur das Intercom, und nur, wenn das Cockpit HOT MIC meldet – dann geht es auf, sobald du sprichst.
+    - Sie sendet auf dem gewählten Funkgerät, sobald du sprichst.
+    - Sie schaltet automatisch zwischen Intercom und Funk um.
+    - Sie ersetzt in jedem Muster die Sprechtaste am Gashebel.
+  answer: 0
+  explain: >-
+    Laut SRS-Quellcode wirkt VOX nur im Zweig für das Intercom mit Hot Mic. Ein Funkgerät sendet nur mit Taste. Ohne VOX
+    läuft ein Hot-Mic-Intercom ununterbrochen.
+
+- id: z-crew-disziplin-x-double
+  type: choice
+  exam: true
+  prompt: Der AWACS ruft euer Flugzeug. Warum antwortet nur einer von euch beiden?
+  options:
+    - Zwei gleichzeitige Sendungen überlagern sich – der AWACS versteht dann keine.
+    - Senden darf im Zweisitzer nur der Pilot.
+    - Der AWACS sähe sonst zwei Flugzeuge auf dem Schirm.
+    - Das Intercom würde sonst auf den Funk durchschlagen.
+  answer: 0
+  explain: >-
+    In F-14 und F-4E können beide senden. Wer antwortet, steht in der Absprache – der andere hört mit und schweigt, auch an
+    Bord.
+
+# ------------------------------------------------------------ z-crew-checklisten
+- id: z-crew-checklisten-x-seats
+  type: call
+  exam: true
+  call: z-crew-checklist
+  as: pilot
+  transmission: 3
+  show: 3
+  situation: >-
+    Ihr geht vor dem Start die Checkliste durch, hinten wird gelesen. Dein Schleudersitz ist scharf, den hinteren hat hinten
+    selbst im Blick.
+  prompt: Antworte auf den Prüfpunkt.
+  explain: „armed front“ – dein Sitz. Hinten ergänzt den eigenen, dann ist der Punkt erledigt.
+
+- id: z-crew-checklisten-x-clear
+  type: call
+  exam: true
+  call: z-crew-canopy
+  as: rear
+  transmission: 1
+  show: 1
+  situation: Ihr sitzt angeschnallt auf dem Vorfeld. Deine Hände und dein Kopf sind aus dem Weg der Haube.
+  prompt: Antworte vorn auf dem Intercom.
+  explain: „clear“ – erst danach bewegt sich die Haube. Ist noch etwas im Weg, heißt es „standby“.
+
+- id: z-crew-checklisten-x-complete
+  type: choice
+  exam: true
+  prompt: Am Ende der Checkliste sagt der Leser „before takeoff checklist complete“. Wozu?
+  options:
+    - Damit beide wissen, dass kein Punkt mehr offen ist – erst dann geht es weiter.
+    - Damit der Tower weiß, dass ihr startbereit seid.
+    - Damit vorn zurückliest, welche Punkte geprüft wurden.
+    - Das ist reine Höflichkeit und kann entfallen.
+  answer: 0
+  explain: Ohne „complete“ weiß vorn nicht, ob hinten noch etwas liest. Der Tower erfährt davon nichts – das ist Intercom.
+
+- id: z-crew-checklisten-x-align
+  type: choice
+  exam: true
+  prompt: Nach dem Anlassen richtet hinten die Trägheitsnavigation (INS) aus. Warum rollt ihr erst danach?
+  options:
+    - Bewegt sich das Flugzeug dabei, wird die Navigation ungenau.
+    - Ground gibt die Rollfreigabe erst nach der Ausrichtung.
+    - Ohne Ausrichtung funktioniert das Intercom nicht.
+    - Weil hinten während der Ausrichtung nicht funken darf.
+  answer: 0
+  explain: >-
+    Die Ausrichtung braucht ein stillstehendes Flugzeug. Die F-4E-KI Jester kann sie zur Not abbrechen – mit schlechterer
+    Navigation als Folge (Heatblur F-4E Manual, S. 808–809). Deshalb fragt vorn vor der Rollanfrage nach hinten.
+
+- id: z-crew-checklisten-x-chief
+  type: choice
+  exam: true
+  prompt: Ihr steht im Zweisitzer am Boden, der Crew Chief ist per Kabel auf dem Intercom. Wer spricht mit ihm?
+  options:
+    - Einer – meist vorn. Hinten hört mit und redet nicht dazwischen.
+    - Beide abwechselnd, damit nichts verloren geht.
+    - Immer hinten, weil vorn die Hände an den Schaltern hat.
+    - Keiner – mit dem Crew Chief verständigt man sich nur mit Handzeichen.
+  answer: 0
+  explain: >-
+    Wie beim Funk nach außen: einer spricht, der andere hört mit. In der F-4E blockieren sich WSO und Chief sogar technisch,
+    wenn beide zugleich sprechen.
+
+# ------------------------------------------------------------ z-crew-callouts
+- id: z-crew-callouts-x-readback
+  type: call
+  exam: true
+  call: z-crew-thats-us
+  as: pilot
+  transmission: 2
+  show: 2
+  situation: >-
+    Du sitzt vorn und sprichst laut Absprache mit den Lotsen. Den Ruf von Departure hast du überhört – hinten hat dich auf
+    dem Intercom darauf hingewiesen.
+  prompt: Lies Departure die Anweisung zurück.
+  explain: Kurs mit Drehrichtung, Höhe, Rufzeichen – auf dem Funk, von vorn. Hinten hat nur erinnert.
+
+- id: z-crew-callouts-x-take
+  type: input
+  exam: true
+  prompt: Du sitzt hinten in einer F-4E. Vorn sagt „you have the aircraft“. Du übernimmst. Was sagst du auf dem Intercom?
+  accept: ["I have the aircraft", "I've got the aircraft"]
+  placeholder: Funkspruch eintippen …
+  explain: „I have the aircraft“ – so steht es in der USAF-Vorschrift (AFMAN 11-2F-16 V3, Abs. 3.32). Erst dann lässt vorn los.
+
+- id: z-crew-callouts-x-keep
+  type: choice
+  exam: true
+  prompt: Hinten hat mit „I have the aircraft“ die Steuerung übernommen. Wie lange fliegt hinten?
+  options:
+    - Bis hinten sie ausdrücklich mit „you have the aircraft“ zurückgibt.
+    - Bis vorn wieder an den Knüppel greift.
+    - Bis zum nächsten Wegpunkt.
+    - Bis vorn „I have the aircraft“ sagt, auch ohne Angebot von hinten.
+  answer: 0
+  explain: >-
+    Wer übernommen hat, behält die Steuerung, bis er sie auf demselben Weg wieder abgibt (AFMAN 11-2F-16 V3, Abs. 3.32). Die
+    Ausnahme regelt die Vorschrift eigens: Fällt das Intercom aus, übernimmt vorn – nach Flügelwackeln.
+
+- id: z-crew-callouts-x-who
+  type: choice
+  exam: true
+  prompt: >-
+    Laut Absprache spricht vorn mit den Lotsen. Departure gibt einen neuen Kurs, vorn reagiert nicht. Was tut hinten?
+  options:
+    - Auf dem Intercom sagen, dass der Ruf euch galt, mit den Zahlen – vorn liest zurück.
+    - Selbst auf dem Funk zurücklesen, damit Departure nicht warten muss.
+    - Nichts – die Absprache sagt, dass vorn mit den Lotsen spricht.
+    - Departure bitten, die Anweisung zu wiederholen.
+  answer: 0
+  explain: >-
+    Die Absprache regelt, wer funkt – nicht, wer aufpasst. Hinten erinnert an Bord, vorn bleibt die Stimme nach draußen.
+
+- id: z-crew-callouts-x-fuel
+  type: choice
+  exam: true
+  aircraft: [f4]
+  prompt: Warum sagt vorn in der F-4E den Treibstoff auf dem Intercom an?
+  options:
+    - Hinten gibt es keine Treibstoffanzeige.
+    - Weil der WSO laut Checkliste den Bingo-Stand ausrechnet.
+    - Damit der Lead mithört.
+    - Weil das Intercom den Funk sonst übertönt.
+  answer: 0
+  explain: Der WSO der F-4E kann den Treibstoff nicht sehen (Heatblur F-4E Manual, S. 808) – der Ops Check gilt für beide Sitze.

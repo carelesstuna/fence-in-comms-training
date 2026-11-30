@@ -3,6 +3,163 @@
 What changed for users, newest first. The release workflow copies the section of the tagged version into the
 GitHub release ("What's new"). Deutsch jeweils darunter.
 
+## 0.5.0 – 2026-11-30
+
+**New**
+
+- The whole curriculum is now built: every module of basic training, the additional qualifications and mission
+  training can be played, up to full missions. Every rank from Wingman to Mission Commander has its own checkride.
+- Module 2 "Überlandflug mit ATC" (cross-country with ATC) is complete: flight following with traffic advisories by
+  the clock, arriving at the destination (first call, traffic pattern with a tower, go around, taxi to parking), the
+  radio horizon on the route (when the destination hears you, radio shadow in a valley, what helps) and a checkride
+  "Von A nach B" between two airfields on the same map.
+- Module 3 "Guard & Notfälle" (guard and emergencies) is complete: mayday, pan-pan and fuel emergencies (minimum fuel,
+  mayday fuel, emergency fuel, squawk 7700), lost (the five Cs, vectors, a DF steer on guard), radio failure under VFR
+  with the tower's light signals, emergency landing (straight-in, engine failure in the pattern, flameout approach for
+  single-engine jets, arresting cable) and helping others (relay, someone else's mayday, emergency beacon, pilot
+  down). The checkride rolls one of four emergencies: fuel, radio failure, engine or a relay for another aircraft.
+- Module 4 "Im Verband" (formation) extended: on the ground and at takeoff as a flight (the lead talks for everyone,
+  who acknowledges what, takeoff intervals, one squawk for the flight) and "two transmitters at once" (half duplex,
+  the AM whistle, the FM capture effect, antenna shadowing). The Wingman checkride is now a VFR formation flight from
+  A to B with ATC, flown as Two; the same flight can be played as Lead.
+- Module 5 "IFR" with nine lessons: IFR clearance, departure and climb, en route with center, approach charts,
+  approach with holding and ILS, RAPCON and PAR, missed approach and lost comms, lost wingman in the clouds.
+  Checkride for Element Lead: an IFR formation flight as lead of a rolled 2-ship or 4-ship.
+- Module Z1 "Mehrsitzer-Crew" (multi-crew) for F-14, F-4E and F-15E: who talks on intercom and on the radio,
+  intercom discipline, checklists on the ground, callouts in flight and handing over the controls. The checkride
+  rolls your seat – front or back.
+- Module Z3 "Luftbetankung" (air-to-air refueling): tanker card and first call, rendezvous, boom and breakaway, probe
+  and basket, refueling under EMCON, tracks, anchors and fuel math. The checkride picks boom or basket to match your
+  aircraft.
+- Module Z4 "Trägerbetrieb" (carrier operations) for F/A-18 and F-14: deck and catapult, the marshal check-in, case I
+  with the ball call, case III and II with platform and needles, LSO calls, bolter, wave-off and bingo. The checkride
+  rolls case I as lead, case III in the Hornet or case III in the Tomcat with the RIO on the radio.
+- Module E2 "Luftkampf im Verband" (air combat as a flight): commit, targeting and sorting in a 2-ship, fox calls,
+  crank and pitbull, spiked, notch and break, merged, engaged and supporting, splash, knock it off and bugout.
+  Checkride for Flight Lead: a 2-ship sweep against an AWACS picture.
+- Module GM "Gesamtmissionen" (full missions): the frag as a timetable, the hand-offs between stations, and four
+  whole missions as lead of a 2-ship from preparation to landing – DCA from land, CAS with a JTAC (A-10C), BARCAP from
+  the carrier and an escort with a tanker. The checkride rolls the mission that fits your aircraft; the DCA mission is
+  the checkride for Mission Commander.
+- Module E1 gets lesson 9 "Ein Einsatz im Verband" (a mission as a flight) with the former Wingman checkride, as Two
+  and as Lead.
+- Scenarios can start with a preparation step: fill in values from the chart before you fly; the debriefing shows the
+  correct ones. A scenario can also switch to another sketch on the way, e.g. the traffic pattern at the destination.
+- Checkride lessons roll one of several scenarios on every run, preferably one that fits the aircraft in your profile.
+- New sketches: traffic by the clock and, to tap and explore, the tower's light signals (in the air and on the
+  ground), the positions behind a boom and a basket tanker, the carrier's case I from above and case III in profile.
+- 38 new hangar cards (100 in total), new glossary entries and badges for modules Z1, Z3, Z4, E2 and GM.
+
+**Changed**
+
+- Your progress carries over: finished lessons stay finished, also where parts of a lesson moved to another module.
+  Modules you had finished stay finished although some gained lessons (modules 2 and 4, E1) – the new lessons are
+  open for you and lock nothing. Module 3 was marked as under construction, so it is open again with its new lessons
+  unless you passed its exam; the guard lesson stays finished.
+- Ranks: Element Lead, Flight Lead and Mission Commander now each need their checkride (modules 5, E2 and GM). If you
+  had reached one of these ranks with XP alone, you are shown as Wingman until you pass the next checkride; your XP
+  and badges stay. A passed Wingman checkride stays passed.
+- Everything you would hold in your hands in the sim world is now in English like the real thing: kneeboards, comm
+  cards, line-up and tanker cards, frag, SPINS and SOP extracts, chart footers and sketch labels. Explanations and the
+  app stay in German.
+- Topics moved to where they are needed: the IFR clearance, the approach chart and lost wingman to module 5, the
+  flight on the ground to module 4, AM and FM to module 4's radio physics, mountains and radio shadow to module 2's
+  radio horizon. Your review list and mistakes carry over.
+- The badge "Alle Prüfungen bestanden" (all exams passed) now needs the exams of all eleven modules that have one;
+  if you already have it, you keep it.
+- The welcome screen lists all modules.
+
+**Fixed**
+
+- SRS voice activation (VOX) only opens the intercom, never a radio. Modules 1 and 2, the glossary, the topic page on
+  operating the radio and two exercises no longer say otherwise; the mistake that reaches everyone is a stuck
+  push-to-talk key.
+- The F-16 is approach category E (D only under certain conditions), not D.
+- Glossary: ANCHOR corrected – the call in a dogfight is ANCHORED.
+- Lesson numbers and cross-references in module 4 and between modules match the new lessons.
+- Radio voices spell out ATC, PAR, ELT, SFO and BRC and say "case one" and "case three".
+- Kneeboards write the cruise altitude in English format (8,500 ft).
+- The exercise "push to the AWACS net" gives the channel in the situation – there is no comm card there.
+
+### Deutsch
+
+**Neu**
+
+- Der ganze Lehrplan ist gebaut: Jedes Modul der Grundausbildung, der Zusatzqualifikationen und der
+  Einsatzausbildung ist spielbar, bis zu ganzen Missionen. Jeder Rang von Wingman bis Mission Commander hat seinen
+  eigenen Checkride.
+- Modul 2 „Überlandflug mit ATC“ ist fertig: Flight Following mit Verkehrshinweisen nach der Uhr, Ankunft am Zielplatz
+  (Erstanruf, Platzrunde mit Tower, Durchstarten, Rollen zum Abstellplatz), der Funkhorizont auf der Strecke (ab wann
+  dich der Zielplatz hört, Funkschatten im Tal, was hilft) und ein Checkride „Von A nach B“ zwischen zwei Plätzen
+  derselben Karte.
+- Modul 3 „Guard & Notfälle“ ist fertig: Mayday, Pan-Pan und Treibstoff-Notfälle (minimum fuel, mayday fuel,
+  emergency fuel, Squawk 7700), verirrt (die fünf C, Vektoren, Peilung auf Guard), Funkausfall unter VFR mit den
+  Lichtzeichen des Towers, Notlandung (straight-in, Ausfall in der Platzrunde, Flameout-Anflug für einmotorige Jets,
+  Fangseil) und anderen helfen (Relais, fremdes Mayday, Notsender, Pilot down). Der Checkride würfelt eine von vier
+  Notlagen: Treibstoff, Funkausfall, Triebwerk oder Relais für ein anderes Flugzeug.
+- Modul 4 „Im Verband“ erweitert: am Boden und beim Start als Flight (der Lead spricht für alle, wer was quittiert,
+  Startintervalle, ein Squawk für den Flight) und „Zwei Sender gleichzeitig“ (Halbduplex, Pfeifen auf AM,
+  Capture-Effekt auf FM, Abschattung der Antenne). Der Checkride für Wingman ist jetzt ein VFR-Verbandsflug mit Lotsen
+  von A nach B als Two; derselbe Flug lässt sich als Lead spielen.
+- Modul 5 „IFR“ mit neun Lektionen: IFR-Freigabe, Abflug und Steigflug, unterwegs mit Center, Anflugkarten, Anflug
+  mit Warteschleife und ILS, RAPCON und PAR, Fehlanflug und Funkausfall, lost wingman in den Wolken. Checkride für
+  Element Lead: ein IFR-Verbandsflug als Lead eines gewürfelten Zweier- oder Vierer-Flights.
+- Modul Z1 „Mehrsitzer-Crew“ für F-14, F-4E und F-15E: wer auf Intercom und Funk spricht, Intercom-Disziplin,
+  Checklisten am Boden, Callouts im Flug und die Übergabe der Steuerung. Der Checkride würfelt deinen Sitz – vorn
+  oder hinten.
+- Modul Z3 „Luftbetankung“: Tankerkarte und Erstanruf, Rendezvous, Boom und Breakaway, Sonde und Korb, Tanken unter
+  EMCON, Tankerstrecken, Anchor und Rechnen. Der Checkride nimmt Boom oder Korb passend zu deinem Flugzeug.
+- Modul Z4 „Trägerbetrieb“ für F/A-18 und F-14: Deck und Katapult, Anmeldung bei Marshal, Case I mit dem Ball Call,
+  Case III und II mit Platform und Needles, LSO-Calls, Bolter, Wave-off und Bingo. Der Checkride würfelt Case I als
+  Lead, Case III in der Hornet oder Case III in der Tomcat mit dem RIO am Funk.
+- Modul E2 „Luftkampf im Verband“: Commit, Zielaufteilung und sort im 2-ship, Fox-Calls, crank und pitbull, spiked,
+  Notch und Break, merged, engaged und supporting, splash, knock it off und bugout. Checkride für Flight Lead: ein
+  2-ship auf Sweep gegen das Lagebild vom AWACS.
+- Modul GM „Gesamtmissionen“: die Frag als Fahrplan, die Übergänge zwischen den Stellen und vier ganze Missionen als
+  Lead eines 2-ship von der Vorbereitung bis zur Landung – DCA ab Land, CAS mit JTAC (A-10C), BARCAP vom Träger und
+  Escort mit Tanker. Der Checkride würfelt die Mission, die zu deinem Flugzeug passt; die DCA-Mission ist der
+  Checkride für Mission Commander.
+- Modul E1 bekommt Lektion 9 „Ein Einsatz im Verband“ mit dem bisherigen Wingman-Checkride, als Two und als Lead.
+- Szenarien können mit einem Vorbereitungsschritt beginnen: Werte aus der Karte eintragen, bevor du losfliegst; das
+  Debriefing zeigt die richtigen. Ein Szenario kann unterwegs auch die Skizze wechseln, z. B. zur Platzrunde am
+  Zielplatz.
+- Checkride-Lektionen würfeln bei jedem Durchgang eines von mehreren Szenarien, bevorzugt eines, das zum Flugzeug in
+  deinem Profil passt.
+- Neue Skizzen: Verkehr nach der Uhr und zum Antippen die Lichtzeichen des Towers (in der Luft und am Boden), die
+  Positionen hinter einem Boom- und einem Korb-Tanker, der Träger im Case I von oben und im Case III im Profil.
+- 38 neue Hangar-Karten (100 insgesamt), neue Glossar-Einträge und Abzeichen für die Module Z1, Z3, Z4, E2 und GM.
+
+**Geändert**
+
+- Dein Fortschritt bleibt: Erledigte Lektionen bleiben erledigt, auch wo Teile einer Lektion in ein anderes Modul
+  gezogen sind. Erledigte Module bleiben erledigt, obwohl manche Lektionen dazubekommen haben (Module 2 und 4, E1) –
+  die neuen Lektionen stehen dir offen und sperren nichts. Modul 3 war als „im Aufbau“ gekennzeichnet; es ist mit
+  seinen neuen Lektionen wieder offen, außer du hast seine Prüfung bestanden. Die Guard-Lektion bleibt erledigt.
+- Ränge: Element Lead, Flight Lead und Mission Commander verlangen jetzt je ihren Checkride (Module 5, E2 und GM).
+  Hattest du einen dieser Ränge allein über XP erreicht, zeigt die App dich als Wingman, bis du den nächsten Checkride
+  bestanden hast; XP und Abzeichen bleiben. Ein bestandener Wingman-Checkride bleibt bestanden.
+- Alles, was du in der Sim-Welt in die Hand bekommst, ist jetzt englisch wie echte Unterlagen: Kneeboards, Comm
+  Cards, Line-up- und Tankerkarten, Auszüge aus Frag, SPINS und SOP, die Fußzeile der Karten und die Beschriftung der
+  Skizzen. Erklärungen und die App bleiben deutsch.
+- Themen stehen jetzt dort, wo sie gebraucht werden: IFR-Freigabe, Anflugkarte und lost wingman in Modul 5, der
+  Flight am Boden in Modul 4, AM und FM in der Physik von Modul 4, Berge und Funkschatten beim Funkhorizont in
+  Modul 2. Deine Liste „Zum Nacharbeiten“ und deine Fehler bleiben erhalten.
+- Das Abzeichen „Alle Prüfungen bestanden“ verlangt jetzt die Prüfungen aller elf Module, die eine haben; wer es
+  schon hat, behält es.
+- Der Begrüßungstext nennt alle Module.
+
+**Behoben**
+
+- Die Sprachaktivierung (VOX) von SRS öffnet nur das Intercom, nie ein Funkgerät. Module 1 und 2, das Glossar, die
+  Themenseite „Funkgerät bedienen“ und zwei Übungen sagen nichts anderes mehr; was alle hören, ist eine hängende
+  Sprechtaste.
+- Die F-16 hat Anflugkategorie E (D nur unter Bedingungen), nicht D.
+- Glossar: ANCHOR berichtigt – im Kurvenkampf heißt es ANCHORED.
+- Lektionsnummern und Querverweise in Modul 4 und zwischen den Modulen passen zu den neuen Lektionen.
+- Die Funkstimmen buchstabieren ATC, PAR, ELT, SFO und BRC und sagen „case one“ und „case three“.
+- Kneeboards schreiben die Reiseflughöhe im englischen Format (8,500 ft).
+- Die Übung „push aufs AWACS-Netz“ nennt den Kanal in der Lage – eine Comm Card gibt es dort nicht.
+
 ## 0.4.0 – 2026-11-29
 
 **New**

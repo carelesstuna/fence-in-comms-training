@@ -1,0 +1,473 @@
+# Prüfungsfragen für Modul 5 (IFR). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen oder der
+# Einstufung. Die Lektion ergibt sich aus der ID (g5-anflug-x-… gehört zu g5-anflug).
+# Umgezogen und umbenannt (Prüfungsfragen tragen keinen Fortschritt): m3-l3-x-clearance-readback und
+# m3-l3-clearance-items (IFR-Freigabe, früher in m3-l3), m2-l7-match-parts und m2-l7-msa (Anflugkarte, früher in m2-l7),
+# m4-l7-x-lost-order und m4-l7-x-lead-values (lost wingman, früher in m4-l7).
+
+# ------------------------------------------------------------ g5-freigabe
+- id: g5-freigabe-x-clearance-readback
+  type: build
+  exam: true
+  call: m3-ifr-clearance
+  transmission: 2
+  situation: >-
+    Du stehst noch auf dem Vorfeld. Für den Flug nach Instrumentenflugregeln hast du die Streckenfreigabe angefragt,
+    Clearance hat sie dir eben gegeben.
+  prompt: Lies die Freigabe vollständig zurück.
+  distractors:
+    - readback correct
+    - "hold short of runway {airfield.runway|spoken}"
+    - roger
+    - "cleared to {airfield.name} airport"
+    - cleared for takeoff
+    - request taxi
+    - "{airfield.descend} {alt|spoken}"
+  pick: 4
+  explain: >-
+    Ziel, Route, Höhe, Abflugfrequenz und Squawk in der Reihenfolge der Freigabe, dein Rufzeichen am Ende. Ziel ist
+    {dest.name}, nicht der Platz, auf dem du stehst. Ein „roger“ reicht bei einer Streckenfreigabe nie. „readback
+    correct“ sagt der Lotse, nicht du.
+
+- id: g5-freigabe-x-clearance-items
+  type: choice
+  exam: true
+  prompt: Was steht in einer IFR-Freigabe vor dem Start? (Alles Zutreffende)
+  options:
+    - Freigabegrenze, meist der Zielplatz
+    - Route oder Abflugroute
+    - Höhe, die du zunächst hältst
+    - Abflugfrequenz und Squawk
+    - Rollweg zur Startbahn
+    - Startfreigabe
+  answer: [0, 1, 2, 3]
+  explain: >-
+    Die Streckenfreigabe sagt, wohin und wie du fliegst. Den Rollweg gibt danach Ground, die
+    Startfreigabe der Tower (FAA JO 7110.65, 4-2-1).
+
+- id: g5-freigabe-x-expect-readback
+  type: call
+  exam: true
+  call: g5-clearance-expect
+  transmission: 1
+  show: 1
+  situation: Du stehst auf dem Vorfeld und hast die IFR-Freigabe nach **{dest.name}** angefordert. Clearance antwortet.
+  prompt: Lies die Freigabe zurück.
+  explain: >-
+    Die ganze Freigabe in ihrer Reihenfolge, die Ankündigung („expect …“) eingeschlossen, dein Rufzeichen am Ende. Höhe
+    und Squawk dürfen nie fehlen.
+
+- id: g5-freigabe-x-as-filed
+  type: choice
+  exam: true
+  vars:
+    dest: { pool: airfields }
+    alt: { number: altitude, range: [5000, 9000], step: 1000 }
+    fl: { int: [24, 35] }
+  prompt: >-
+    Clearance sagt: „cleared to {dest.name} airport as filed, maintain {alt|spoken} …“. In deinem Flugplan steht als
+    Reiseflughöhe Flight Level {fl}0. Bis zu welcher Höhe darfst du nach dem Start steigen?
+  options:
+    - "{alt} ft – bis Departure dich höher schickt."
+    - Flight Level {fl}0 – „as filed“ schließt die geplante Höhe ein.
+    - Frei nach Wahl zwischen beiden Höhen.
+    - Flight Level {fl}0, sobald du die Übergangshöhe erreicht hast.
+  answer: 0
+  explain: >-
+    „as filed“ meint die Route aus dem Flugplan, nicht die Reiseflughöhe (AIM 5-2-6). Es gilt die Höhe hinter „maintain“,
+    bis eine neue Freigabe kommt.
+
+# ------------------------------------------------------------ g5-abflug
+- id: g5-abflug-x-vector-readback
+  type: call
+  exam: true
+  call: g5-dep-vector
+  transmission: 2
+  show: 2
+  situation: Du steigst nach dem Start nach Instrumenten und hast dich bei Departure gemeldet. Der Lotse antwortet.
+  prompt: Lies die Anweisung zurück.
+  explain: >-
+    Drehrichtung und Kurs, dann die Höhe – in der Reihenfolge, in der sie kamen – und dein Rufzeichen.
+
+- id: g5-abflug-x-resume
+  type: choice
+  exam: true
+  prompt: Departure sagt nach einigen Kursanweisungen „resume own navigation“. Was heißt das?
+  options:
+    - Die Radarführung ist zu Ende – du navigierst wieder selbst auf deiner freigegebenen Route.
+    - Du darfst Route und Höhe ab jetzt frei wählen.
+    - Der Radarkontakt ist verloren, du sollst den Transponder neu einstellen.
+    - Du sollst auf die Frequenz der nächsten Stelle wechseln.
+  answer: 0
+  explain: >-
+    „resume own navigation“ beendet die Vektoren (Pilot/Controller Glossary). Route und Höhe aus der Freigabe gelten
+    weiter, die Frequenz bleibt.
+
+- id: g5-abflug-x-transition-icao
+  type: choice
+  exam: true
+  prompt: >-
+    Du fliegst nach Instrumenten von einem Platz in Europa ab. Wo erfährst du, ab welcher Höhe du den Standarddruck
+    (1013 hPa) einstellst?
+  options:
+    - Auf der Karte des Platzes bzw. im Luftfahrthandbuch – das Land oder der Platz legt die Übergangshöhe fest.
+    - Nirgends – sie liegt überall auf der Welt bei 18.000 ft.
+    - Der Tower sagt sie mit der Startfreigabe an, sonst gibt es keine.
+    - Du wählst sie selbst, sobald du über den Wolken bist.
+  answer: 0
+  explain: >-
+    18.000 ft gilt in den USA (14 CFR 91.121). Nach ICAO legt jedes Land bzw. jeder Platz die Übergangshöhe fest und
+    veröffentlicht sie, meist auf den Karten des Platzes.
+
+- id: g5-abflug-x-unable-rate
+  type: choice
+  exam: true
+  vars:
+    fl: { int: [24, 35] }
+  prompt: >-
+    Departure hat dich auf Flight Level {fl}0 steigen lassen. Schwer beladen schaffst du gerade weniger als 500 Fuß pro
+    Minute. Was tust du?
+  options:
+    - Du sagst es dem Lotsen.
+    - Nichts – Hauptsache, du kommst irgendwann oben an.
+    - Du bleibst auf der aktuellen Höhe, bis du wieder schneller steigen kannst, ohne etwas zu sagen.
+    - Du meldest einen Notfall.
+  answer: 0
+  explain: >-
+    Der Lotse plant mit einer zügigen Steigrate. Schaffst du keine 500 Fuß pro Minute, meldest du das ohne Aufforderung
+    (AIM 4-4-10 und 5-3-3). Ein Notfall ist das nicht.
+
+# ------------------------------------------------------------ g5-center
+- id: g5-center-x-checkin
+  type: call
+  exam: true
+  call: g5-center-checkin
+  transmission: 2
+  show: 2
+  situation: Du hältst Flight Level **{fl}0**. Die Frequenz von Center hast du zurückgelesen und eingestellt.
+  prompt: Melde dich beim neuen Lotsen.
+  explain: Adressat, Rufzeichen, „level“ mit deiner Höhe – der Rest liegt dem neuen Lotsen schon vor (AIM 5-3-1).
+
+- id: g5-center-x-block-readback
+  type: call
+  exam: true
+  call: g5-center-block
+  transmission: 2
+  show: 2
+  situation: Du hast Center um einen Höhenblock für eine Übung gebeten. Der Lotse antwortet.
+  prompt: Lies die Freigabe zurück.
+  explain: Der Block mit beiden Grenzen, Rufzeichen am Ende (JO 7110.65, 4-5-7).
+
+- id: g5-center-x-pd
+  type: choice
+  exam: true
+  prompt: >-
+    Mit „descend at pilot's discretion“ bist du auf eine Zwischenhöhe gesunken und hast sie gemeldet. Jetzt würdest du gern
+    wieder etwas höher fliegen. Darfst du?
+  options:
+    - Nein – eine verlassene Höhe darfst du ohne neue Freigabe nicht wieder anfliegen.
+    - Ja, innerhalb der Freigabe ist jede Höhe erlaubt.
+    - Ja, wenn du es vorher ansagst.
+    - Ja, aber nur um höchstens 500 Fuß.
+  answer: 0
+  explain: >-
+    „at pilot's discretion“ erlaubt, wann und wie schnell du sinkst, auch mit Zwischenstufen. Zurück auf eine Höhe, die du
+    verlassen hast, darfst du nicht (Pilot/Controller Glossary; AIM 4-4-10).
+
+- id: g5-center-x-moa-exit
+  type: call
+  exam: true
+  call: g5-center-moa-exit
+  transmission: 2
+  show: 2
+  situation: Dein Flight hat die Übung im MOA beendet, und du hast Center um die Freigabe zurück gebeten. Der Lotse antwortet.
+  prompt: Lies die Freigabe zurück.
+  explain: Ziel und Höhe zurücklesen, Rufzeichen am Ende. Ohne diese Freigabe geht es nicht zurück auf die Strecke.
+
+# ------------------------------------------------------------ g5-anflugkarte
+- id: g5-anflugkarte-x-match-parts
+  type: match
+  exam: true
+  prompt: Ordne die Teile einer Anflugkarte zu.
+  pairs:
+    - [Kopf (Briefing Strip), "Navigationshilfe, Anflugkurs, Höhen, Fehlanflug, Frequenzen"]
+    - [Draufsicht (Plan View), "Der Weg von oben mit Fixes, Warteschleife und MSA-Kreis"]
+    - [Profil, "Höhen entlang des Anflugs, Gleitpfad und FAF"]
+    - [Minima, Entscheidungshöhe und Sicht je Flugzeugkategorie]
+  explain: >-
+    Eine Anflugkarte hat vier Teile von oben nach unten: den Kopf mit Navigationshilfe, Fehlanflug und Frequenzen, die
+    Draufsicht, das Profil mit dem FAF und die Minima. Für den Funk zählt der Kopf.
+
+- id: g5-anflugkarte-x-msa
+  type: choice
+  exam: true
+  prompt: Was zeigt der MSA-Kreis auf einer Anflugkarte?
+  options:
+    - Die Mindesthöhen für Notfälle rund um die Navigationshilfe.
+    - Die Höhe, auf der du den Endanflug beginnen musst, um den Gleitpfad zu treffen.
+    - Den Bereich, in dem du mit dem Tower funken darfst, ohne Approach zu fragen.
+    - Die maximale Höhe für die Platzrunde.
+  answer: 0
+  explain: >-
+    MSA heißt Minimum Safe Altitude: Wer die Orientierung verliert, steigt mindestens auf diese Höhe und
+    ist über allen Hindernissen im Kreis.
+
+- id: g5-anflugkarte-x-request
+  type: call
+  exam: true
+  call: g5-app-checkin
+  transmission: 0
+  situation: >-
+    Du fliegst auf **{alt} ft** und hast die ATIS **{info}** gehört. Laut Anflugkarte im Kneeboard fliegst du den Anflug
+    **{apc.navaid}**. Center hat dich eben weitergegeben.
+  prompt: Melde dich und frag den Anflug an.
+  explain: >-
+    Adressat, Rufzeichen, Höhe, ATIS-Buchstabe, dann der Anflug mit Art und Bahn: „request {apc.type} runway
+    {apc.runway|spoken} approach“.
+
+- id: g5-anflugkarte-x-tap-iaf
+  type: chart-tap
+  exam: true
+  vars:
+    af: { pool: airfields }
+    cp: { commplan: true, airfield: af }
+    apc: { chart: approach, airfield: af, commplan: cp }
+  chart: apc
+  prompt: Tippe auf der Anflugkarte von **{af.name}** auf den Punkt, an dem der Instrumentenanflug beginnt.
+  target: iaf
+  explain: Der Anflug beginnt am Initial Approach Fix (IAF), hier {apc.iaf}. Den Endanflug beginnt erst der FAF.
+
+# ------------------------------------------------------------ g5-anflug
+- id: g5-anflug-x-cleared-readback
+  type: call
+  exam: true
+  call: g5-app-cleared
+  transmission: 1
+  show: 1
+  situation: Approach führt dich mit Kursen an den Endanflug heran und ruft dich.
+  prompt: Lies die Freigabe zurück.
+  explain: Kurs, Höhe bis zum Endanflug, Freigabe mit dem Namen des Anflugs, Rufzeichen.
+
+- id: g5-anflug-x-holding-readback
+  type: call
+  exam: true
+  call: g5-holding
+  transmission: 1
+  show: 1
+  situation: Vor dem Zielplatz ist viel Verkehr. Approach ruft dich.
+  prompt: Lies die Anweisung zurück.
+  explain: Freigabegrenze, Schleife mit Richtung und Radial, Kurven, Höhe und die Zeit für die nächste Freigabe.
+
+- id: g5-anflug-x-expect
+  type: choice
+  exam: true
+  vars:
+    af: { pool: airfields, require: [ils] }
+    apc: { chart: approach, airfield: af }
+  prompt: >-
+    Approach sagt: „expect ILS approach to runway {apc.runway|spoken}, radar vectors to final approach course.“ Was darfst du
+    jetzt?
+  options:
+    - Den Anflug briefen und vorbereiten – fliegen erst mit „cleared“.
+    - Direkt zum Anfangspunkt des Anflugs fliegen und ihn beginnen.
+    - Auf die Höhe am FAF sinken.
+    - Zum Tower wechseln.
+  answer: 0
+  explain: >-
+    „expect“ ist eine Ankündigung zum Planen, keine Freigabe (AIM 5-4-4). Bis zur Freigabe folgst du den Kursen und Höhen
+    des Lotsen.
+
+- id: g5-anflug-x-established
+  type: choice
+  exam: true
+  prompt: >-
+    Deine Freigabe lautet „… maintain three thousand until established on the localizer, cleared ILS runway … approach“. Ab
+    wann darfst du unter 3.000 ft sinken?
+  options:
+    - Sobald du stabil auf dem Localizer bist – dann nach den Höhen der Karte und dem Gleitpfad.
+    - Sofort, die Freigabe für den Anflug gilt ab jetzt.
+    - Erst nach der Landefreigabe des Towers.
+    - Sobald du die Bahn siehst.
+  answer: 0
+  explain: >-
+    „established“ heißt stabil auf dem Kurs (Pilot/Controller Glossary). Bis dahin schützt dich die genannte Höhe vor
+    Gelände und Hindernissen, danach die Höhen des veröffentlichten Anflugs (JO 7110.65, 5-9-4).
+
+# ------------------------------------------------------------ g5-rapcon-par
+- id: g5-rapcon-par-x-dont-ack
+  type: choice
+  exam: true
+  prompt: >-
+    Im PAR-Anflug sagt der Final Controller „do not acknowledge further transmissions“. Kurz darauf: „slightly above
+    glidepath“. Was tust du?
+  options:
+    - Etwas mehr sinken, ohne zu antworten.
+    - „roger“ mit Rufzeichen sagen und etwas mehr sinken.
+    - Steigen, bis der Lotse „on glidepath“ sagt.
+    - Durchstarten, weil du nicht mehr auf dem Gleitpfad bist.
+  answer: 0
+  explain: >-
+    Nach „do not acknowledge further transmissions“ antwortest du nicht mehr (JO 7110.65, 5-10-10). Zu hoch heißt: mehr
+    sinken, „slightly“ heißt wenig.
+
+- id: g5-rapcon-par-x-checkin
+  type: call
+  exam: true
+  call: g5-rapcon-checkin
+  transmission: 0
+  situation: >-
+    Dein Flight hat **{flightSize}** Flugzeuge und ist rund **{nm} NM {dir}** der Basis auf **{alt} ft**. Die ATIS **{info}**
+    hast du gehört. Ihr wollt einen Radaranflug mit Höhenführung auf Bahn **{wx.runway}**.
+  prompt: Melde dich bei der Radar-Anflugkontrolle.
+  explain: >-
+    Adressat, Rufzeichen, Flight, Position, Höhe (in Fuß, nicht „angels“), ATIS und „request PAR runway …“.
+
+- id: g5-rapcon-par-x-wheels
+  type: choice
+  exam: true
+  prompt: Du landest mit einer F-16 an einer Basis der US Air Force. Wer sorgt dafür, dass niemand ohne Fahrwerk aufsetzt?
+  options:
+    - Du selbst – die Lotsen der USAF erinnern nicht ans Fahrwerk, das meldet der Pilot.
+    - Der Final Controller sagt bei jedem PAR „wheels should be down“.
+    - Der Tower prüft das Fahrwerk mit dem Fernglas und meldet es.
+    - Niemand, das Fahrwerk fährt bei der Landung automatisch aus.
+  answer: 0
+  explain: >-
+    Die Erinnerung „check wheels down“ bzw. „wheels should be down“ steht in JO 7110.65, 2-1-25 nur für Army und Navy. Bei
+    der USAF verlässt man sich auf die Meldung des Piloten.
+
+- id: g5-rapcon-par-x-lost
+  type: choice
+  exam: true
+  prompt: >-
+    Im PAR-Endanflug hörst du plötzlich nichts mehr vom Final Controller – schon mehrere Sekunden lang. Was heißt das?
+  options:
+    - Die Verbindung ist vermutlich weg – nach wenigen Sekunden gilt das Verfahren für Funkausfall dieses Anflugs.
+    - Alles in Ordnung, du bist genau auf Kurs und Gleitpfad.
+    - Du sollst jetzt selbst ansagen, wo du bist.
+    - Du darfst auf eigene Faust tiefer gehen.
+  answer: 0
+  explain: >-
+    Im PAR-Endanflug spricht der Lotse etwa alle fünf Sekunden. Bleibt er still, ist die Verbindung verdächtig: Nach fünf
+    Sekunden gilt das Verfahren für Funkausfall – andere Frequenz versuchen, nach Sicht weiter oder den Ausweichanflug
+    fliegen (JO 7110.65, 5-10-4 und 5-12-4).
+
+# ------------------------------------------------------------ g5-lost-comms
+- id: g5-lost-comms-x-missed-request
+  type: call
+  exam: true
+  call: g5-missed-approach
+  transmission: 3
+  show: 3
+  situation: >-
+    Du bist im Fehlanflug und steigst auf die Höhe der Karte, **{apc.missedAlt} ft**. Der Tower hat dich zu Approach
+    geschickt, du hast gewechselt. Du willst es noch einmal mit dem ILS versuchen.
+  prompt: Melde dich bei Approach.
+  explain: >-
+    Adressat, Rufzeichen, „missed approach“, die Höhe, auf die du steigst, und was du jetzt willst – nach einem Fehlanflug
+    bittest du gleich um die nächste Freigabe (AIM 5-3-3).
+
+- id: g5-lost-comms-x-vectored
+  type: choice
+  exam: true
+  prompt: >-
+    Approach führt dich mit Kursen zu einem Funkfeuer, an dem dein Anflug beginnt. Mitten auf einem Kurs fällt der Funk
+    aus, du bist in den Wolken. Wohin fliegst du?
+  options:
+    - Direkt zu dem Funkfeuer, zu dem dich die Kurse bringen sollten.
+    - Weiter auf dem letzten Kurs, bis du die Wolken verlässt.
+    - Zurück zum Startplatz auf der Route aus dem Flugplan.
+    - Einen Kreis, bis der Lotse dich anders führt.
+  answer: 0
+  explain: >-
+    Wirst du gerade geführt, fliegst du direkt zu dem Punkt, zu dem die Kurse führen sollten (14 CFR 91.185) – das „V“ in
+    AVEF.
+
+- id: g5-lost-comms-x-squawk
+  type: choice
+  exam: true
+  prompt: Dein Funk ist unter IFR ausgefallen. Was stellst du am Transponder ein?
+  options: ["7600", "7700", "7500", "1200"]
+  answer: 0
+  explain: >-
+    7600 heißt Funkausfall (AIM 6-4-2). 7700 ist der Notfall, 7500 eine Entführung, 1200 der US-Code für Sichtflug ohne
+    Zuweisung.
+
+- id: g5-lost-comms-x-vfr
+  type: choice
+  exam: true
+  prompt: >-
+    Unter IFR fällt dein Funk aus, als du gerade in klarer Sicht unter den Wolken fliegst. Was gilt nach der FAA-Regel?
+  options:
+    - Nach Sicht weiterfliegen und so bald wie sinnvoll landen.
+    - Die Freigabe unverändert bis zum Ziel abfliegen.
+    - Sofort auf die nächste Wiese landen.
+    - Zurück in die Wolken steigen und die zugewiesene Höhe halten.
+  answer: 0
+  explain: >-
+    Bei Sichtflugbedingungen: nach Sicht weiter und landen, sobald es vernünftig geht – an einem geeigneten Platz, nicht um
+    jeden Preis sofort (14 CFR 91.185; AIM 6-4-1).
+
+# ------------------------------------------------------------ g5-lost-wingman
+- id: g5-lost-wingman-x-lost-order
+  type: sequence
+  exam: true
+  layer: community
+  prompt: Als Two verlierst du in einer Wolke den Anschluss an den Lead. Bring den Ablauf in die richtige Reihenfolge.
+  items:
+    - Du stellst sichere Trennung her, gehst auf Instrumente und informierst gleichzeitig den Lead
+    - Der Lead bestätigt und gibt Fluglage, Kurs, Höhe und Geschwindigkeit durch
+    - Du hast wieder eine sichere Lage und bittest um Erlaubnis zum Wiederanschluss
+    - Der Lead gibt die Freigabe zum Wiederanschluss
+    - Du schließt wieder an den Lead an
+  explain: >-
+    Erste Priorität ist die sichere Trennung, nicht das Funken. Der Lead nennt dir seine Werte, damit du auf Instrumenten
+    sicher bleibst, und der Wiederanschluss geht nur mit seiner Freigabe (AFMAN 11-2F-16 V3, Abs. 7.9).
+
+- id: g5-lost-wingman-x-lead-values
+  type: choice
+  exam: true
+  prompt: >-
+    Du bist Lead und hörst von Two „lost wingman“. Welche Angaben gibst du ihm durch, damit er auf Instrumenten sicher
+    bleibt? (Alles Zutreffende)
+  options:
+    - Deine Fluglage
+    - Deinen Kurs
+    - Deine Höhe
+    - Deine Geschwindigkeit
+    - Deinen Treibstoff
+    - Deine Position vom Bullseye
+  answer: [0, 1, 2, 3]
+  explain: >-
+    Der Lead bestätigt und nennt Fluglage, Kurs, Höhe und Geschwindigkeit (AFMAN 11-2F-16 V3, Abs. 7.9.3). Damit weiß Two,
+    wo der Lead ist und wie er fliegt, auch ohne ihn zu sehen.
+
+- id: g5-lost-wingman-x-call-lead
+  type: call
+  exam: true
+  layer: community
+  call: m4-lost-wingman
+  as: lead
+  transmission: 1
+  show: 1
+  situation: >-
+    Two hat eben in der Wolke den Anschluss verloren. Deine Fluglage: **{att|spoken}**, Steuerkurs **{hdg}**, Höhe
+    **{alt.feet}** Fuß, Geschwindigkeit **{spd}** Knoten.
+  prompt: Antworte Two mit deinen Werten.
+  explain: >-
+    Two ansprechen, dann Fluglage, Steuerkurs, Höhe und Geschwindigkeit (AFMAN 11-2F-16 V3, Abs. 7.9.3) – mit „heading“,
+    „altitude“ und „airspeed“ ist jede Zahl eindeutig.
+
+- id: g5-lost-wingman-x-final
+  type: choice
+  exam: true
+  prompt: >-
+    Im Verband auf dem Endanflug nach Instrumenten verlierst du als Two in den Wolken den Lead aus den Augen. Was tust du?
+  options:
+    - Kurz wegdrehen, den Lead informieren, den veröffentlichten Fehlanflug fliegen und eine eigene Freigabe holen.
+    - Weiter auf dem Endanflug sinken und auf Sicht zum Lead hoffen.
+    - Sofort steigen, ohne etwas zu sagen.
+    - Auf der Stelle kreisen, bis der Lead wieder auftaucht.
+  answer: 0
+  explain: >-
+    Auf dem Endanflug ist der Fehlanflug der sichere Weg weg vom Lead (AFMAN 11-2F-16 V3, Abs. 7.9.4.4). Danach holst du
+    dir eine eigene Freigabe.

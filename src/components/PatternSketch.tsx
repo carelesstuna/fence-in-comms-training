@@ -25,6 +25,7 @@ import {
   HIT_WIDTH,
   PATTERN_ALTITUDE,
   TAXI_HALF,
+  patternCaption,
   patternLayout,
   patternText,
   type PatternAtc,
@@ -368,7 +369,7 @@ export function PatternSketch({
         )}
       </div>
       <figcaption className="px-1 pt-1.5 pb-0.5 text-[10px] tracking-wider text-muted uppercase">
-        {title} · Piste {layout.activeEnd} · schematisch, keine Navigationskarte
+        {patternCaption(variant, side, layout.activeEnd)}
       </figcaption>
     </figure>
   )

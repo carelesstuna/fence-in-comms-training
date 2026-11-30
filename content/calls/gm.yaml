@@ -1,0 +1,73 @@
+# Annotierte Funksprüche zur Lektion gm-mission (Modul GM, Gesamtmissionen). Modul GM lehrt keine neuen Wörter: Diese
+# Funksprüche zeigen nur, wie schon gelernte Teile an einer Nahtstelle zwischen zwei Phasen aufeinanderfolgen.
+# Wortlaute: resume own navigation (FAA Pilot/Controller Glossary, Modul 5), frequency change approved (FAA JO 7110.65,
+# Modul 2), push und check (ATP 1-02.1, Modul 4), Check-in as fragged (ATP 3-52.4 (2021), S. 8, Modul E1). Die Reihenfolge
+# an der Nahtstelle ist Praxis.
+
+- id: gm-naht-awacs
+  title: Nahtstelle – von der Flugsicherung zum AWACS
+  layer: community
+  context: >-
+    Nach dem Start führt dich Departure aus dem Platzbereich. Sobald die Flugsicherung dich entlässt, schickst du den Flight
+    auf das Netz des AWACS, prüfst, ob alle da sind, und meldest dich dort an – drei Stellen in einem Atemzug.
+  freq: "{af.name} Departure · {cp.departure.freq}"
+  place: Im Steigflug
+  vars:
+    af: { pool: airfields }
+    cp: { commplan: true, airfield: af }
+    awacs: { pool: callsigns.awacs }
+    mn: { int: [1000, 9999] }
+  transmissions:
+    - speaker: "{af.name} Departure"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: resume own navigation
+          role: instruction
+          note: Ab jetzt navigierst du wieder selbst – keine Kurse mehr vom Lotsen (Modul 5, Lektion 2).
+        - text: frequency change approved
+          role: instruction
+          note: Du darfst die Frequenz verlassen. Erst damit ist die Flugsicherung für dich zu Ende (Modul 2, Lektion 14).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: resume own navigation, role: instruction, critical: true, alt: ["resuming own navigation", "own navigation"], note: "Kurz zurücklesen, was sich für dich ändert." }
+        - { text: frequency change approved, role: instruction, optional: true, alt: ["frequency change"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{flightName}"
+          role: addressee
+          critical: true
+          alt: ["{flight|spoken}"]
+          note: Noch auf der Frequenz von Departure – Two hört mit und wartet auf dein Wort.
+        - text: push
+          role: brevity
+          critical: true
+          note: Wechselt die Frequenz – niemand antwortet, die Bestätigung kommt auf dem neuen Netz (Modul 4, Lektion 5).
+        - text: "{cp.awacs.name}"
+          role: info
+          critical: true
+          alt: ["{awacs}", "AWACS", "button {cp.awacs.channel|spoken}", "channel {cp.awacs.channel|spoken}", "{cp.awacs.channel|spoken}"]
+          note: "Wohin – Netzname oder Kanal von der Comm Card (hier Kanal {cp.awacs.channel})."
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"], note: Auf dem neuen Netz. }
+        - { text: check, role: request, critical: true, note: Sind alle mitgekommen? }
+    - speaker: "{two}"
+      station: two
+      segments:
+        - { text: Two, role: callsign, note: Two ist da – erst jetzt sprichst du den AWACS an. }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{awacs}", role: addressee, critical: true }
+        - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"], note: Mit dem AWACS sprichst du für den ganzen Flight. }
+        - { text: "mission number {mn|spoken}", role: info, critical: true, note: "Die Missionsnummer aus der Frag – damit findet er dich in der ATO." }
+        - { text: checking in as fragged, role: intent, critical: true, alt: [as fragged], note: "Alles wie geplant (Modul E1, Lektion 2)." }
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{flight|spoken}", role: addressee }
+        - { text: "{awacs}", role: callsign }
+        - { text: contact, role: info, note: "„Ich habe dich“ – du bist im Einsatz angekommen." }

@@ -1,0 +1,131 @@
+# Übungen für Modul 4 (Im Verband): g4-boden (Am Boden und beim Start als Flight) und g4-physik (AM, FM und zwei
+# Sender gleichzeitig). Funksprüche: content/calls/g4.yaml.
+
+# ------------------------------------------------------------ g4-boden
+- id: g4-boden-build-taxi
+  type: build
+  call: g4-flight-taxi
+  as: lead
+  transmission: 0
+  situation: >-
+    Dein Flight aus **{flightSize} Flugzeugen** steht angelassen auf dem Vorfeld, alle haben sich auf der Flight-Frequenz
+    gemeldet. Die ATIS **{info}** hast du gehört.
+  prompt: Bitte Ground um die Rollfreigabe für alle.
+  distractors:
+    - "{wingman|spoken}"
+    - "{af.name} Tower"
+    - request startup
+    - "flight check"
+    - ready for departure
+  pick: 3
+  explain: >-
+    Du sprichst mit deinem eigenen Rufzeichen für den ganzen Flight und sagst, wie viele ihr seid. Die Wingmen hören
+    mit und rollen hinterher.
+
+- id: g4-boden-silent-taxi
+  type: call
+  call: g4-flight-taxi
+  as: two
+  expect: silence
+  situation: >-
+    Dein Flight steht angelassen auf dem Vorfeld. Der Lead hat eben bei Ground die Rollfreigabe geholt und zurückgelesen.
+  prompt: Was sagst du auf der Ground-Frequenz?
+  explain: >-
+    Nichts. Ground hat mit dem Lead gesprochen, und der Lead hat für alle zurückgelesen. Spätere Anweisungen quittieren
+    Wingmen nur, wenn der Lead es verlangt (AFMAN 11-2F-16 V3, Abs. 3.30.2). Du rollst hinter ihm her.
+
+- id: g4-boden-who-answers
+  type: match
+  prompt: Wer antwortet? Ordne jede Lage zu (nach AFMAN 11-2F-16 V3 bzw. so, wie die Sims es machen).
+  pairs:
+    - ["Der Lead ruft auf der Flight-Frequenz „…, check“", "Alle der Reihe nach, nur mit ihrer Nummer"]
+    - ["Die erste ATC-Freigabe, die Flugfreigabe vor dem Rollen", "Alle im Flight, die Wingmen mit ihrer Nummer"]
+    - ["Eine spätere Anweisung von Ground an den Flight", "Nur der Lead – die anderen, wenn er es verlangt"]
+    - ["Ground und Tower in BMS oder DCS (KI-Lotsen)", "Nur der Lead – Readbacks der anderen erwartet niemand"]
+  explain: >-
+    Der Lead spricht nach außen, die Wingmen melden sich nur, wenn sie gefragt sind – auf den Check des Leads und
+    bei der ersten Freigabe. Mit Menschen im Verband gilt im Zweifel das Briefing.
+
+- id: g4-boden-squawk-match
+  type: match
+  prompt: Der Lead bekommt von Departure einen Squawk-Code für den Flight. Was stellt wer ein?
+  pairs:
+    - [Der Lead, Den zugewiesenen Code]
+    - ["Die Wingmen in Standard-Formation", "Standby – der Transponder schweigt"]
+    - ["Ein Wingman, der sich vom Flight trennt", "Einen eigenen Code, den der Lotse ihm gibt"]
+    - ["Laut Briefing „in sequence“ (Praxis, nicht offiziell)", "Code plus eigene Position im Flight"]
+  explain: >-
+    Für das Radar ist eine Standard-Formation ein einziger Verkehr: Nur der Lead squawkt (FAA JO 7110.65, 2-1-13). Erst
+    wer sich trennt, bekommt einen eigenen Code. „In sequence“ ist Community-Praxis – was gilt, sagt das Briefing.
+
+# ------------------------------------------------------------ g4-physik
+- id: g4-physik-am-squeal
+  type: choice
+  prompt: >-
+    Auf der Flight-Frequenz (AM) hörst du plötzlich zwei Stimmen durcheinander und darunter einen Pfeifton. Was ist
+    passiert?
+  options:
+    - Zwei haben gleichzeitig gesendet – keiner der beiden hat es gemerkt.
+    - Dein Funkgerät ist defekt und muss neu eingeschaltet werden.
+    - Ein Störsender ist auf der Frequenz, du musst wechseln.
+    - Du bist am Rand des Funkhorizonts und hörst ein Echo.
+  answer: 0
+  explain: >-
+    Auf AM addieren sich zwei gleichzeitige Sender: beide Stimmen und ein Pfeifton aus dem kleinen Unterschied ihrer
+    Trägerfrequenzen. Die beiden Sender selbst hören das nicht – sie drücken ja gerade.
+
+- id: g4-physik-fm-capture
+  type: choice
+  prompt: >-
+    Du und ein anderer Pilot ruft gleichzeitig den JTAC auf seiner FM-Frequenz. Dein Signal kommt beim JTAC schwächer an.
+    Was hört er?
+  options:
+    - Nur den anderen, sauber und ohne Pfeifen – von dir merkt er nichts.
+    - Beide Stimmen durcheinander mit einem Pfeifton.
+    - Nur dich, weil du zuerst gedrückt hast.
+    - Gar nichts – zwei Sender löschen sich auf FM immer aus.
+  answer: 0
+  explain: >-
+    Auf FM gewinnt der Stärkere (Capture-Effekt). Dein Funkspruch verschwindet spurlos, und niemand weiß, dass du
+    gerufen hast. Darum: Bestätigung abwarten, sonst nachfragen.
+
+- id: g4-physik-order
+  type: choice
+  prompt: Warum antworten im Flight auf „…, check“ alle in fester Reihenfolge – Two, Three, Four?
+  options:
+    - Damit nie zwei gleichzeitig drücken – auf AM hörte der Lead sonst nur ein Pfeifen.
+    - Weil das Funkgerät der höheren Nummern erst nach der Antwort von Two sendebereit ist.
+    - Damit der AWACS die Größe des Flights mitzählen kann.
+    - Weil die Reihenfolge den Treibstoffstand angibt.
+  answer: 0
+  explain: >-
+    Feste Reihenfolge heißt: Jeder wartet auf den vor ihm. So überfunkt keiner den anderen, und dem Lead fällt sofort
+    auf, wer fehlt.
+
+- id: g4-physik-shadow
+  type: choice
+  prompt: >-
+    Du fliegst in enger Formation eine steile Kurve. Mitten in der Kurve wird die Stimme des Leads kurz verrauscht, nach
+    der Kurve ist sie wieder klar. Was ist die wahrscheinlichste Ursache?
+  options:
+    - Das eigene Flugzeug schattet in dieser Fluglage die Antenne ab.
+    - Der Lead ist hinter den Funkhorizont geflogen.
+    - Die Modulation hat in der Kurve von AM auf FM gewechselt.
+    - Die Rauschsperre schaltet bei Lastvielfachen automatisch ab.
+  answer: 0
+  explain: >-
+    Funk läuft in Sichtlinie, auch zwischen Antenne und Gegenstelle. Liegt der eigene Rumpf dazwischen, wird das Signal
+    schwächer (für den Transponder nennt die FAA das ausdrücklich, AIM 4-1-20). Der Funkhorizont spielt auf ein paar
+    hundert Meter keine Rolle.
+
+- id: g4-physik-match
+  type: match
+  prompt: Ordne jede Beobachtung im Funk ihrer Ursache zu.
+  pairs:
+    - ["Pfeifen und zwei Stimmen durcheinander", "Zwei senden gleichzeitig auf AM"]
+    - ["Nur eine von zwei gleichzeitigen Stimmen, ganz sauber", "Capture-Effekt auf FM"]
+    - ["Aussetzer, die mit der Fluglage kommen und gehen", "Abschattung der eigenen Antenne"]
+    - ["Du hörst niemanden, solange du drückst", "Halbduplex: Senden oder Hören"]
+    - ["Gleiche Frequenz, aber kein Kontakt", "Falsche Modulation (AM gegen FM)"]
+  explain: >-
+    Die meisten Funkprobleme haben eine einfache physikalische Ursache – erst denken, dann am Gerät drehen.

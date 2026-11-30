@@ -30,6 +30,7 @@ import {
   type HoldBar,
   type HoldRunway,
 } from './hold-bars'
+import { NOT_FOR_NAVIGATION } from './chart'
 
 // ---------------------------------------------------------------------------
 // Positionen und Varianten
@@ -177,6 +178,17 @@ export const PATTERN_PLACEHOLDERS = [
   'alt',
   'atis',
 ] as const
+
+/**
+ * Zeile unter dem Schema: Art der Runde, Piste und Hinweis „schematisch“ – englisch wie auf einer echten Karte
+ * („LEFT TRAFFIC · RWY 25 · SCHEMATIC · NOT FOR NAVIGATION“). Die Erklärzeilen (PATTERN_ALTITUDE, Kärtchen) bleiben
+ * deutsch.
+ */
+export function patternCaption(variant: PatternVariant, side: PatternSide, runway: string): string {
+  const dir = side === 'left' ? 'LEFT' : 'RIGHT'
+  const kind = variant === 'overhead' ? `OVERHEAD, ${dir} BREAK` : `${dir} TRAFFIC`
+  return `${kind} · RWY ${runway} · ${NOT_FOR_NAVIGATION}`
+}
 
 /** Höhe der Runde je Variante (Text im Schema und im Kärtchen). */
 export const PATTERN_ALTITUDE: Record<PatternVariant, string> = {

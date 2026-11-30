@@ -48,6 +48,18 @@
     Bei „monitor“ hörst du dagegen nur zu. Nicht verwechseln mit dem Brevity-Wort CONTACT: Dort geht es um einen Sensorkontakt, und
     der AWACS antwortet damit beim Check-in.
   topic: atc-stellen
+- word: traffic in sight
+  meaning: Den gemeldeten Verkehr sehe ich. Antwort auf einen Verkehrshinweis der Flugsicherung.
+  note: >-
+    FAA Pilot/Controller Glossary (TRAFFIC IN SIGHT). Siehst du ihn nicht, heißt es „negative contact“, suchst du noch,
+    in der Praxis „looking“. Im Einsatz sagt man dafür Brevity: TALLY bzw. NO JOY.
+- word: negative contact
+  meaning: Den gemeldeten Verkehr sehe ich nicht. Danach darfst du um einen Kurs bitten, der dich um ihn herumführt.
+  note: >-
+    FAA Pilot/Controller Glossary (NEGATIVE CONTACT) – dort auch: eine Stelle auf einer Frequenz nicht erreicht. Nicht
+    verwechseln mit dem Brevity-Wort NEGATIVE CONTACT der Leitstelle.
+- word: looking
+  meaning: Ich suche den gemeldeten Verkehr noch. Gängige Praxis, kein Wort aus der FAA-Liste.
 - word: radio check
   meaning: Funkprobe – prüft, ob Funkgerät und Frequenz stimmen. Geantwortet wird mit der Lesbarkeit („read you five“ oder „loud and clear“). Im Flight ruft der Lead „check“, und alle melden sich der Reihe nach mit ihrer Nummer („two, three, four“).
   note: >-
@@ -86,3 +98,9 @@
   meaning: Der Readback stimmt – so bestätigt die Gegenstelle, dass alles richtig zurückgelesen wurde.
   note: Beim JTAC in den DCS-Handbüchern belegt. Stimmt etwas nicht, folgt „correction“ mit dem richtigen Wert.
   layer: community
+- word: transmitting blind
+  meaning: Ich sende, ohne zu wissen, ob mich jemand hört – weil keine Zwei-Wege-Verbindung zustande kommt. Die Nachricht kommt zweimal.
+  note: >-
+    ICAO Annex 10 Bd. II, 5.2.2.7. Ist nur der Empfänger kaputt, heißt das Vorwort „transmitting blind due to receiver
+    failure“; dazu gehört, was du weiter vorhast. Die FAA nennt es „transmitting in the blind“ (Pilot/Controller Glossary).
+    Nicht verwechseln mit dem Brevity-Wort BLIND: Dort hast du nur keine Sicht auf ein eigenes Flugzeug.

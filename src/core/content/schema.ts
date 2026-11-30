@@ -31,7 +31,17 @@ export const eraSchema = z.enum(ERAS)
 export type Era = z.infer<typeof eraSchema>
 
 /** Feste Skizzen für Leseseiten (::sketch{kind=…}), gezeichnet in src/components/BullseyeSketch.tsx. */
-export const SKETCHES = ['bullseye', 'from-to', 'variation'] as const
+export const SKETCHES = [
+  'bullseye',
+  'from-to',
+  'variation',
+  'clock',
+  'light-signals',
+  'tanker-boom',
+  'tanker-korb',
+  'traeger-case1',
+  'traeger-case3',
+] as const
 export type SketchKind = (typeof SKETCHES)[number]
 
 /**
@@ -154,6 +164,14 @@ export const NUMBER_KINDS = [
   'meters',
   /** Himmelsrichtung der 8er-Rose („south“), Unterfeld `opposite`. */
   'cardinal',
+  /**
+   * Uhrzeit-Position relativ zur Nase (Korea-BEM 2005, Visual Point-Out): Wert = Winkel im Uhrzeigersinn (30 = 1 Uhr),
+   * geschrieben „right 3“ / „left 10“ / „6“, gesprochen „right three“. Felder `hour`, `side`, `oclock` („3 o'clock“).
+   * Mit `derive: sum` und einem Kurs ergibt sich die absolute Richtung (Uhrzeit → Himmelsrichtung).
+   */
+  'clock',
+  /** Ablage von der Nase in Grad, links negativ: −30 → „30 left“ („thirty left“). Feld `side`; mit `derive: sum` zum Kurs. */
+  'offnose',
   /** MGRS-Koordinate (Line 6): „NK 1234 5678“ → „November Kilo one two three four five six seven eight“. */
   'mgrs',
   /** Zwei Buchstaben, gesprochen im Alphabet (Initialen bei Danger Close): „AK“ → „Alfa Kilo“. */
@@ -195,6 +213,8 @@ export const varSpecSchema = z.union([
       require: z.array(z.string()).optional(),
       /** Nur Flugplätze auf derselben Karte wie dieser (vorher definierte) Flugplatz, z. B. Zielplatz zum Startplatz. */
       sameMap: z.string().optional(),
+      /** Nur Flugplätze, deren Karte noch einen zweiten Platz hat – für Strecken von A nach B (Startplatz zu `sameMap`). */
+      neighbor: z.literal(true).optional(),
       ...distinct,
     })
     .strict(),
@@ -813,6 +833,35 @@ export const kneeboardSchema = z
   })
   .strict()
 
+/**
+ * Skizze neben einem Szenario: Flugplatz-Variable und optional Wetter-Variable (Wind-Pfeil, aktive Runway). `kind: pattern`
+ * zeigt das Platzrunden-Schema statt der Platzskizze, dazu `variant` (rect | overhead), `side` (left | right) und `atc`
+ * (none | tower). Am Szenario gilt sie von Anfang an, an einem Schritt ab diesem Schritt (z. B. am Zielplatz).
+ */
+export const scenarioSketchSchema = z
+  .object({
+    airfield: z.string(),
+    weather: z.string().optional(),
+    kind: z.enum(SCENARIO_SKETCH_KINDS).default('airfield'),
+    variant: patternVariantSchema.optional(),
+    side: patternSideSchema.optional(),
+    atc: patternAtcSchema.optional(),
+  })
+  .strict()
+
+/** Eintragen ohne Funk im Szenario (Vorbereitung): Werte aus einer Karte oder dem Briefing in Felder schreiben. */
+export const scenarioFormSchema = z
+  .object({
+    /** Was einzutragen ist, ein Satz (Markdown, Platzhalter erlaubt). */
+    prompt: z.string(),
+    /** Optional eine Karten-Variable ({ chart: … }) als Vorlage. */
+    chart: z.string().optional(),
+    fields: z
+      .array(z.object({ label: z.string(), accept: z.array(z.string()).min(1), placeholder: z.string().optional() }).strict())
+      .min(1),
+  })
+  .strict()
+
 export const scenarioStepSchema = z
   .object({
     /** Phase für die Stufenleiste, z. B. "Startup" oder "Taxi". */
@@ -873,6 +922,10 @@ export const scenarioStepSchema = z
       })
       .strict()
       .optional(),
+    /** Vorbereitung ohne Funk: Felder ausfüllen (z. B. Frequenzen aus der Platzkarte des Zielplatzes). */
+    form: scenarioFormSchema.optional(),
+    /** Ab diesem Schritt eine andere Skizze, z. B. die Platzrunde am Zielplatz. */
+    sketch: scenarioSketchSchema.optional(),
     /** Die richtige Antwort ist, nichts zu sagen. */
     silence: z.boolean().default(false),
     /** Was nach deinem Zug kommt. */
@@ -900,23 +953,15 @@ export const scenarioSchema = z
     as: z.string().optional(),
     /** Eigenes Rufzeichen aus diesem Pool (C-F5), z. B. attack. */
     callsignPool: z.string().optional(),
+    /** Rufzeichen in der Rahmenleiste statt des eigenen, z. B. "{modex}" (Side Number am Träger, Modul Z4). */
+    self: z.string().optional(),
     /** Ort zu Beginn (Rahmenleiste), z. B. "{af.name}". Schritte können ihn mit `place` ändern. */
     place: z.string().optional(),
     /**
      * Skizze: Flugplatz-Variable und optional Wetter-Variable (Wind-Pfeil, aktive Runway). `kind: pattern` zeigt das
      * Platzrunden-Schema statt der Platzskizze, dazu `variant` (rect | overhead), `side` (left | right) und `atc` (none | tower).
      */
-    sketch: z
-      .object({
-        airfield: z.string(),
-        weather: z.string().optional(),
-        kind: z.enum(SCENARIO_SKETCH_KINDS).default('airfield'),
-        variant: patternVariantSchema.optional(),
-        side: patternSideSchema.optional(),
-        atc: patternAtcSchema.optional(),
-      })
-      .strict()
-      .optional(),
+    sketch: scenarioSketchSchema.optional(),
     /** Kneeboard/Comm Card: vor dem Start als Briefing, danach jederzeit aufklappbar. */
     kneeboard: kneeboardSchema.optional(),
     sources: z.array(sourceSchema).default([]),
@@ -1280,6 +1325,11 @@ export const aircraftPoolSchema = z.array(
       role: z.enum(['fighter', 'attack', 'multirole', 'helicopter', 'trainer', 'transport', 'bomber']),
       /** Funkgeräte in Kurzform (nur Anzeige). */
       radios: z.array(z.string()).default([]),
+      /**
+       * Luftbetankung als Receiver (Modul Z3): boom = Tanköffnung für den Boom (USAF), probe = Tanksonde für den Korb
+       * (Navy, NATO). Ohne Angabe: in den Sims nicht betankbar oder als Sammel-Eintrag uneinheitlich.
+       */
+      refuel: z.enum(['boom', 'probe']).optional(),
       /** Sammel-Eintrag „andere Muster“ einer Epoche – nicht im Würfelpool. */
       group: z.boolean().default(false),
       /** Erklärung im Profil, z. B. welche Muster ein Sammel-Eintrag umfasst. */

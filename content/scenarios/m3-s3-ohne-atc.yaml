@@ -22,10 +22,10 @@ vars:
 place: "Im Anflug auf {af.name}"
 sketch: { airfield: af, weather: wx, kind: pattern, side: left, variant: overhead }
 kneeboard:
-  title: "Briefing {af.name} – ohne Tower"
+  title: "Briefing {af.name} – Non-towered"
   rows:
-    - { label: "Platzfrequenz ({af.name} Traffic)", value: "{af.ctaf}" }
-    - { label: Overhead, value: "Break links, Overhead-Runde mindestens 2.000 ft über Platz" }
+    - { label: "CTAF ({af.name} Traffic)", value: "{af.ctaf}" }
+    - { label: Overhead, value: "break left, overhead pattern ≥ 2,000 ft AGL" }
   airfield: af
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Als Platzfrequenz dient hier die ATC-Frequenz des Platzes – die zeigt auch das Flugplatzfenster der F10-Karte."

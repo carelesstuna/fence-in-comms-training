@@ -3,7 +3,7 @@ id: m3-l6
 module: g2
 order: 13
 title: Departure – raus aus der Platzzone
-summary: Wechsel zu Departure, Erstanruf mit Höhen, contact oder monitor, ein Squawk für den Flight und Flight Levels.
+summary: Wechsel zu Departure, Erstanruf mit Höhen, contact oder monitor und Flight Levels.
 minutes: 9
 xp: 90
 sources:
@@ -17,8 +17,6 @@ sources:
   - title: "FAA Pilot/Controller Glossary (Radar Contact, Flight Level, Formation Flight)"
     url: https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/
   - title: "UK CAA CAP 413 Radiotelephony Manual (ICAO-Phraseologie: passing, monitor)"
-  - title: "IVAO Deutschland – Military Phraseology (Community-Dokument: squawk in sequence)"
-    url: https://de.ivao.aero/en/special-operations-en/military-aviation/military-phraseology/
   - title: "Falcon BMS 4.38 Comms & Nav Book, S. 8, 16 – Report airborne"
   - title: "DCS P-51D Mustang Flight Manual, S. 174–176 – Funkmenü: ATC (Anlassen, Rollen, Start, Inbound)"
 ---
@@ -69,37 +67,6 @@ ohne Antwort, und der Lead prüft auf der neuen Frequenz mit „check“, ob all
 
 ---
 
-## Ein Squawk für den ganzen Flight
-
-Was ein Transponder und ein Squawk sind, steht auf der Seite [Squawk, Transponder und IFF](/wissen/squawk-transponder-iff).
-
-Für die Flugsicherung ist eine Formation **ein** Verkehr. In einer Standard-Formation bleibt jeder
-Wingman höchstens 1 NM seitlich oder hinter dem Lead und höchstens 100 ft darüber oder darunter. Dann
-gilt:
-
-- **Nur der Lead** squawkt den zugewiesenen Code und spricht mit dem Lotsen.
-- Alle anderen schalten den Transponder auf **standby** („squawk standby“): Das Gerät bleibt an, antwortet
-  aber nicht. Sonst zeigt das Radar mehrere Punkte, wo nur einer sein soll. (Mit dem Standardwort
-  „standby“ für „warten“ hat das nichts zu tun.)
-- Erst wenn der Flight sich aufteilt, bekommt jedes Flugzeug einen eigenen Code und eigene Freigaben.
-
-:::layer{layer=community}
-In deutscher Militärpraxis hört man auch „squawk 2431 in sequence“: Jeder stellt den Code plus seine
-Position im Flight ein, also 2431, 2432 und so weiter. Das steht so in Community-Unterlagen (IVAO
-Deutschland, VATSIM Germany), eine offizielle Quelle dafür fehlt. Was gilt, sagt das Briefing.
-:::
-
-:::sim{sim=dcs}
-Die KI-Lotsen in DCS werten den Transponder nicht aus. Mit menschlichen Lotsen (z. B. LotATC) zeigt ein
-Flight mit nur einem Code ein ruhigeres Radarbild – wie es gemacht wird, legt das Briefing fest.
-:::
-
-:::sim{sim=bms}
-Auch die BMS-KI achtet nicht darauf, wer squawkt. Im Verband mit Menschen gilt das Briefing.
-:::
-
----
-
 ## Flight Levels
 
 Unterhalb der **Übergangshöhe** fliegst du mit dem Luftdruck vom Platz (Altimeter bzw. QNH aus der ATIS) und
@@ -126,7 +93,7 @@ to flight level …“. Die App spricht standardmäßig überall die US-Form, mi
 
 ## Abschluss: einmal komplett
 
-Zum Abschluss des Moduls fliegst du den ganzen Weg vom Rollantrag bis zum Erstanruf bei Departure.
+Zum Abschluss des Abflugs fliegst du den ganzen Weg vom Rollantrag bis zum Erstanruf bei Departure.
 Diesmal mit Störungen: Ground lässt dich warten, und auf der Tower-Frequenz bekommt jemand anderes
 eine Startfreigabe. Hör genau hin, **wen** der Lotse meint.
 
@@ -141,8 +108,8 @@ eine Startfreigabe. Hör genau hin, **wen** der Lotse meint.
 :::example
 Tower → Departure: Frequenz zurücklesen, umschalten, Erstanruf mit „leaving … climbing to …“.
 **radar contact** = du wirst geführt. **contact** = wechseln und melden, **monitor** = wechseln und
-zuhören. In der Formation squawkt nur der Lead, die anderen stehen auf standby. Flight Levels gelten
-über der Übergangshöhe, mit Standard-Luftdruck.
+zuhören. Flight Levels gelten über der Übergangshöhe, mit Standard-Luftdruck. Was der Transponder im Verband
+macht, kommt in Modul 4, Lektion 6.
 :::
 
 :::era{era=ww2}
@@ -157,4 +124,5 @@ airborne“). Departure antwortet mit einem Kurs und „resume own navigation“
 auf Tactical (UHF 6). Approach und Departure teilen sich in BMS eine Frequenz (UHF 4).
 :::
 
-Damit bist du in der Luft. Was im Verband passiert – Check-in und Ops Check –, kommt in Modul 4, :term[Fence in] in Modul E1.
+Damit bist du in der Luft. Wie es unterwegs weitergeht – Radar-Begleitung und die Ankunft am Zielplatz –, kommt in den
+nächsten Lektionen. Was im Verband passiert – Check-in und Ops Check –, kommt in Modul 4, :term[Fence in] in Modul E1.

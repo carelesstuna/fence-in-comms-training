@@ -98,9 +98,12 @@ Entfernung des Initial) schwanken je nach Quelle und Platz. Was an deinem Platz 
 - [In der Runde ansagen](/lesson/m3-l7) (Modul 1): ohne Tower sagt jeder in der Platzrunde selbst an, wo er ist.
 - [Die militärische Runde: Overhead Break](/lesson/g1-overhead) (Modul 1): der Overhead mit und ohne Tower.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): der Frequenzfahrplan.
-- [Platz- und Anflugkarten lesen](/lesson/m2-l7) (Modul 2): der Funkblock der Karte.
+- [Platzkarten lesen](/lesson/m2-l7) (Modul 2): der Funkblock der Karte.
 - [Roger ist nicht Wilco](/lesson/m1-l5) (Modul 2): Anfragen an Ground und Tower, roger und wilco.
 - [Readback und Radio Check](/lesson/m1-l6) (Modul 2): „contact departure“ – eine neue Frequenz liest du zurück.
-- [Ground](/lesson/m3-l3) (Modul 2): Clearance Delivery, Rollen, hold short.
+- [Ground](/lesson/m3-l3) (Modul 2): Rollen, hold short.
 - [Tower](/lesson/m3-l5) (Modul 2): line up and wait, Startfreigabe.
 - [Departure](/lesson/m3-l6) (Modul 2): contact oder monitor.
+- [Die IFR-Freigabe](/lesson/g5-freigabe) (Modul 5): Clearance Delivery und die Streckenfreigabe.
+- [Unterwegs mit Center](/lesson/g5-center) (Modul 5): Übergaben zwischen den Sektoren, Höhenwechsel.
+- [Anflug: Approach, Warteschleife, ILS](/lesson/g5-anflug) (Modul 5): Approach führt bis an den Endanflug, dann der Tower.

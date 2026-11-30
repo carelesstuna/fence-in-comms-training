@@ -99,7 +99,7 @@ group“, „trail group“.
   („trail group twenty thousand, track west, hostile“).
 
 Im Core-Format ohne Label und bei einer einzelnen Gruppe steht der Track dagegen immer bei der Gruppe. Weitere Zusätze
-(opening/closing, weighted, echelon) gehören zum später geplanten Modul E2 (Luftkampf im Verband).
+(opening/closing, weighted, echelon) erklärt das Glossar.
 
 **Wer bekommt den Bullseye?** Mit Label verankert der AWACS nur die Gruppen am **vorderen Rand**: bei range,
 ladder und vic die lead group, bei champagne die beiden lead groups, bei azimuth und wall jede Gruppe. Gruppen

@@ -1,0 +1,193 @@
+# Prüfungsfragen für Modul 3 zu den Lektionen g3-notruf (Mayday, Pan-Pan und der Treibstoff) und g3-verirrt (Verirrt –
+# um Hilfe bitten). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen oder der Einstufung.
+
+# ------------------------------------------------------------ g3-notruf
+- id: g3-notruf-x-call-mayday
+  type: call
+  exam: true
+  call: g3-mayday-approach
+  transmission: 0
+  situation: >-
+    **{emerg}** – kurz gesagt: „{emerg|spoken}“. Du bist **{dist} NM {dir}** von {af.name} auf **{alt} ft**, Kurs
+    **{hdg}**, und willst dort landen. Approach hast du schon auf der Frequenz.
+  prompt: Setz den Notruf an Approach ab.
+  explain: >-
+    Signal dreimal, Stelle, Rufzeichen, was los ist, was du vorhast, Position, Höhe, Kurs – auf der
+    Frequenz, auf der du schon bist.
+
+- id: g3-notruf-x-readback
+  type: call
+  exam: true
+  call: g3-mayday-approach
+  transmission: 2
+  show: 2
+  situation: Du hast Approach eben einen Notruf gemeldet. Der Lotse antwortet dir.
+  prompt: Lies die Anweisung zurück.
+  explain: Anflugart und Piste liest du auch im Notfall zurück – den Wind nicht.
+
+- id: g3-notruf-x-squawk-keep
+  type: choice
+  exam: true
+  prompt: >-
+    Du fliegst mit Flight Following und hast einen Code von Approach, als die Feuerwarnleuchte angeht. Was machst du mit
+    dem Transponder, bevor du den Notruf absetzt?
+  options:
+    - Nichts – der zugewiesene Code bleibt, bis der Lotse etwas anderes sagt.
+    - Sofort 7700 einstellen, dann rufen.
+    - 7600 einstellen, damit der Lotse dich bevorzugt.
+    - Den Transponder auf Standby schalten, damit er dich nicht stört.
+  answer: 0
+  explain: >-
+    Sprichst du schon mit einem Lotsen, behältst du seinen Code – er kennt dich darunter (FAA AIM 6-3-2). 7700 stellst
+    du ein, wenn du keinen Kontakt hast oder der Lotse es verlangt. 7600 heißt Funkausfall.
+
+- id: g3-notruf-x-min-fuel
+  type: choice
+  exam: true
+  prompt: Du meldest Approach beim Erstanruf „minimum fuel“. Was bewirkt das?
+  options:
+    - Der Lotse weiß, dass du keine Verzögerung mehr hinnehmen kannst – Vorrang bekommst du nicht.
+    - Du hast ab sofort Vorrang vor allen anderen Flugzeugen.
+    - Der Lotse behandelt dich wie einen Mayday-Fall und sperrt die Frequenz.
+    - Gar nichts – den Begriff kennt nur die US Air Force.
+  answer: 0
+  explain: >-
+    „minimum fuel“ ist ein Hinweis, kein Notfall, und bringt keinen Vorrang (FAA AIM 5-5-15, JO 7110.65 2-1-8). Der
+    Lotse gibt ihn weiter und vermeidet Verzögerungen. Brauchst du Vorrang, erklärst du einen Notfall.
+
+- id: g3-notruf-x-call-mayday-fuel
+  type: call
+  exam: true
+  call: g3-mayday-fuel
+  transmission: 0
+  situation: >-
+    Im Anflug auf {dest.name} musstest du lange warten. Jetzt reicht der Treibstoff noch **{min} Minuten** – nur genug,
+    wenn du sofort auf Piste **{wx.runway}** landest. Approach hast du auf der Frequenz.
+  prompt: Erklär den Treibstoff-Notfall nach ICAO und bitte um den direkten Anflug.
+  explain: >-
+    „mayday, mayday, mayday fuel“, Stelle, Rufzeichen, Rest in Minuten, Wunsch (ICAO Doc 4444, 15.5.4; FAA AIM 5-5-15).
+    Ohne erklärten Notfall bekommst du keinen Vorrang.
+
+- id: g3-notruf-x-cancel
+  type: call
+  exam: true
+  call: g3-cancel-mayday
+  transmission: 0
+  situation: >-
+    Vor ein paar Minuten hast du bei Approach einen Notruf abgesetzt. Jetzt gilt: **{fixed}** – kurz gesagt: „{fixed|spoken}“.
+    Vorrang brauchst du nicht mehr, du landest normal in {af.name}.
+  prompt: Heb den Notruf bei Approach auf.
+  hint: Adressat – Rufzeichen – Aufhebung – Grund – (Absicht)
+  explain: >-
+    Ein Notruf, der nicht mehr gilt, wird ausdrücklich aufgehoben (ICAO Annex 10, 5.3.2.5) – im britischen Funkhandbuch
+    mit „cancel mayday“. Erst dann gibt der Lotse die Frequenz mit „distress traffic ended“ frei.
+
+- id: g3-notruf-x-smoke
+  type: choice
+  exam: true
+  prompt: >-
+    Plötzlich riecht es nach verschmortem Kabel, und im Cockpit steht Rauch. Mit welchem Signal beginnst du den Funkspruch
+    an Approach?
+  options:
+    - mayday, dreimal
+    - pan pan, dreimal
+    - minimum fuel
+    - Gar keinem – erst die Ursache suchen und dann melden
+  answer: 0
+  explain: >-
+    Rauch oder Feuer ist eine unmittelbare Gefahr: Notlage, also mayday. Stellt sich heraus, dass es harmlos war, hebst du
+    den Notruf wieder auf – lieber früh erklären als zu spät.
+
+- id: g3-notruf-x-distress-ended
+  type: choice
+  exam: true
+  prompt: Wer sagt auf der Frequenz „distress traffic ended“ – und wann?
+  options:
+    - Die Stelle, die den Notverkehr geführt hat, nachdem der Notfall aufgehoben ist.
+    - Der Pilot in Not, sobald er gelandet ist.
+    - Jeder, der mitgehört hat, sobald es eine Minute still war.
+    - Der Pilot in Not, statt den Notfall aufzuheben.
+  answer: 0
+  explain: >-
+    Der Pilot hebt den Notfall auf („cancel mayday“), die führende Stelle beendet danach Notverkehr und Funkstille (ICAO
+    Annex 10, 5.3.2.5).
+
+# ------------------------------------------------------------ g3-verirrt
+- id: g3-verirrt-x-call-pan
+  type: call
+  exam: true
+  call: g3-lost-pan
+  transmission: 0
+  situation: >-
+    Unterwegs von {af.name} nach {dest.name} findest du dich auf der Karte nicht mehr. Sicher warst du zuletzt um
+    **{t}** – **{lkd} NM {lkdir}** von {af.name}. Seitdem fliegst du Kurs **{hdg}** auf **{alt} ft**. Approach hast du
+    eingestellt.
+  prompt: Bitte Approach um Hilfe – mit dem passenden Signal.
+  explain: >-
+    „pan pan“ dreimal, Stelle, Rufzeichen, „lost“, letzte sichere Position mit Uhrzeit, Kurs seitdem, Höhe, „request
+    vectors to …“ (FAA AIM 6-3-2).
+
+- id: g3-verirrt-x-squawk-ident
+  type: call
+  exam: true
+  call: g3-lost-pan
+  transmission: 2
+  show: 2
+  situation: Du hast dich bei Approach als verirrt gemeldet. Der Lotse antwortet dir.
+  prompt: Lies die Anweisung zurück.
+  explain: Code zurücklesen, einstellen und Ident drücken – daran erkennt dich der Lotse auf dem Schirm.
+
+- id: g3-verirrt-x-urgency
+  type: choice
+  exam: true
+  prompt: Ab wann bist du nach der FAA mindestens in einer Dringlichkeit, wenn du nach Sicht fliegst?
+  options:
+    - Sobald du an deiner Position, am Treibstoff oder am Wetter zweifelst.
+    - Erst wenn der Treibstoff nicht mehr bis zum nächsten Platz reicht.
+    - Erst wenn ein System im Flugzeug ausfällt.
+    - Nie – sich zu verfliegen ist unter VFR kein Notfall.
+  answer: 0
+  explain: >-
+    So steht es in der AIM (6-1-2): Der Zweifel genügt, und dann ist die Zeit, um Hilfe zu bitten – nicht erst, wenn es
+    eng wird.
+
+- id: g3-verirrt-x-last-known
+  type: choice
+  exam: true
+  prompt: Du hast dich verflogen und meldest dich bei einer Radarstelle. Was nennst du statt deiner Position?
+  options:
+    - Die letzte sichere Position mit Uhrzeit und den Kurs seitdem.
+    - Den Zielplatz und die geplante Ankunftszeit.
+    - Die Position, an der du dich vermutest – so genau wie möglich geschätzt.
+    - Nichts – der Lotse findet dich ohnehin auf dem Radar.
+  answer: 0
+  explain: >-
+    Letzte bekannte Position, Zeit und Kurs seitdem (FAA AIM 6-3-2): Daraus schätzt der Lotse, wo er suchen muss.
+
+- id: g3-verirrt-x-guard-addressee
+  type: input
+  exam: true
+  prompt: >-
+    Du hast dich verflogen, auf der Frequenz antwortet niemand, und du rufst auf Guard. Wen sprichst du nach dem
+    dreifachen Pan-Pan an, wenn du nicht weißt, wer zuhört? (nur der Adressat)
+  accept: ["any station", "all stations"]
+  placeholder: Adressat eintippen …
+  explain: >-
+    „any station“ – so nennt es die FAA für den Fall, dass die gerufene Stelle nicht antwortet (AIM 6-3-1). Auf Guard
+    hören Türme, Radarstellen und andere Flugzeuge mit.
+
+- id: g3-verirrt-x-clouds
+  type: choice
+  exam: true
+  prompt: >-
+    Du fliegst ohne Instrumentenberechtigung nach Sicht und bekommst Vektoren zu deinem Ziel. Der neue Kurs führt direkt
+    auf eine geschlossene Wolkendecke zu. Was tust du?
+  options:
+    - Dem Lotsen das Wetter vor dir melden und in Sichtflugbedingungen bleiben.
+    - Den Kurs fliegen – die Vektoren übernehmen die Verantwortung für die Wolken.
+    - Wortlos umdrehen und die Frequenz verlassen.
+    - In die Wolken einfliegen und den Code 7600 setzen.
+  answer: 0
+  explain: >-
+    Vektoren sind Hilfe, keine Erlaubnis: Für das Flugzeug bist du verantwortlich. Halte den Lotsen über das Wetter auf
+    dem Laufenden; geht es nicht mehr nach Sicht, sag ihm, dass du keine Instrumentenberechtigung hast (FAA AIM 6-2-1).

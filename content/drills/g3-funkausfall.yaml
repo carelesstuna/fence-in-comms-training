@@ -1,0 +1,124 @@
+# Übungen für Modul 3, Lektion „Funkausfall unter VFR“ (g3-funkausfall).
+# Quellen: FAA AIM 4-2-2, 4-2-13, 4-3-13, 6-4-1 bis 6-4-3, 4-1-20; JO 7110.65 3-2-1 bis 3-2-3, 10-4-4; ICAO Annex 10 Bd. II
+# 5.2.2.7; SERA Anlage 1 Abschnitt 3 (ICAO-Lichtzeichen). Einzelheiten in der Lektion und in calls/g3-funkausfall.yaml.
+
+- id: g3-funkausfall-check-first
+  type: choice
+  vars:
+    dest: { pool: airfields }
+  prompt: >-
+    Unterwegs nach {dest.name}: Seit Minuten ist es still auf der Frequenz, und dein letzter Ruf blieb ohne Antwort. Was tust
+    du zuerst?
+  options:
+    - Lautstärke, Frequenz, Sendegerät, Sprechtaste und Headset prüfen – und auf der letzten Frequenz rufen, auf der dich noch jemand gehört hat.
+    - Sofort den Code für Funkausfall einstellen und den nächsten Platz anfliegen.
+    - Auf Guard einen Radio Check rufen, damit dir jemand sagt, ob du zu hören bist.
+    - Mayday rufen – ohne Funk ist jeder Flug ein Notfall.
+  answer: 0
+  explain: >-
+    Meist ist es kein Ausfall, sondern ein Handgriff: leise gedreht, Zahlendreher, falsches Gerät, hängende Taste (FAA AIM
+    4-2-2). Danach die letzte Frequenz, auf der es noch ging (AIM 6-4-3). Guard ist für Notfälle, nicht für Radio Checks, und
+    ob ein Funkausfall ein Notfall ist, entscheidest du nach Lage (AIM 6-4-1).
+
+- id: g3-funkausfall-code
+  type: choice
+  vars:
+    sq: { number: squawk }
+  prompt: >-
+    Dein Funk ist ausgefallen: Du hörst niemanden, und niemand antwortet dir. Bisher stand dein Transponder auf **{sq}**.
+    Welchen Code stellst du jetzt ein?
+  options: ["7600", "7700", "7500", "{sq} – den zugewiesenen Code behalten"]
+  answer: 0
+  explain: >-
+    7600 heißt Funkausfall (FAA AIM 6-4-2). Auf dem Radar steht dann statt der Nummer ein Kürzel für „radio failure“, und
+    der Lotse hält anderen Verkehr von dir fern. 7700 ist der allgemeine Notfall, 7500 die Entführung. Beim Umstellen
+    drehst du so, dass unterwegs weder 7500 noch 7700 kurz stehen (AIM 4-1-20).
+
+- id: g3-funkausfall-call-blind
+  type: call
+  call: g3-blind-receiver
+  transmission: 0
+  situation: >-
+    Du bist rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft** und willst dort landen. Seit dem Wechsel auf den Tower
+    hörst du nichts mehr, auch auf dem zweiten Gerät nicht. Lautstärke, Frequenz und Sendegerät hast du geprüft – der
+    Empfänger scheint tot. Ob dein Sender noch geht, weißt du nicht. Den Code für Funkausfall hast du eingestellt.
+  prompt: Ruf den Tower so, dass er weiß, dass du ihn nicht hörst – und was er für dich tun soll.
+  hint: Vorwort – Adressat – Rufzeichen – Position – Höhe – Absicht – Bitte
+  explain: >-
+    „transmitting blind due to receiver failure“ steht vor der Nachricht (ICAO Annex 10 Bd. II, 5.2.2.7). Den Inhalt nennt
+    die FAA: wer, wo, wie hoch, Landeabsicht und die Bitte um Lichtzeichen (AIM 4-2-13). Weil keine Antwort kommt, sendest
+    du alles gleich noch einmal.
+
+- id: g3-funkausfall-which-half
+  type: choice
+  vars:
+    dest: { pool: airfields }
+  prompt: >-
+    Vor {dest.name}: Auf zwei Rufe an den Tower kam keine Antwort. Jetzt hörst du ihn deutlich: „{callsign|spoken},
+    {dest.name} Tower, if you read, squawk ident.“ Was ist kaputt, und was tust du?
+  options:
+    - Dein Sender – du drückst die Ident-Taste und sagst nichts.
+    - Dein Empfänger – du sendest blind und bittest um Lichtzeichen.
+    - Nichts – du antwortest mit „wilco“ und deinem Rufzeichen.
+    - Das Funkgerät des Towers – du rufst ihn stattdessen auf Guard.
+  answer: 0
+  explain: >-
+    Du hörst ihn, er dich nicht: Der Sender schweigt. Der Lotse lässt dich deshalb ohne Worte antworten, mit der Ident-Taste
+    (FAA JO 7110.65 10-4-4). Sieht er das Aufleuchten, sagt er „ident observed“ und führt dich weiter. Ein „wilco“ käme
+    nicht an.
+
+- id: g3-funkausfall-match-air
+  type: match
+  prompt: Du bist in der Luft und hast keinen Funk. Was sagt dir das Licht vom Tower? Ordne zu.
+  pairs:
+    - ["Grün, Dauerlicht", Landung frei]
+    - ["Grün, blinkend", Zur Landung zurückkommen – grünes Dauerlicht folgt später]
+    - ["Rot, Dauerlicht", Anderen Verkehr vorlassen und weiter kreisen]
+    - ["Rot, blinkend", Platz nicht sicher – nicht landen]
+    - [Rot und Grün im Wechsel, Allgemeine Warnung – äußerste Vorsicht]
+  explain: >-
+    In der Luft: Grün heißt landen oder wiederkommen, rot heißt warten (Dauerlicht) oder gar nicht hier (blinkend). Rot-Grün
+    im Wechsel warnt vor einer Gefahr, die du vielleicht nicht siehst (FAA AIM 4-3-13, JO 7110.65 3-2-2).
+
+- id: g3-funkausfall-match-ground
+  type: match
+  prompt: Du stehst ohne Funk am Boden. Was sagt dir das Licht vom Tower? Ordne zu.
+  pairs:
+    - ["Grün, Dauerlicht", Start frei]
+    - ["Grün, blinkend", Rollen frei]
+    - ["Rot, Dauerlicht", Halt]
+    - ["Rot, blinkend", Runter von der Piste in Benutzung]
+    - ["Weiß, blinkend", Zurück zum Ausgangspunkt am Platz]
+    - [Rot und Grün im Wechsel, Äußerste Vorsicht]
+  explain: >-
+    Am Boden verschiebt sich alles um eine Stufe: Grün blinkend ist das Rollen, erst Grün als Dauerlicht der Start. Rot heißt
+    halten, rot blinkend weg von der Piste. Weiß blinkend gibt es nur am Boden: zurück, wo du losgerollt bist (FAA AIM 4-3-13).
+
+- id: g3-funkausfall-final-red
+  type: choice
+  vars:
+    dest: { pool: airfields }
+  prompt: >-
+    Ohne Funk im Endanflug auf {dest.name}. Vom Tower kommt ein **rotes Dauerlicht**, auf dich gerichtet. Was tust du?
+  options:
+    - Durchstarten, den anderen Verkehr vorlassen und in der Runde weiter auf ein Signal warten.
+    - Landen und auf der Piste anhalten – rot heißt „halt“.
+    - Den Platz verlassen – rot heißt, er ist gesperrt.
+    - Weiter anfliegen – ein Dauerlicht gilt nur für Flugzeuge am Boden.
+  answer: 0
+  explain: >-
+    Rotes Dauerlicht in der Luft: anderen Verkehr vorlassen und weiter kreisen (FAA AIM 4-3-13). „Halt“ bedeutet es nur am
+    Boden. Nicht landen, Platz unsicher hieße **rot blinkend**. Grünes Dauerlicht wäre deine Landefreigabe.
+
+- id: g3-funkausfall-order
+  type: sequence
+  prompt: Funk ausgefallen, Ziel ist ein Platz mit Tower. Bring die Schritte in die richtige Reihenfolge.
+  items:
+    - Lautstärke, Frequenz, Sendegerät und Sprechtaste prüfen, die letzte Frequenz versuchen
+    - Squawk 7600 – und blind senden, falls nur der Empfänger schweigt
+    - Außerhalb des Tower-Luftraums bleiben, bis du Landerichtung und Verkehrsfluss kennst
+    - In die Platzrunde einfliegen und den Tower im Blick behalten
+    - Grünes Dauerlicht – landen
+  explain: >-
+    Erst den eigenen Fehler ausschließen, dann 7600. Am Platz wartest du außen, bis du siehst, wie die anderen fliegen, und
+    fliegst dann ganz normal in die Runde (FAA AIM 4-2-13). Gelandet wird erst mit Grün – ohne Freigabe keine Landung.

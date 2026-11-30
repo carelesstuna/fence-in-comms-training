@@ -9,7 +9,8 @@
 # Funkgeräte laut DCS-VoIP-Dateien, Modul-Handbüchern und BMS-Handbüchern.
 #
 # Felder: id, label (Anzeige), type (im Text), radio (Rufname im Funk, z. B. „Hornet ball“), era
-# (ww2 | cold-war | modern), sims, nation, service, seats, role, radios (nur Anzeige), group, note.
+# (ww2 | cold-war | modern), sims, nation, service, seats, role, radios (nur Anzeige), refuel (Luftbetankung: boom oder
+# probe, siehe Modul Z3), group, note.
 # Die Reihenfolge innerhalb einer Epoche ist die Reihenfolge im Profil.
 
 # ------------------------------------------------------------------ Moderne
@@ -23,6 +24,7 @@
   service: usaf
   seats: 1
   role: multirole
+  refuel: boom
   radios: [AN/ARC-164 (UHF), AN/ARC-222 (VHF)]
 - id: fa18
   label: F/A-18C Hornet
@@ -34,6 +36,7 @@
   service: usn
   seats: 1
   role: multirole
+  refuel: probe
   radios: [2× AN/ARC-210 (VHF/UHF)]
 - id: a10
   label: A-10C Warthog
@@ -45,6 +48,7 @@
   service: usaf
   seats: 1
   role: attack
+  refuel: boom
   radios: [AN/ARC-164 (UHF), AN/ARC-186 (VHF-AM und VHF-FM), "A-10C II: AN/ARC-210"]
 - id: f15e
   label: F-15E Strike Eagle
@@ -56,6 +60,7 @@
   service: usaf
   seats: 2
   role: multirole
+  refuel: boom
   note: In DCS derzeit nicht kaufbar (Razbam), in BMS fliegbar.
 - id: ah64
   label: AH-64D Apache
@@ -124,6 +129,7 @@
   service: usaf
   seats: 2
   role: multirole
+  refuel: boom
   radios: ["UHF (18 Presets, 20 AUX-Kanäle nur Empfang)"]
 - id: f5
   label: F-5E Tiger II
@@ -189,6 +195,7 @@
   service: usn
   seats: 2
   role: fighter
+  refuel: probe
   radios: [AN/ARC-159 (UHF), AN/ARC-182 (VHF/UHF)]
 - id: f15c
   label: F-15C Eagle
@@ -200,6 +207,7 @@
   service: usaf
   seats: 1
   role: fighter
+  refuel: boom
   radios: ["DCS: ARC-164 (UHF) und ARC-186 (VHF)", "BMS: zwei UHF-Geräte"]
 - id: mig29
   label: MiG-29 Fulcrum

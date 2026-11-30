@@ -30,6 +30,17 @@ export const FREQ_LABELS: Record<FreqId, string> = {
   departure: 'DEP CON',
 }
 
+/**
+ * Hinweis „nur schematisch“ auf Karten und Skizzen – englisch wie auf echten Karten (Platz- und Anflugkarte,
+ * Platzskizze, Platzrunden-Schema). Erklärungen drumherum bleiben deutsch.
+ */
+export const NOT_FOR_NAVIGATION = 'SCHEMATIC · NOT FOR NAVIGATION'
+
+/** Fußzeile der Karte: Hinweis und Herkunft der Frequenzen. */
+export function chartFooter(source: 'sim' | 'real'): string {
+  return `${NOT_FOR_NAVIGATION} · FREQS: ${source === 'real' ? 'REAL AIP' : 'SIM / COMM PLAN'}`
+}
+
 /** Antippbare Elemente (Ziele für chart-tap). Dazu kommen rwy:<Bahn> und rwy:active. */
 export const CHART_ELEMENTS = [...FREQ_IDS, 'elevation', 'tacan', 'navaid', 'course', 'faf', 'da', 'msa', 'missed', 'minima', 'iaf'] as const
 

@@ -1,0 +1,680 @@
+# Modul 4, Zugabe zum Checkride (Lektion m4-l6): derselbe VFR-Verbandsflug wie g4-s1-verband-two, diesmal führst du den
+# Flight. Die App spielt die Wingmen und die Lotsen. Im 2-ship entfallen Three und Four automatisch.
+# Du gibst die Anweisungen im Flight (check, push mit Stelle oder Kanal, ops check, check links/rechts), sprichst für den
+# ganzen Flight mit den Lotsen (eigenes Rufzeichen, „flight of …“), liest zurück und squawkst als Einziger. Two meldet
+# blind (du antwortest visual mit deiner Position aus seiner Sicht) und joker (copy). Treibstoff: Two ist der Niedrigste.
+# Grundlage: FAA JO 7110.65 2-1-13; AIM 4-1-15; AFMAN 11-2F-16 V3 3.12.2, 3.30, 3.30.4; ATP 1-02.1 (PUSH, CHECK, VISUAL,
+# JOKER). Wortlaut der Antwort auf blind (Uhr, Entfernung, high/low) und „copy“ auf joker: Praxis.
+id: g4-s2-verband-lead
+title: "Als Lead: im Verband von {af.name} nach {dest.name}"
+summary: Derselbe Flug, diesmal führst du – check und push im Flight, für alle mit den Lotsen sprechen, auf blind und joker antworten.
+layer: community
+as: lead
+sources:
+  - title: "FAA JO 7110.65 – 2-1-13 Formation Flights"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_1.html
+  - title: "FAA AIM 4-1-15 – Radar Traffic Information Service"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html
+  - title: "AFMAN 11-2F-16 Vol. 3 (2020), Abs. 3.12.2, 3.30, 3.30.4"
+    url: https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2f-16v3/afman11-2f-16v3.pdf
+  - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025)"
+    url: https://en.wikipedia.org/wiki/Multiservice_tactical_brevity_code
+vars:
+  af: { pool: airfields, neighbor: true }
+  dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+  wx: { weather: true, airfield: af, sky: vmc, wind: light }
+  wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
+  info: { letter: true }
+  cp: { commplan: true, airfield: af }
+  cpd: { commplan: true, airfield: dest }
+  twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
+  twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot], distinctFrom: [twA] }
+  # Reiseflughöhe nach Sicht (x.500 ft) mindestens 2.000 ft über beiden Plätzen, wie im Szenario als Two
+  crA: { int: [4, 8], above: { airfield: af, add: 1500, unit: 1000 } }
+  crB: { int: [4, 8], above: { airfield: dest, add: 1500, unit: 1000 } }
+  crMax: { derive: max, of: [crA, crB] }
+  cruise: { derive: offset, from: crMax, add: 0.5, kind: thousands }
+  sq: { number: squawk }
+  bingo: { number: fuel, range: [2.5, 3.5] }
+  jadd: { oneOf: ["1.0", "1.5", "2.0"] }
+  joker: { derive: sum, of: [bingo, jadd], kind: fuel }
+  m2: { oneOf: ["0.8", "1.2", "1.6"] }
+  f2: { derive: sum, of: [joker, m2], kind: fuel }
+  d3: { oneOf: ["0.2", "0.4", "0.7"] }
+  d4: { oneOf: ["0.3", "0.6", "0.8"] }
+  f3: { derive: sum, of: [f2, d3], kind: fuel }
+  f4: { derive: sum, of: [f2, d4], kind: fuel }
+  # Geschrieben deutsch (Lage), gesprochen englisch (Funkspruch)
+  lr: { oneOf: [{ text: links, spoken: left }, { text: rechts, spoken: right }] }
+  chk: { oneOf: [{ text: "30", spoken: three zero }, { text: "40", spoken: four zero }, { text: "60", spoken: six zero }] }
+  up: { oneOf: ["0.2", "0.3", "0.4"] }
+  a2: { derive: sum, of: [cruise, up], kind: thousands }
+  clk:
+    oneOf:
+      - { text: links auf zehn Uhr, spoken: left ten o'clock }
+      - { text: links auf acht Uhr, spoken: left eight o'clock }
+      - { text: rechts auf zwei Uhr, spoken: right two o'clock }
+      - { text: rechts auf vier Uhr, spoken: right four o'clock }
+  dist: { oneOf: [{ text: eine Meile, spoken: one mile }, { text: zwei Meilen, spoken: two miles }] }
+  p: { number: pressure, airfield: dest }
+  nm: { oneOf: [{ text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
+  dir: { number: cardinal }
+  pk: { int: [2, 3], above: { airfield: dest, add: 1000, unit: 1000 } }
+  altd: { derive: offset, from: pk, add: 0.5, kind: thousands }
+place: "{af.name}"
+sketch: { airfield: af, weather: wx }
+kneeboard:
+  title: "Comm Card {flight}: {af.name} → {dest.name}"
+  commplan: cp
+  stations: [flight, atis, ground, tower, departure]
+  airfield: af
+  rows:
+    - { label: Route, value: "{af.name} → {dest.name}, VFR, cruise {cruise.ft} ft" }
+    - { label: "Destination {dest.name} Approach", value: "{cpd.approach.freq}" }
+    - { label: "Destination {dest.name} Tower", value: "{cpd.tower.freq}" }
+    - { label: "Destination {dest.name} Ground", value: "{cpd.ground.freq}" }
+    - { label: ATC, value: "lead only, for the flight" }
+    - { label: Enroute, value: "formation turns until joker, then direct to destination" }
+    - { label: Joker / Bingo, value: "{joker} / {bingo}" }
+    - { label: Ops check, value: "number and fuel" }
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Die Flight-Frequenz legt der Missionsersteller fest; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte. Die Frequenzen des Zielplatzes stehen unten auf der Comm Card."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard. In BMS gilt am Startplatz: UHF-Preset 2 Ground, 3 Tower, 4 Departure, die ATIS auf VHF 2 und die Flight-Frequenz auf VHF 15. Die Frequenzen des Zielplatzes stehen unten auf der Comm Card."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
+steps:
+  # ------------------------------------------------------------ Vorfeld und Ground
+  - stage: Vorfeld
+    pos: parking
+    tune: { name: "{cp.flight.name}", freq: "{cp.flight.freq}", channel: "{cp.flight.channel}" }
+    situation: >-
+      Dein Flight hat **{flightSize}** Flugzeuge und steht angelassen auf dem Vorfeld. Laut Missionsbriefing meldet sich
+      der Flight nach dem Anlassen zuerst auf der Flight-Frequenz.
+    task: Stell die Flight-Frequenz ein und prüf, ob alle da sind.
+    you:
+      mode: type
+      hint: Adressat – Aufruf
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+    explain: Alle da. Die Flight-Frequenz bleibt auf dem zweiten Funkgerät, mit dem ersten sprichst du gleich für alle mit Ground.
+
+  - stage: Ground
+    pos: parking
+    tune: { name: "{af.name} Ground", freq: "{cp.ground.freq}", channel: "{cp.ground.channel}" }
+    situation: >-
+      Die ATIS **{info}** hast du gehört. Die Wingmen hören auf der Ground-Frequenz mit. Ihr wollt nach Sicht nach
+      **{dest.name}**.
+    task: Stell Ground ein und hol die Rollfreigabe für den Flight.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Anzahl – wohin – ATIS – Anfrage
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Ground", role: addressee, alt: ["{af.alias} Ground", "Ground"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "flight of {flightSize|spoken}", role: info, critical: true }
+          - { text: at the ramp, role: position, optional: true, alt: ["on the ramp"] }
+          - { text: "VFR to {dest.name}", role: intent, alt: ["VFR {dest.name}", "VFR to {dest.alias}"] }
+          - { text: "information {info}", role: info, optional: true, free: true, alt: ["with information {info}", "with {info}"] }
+          - { text: request taxi, role: request, critical: true, alt: ["ready to taxi"] }
+    reply:
+      - speaker: "{af.name} Ground"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "runway {wx.runway|spoken}", role: value }
+          - { text: "taxi via {twA}, {twB}", role: instruction }
+          - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
+    explain: >-
+      Dein eigenes Rufzeichen steht für den ganzen Flight, „flight of {flightSize}“ sagt Ground, wie viele kommen
+      (Modul 4, Lektion 6).
+
+  - stage: Ground
+    pos: parking
+    situation: Ground hat dir eben die Rollfreigabe für den Flight gegeben.
+    task: Lies die Rollfreigabe zurück.
+    you:
+      mode: type
+      hint: Runway – Rollweg – hold short – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
+          - { text: "via {twA}, {twB}", role: instruction, alt: ["taxi via {twA}, {twB}"] }
+          - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: Du liest für alle zurück. Die Wingmen haben mitgehört, sagen nichts und rollen hinter dir her.
+
+  # ------------------------------------------------------------ Tower und Start
+  - stage: Tower
+    pos: holdshort
+    situation: Ihr steht am Rollhalt von Runway **{wx.runway}**, alle Checks sind durch.
+    task: Schick den Flight auf die Frequenz des Towers.
+    you:
+      mode: type
+      hint: Adressat – push – Stelle (Name oder Kanal von der Comm Card)
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: push, role: brevity, critical: true }
+          - { text: "{cp.tower.name}", role: info, critical: true, alt: ["{af.name} Tower", "button {cp.tower.channel|spoken}", "channel {cp.tower.channel|spoken}", "{cp.tower.channel|spoken}"] }
+    explain: >-
+      Niemand antwortet – das ist richtig so. Die Bestätigung kommt auf der neuen Frequenz. Statt des Namens geht auch der
+      Kanal von der Comm Card („push {cp.tower.channel}“, „push button {cp.tower.channel}“).
+
+  - stage: Tower
+    pos: holdshort
+    tune: { name: "{af.name} Tower", freq: "{cp.tower.freq}", channel: "{cp.tower.channel}" }
+    situation: Deine Wingmen wechseln gerade zum Tower.
+    task: Stell den Tower selbst ein und prüf, ob alle mitgekommen sind.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+    explain: Alle da. Erst jetzt meldest du den Flight beim Tower.
+
+  - stage: Start
+    pos: holdshort
+    situation: Der Flight ist komplett auf der Tower-Frequenz und startbereit.
+    task: Melde den Flight beim Tower abflugbereit.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Anzahl – Position – bereit
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "holding short runway {wx.runway|spoken}", role: position, alt: ["holding short of runway {wx.runway|spoken}", "holding short"] }
+          - { text: ready for departure, role: request, critical: true }
+    reply:
+      - speaker: "{af.name} Tower"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "wind {wx.wind|spoken}", role: value }
+          - { text: "runway {wx.runway|spoken}", role: value }
+          - { text: cleared for takeoff, role: instruction }
+
+  - stage: Start
+    pos: holdshort
+    situation: Der Tower hat dir eben geantwortet.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      hint: Runway – Freigabe – Rufzeichen (den Wind musst du nicht zurücklesen)
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
+          - { text: cleared for takeoff, role: instruction, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: >-
+      Die Startfreigabe gilt dem ganzen Flight – für den Tower ist eine Formation ein einziger Verkehr (FAA JO 7110.65,
+      2-1-13). Laut Comm Card quittierst nur du. Gestartet wird im Abstand nach Briefing.
+
+  - stage: Start
+    pos: airborne
+    place: Im Steigflug
+    situation: Der Flight ist in der Luft und steigt vom Platz weg.
+    task: Lies die Anweisung des Towers zurück.
+    hear:
+      - speaker: "{af.name} Tower"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "contact departure {cp.departure.freq|spoken}", role: instruction }
+    you:
+      mode: type
+      hint: Stelle und Frequenz – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "departure {cp.departure.freq|spoken}", role: value, critical: true, alt: ["contact departure {cp.departure.freq|spoken}", "{cp.departure.freq|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+  - stage: Departure
+    pos: airborne
+    situation: Du hast die Anweisung des Towers zurückgelesen.
+    task: Schick den Flight zu Departure.
+    you:
+      mode: type
+      hint: Adressat – push – Stelle (Name oder Kanal)
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: push, role: brevity, critical: true }
+          - { text: "{cp.departure.name}", role: info, critical: true, alt: ["{af.name} Departure", "button {cp.departure.channel|spoken}", "channel {cp.departure.channel|spoken}", "{cp.departure.channel|spoken}"] }
+    explain: Die Wingmen haben die Frequenz vom Tower mitgehört – gewechselt wird trotzdem erst auf dein push.
+
+  - stage: Departure
+    pos: airborne
+    tune: { name: "{af.name} Departure", freq: "{cp.departure.freq}", channel: "{cp.departure.channel}" }
+    situation: Deine Wingmen wechseln gerade zu Departure.
+    task: Stell Departure selbst ein und prüf, ob alle mitgekommen sind.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+
+  - stage: Departure
+    pos: airborne
+    situation: >-
+      Alle sind da. Ihr steigt auf eure Reiseflughöhe **{cruise.feet} ft** und wollt unterwegs vor anderem Verkehr gewarnt
+      werden.
+    task: Melde den Flight bei Departure an und bitte um Radar-Begleitung.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Anzahl – Höhe – wohin – Anfrage
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{af.name} Departure", role: addressee, alt: ["Departure", "{af.alias} Departure"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "climbing {cruise.feet|spoken}", role: value, critical: true, alt: ["climbing to {cruise.feet|spoken}", "{cruise.feet|spoken}", "for {cruise.feet|spoken}"] }
+          - { text: "VFR to {dest.name}", role: intent, alt: ["VFR {dest.name}", "VFR to {dest.alias}"] }
+          - { text: request flight following, role: request, critical: true, alt: ["request traffic advisories", "request radar advisories"] }
+    reply:
+      - speaker: "{af.name} Departure"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "squawk {sq|spoken}", role: instruction }
+
+  - stage: Departure
+    pos: airborne
+    situation: Departure hat dir einen Code gegeben.
+    task: Lies die Anweisung zurück.
+    you:
+      mode: type
+      hint: Anweisung mit Code – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "squawk {sq|spoken}", role: value, critical: true, alt: ["{sq|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    reply:
+      - speaker: "{af.name} Departure"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: radar contact, role: info }
+    explain: >-
+      Den Code stellst nur du ein. Die Wingmen bleiben in der Standard-Formation auf standby – für das Radar seid ihr ein
+      Punkt (FAA JO 7110.65, 2-1-13).
+
+  # ------------------------------------------------------------ Strecke (Flight-Frequenz auf dem zweiten Funkgerät)
+  - stage: Strecke
+    pos: airborne
+    place: "Unterwegs nach {dest.name}"
+    freq: "{cp.flight.name} · {cp.flight.freq}"
+    situation: >-
+      Ihr seid auf Reiseflughöhe, Departure begleitet euch auf dem ersten Funkgerät. Nach dem Level-off ist ein Ops Check
+      fällig.
+    task: Lass deinen Flight auf der Flight-Frequenz den Treibstoff melden – und merk dir den niedrigsten Stand.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: ops check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+          - { text: "{f2|spoken}", role: value }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+          - { text: "{f3|spoken}", role: value }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+          - { text: "{f4|spoken}", role: value }
+    explain: >-
+      Der niedrigste Stand ist Twos **{f2}** – Wingmen regeln ständig nach und verbrauchen mehr. Wer zuerst Joker
+      erreicht, ist also vermutlich Two. Den Ops Check machst du auf der Flight-Frequenz, die Frequenz der Lotsen bleibt
+      frei.
+
+  - stage: Strecke
+    pos: airborne
+    freq: "{cp.flight.name} · {cp.flight.freq}"
+    situation: >-
+      Laut Missionsbriefing übt der Flight unterwegs Kurswechsel. Du willst den Flight um **{chk} Grad nach {lr}** drehen.
+    task: Gib die Anweisung, ohne einen neuen Kurs zu nennen.
+    you:
+      mode: type
+      hint: Adressat – Brevity mit Richtung und Grad
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "check {lr|spoken} {chk|spoken}", role: brevity, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+    explain: CHECK dreht um die genannte Zahl, nicht auf sie (ATP 1-02.1). Die Wingmen bestätigen mit ihrer Nummer.
+
+  - stage: Strecke
+    pos: airborne
+    freq: "{cp.flight.name} · {cp.flight.freq}"
+    situation: >-
+      In der Kurve hat Two dich aus den Augen verloren. Du siehst ihn: Von ihm aus gesehen stehst du **{clk}**, etwa
+      **{dist}** entfernt und **unter ihm**.
+    task: Antworte Two.
+    hear:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: "{two|spoken}", role: callsign }
+          - { text: blind, role: brevity }
+          - { text: "{a2|spoken}", role: value, note: "Twos Höhe auf hundert Fuß: {a2.feet} ft." }
+    you:
+      mode: type
+      hint: Rufzeichen – Brevity – wo du aus seiner Sicht stehst (Uhr, Entfernung, Höhenlage)
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, weak: [One], weakNote: "Vorschrift: volles Flight-Rufzeichen „{callsign}“ – die Antwort ist mehr als eine Quittung (AFMAN 11-2F-16 V3, Abs. 3.30)" }
+          - { text: visual, role: brevity, critical: true }
+          - { text: "your {clk|spoken}", role: position, critical: true, alt: ["{clk|spoken}"] }
+          - { text: "{dist|spoken}", role: position }
+          - { text: low, role: position }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: "{two|spoken}", role: callsign }
+          - { text: visual, role: brevity }
+    explain: >-
+      „visual“ und dazu, wo Two dich findet: Uhr aus seiner Sicht, Entfernung und Höhenlage. Two ist gestiegen, du stehst
+      also „low“. Das Verfahren ist Vorschrift (AFMAN 11-2F-16 V3, Abs. 3.12.2), der Wortlaut der Positionsangabe Praxis.
+
+  - stage: Strecke
+    pos: airborne
+    freq: "{cp.flight.name} · {cp.flight.freq}"
+    situation: Die Kurswechsel laufen weiter. Da meldet sich Two.
+    task: Reagiere auf die Meldung von Two.
+    hear:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: "{two|spoken}", role: callsign }
+          - { text: joker, role: brevity }
+    you:
+      mode: choice
+      wrong:
+        - "{flightName}, RTB"
+        - "Two, say again"
+        - "Roger, Two, joker, wilco"
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: copy, role: proword }
+    explain: >-
+      Joker heißt: das laufende Ereignis beenden und kein neues anfangen – hier die Übung. Ein knappes „copy“ reicht (⚠
+      informell, aber verbreitet), dann führst du den Flight direkt nach {dest.name}. RTB wäre der Rückflug zum Startplatz
+      und erst bei Bingo dran.
+
+  # ------------------------------------------------------------ Zielplatz
+  - stage: Approach
+    pos: airborne
+    situation: Ihr nähert euch {dest.name}. Departure ruft dich.
+    task: Lies die Anweisung zurück.
+    hear:
+      - speaker: "{af.name} Departure"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "contact {dest.name} Approach {cpd.approach.freq|spoken}", role: instruction }
+    you:
+      mode: type
+      hint: Stelle und Frequenz – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Approach {cpd.approach.freq|spoken}", role: value, critical: true, alt: ["Approach {cpd.approach.freq|spoken}", "{cpd.approach.freq|spoken}", "contact {dest.name} Approach {cpd.approach.freq|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+  - stage: Approach
+    pos: airborne
+    situation: Du hast die Übergabe zurückgelesen.
+    task: Schick den Flight zu Approach am Zielplatz.
+    you:
+      mode: type
+      hint: Adressat – push – Stelle
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: push, role: brevity, critical: true }
+          - { text: Approach, role: info, critical: true, alt: ["{dest.name} Approach"] }
+
+  - stage: Approach
+    pos: airborne
+    tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}" }
+    situation: Deine Wingmen wechseln gerade zu Approach.
+    task: Stell Approach selbst ein und prüf, ob alle mitgekommen sind.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+
+  - stage: Approach
+    pos: airborne
+    situation: Alle sind da. Ihr fliegt auf **{cruise.feet} ft**.
+    task: Melde den Flight bei Approach an.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Anzahl – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Approach", role: addressee, alt: ["Approach", "{dest.alias} Approach"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "{cruise.feet|spoken}", role: value, critical: true, alt: ["level {cruise.feet|spoken}", "at {cruise.feet|spoken}", "maintaining {cruise.feet|spoken}"] }
+    reply:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{dest.name} Approach", role: callsign }
+          - { text: "{p.word} {p|spoken}", role: value }
+
+  - stage: Tower Ziel
+    sketch: { airfield: dest, weather: wxd, kind: pattern, side: left, variant: rect, atc: tower }
+    pos: inbound
+    place: "Im Anflug auf {dest.name}"
+    situation: Ihr sinkt Richtung {dest.name}. Approach ruft dich.
+    task: Lies die Anweisung zurück.
+    hear:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "contact {dest.name} Tower {cpd.tower.freq|spoken}", role: instruction }
+    you:
+      mode: type
+      hint: Stelle und Frequenz – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Tower {cpd.tower.freq|spoken}", role: value, critical: true, alt: ["Tower {cpd.tower.freq|spoken}", "{cpd.tower.freq|spoken}", "contact {dest.name} Tower {cpd.tower.freq|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+  - stage: Tower Ziel
+    pos: inbound
+    situation: Du hast die Übergabe zurückgelesen.
+    task: Schick den Flight zum Tower am Zielplatz.
+    you:
+      mode: type
+      hint: Adressat – push – Stelle
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: push, role: brevity, critical: true }
+          - { text: Tower, role: info, critical: true, alt: ["{dest.name} Tower"] }
+
+  - stage: Tower Ziel
+    pos: inbound
+    tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}" }
+    situation: Deine Wingmen wechseln gerade zum Tower.
+    task: Stell den Tower selbst ein und prüf, ob alle mitgekommen sind.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+
+  - stage: Tower Ziel
+    pos: inbound
+    situation: Alle sind da. Ihr seid rund **{nm} NM {dir}** von {dest.name} auf **{altd.feet} ft**.
+    task: Melde den Flight beim Tower an.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Anzahl – Position – Höhe – Absicht
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "{nm|spoken} miles {dir}", role: position, critical: true, alt: ["{nm|spoken} miles {dir} of the field"] }
+          - { text: "{altd.feet|spoken}", role: value, optional: true }
+          - { text: inbound for landing, role: intent, critical: true, alt: ["landing", "inbound full stop", "full stop"] }
+    reply:
+      - speaker: "{dest.name} Tower"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "report midfield left downwind runway {wxd.runway|spoken}", role: instruction }
+
+  - stage: Landung
+    pos: downwind
+    situation: Du bist mit dem Flight unter 45° eingeflogen und jetzt in der Mitte des Gegenanflugs.
+    task: Melde dich, wie der Tower es verlangt hat.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Position mit Piste
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "midfield left downwind runway {wxd.runway|spoken}", role: position, critical: true, alt: ["midfield left downwind", "left downwind runway {wxd.runway|spoken}"] }
+    reply:
+      - speaker: "{dest.name} Tower"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "wind {wxd.wind|spoken}", role: value }
+          - { text: "runway {wxd.runway|spoken}", role: value }
+          - { text: cleared to land, role: instruction }
+
+  - stage: Landung
+    pos: base
+    situation: Der Tower hat dir eben geantwortet.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      hint: Piste – Freigabe – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "runway {wxd.runway|spoken}", role: value, critical: true, free: true }
+          - { text: cleared to land, role: instruction, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: >-
+      Die Landefreigabe gilt dem ganzen Flight, du hast für alle zurückgelesen. Nach der Landung geht es wie beim Abflug
+      weiter: Tower schickt dich zu Ground, du schickst den Flight mit push hinterher und machst den Check. Von der
+      Flight-Frequenz am Start bis hierher hast du jede Stelle für den Flight bedient, jeden Wechsel mit push und Check
+      abgesichert und im Flight die Anweisungen gegeben – das ist der Job des Leads.

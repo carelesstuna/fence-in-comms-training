@@ -1,6 +1,8 @@
 /**
  * Baustein ::muster{doc=frag|commcard|spins|sop} für Leseseiten: ein gewürfeltes Beispiel einer Unterlage, passend zum
  * Durchlauf (Rufzeichen, Platz, Comm Plan). Mit „Neu würfeln“ und einer Erklärung je Zeile zum Aufklappen.
+ * Das Dokument (Kopf, Art oben rechts, Labels, Werte) ist englisch wie echte Unterlagen; deutsch sind die Erklärung je
+ * Zeile und die Bildunterschrift mit dem Titel.
  */
 import { useMemo, useState } from 'react'
 import { buildSampleDoc, type SampleDocKind } from '../core/docs/sample'
@@ -20,7 +22,7 @@ export function SampleDocBlock({ doc }: { doc: SampleDocKind }) {
         <div className="rounded-xl border border-[#c9c2ae] bg-[#f3efe4] p-4 font-mono text-[13px] text-[#1d1d1b] shadow-inner">
           <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#1d1d1b]/30 pb-1">
             <span className="font-bold tracking-wide uppercase">{d.header}</span>
-            <span className="text-[10px] text-[#6b6657] uppercase">{d.title.split(' – ')[0]}</span>
+            <span className="text-[10px] text-[#6b6657] uppercase">{d.tag}</span>
           </div>
           <dl className="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-1">
             {d.rows.map((r) => (

@@ -64,7 +64,7 @@
   context: |
     **Comm Card {af.name}**
 
-    | Stelle | Kanal | Frequenz |
+    | Station | Chan | Freq |
     |---|---|---|
     | {cp.ground.name} | {cp.ground.channel} | {cp.ground.freq} |
     | {cp.tower.name} | {cp.tower.channel} | {cp.tower.freq} |

@@ -1,0 +1,1392 @@
+# Funksprüche für Modul E2 (Luftkampf im Verband): der BVR-Faden vom Commit bis zum Schuss, Defensiv-Funk, Kurvenkampf
+# auf Sicht, Ergebnis und Ausstieg – im 2-ship.
+#
+# Wortlaut: Brevity nach ATP 1-02.1 (Mai 2020, Change 1 April 2021; Abweichungen der Ausgabe vom 25.04.2025 stehen im
+# Glossar), Verfahren und Formate nach ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021, Kap. V: Commit, TAC range,
+# Targeted, Fox-Call, Spike, Merge, Threat, Vanished, Snaplock). Abläufe im Flight (Rollen Engaged/Supporting/Defensive,
+# Rollenwechsel, Point-out-Format, Sortieren, Egress) nach dem Korea-BEM (Einsatzhandbuch F-16 der koreanischen Luftwaffe,
+# 2005, Abs. 4.7 und 4.8; liegt Falcon BMS bei). Was dort nur als Beispiel steht oder ganz fehlt, ist `community`.
+#
+# Lagen kommen aus der Lagegeometrie (`geo`): Picture, BRAA, Bullseye, Aspekt und Threat passen zueinander. Ein Picture mit
+# `label: range` hat die lead group vorn (nächste Gruppe) und die trail group dahinter (zweitnächste) – so ist die
+# Zielaufteilung im 2-ship eindeutig (Lead die nächste, Two die zweitnächste, Korea-BEM Tabelle 4.16).
+
+# ------------------------------------------------------------ e2-commit: Commit und der BVR-Faden
+- id: e2-faden
+  title: Der BVR-Faden – vom Picture bis zum Schuss
+  # Ablauf nach ATP 3-52.4 (2021), Kap. V-3 (Commit), V-5 (Targeted), V-7 (Fox-Call); Zielaufteilung im 2-ship nach
+  # Korea-BEM (2005), Abs. 4.8.8.6 und 4.8.9.1. PITBULL: ATP 1-02.1 (2020/21), S. 49 – wer ihn ruft, steht dort nicht.
+  layer: core
+  context: >-
+    Ein ganzes Engagement auf große Entfernung in sechs Funksprüchen: Der AWACS gibt nach dem Commit das Lagebild mit Label,
+    der Lead nimmt die vordere Gruppe, schickt Two auf die hintere, und der erste Schuss fällt.
+  freq: "{awacs} · AWACS"
+  place: Auf Station
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      segments:
+        - text: "{flightName} commit"
+          role: brevity
+          note: >-
+            COMMIT: Der Flight fängt die Gruppen ab. Laut Briefing darf der Lead das selbst rufen – ab jetzt sprechen die Jäger
+            zuerst, der AWACS danach.
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{awacs}", role: callsign, note: "Nach dem Commit wechselt der AWACS zum Picture mit Label." }
+        - { text: "{pic.head|spoken}", role: brevity, note: "Zwei Gruppen hintereinander – {pic.head}." }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "Die vordere Gruppe mit Bullseye – {pic.g1.call}." }
+        - { text: "{pic.g2.call|spoken}", role: value, note: "Die hintere Gruppe ohne eigenen Bullseye – {pic.g2.call}." }
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      segments:
+        - { text: "{wingman|spoken}", role: addressee, note: Die Anweisung geht an Two – sein Rufzeichen zuerst. }
+        - text: target trail group
+          role: brevity
+          note: >-
+            TARGET: Du teilst Two die hintere Gruppe zu. Im 2-ship nimmt der Lead meist die nächste Gruppe, Two die
+            zweitnächste – oder was der Lead anweist.
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign }
+        - text: targeted trail group
+          role: brevity
+          note: >-
+            TARGETED: Two hat die Gruppe im Radar und übernimmt die Verantwortung für sie. Mit Datenlink zum AWACS reicht der
+            Gruppenname, ohne Datenlink kommt der Bullseye dazu.
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      segments:
+        - { text: "{lead|spoken}", role: callsign }
+        - { text: targeted, role: brevity, note: Du übernimmst die vordere Gruppe – und schießt gleich im selben Funkspruch. }
+        - { text: fox three, role: brevity, note: "FOX THREE: Start einer aktiv radargelenkten Rakete (z. B. AIM-120)." }
+        - text: "lead group bullseye {pic.g1.bulls|spoken}"
+          role: position
+          note: Auf wen – damit niemand doppelt schießt und der AWACS den Schuss der Gruppe zuordnen kann.
+        - { text: "{pic.g1.alt|spoken}", role: value, note: "Die Höhe der Gruppe – {pic.g1.alt}." }
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      segments:
+        - { text: "{lead|spoken}", role: callsign }
+        - text: pitbull
+          role: brevity
+          note: >-
+            PITBULL: Die AIM-120 ist so nah, dass ihr eigenes Radar das Ziel selbst sucht. Den Zeitpunkt zeigt dem Schützen sein
+            Display – darum ruft es meist, wer geschossen hat (das steht nicht in der Definition, ist aber üblich).
+
+- id: e2-commit-recommend
+  title: Der AWACS empfiehlt den Commit
+  # ATP 3-52.4 (2021), S. 48: „Controller COMMIT Example“ – Lagebild der Gruppe, dann „recommend [Flight] commit“; der
+  # Jäger antwortet mit „[Flight] commit“.
+  layer: core
+  context: >-
+    Laut Briefing darf der Lead selbst committen, und der AWACS darf es empfehlen. Die Gruppe erfüllt die Commit-Kriterien –
+    der AWACS meldet sie und hängt die Empfehlung an.
+  freq: "{awacs} · AWACS"
+  place: Auf Station
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 1, id: hostile }
+  transmissions:
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{awacs}", role: callsign, note: Der AWACS beginnt mit seinem eigenen Rufzeichen – die Meldung gilt allen. }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "Die Gruppe im Bullseye-Format: {pic.g1.call}." }
+        - text: "recommend {flightName} commit"
+          role: brevity
+          note: >-
+            Eine Empfehlung, kein Befehl: Die Entscheidung liegt beim Lead, weil das Briefing ihm die Commit-Befugnis gibt.
+            Gerufen wird der Flight mit seinem Namen ohne Nummer.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{flightName} commit"
+          role: brevity
+          critical: true
+          note: >-
+            Der Lead nimmt an – mit dem Flight-Namen und „commit“, sonst nichts. „committing“ steht in keiner Vorschrift.
+
+- id: e2-commit-self
+  title: Der Lead geht selbst commit
+  # ATP 3-52.4 (2021), S. 49: „Fighter COMMIT Example“ – danach wechselt die Leitstelle zu Label bzw. LEADING EDGE.
+  layer: core
+  context: >-
+    Die Commit-Kriterien aus dem Briefing sind erfüllt, und der Lead hat die Befugnis. Er ruft den Commit selbst – der AWACS
+    antwortet mit dem Picture, jetzt mit Label.
+  freq: "{awacs} · AWACS"
+  place: Auf Station
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{flightName} commit"
+          role: brevity
+          critical: true
+          note: >-
+            Flight-Name und „commit“. Kein Adressat: Der Ruf gilt deinem Flight und dem AWACS zugleich – alle auf der Frequenz
+            wissen jetzt, dass ihr angreift.
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{awacs}", role: callsign }
+        - text: "{pic.head|spoken}"
+          role: brevity
+          note: >-
+            Nach dem Commit nennt der AWACS das Label – {pic.head}. Vorher gab es nur Core Information (Gesamtzahl, je Gruppe
+            Bullseye).
+        - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
+        - { text: "{pic.g2.call|spoken}", role: value, note: "{pic.g2.call}" }
+
+- id: e2-commit-directed
+  title: Der AWACS befiehlt den Commit
+  # ATP 3-52.4 (2021), S. 49: „Recommend COMMIT Example“ – wenn nur die Leitstelle befugt ist, befiehlt sie; der Jäger
+  # quittiert mit dem Rufzeichen.
+  layer: core
+  context: >-
+    Laut Briefing (SPINS) hat nur der AWACS die Commit-Befugnis. Sind die Kriterien erfüllt, befiehlt er den Commit – der Lead
+    quittiert nur noch.
+  freq: "{awacs} · AWACS"
+  place: Auf Station
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 1, id: hostile }
+  transmissions:
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{awacs}", role: callsign }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
+        - text: "{flightName} commit"
+          role: brevity
+          note: Ohne „recommend“ – das ist der Befehl. Er kommt vom AWACS, weil nur er die Befugnis hat.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+          alt: ["{flight|spoken}"]
+          note: >-
+            Quittung mit dem Rufzeichen – wie bei jeder Lagemeldung des AWACS. Ein Befehl verlangt eine Antwort: Ohne sie weiß
+            der AWACS nicht, ob ihr angreift.
+
+- id: e2-commit-request
+  title: Der Lead empfiehlt den Commit
+  # ATP 3-52.4 (2021), S. 49: Hat nur die Leitstelle die Befugnis, darf der Jäger den Commit nur empfehlen
+  # („RAPTOR 1, RECOMMEND COMMIT“, ohne Adressat).
+  layer: core
+  context: >-
+    Nur der AWACS darf den Commit befehlen. Der Lead sieht die Gruppe aber schon und hält den Zeitpunkt für gekommen – er darf
+    den Commit empfehlen.
+  freq: "{awacs} · AWACS"
+  place: Auf Station
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 1, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Wer empfiehlt. }
+        - text: recommend commit
+          role: request
+          critical: true
+          note: >-
+            Eine Bitte an den AWACS, der die Befugnis hat. In der Vorschrift steht dieser Ruf ohne Adressat – er geht ohnehin an
+            die Stelle, die den Commit geben darf.
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{awacs}", role: callsign }
+        - { text: "{pic.g1.call|spoken}", role: value }
+        - { text: "{flightName} commit", role: brevity, note: Der AWACS stimmt zu und befiehlt den Commit. }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: Quittung mit dem Rufzeichen. }
+
+- id: e2-tac-range
+  title: TAC range – die Gruppe ist 45 Meilen entfernt
+  # ATP 3-52.4 (2021), S. 49: „TAC range“ wird vorab gebrieft, Standard 45 NM vom nächsten Jäger zur nächsten Gruppe; wer es
+  # zuerst erkennt, ruft es mit dem Rufzeichen des nächsten Jägers und dem Namen der nächsten Gruppe.
+  layer: core
+  context: >-
+    Nach dem Commit kommen die Gruppen näher. Bei der gebrieften TAC range (Standard 45 NM vom nächsten Jäger zur nächsten
+    Gruppe) ruft der, der es zuerst merkt – AWACS oder Jäger.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{callsign|spoken}"
+          role: addressee
+          critical: true
+          note: >-
+            Das Rufzeichen des Jägers, der der Gruppe am nächsten ist – hier deins. Ruft der AWACS, nennt er es genauso.
+        - text: "{pic.near.name}"
+          role: info
+          critical: true
+          note: Die nächste Gruppe mit ihrem Namen aus dem Picture.
+        - text: forty-five miles
+          role: value
+          critical: true
+          alt: [four five miles]
+          note: >-
+            Die Entfernung, bei der laut Briefing die heiße Phase beginnt. 45 NM ist der Standard der Vorschrift, wenn nichts
+            anderes gebrieft ist.
+
+# ------------------------------------------------------------ e2-targeting: Gruppen im 2-ship aufteilen
+- id: e2-target-two
+  title: Der Lead teilt Two eine Gruppe zu
+  # TARGET/TARGETED: ATP 1-02.1 (2020/21), S. 65; Format mit Datenlink: ATP 3-52.4 (2021), S. 49 („RAMBO 2, TARGETED WEST
+  # GROUP“). Zielaufteilung im 2-ship (Lead die nächste, Two die zweitnächste oder wie angewiesen): Korea-BEM (2005),
+  # Tabelle 4.16. Mit perspective von beiden Seiten spielbar.
+  layer: core
+  context: >-
+    Nach dem Commit kam das Picture: zwei Gruppen hintereinander. Laut Briefing nimmt im 2-ship der Lead die nächste Gruppe,
+    Two die zweitnächste. Der Lead schickt Two auf die hintere, Two übernimmt sie, dann meldet der Lead seine eigene.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  perspective: [lead, two]
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{wingman|spoken}", role: addressee, critical: true, note: "Zuerst, wen es angeht – Two." }
+        - text: target trail group
+          role: instruction
+          critical: true
+          note: >-
+            TARGET: die Zuweisung einer Gruppe. Gemeint ist die Gruppe aus dem Picture, über ihren Namen ({pic.g2.call}).
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true, note: Two meldet sich mit dem eigenen Rufzeichen. }
+        - text: targeted trail group
+          role: brevity
+          critical: true
+          note: >-
+            TARGETED: Ich habe die Gruppe im Sensor und trage die Verantwortung für sie. Mit Datenlink zum AWACS reicht der
+            Gruppenname.
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{lead|spoken}", role: callsign, critical: true }
+        - text: targeted lead group
+          role: brevity
+          critical: true
+          note: Der Lead übernimmt die vordere Gruppe ({pic.g1.call}) – die nächste, wie gebrieft.
+
+- id: e2-targeted-bulls
+  title: Targeted ohne Datenlink – mit Bullseye
+  # ATP 3-52.4 (2021), S. 49: „Datalink not enabled to C2: SATAN 2 TARGETED WEST GROUP BULLSEYE 270/15.“
+  layer: core
+  context: >-
+    Dein Flugzeug hat keinen Datenlink zum AWACS. Damit der AWACS prüfen kann, ob du die richtige Gruppe hast, gehört zum
+    „targeted“ die Bullseye-Position.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "targeted {pic.g1.name}"
+          role: brevity
+          critical: true
+          note: Welche Gruppe du übernimmst – mit dem Namen aus dem Picture.
+        - text: "bullseye {pic.g1.bulls|spoken}"
+          role: position
+          critical: true
+          tolerance: 3
+          note: >-
+            Ohne Datenlink sieht der AWACS deine Radarspur nicht. Die Bullseye-Position von deinem Radar ({pic.g1.bulls}) lässt
+            ihn vergleichen: Passt sie zu seiner Gruppe, sagt er nichts. Passt sie nicht, korrigiert er.
+
+- id: e2-strength
+  title: STRENGTH – wie viele sind es?
+  # ATP 3-52.4 (2021), S. 25: Jäger sagen STRENGTH, Leitstellen CONTACTS („SHOWTIME 12, EAST GROUP STRENGTH THREE“).
+  layer: core
+  context: >-
+    Im Picture hatte die Gruppe keine Anzahl – eine Gruppe gilt dann als ein Kontakt. Dein Radar zeigt aber mehr. Du meldest
+    es, damit Flight und AWACS dasselbe Bild haben.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+    st: { oneOf: [two, three, four] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{pic.g1.name}", role: info, critical: true, note: Welche Gruppe. }
+        - text: "strength {st}"
+          role: brevity
+          critical: true
+          note: >-
+            STRENGTH ist das Wort der Jäger für die Zahl der Flugzeuge in einer Gruppe. Der AWACS sagt dafür „contacts“ – so
+            hört jeder, wessen Sensor die Zahl liefert.
+
+- id: e2-sort
+  title: SORT – wer nimmt welches Flugzeug in der Gruppe?
+  # SORT/SORTED: ATP 1-02.1 (2020/21), S. 59; Wortlaut nach Korea-BEM (2005), Abs. 4.8.9.1 („VIPER 2, SORT WESTERN, LEAD GROUP,
+  # BULLSEYE 260/15, 22,000, HOSTILE“ – „VIPER 2 SORTED“). Namen innerhalb der Gruppe nach Himmelsrichtung (ATP 3-52.4, S. 49:
+  # „SORTED EASTERN“).
+  layer: core
+  context: >-
+    Beide habt ihr dieselbe Gruppe vor euch, und sie besteht aus zwei Flugzeugen nebeneinander – eins westlich, eins östlich.
+    Der Lead teilt die Gruppe auf, damit nicht beide Raketen auf dasselbe Flugzeug gehen.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  perspective: [lead, two]
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+    sd: { oneOf: [western, eastern] }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{wingman|spoken}", role: addressee, critical: true }
+        - text: "sort {sd}"
+          role: instruction
+          critical: true
+          note: >-
+            SORT: die Zuweisung innerhalb einer Gruppe. „{sd}“ heißt: das Flugzeug auf dieser Seite der Gruppe.
+        - text: "{pic.g1.name} bullseye {pic.g1.bulls|spoken}"
+          role: position
+          critical: true
+          tolerance: 3
+          note: Welche Gruppe – mit Bullseye, damit Two sie auf dem eigenen Radar findet.
+        - { text: "{pic.g1.alt|spoken}", role: value, optional: true }
+        - { text: hostile, role: brevity, optional: true }
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: sorted
+          role: brevity
+          critical: true
+          note: >-
+            SORTED: Die Aufteilung in der Gruppe steht – Two hat das genannte Flugzeug auf dem Radar. Kann Two es nicht finden,
+            sagt Two „unable“.
+
+- id: e2-clean-group
+  title: CLEAN – die eigene Gruppe ist vom Radar verschwunden
+  # ATP 3-52.4 (2021), S. 51: „MIKE, SHOWTIME 11 CLEAN NORTH GROUP.“ – Antwort mit voller Positionsangabe (oder clean,
+  # faded, vanished).
+  layer: core
+  context: >-
+    Du hast eine Gruppe als Ziel übernommen, aber dein Radar zeigt sie nicht mehr. Du sagst es dem AWACS – er antwortet mit
+    der ganzen Position der Gruppe, damit du sie wiederfindest.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{awacs}", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "clean {pic.g2.name}"
+          role: brevity
+          critical: true
+          note: >-
+            CLEAN heißt hier: kein Radarkontakt zu dieser Gruppe – deiner Gruppe, für die du verantwortlich bist.
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{awacs}", role: callsign }
+        - text: "{pic.g2.name} bullseye {pic.g2.bulls|spoken}"
+          role: position
+          note: Die volle Position – Bullseye, auch wenn die Gruppe im Picture keinen eigenen hatte ({pic.g2.bulls}).
+        - { text: "{pic.g2.alt|spoken}", role: value }
+        - { text: "track {pic.g2.track}", role: info }
+        - { text: "{pic.g2.id}", role: brevity }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Quittung mit dem Rufzeichen. }
+
+- id: e2-contact-intercom
+  title: Kontakt von hinten – auf dem Intercom und auf dem Funk
+  # Mehrsitzer (Konzept track-d-l5): Auf dem Intercom zählt der Kontakt relativ zur Nase („thirty left“), auf dem Funk im
+  # BRAA-Format (ATP 3-52.4). Beide Satzformen sind Crew- bzw. Staffelpraxis, die Wörter darin Brevity (CONTACT, HOT).
+  layer: community
+  context: >-
+    Im Zweisitzer bedient hinten das Radar. Der Kontakt kommt erst aufs Intercom – relativ zur Nase, weil vorn nach draußen
+    schaut. Für den Flight übersetzt ihn, wer laut Absprache funkt, in BRAA: Kurs zum Kontakt statt Ablage von der Nase.
+  freq: "Intercom · Flight"
+  place: Nach dem Commit
+  aircraft: [f14, f4, f15e]
+  vars:
+    hdg: { number: heading }
+    off: { number: offnose, range: [-50, 50], step: 10 }
+    brg: { derive: sum, of: [hdg, off], kind: bearing }
+    rng: { number: distance, range: [20, 45] }
+    alt:
+      oneOf:
+        - { text: "15 thousand", spoken: fifteen thousand }
+        - { text: "20 thousand", spoken: twenty thousand }
+        - { text: "25 thousand", spoken: twenty-five thousand }
+        - { text: "30 thousand", spoken: thirty thousand }
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: contact, role: brevity, note: "CONTACT: Sensorkontakt – das Radar hat etwas." }
+        - text: "{off|spoken}"
+          role: position
+          note: >-
+            Relativ zur Nase: {off}. Vorn muss nichts umrechnen, um den Kopf in die richtige Richtung zu drehen. Bei einem
+            Kurs von {hdg} ist das Peilung {brg}.
+        - { text: "{rng|spoken} miles", role: value }
+        - { text: "{alt|spoken}", role: value }
+        - { text: hot, role: brevity, note: Der Kontakt kommt auf euch zu. }
+    - speaker: Pilot
+      station: pilot
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Auf dem Funk gibt es nur das Rufzeichen des Flugzeugs. }
+        - { text: contact, role: brevity, critical: true }
+        - text: "BRAA {brg|spoken}, {rng|spoken}"
+          role: value
+          critical: true
+          tolerance: 3
+          note: >-
+            Auf dem Funk gibt es kein „{off}“ – die anderen fliegen nicht deinen Kurs. Peilung = eigener Kurs {hdg} plus Ablage
+            {off} = {brg}.
+        - { text: "{alt|spoken}", role: value, critical: true }
+        - { text: hot, role: brevity }
+
+# ------------------------------------------------------------ e2-fox: Waffen-Calls und Zeitleiste
+- id: e2-fox-call
+  title: Der Fox-Call – wer schießt, auf wen
+  # ATP 1-02.1 (2020/21), S. 32 (FOX); Format ATP 3-52.4 (2021), S. 49–51: Gruppe, Bullseye, Höhe; HOSTILE dazu, wenn der
+  # Jäger die Gruppe selbst als hostile bestimmt hat („RAPTOR 1, FOX 3 LEAD GROUP BULLSEYE 125/27, [Höhe],
+  # TRACK NORTH, HOSTILE“).
+  layer: core
+  context: >-
+    Du hast die vordere Gruppe übernommen, die Einsatzregeln erlauben den Schuss, und die AIM-120 ist gestartet. Der Fox-Call
+    sagt allen, dass eine Rakete unterwegs ist – und auf welche Gruppe.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Wer geschossen hat. }
+        - text: fox three
+          role: brevity
+          critical: true
+          note: >-
+            FOX THREE: Start einer aktiv radargelenkten Rakete (AIM-120, AIM-54, R-77). Die Nummer hängt an der Lenkart,
+            nicht am Typ.
+        - text: "{pic.g1.name} bullseye {pic.g1.bulls|spoken}"
+          role: position
+          critical: true
+          tolerance: 3
+          note: >-
+            Auf welche Gruppe – mit Bullseye, damit der AWACS und die anderen Jäger den Schuss zuordnen können und niemand
+            ein zweites Mal auf dieselbe Gruppe schießt.
+        - text: "{pic.g1.alt|spoken}"
+          role: value
+          tolerance: 2
+          note: Die Höhe der Gruppe – sie hilft beim Zuordnen, wenn zwei Gruppen übereinander liegen.
+
+- id: e2-fox-targeted
+  title: Targeted und Fox in einem Ruf
+  # ATP 3-52.4 (2021), S. 49: „RAMBO 2, TARGETED, FOX 3 TWO-SHIP WEST GROUP BULLSEYE 270/15, TWENTY THOUSAND.“ FOX THREE
+  # [number] SHIP: ATP 1-02.1 (2020/21), S. 32.
+  layer: core
+  context: >-
+    Die Gruppe besteht aus zwei Flugzeugen, und dein Radar hält beide. Du übernimmst die Gruppe und schießt auf beide
+    gleichzeitig – je eine Rakete pro Flugzeug. Das passt in einen einzigen Funkspruch.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: targeted, role: brevity, critical: true, note: Du übernimmst die Gruppe … }
+        - text: fox three two ship
+          role: brevity
+          critical: true
+          note: >-
+            … und schießt gleich: „two ship“ heißt zwei Raketen auf zwei verschiedene Flugzeuge, je eine. Eine weitere
+            Rakete auf dasselbe Ziel wäre „second fox three“.
+        - text: "{pic.g1.name} bullseye {pic.g1.bulls|spoken}"
+          role: position
+          critical: true
+          tolerance: 3
+        - { text: "{pic.g1.alt|spoken}", role: value, tolerance: 2 }
+
+- id: e2-fox-timeline
+  title: Nach dem Schuss – crank, pitbull, timeout
+  # CRANK [direction], PITBULL, TIMEOUT: ATP 1-02.1 (2020/21), S. 26, 49, 66. Wer crank und pitbull ruft, legt die
+  # Definition nicht fest – üblich ist der Lead für den Flight (crank) und der Schütze (pitbull, timeout).
+  layer: community
+  context: >-
+    Der Lead hat geschossen. Jetzt muss sein Radar das Ziel halten, bis die Rakete selbst sucht – und der Flight soll dabei
+    nicht weiter auf die Gegner zufliegen. Drei kurze Rufe begleiten die Rakete bis zum Ende.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Schuss
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+    lr: { oneOf: [left, right] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{flightName}", role: addressee, critical: true, note: Der ganze Flight dreht mit. }
+        - text: "crank {lr}"
+          role: brevity
+          critical: true
+          note: >-
+            CRANK: in die genannte Richtung abdrehen, aber nur so weit, dass das Radar das Ziel am Rand seines
+            Schwenkbereichs noch hält. Die Annäherung an den Gegner sinkt, die Rakete bekommt weiter Daten.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: pitbull
+          role: brevity
+          critical: true
+          note: >-
+            PITBULL: Die AIM-120 ist so nah, dass ihr eigenes Radar das Ziel selbst sucht. Ab jetzt braucht sie dein Radar
+            nicht mehr – du kannst dich um die nächste Gruppe kümmern oder abdrehen.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "timeout {pic.g1.name}"
+          role: brevity
+          critical: true
+          alt: [timeout]
+          note: >-
+            TIMEOUT: Der Schuss war gültig, und die Rakete ist am Ende ihres Flugs. Ob sie getroffen hat, sagt das Wort
+            nicht – das kommt mit SPLASH, TRASHED oder einem neuen Picture (Lektion 6).
+
+- id: e2-shoot
+  title: SHOOT – Schuss auf eine andere Gruppe
+  # SHOOT: ATP 1-02.1 (2020/21), S. 56; ATP 3-52.4 (2021), S. 52 („BOLT 4, SHOOT SOUTHERN SOUTH LEAD GROUP“) – die
+  # Anweisung ändert die Zielaufteilung nicht.
+  layer: core
+  context: >-
+    Two hat die hintere Gruppe übernommen. Die vordere kommt aber schneller heran, als der Lead allein schaffen kann. Er
+    weist Two an, auch auf sie zu schießen – ohne die Zielaufteilung zu ändern.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  perspective: [lead, two]
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{wingman|spoken}", role: addressee, critical: true }
+        - text: shoot lead group
+          role: instruction
+          critical: true
+          note: >-
+            SHOOT: Waffeneinsatz auf diese Gruppe. Two bleibt für die trail group verantwortlich – SHOOT teilt nicht neu zu.
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - { text: fox three, role: brevity, critical: true, note: Die Antwort ist der Schuss selbst – mit Fox-Call. }
+        - text: "lead group bullseye {pic.g1.bulls|spoken}"
+          role: position
+          critical: true
+          tolerance: 3
+        - { text: "{pic.g1.alt|spoken}", role: value, tolerance: 2 }
+
+- id: e2-what-state-fight
+  title: WHAT STATE im Gefecht
+  # WHAT STATE: ATP 1-02.1 (2020/21), S. 70 (aktive, halbaktive, IR-Raketen, „minus“ ohne Kanonenmunition, „by“, Treibstoff).
+  # Dass der Lead im Flight so fragt, ist Praxis; die Antwort folgt der ATP.
+  layer: core
+  context: >-
+    Nach den ersten Schüssen will der Lead wissen, was Two noch hat – davon hängt ab, ob ihr die nächste Gruppe angreift.
+  freq: Flight · VHF
+  place: Nach dem Schuss
+  perspective: [two]
+  vars:
+    ma: { oneOf: [{ text: "0", spoken: zero }, { text: "1", spoken: one }, { text: "2", spoken: two }] }
+    mi: { oneOf: [{ text: "1", spoken: one }, { text: "2", spoken: two }] }
+    fuel: { number: fuel, range: [3.5, 6.0] }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{wingman|spoken}", role: addressee }
+        - { text: what state, role: brevity, note: Raketen und Treibstoff – in fester Reihenfolge. }
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: "{ma|spoken}"
+          role: value
+          critical: true
+          note: Zuerst die aktiv radargelenkten Raketen (AIM-120) – {ma} …
+        - text: zero
+          role: value
+          critical: true
+          note: … dann die halbaktiven (AIM-7) – keine …
+        - text: "{mi|spoken}"
+          role: value
+          critical: true
+          note: … dann die Infrarotraketen (AIM-9) – {mi}. Kanone mit Munition wird nicht genannt; ohne hieße es „minus“.
+        - { text: by, role: info, optional: true, note: „by“ trennt Raketen und Treibstoff. }
+        - { text: "{fuel|spoken}", role: value, critical: true, note: "Treibstoff in Tausend Pfund – {fuel}." }
+
+- id: e2-weapons-state
+  title: Skosh oder Winchester – der Waffenstand
+  # SKOSH, WINCHESTER: ATP 1-02.1 (2020/21), S. 57, 70. Geschrieben steht hier die Lage (deutsch), gesprochen das Wort.
+  layer: core
+  context: >-
+    Two hat geschossen und meldet ungefragt, was nicht mehr geht – der Lead plant damit die nächsten Schüsse.
+  freq: Flight · VHF
+  place: Nach dem Schuss
+  perspective: [two]
+  vars:
+    ws:
+      oneOf:
+        - { text: "Keine AIM-120 mehr, aber noch zwei AIM-9 und Kanonenmunition", spoken: skosh }
+        - { text: "Keine Rakete und keine Kanonenmunition mehr", spoken: winchester }
+  transmissions:
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: "{ws|spoken}"
+          role: brevity
+          critical: true
+          note: >-
+            SKOSH: keine aktiv radargelenkten Raketen mehr (oder nicht einsetzbar) – Kurzstrecke geht noch. WINCHESTER: gar
+            nichts mehr. Hier: {ws}.
+
+# ------------------------------------------------------------ e2-defensiv: Spiked, Notch, Defending
+- id: e2-spiked
+  title: SPIKED – der Radarwarner meldet einen Jäger
+  # ATP 1-02.1 (2020/21), S. 60 (SPIKE(D)); Ablauf ATP 3-52.4 (2021), S. 59: Peilung oder Himmelsrichtung, die Leitstelle
+  # gleicht ±30° ab und antwortet mit „spike range …“, Höhe, Aspekt, Declaration, ggf. Gruppe („EAGLE 1, SPIKE RANGE 17,
+  # THIRTY THOUSAND, HOT, HOSTILE …“). Die Lage kommt aus `pic.threat` (20–35 NM, hot oder flank).
+  layer: core
+  context: >-
+    Dein Radarwarner (RWR) zeigt: Ein Jägerradar verfolgt dich. Du meldest es mit der Richtung, aus der es kommt – der AWACS
+    sagt dir, welche Gruppe dort steht.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 1, id: hostile }
+    spk: { derive: offset, from: pic.threat.braa.bearing, add: 0, kind: bearing }
+    spkDir: { derive: offset, from: pic.threat.braa.bearing, add: 0, kind: cardinal }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "spiked {spk|spoken}"
+          role: brevity
+          critical: true
+          tolerance: 15
+          alt: ["spiked {spkDir}"]
+          note: >-
+            SPIKED: Der RWR zeigt ein Jägerradar, das dich verfolgt oder auf dich schießt. Dazu die Richtung – als Peilung
+            ziffernweise ({spk}) oder als Himmelsrichtung ({spkDir}). Ohne Richtung kann der AWACS nichts zuordnen.
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee, note: Die Antwort gilt nur dir. }
+        - text: "spike range {pic.threat.braa.range|spoken}"
+          role: value
+          note: >-
+            Der AWACS hat in deiner Richtung (±30°) eine Gruppe gefunden – {pic.threat.braa.range} Meilen entfernt. Die Peilung
+            wiederholt er nicht, die hast du selbst genannt.
+        - { text: "{pic.threat.alt|spoken}", role: value }
+        - { text: "{pic.threat.aspect}", role: brevity, note: Der Aspekt – wie sie zu dir steht. }
+        - { text: hostile, role: brevity }
+
+- id: e2-spiked-clean
+  title: SPIKED – und der AWACS sieht nichts
+  # ATP 3-52.4 (2021), S. 59: „EAGLE 1, WARRIOR CLEAN 2-7-0.“
+  layer: core
+  context: >-
+    Dein RWR meldet ein Jägerradar, aber in dieser Richtung hat der AWACS keine Gruppe – vielleicht fliegt sie unter seiner
+    Radarabdeckung.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Commit
+  vars:
+    awacs: { pool: callsigns.awacs }
+    spk: { number: bearing }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "spiked {spk|spoken}", role: brevity, critical: true, tolerance: 15 }
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{awacs}", role: callsign }
+        - text: "clean {spk|spoken}"
+          role: brevity
+          note: >-
+            CLEAN mit deiner Peilung: In dieser Richtung hat der AWACS keine Radardaten. Die Bedrohung kann trotzdem da
+            sein – du bleibst wachsam.
+
+- id: e2-notch
+  title: Spiked, notch – Ausweichen quer zur Bedrohung
+  # NOTCH(ING) [direction]: ATP 1-02.1 (2020/21), S. 45. Satzform nach dem Korea-BEM (2005), Tabelle 4.14: „VIPER 1 SPIKED
+  # NORTHWEST, NOTCH 230“, Two quittiert mit dem Rufzeichen. Notch-Kurs = Peilung zur Bedrohung ± 90°.
+  layer: core
+  context: >-
+    Das Radar eines Gegners verfolgt dich, und er ist schon zu nah, um einfach weiter anzugreifen. Du drehst quer zu ihm –
+    in den Notch – und sagst dem Flight, was du tust und wohin.
+  freq: Flight · VHF
+  place: Nach dem Commit
+  vars:
+    pic: { geo: true, groups: 1, id: hostile }
+    spkDir: { derive: offset, from: pic.threat.braa.bearing, add: 0, kind: cardinal }
+    nR: { derive: offset, from: pic.threat.braa.bearing, add: 90, kind: heading }
+    nL: { derive: offset, from: pic.threat.braa.bearing, add: -90, kind: heading }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      segments:
+        - { text: "{lead|spoken}", role: callsign, critical: true }
+        - text: "spiked {spkDir}"
+          role: brevity
+          critical: true
+          note: Woher die Bedrohung kommt – hier {spkDir} (Peilung {pic.threat.braa.bearing}).
+        - text: "notch {nR|spoken}"
+          role: brevity
+          critical: true
+          tolerance: 20
+          alt: ["notch {nL|spoken}", "notching {nR|spoken}", "notching {nL|spoken}"]
+          note: >-
+            NOTCH: defensives Manöver gegen die Bedrohung – üblich quer zu ihr, sodass sie dich von der Seite sieht. Bei
+            Peilung {pic.threat.braa.bearing} ist das Kurs {nR} oder {nL}. Den Kurs sagst du dazu, damit Two weiß, wohin du
+            fliegst.
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, note: "Two quittiert mit dem Rufzeichen – und weiß, dass du gerade nicht angreifst." }
+
+- id: e2-break
+  title: Break – erst die Anweisung, dann der Grund
+  # BREAK [direction]: ATP 1-02.1 (2020/21), S. 19. Ablauf Korea-BEM (2005), Abs. 4.7.2.2.1 (Anweisung mit Rufzeichen, kurze
+  # Pause, dann die Beschreibung; „VIPER 1, BREAK RIGHT“ – „BOGEY, RIGHT 5, 2 MILES“) und Tabelle 4.12 (Uhr ohne „o'clock“,
+  # ganze Meilen, Höhe in 10°-Schritten). Wer den Break-Ruf bekommt, ist der Verteidiger (Abs. 4.7.5.5).
+  layer: core
+  context: >-
+    Two sieht einen Gegner, der sich von hinten an den Lead heranarbeitet. Der Lead hat ihn nicht gesehen. Jetzt zählt jede
+    Sekunde: erst die Anweisung, dann die Beschreibung.
+  freq: Flight · VHF
+  place: Im Gefecht
+  perspective: [two]
+  vars:
+    clk: { number: clock, range: [90, 270], step: 60 }
+    br: { oneOf: [{ text: "1", spoken: one }, { text: "2", spoken: two }, { text: "3", spoken: three }] }
+    hilo: { oneOf: [{ text: "10 high", spoken: ten high }, { text: "20 high", spoken: twenty high }, { text: "10 low", spoken: ten low }, { text: "20 low", spoken: twenty low }] }
+  transmissions:
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{lead|spoken}", role: addressee, critical: true, note: Zuerst der Name – sonst brechen alle. }
+        - text: "break {clk.side}"
+          role: brevity
+          critical: true
+          note: >-
+            BREAK: sofort maximal kurven, in diese Richtung. Gebrochen wird in den Angreifer hinein – er steht {clk.side}.
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - text: bandit
+          role: brevity
+          critical: true
+          alt: [bogey, hostile]
+          note: >-
+            Nach einer kurzen Pause die Beschreibung: wer. Die Lage ist aus Sicht des Leads beschrieben, nicht aus deiner.
+        - text: "{clk|spoken}"
+          role: position
+          critical: true
+          note: >-
+            Seite und Uhrzeit ohne „o'clock“ – {clk}, aus Sicht des Leads (Korea-BEM, Tabelle 4.12).
+        - text: "{br|spoken} miles"
+          role: value
+          critical: true
+          alt: ["{br|spoken} mile"]
+          note: Ganze Meilen – nicht „one point five“.
+        - text: "{hilo|spoken}"
+          role: value
+          note: Höhe in 10°-Schritten über oder unter dem Horizont. Ohne Angabe gilt „level“.
+
+- id: e2-spiked-intercom
+  title: Spiked im Zweisitzer – erst Uhrzeit, dann Himmelsrichtung
+  # Mehrsitzer (Konzept track-d-l6): an Bord nach der Uhr, auf dem Funk die Himmelsrichtung (ATP 3-52.4, S. 59). Die
+  # Intercom-Form ist Crew-Praxis.
+  layer: community
+  context: >-
+    Im Zweisitzer sieht oft hinten den Radarwarner zuerst. An Bord sagt man die Richtung nach der Uhr – vorn weiß sofort,
+    wohin. Für den AWACS zählt die Himmelsrichtung: Er kennt eure Nase nicht.
+  freq: "Intercom · AWACS"
+  place: Nach dem Commit
+  aircraft: [f14, f4, f15e]
+  vars:
+    # Kurs in 45°-Schritten: Kurs plus Uhrzeit liegt dann höchstens 15° neben einem Punkt der 8er-Rose – eindeutig
+    hdg: { number: heading, range: [45, 360], step: 45 }
+    clk: { number: clock, range: [30, 330], step: 30 }
+    dir: { derive: sum, of: [hdg, clk], kind: cardinal }
+    brg: { derive: sum, of: [hdg, clk], kind: bearing }
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: spiked, role: brevity, note: Dasselbe Wort wie auf dem Funk. }
+        - text: "{clk.oclock|spoken}"
+          role: position
+          note: >-
+            Nach der Uhr – {clk.oclock}. Auf dem Intercom zählt die Nase, nicht der Norden.
+    - speaker: Pilot
+      station: pilot
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "spiked {dir}"
+          role: brevity
+          critical: true
+          alt: ["spiked {brg|spoken}"]
+          tolerance: 20
+          note: >-
+            Kurs {hdg}, Bedrohung auf {clk.oclock}: Sie steht in Richtung {dir} (Peilung {brg}). „{clk.oclock}“ hilft dem AWACS
+            nicht – er kennt euren Kurs nicht.
+
+- id: e2-break-intercom
+  title: Break vom hinteren Sitz
+  # Mehrsitzer (Konzept track-d-l6): Kommando zuerst, dann der Grund, dann Gegenmaßnahmen – Crew-Praxis. BREAK ist Brevity;
+  # „flares“ ist keine Brevity. In F-14 und F-4E kann auch hinten Täuschkörper auslösen (Heatblur F-14 Manual, S. 152;
+  # F-4E Manual, S. 594–595).
+  layer: community
+  context: >-
+    Hinten sieht eine Rakete kommen. Vorn muss handeln, bevor er den Grund kennt – darum kommt das Kommando zuerst.
+  freq: Intercom
+  place: Im Gefecht
+  aircraft: [f14, f4, f15e]
+  vars:
+    clk: { number: clock, range: [90, 270], step: 60 }
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: "break {clk.side}"
+          role: brevity
+          critical: true
+          note: >-
+            Das Kommando zuerst – vorn reißt das Flugzeug sofort herum, in die Bedrohung hinein ({clk.side}).
+        - { text: missile, role: info, critical: true, note: "Dann der Grund: eine Rakete." }
+        - text: "{clk.oclock|spoken} low"
+          role: position
+          critical: true
+          alt: ["{clk.oclock|spoken}"]
+          note: Woher – nach der Uhr ({clk.oclock}), dazu hoch oder tief.
+        - text: flares
+          role: instruction
+          optional: true
+          alt: [chaff]
+          note: >-
+            Täuschkörper – gegen eine Infrarotrakete Flares, gegen eine radargelenkte Chaff. Keine Brevity, sondern Praxis an
+            Bord; in F-14 und F-4E kann auch hinten selbst auslösen.
+
+# ------------------------------------------------------------ e2-wvr: Kurvenkampf auf Sicht
+- id: e2-merged
+  title: MERGED – und der Jäger antwortet mit anchored
+  # MERGED, ANCHORED: ATP 1-02.1 (2020/21), S. 15 und 43. Ablauf ATP 3-52.4 (2021), S. 59–60: Die Leitstelle sagt MERGED bei
+  # 3–5 NM oder wenn ihre Auflösung nicht mehr reicht; der Jäger antwortet mit „anchored“ oder „standby“ und dem Gruppennamen
+  # („RAPTOR 1, STANDBY SOUTH GROUP“ / „RAPTOR 1, ANCHORED BULLSEYE 170/50“).
+  layer: core
+  context: >-
+    Du bist der Gruppe auf wenige Meilen nahe gekommen. Ab hier kann der AWACS Freund und Feind kaum noch trennen – er meldet
+    „merged“. Du sagst ihm, an welcher Gruppe du jetzt kurvst.
+  freq: "{awacs} · AWACS"
+  place: Im Merge
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: merged
+          role: brevity
+          note: >-
+            MERGED: Du und die Gruppe seid im Sichtbereich angekommen. Ab jetzt spricht zuerst, wer kämpft – der AWACS meldet
+            sich nur noch für Anfragen, Threat-Warnungen und wichtige Änderungen.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "anchored {pic.g1.name}"
+          role: brevity
+          critical: true
+          alt: ["standby {pic.g1.name}"]
+          note: >-
+            ANCHORED: Kurvenkampf an dieser Gruppe. Damit weiß der AWACS, wo du gebunden bist, und kann dich vor anderen
+            Gruppen warnen. „standby“ mit Gruppenname geht auch. Hat die Gruppe keinen Namen, nennst du den Bullseye.
+
+- id: e2-tally-pointout
+  title: Tally – und wo der Gegner steht
+  # TALLY: ATP 1-02.1 (2020/21), S. 65. Beschreibende Meldung nach dem Korea-BEM (2005), Abs. 4.7.2.2.2 und Tabelle 4.12
+  # („VIPER 1, TALLY TWO, LEFT 10, 5 MILES, 20 HIGH“): Seite und Uhrzeit ohne „o'clock“, ganze Meilen, Höhe in 10°-Schritten.
+  layer: core
+  context: >-
+    Du siehst den Gegner zuerst. Damit dein Wingman ihn auch findet, sagst du, wie viele es sind und wo – aus deiner Sicht,
+    denn ihr fliegt fast denselben Kurs.
+  freq: Flight · VHF
+  place: Im Merge
+  vars:
+    cnt: { oneOf: [one, two] }
+    clk: { number: clock, range: [30, 330], step: 30 }
+    rng: { oneOf: [{ text: "2", spoken: two }, { text: "3", spoken: three }, { text: "4", spoken: four }, { text: "5", spoken: five }] }
+    hilo: { oneOf: [{ text: "10 high", spoken: ten high }, { text: "20 high", spoken: twenty high }, { text: "10 low", spoken: ten low }, { text: "20 low", spoken: twenty low }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Eine beschreibende Meldung beginnt mit dem eigenen Rufzeichen. }
+        - text: "tally {cnt}"
+          role: brevity
+          critical: true
+          note: "TALLY: Gegner in Sicht – hier {cnt}. Für Freunde hieße es „visual“."
+        - text: "{clk|spoken}"
+          role: position
+          critical: true
+          note: >-
+            Seite und Uhrzeit ohne „o'clock“ – {clk}. Bei Entfernungen unter 5 NM und fast gleichem Kurs passt die Uhr für beide.
+        - text: "{rng|spoken} miles"
+          role: value
+          critical: true
+          note: Ganze Meilen – kein „one point five“, kein „niner thousand feet“.
+        - text: "{hilo|spoken}"
+          role: value
+          note: Höhe in 10°-Schritten über oder unter dem Horizont. Ohne Angabe gilt „level“.
+
+- id: e2-engaged
+  title: Engaged und supporting – die Rollen im Kurvenkampf
+  # ENGAGED, SUPPORTING: ATP 1-02.1 (2020/21), S. 30 und 64. Rollen und Entflechtung nach dem Korea-BEM (2005), Abs. 4.7.1,
+  # 4.7.2 (ENGAGED, optional mit OFFENSIVE/NEUTRAL), 4.7.5.3 (Two gilt als Supporting). Dass Two das ausdrücklich bestätigt,
+  # ist Praxis vieler Staffeln; die Vorschrift setzt es voraus.
+  layer: core
+  context: >-
+    Der Lead hat den Gegner auf Sicht und kurvt an ihm. Er gibt die Pflicht ab, auf Two zu achten – ab jetzt weicht Two ihm aus
+    und deckt ihn.
+  freq: Flight · VHF
+  place: Im Merge
+  perspective: [lead, two]
+  vars:
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{lead|spoken}", role: callsign, critical: true }
+        - text: engaged
+          role: brevity
+          critical: true
+          note: >-
+            ENGAGED: Ich manövriere auf Sicht und gebe die Entflechtung ab. Two muss jetzt mir ausweichen, nicht ich ihm.
+        - text: "{pic.g1.name}"
+          role: info
+          optional: true
+          note: >-
+            Mit Gruppenname (oder Bullseye) wissen auch AWACS und andere Flights, wo gekämpft wird. Zeit erlaubt? Dann auch
+            „offensive“ oder „neutral“.
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: supporting
+          role: brevity
+          critical: true
+          note: >-
+            SUPPORTING: Ich unterstütze, kann eingreifen und achte auf die Entflechtung. Als Wingman bist du ohnehin
+            Unterstützer, solange nichts anderes gilt – der Ruf bestätigt es.
+
+- id: e2-role-change
+  title: Rollenwechsel – entry, press, engaged
+  # ENTRY, PRESS, CLEARED, NEGATIVE: Korea-BEM (2005), Abs. 4.7.6.3 und Tabelle 4.13 („VIPER 1, ENGAGED NEUTRAL“ – „VIPER 2,
+  # ENTRY, SOUTHWEST, LOW“ – „VIPER 2, PRESS“ – „VIPER 2, ENGAGED“). ENTRY und CLEARED stehen nicht in ATP 1-02.1 (2020/21);
+  # PRESS steht dort mit der Bedeutung „Erbetenes genehmigt, gegenseitige Unterstützung bleibt“.
+  layer: community
+  context: >-
+    Der Lead kurvt am Gegner, kommt aber nicht in Schussposition. Two hat eine bessere Lage und bittet, die Rollen zu
+    tauschen. Fertig ist der Wechsel erst, wenn beide ihn bestätigt haben.
+  freq: Flight · VHF
+  place: Im Merge
+  perspective: [lead, two]
+  vars:
+    ed: { oneOf: [northeast, southeast, southwest, northwest] }
+    hl: { oneOf: [high, low] }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{lead|spoken}", role: callsign }
+        - { text: engaged neutral, role: brevity, note: Der Lead kämpft – aber ohne Vorteil. Das ist das Signal für Two. }
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: entry
+          role: brevity
+          critical: true
+          note: >-
+            ENTRY: Bitte um Rollentausch (Korea-BEM; nicht in ATP 1-02.1). Two will angreifen und dafür die Entflechtung
+            abgeben.
+        - text: "{ed}"
+          role: position
+          critical: true
+          note: Aus welcher Richtung Two kommt – Nebenhimmelsrichtung …
+        - { text: "{hl}", role: position, critical: true, note: … und hoch oder tief. So findet der Lead Two schneller. }
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{wingman|spoken}", role: addressee, critical: true }
+        - text: press
+          role: brevity
+          critical: true
+          alt: [cleared, negative]
+          note: >-
+            PRESS: Two ist der neue Angreifer, der Lead übernimmt die Unterstützung. „cleared“ hieße: Two darf weiter, der
+            Lead hat ihn aber noch nicht in Sicht. „negative“: abgelehnt, Two bleibt Unterstützer.
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: engaged
+          role: brevity
+          critical: true
+          note: Erst mit dieser Antwort ist der Wechsel fertig. Bis dahin achtet Two weiter auf den Lead.
+
+- id: e2-defensive-switch
+  title: Der Gegner wechselt – Two wird defensiv
+  # DEFENSIVE, SWITCHED, SUPPORTING: ATP 1-02.1 (2020/21), S. 28 und 64; Ablauf Korea-BEM (2005), Abs. 4.7.5.4 und Tabelle
+  # 4.13 („VIPER 2, DEFENSIVE“ – „VIPER 1“ – „VIPER 2, SUPPORTING“).
+  layer: core
+  context: >-
+    Two unterstützt, der Lead kämpft. Plötzlich lässt der Gegner vom Lead ab und greift Two an. Two kann jetzt nicht mehr auf
+    den Lead achten.
+  freq: Flight · VHF
+  place: Im Merge
+  perspective: [two, lead]
+  transmissions:
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: defensive
+          role: brevity
+          critical: true
+          note: >-
+            DEFENSIVE: Ich werde angegriffen und kann weder Entflechtung noch Unterstützung leisten. Ab jetzt muss der Lead
+            Two ausweichen – und den Gegner bekämpfen.
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - text: "{lead|spoken}"
+          role: callsign
+          critical: true
+          note: Die Quittung mit dem Rufzeichen macht den Wechsel fertig. Ohne Antwort weiß Two nicht, ob der Lead aufpasst.
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: supporting
+          role: brevity
+          critical: true
+          note: >-
+            Später, wenn Two nicht mehr bedroht ist: zurück in die Unterstützung. Der Lead ist wieder der Angreifer, Two achtet
+            wieder auf ihn.
+
+- id: e2-lookout-intercom
+  title: Bandit hinter euch – hinten führt die Augen von vorn
+  # Mehrsitzer (Konzept track-d-l6): an Bord nach der Uhr, TALLY und NO JOY als Brevity. Die Satzform ist Crew-Praxis.
+  layer: community
+  context: >-
+    Hinten sieht einen Gegner, vorn noch nicht. Hinten führt den Blick, bis vorn ihn hat – dann führt vorn.
+  freq: Intercom
+  place: Im Merge
+  aircraft: [f14, f4, f15e]
+  vars:
+    clk: { number: clock, range: [120, 240], step: 30 }
+    hl: { oneOf: [high, low] }
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: bandit, role: brevity }
+        - { text: "{clk.oclock|spoken} {hl}", role: position, note: "An Bord nach der Uhr, mit „o'clock“ – {clk.oclock}, {hl}." }
+        - { text: two miles, role: value }
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: no joy
+          role: brevity
+          critical: true
+          note: "NO JOY: Ich sehe ihn nicht. Hinten weiß damit, dass vorn noch Hilfe braucht."
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: keep turning, role: instruction, note: Weiterführen – die Satzform ist Crew-Praxis. }
+        - { text: "{clk.oclock|spoken} {hl}", role: position }
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: tally
+          role: brevity
+          critical: true
+          note: "TALLY: Gegner in Sicht. Ab jetzt führt vorn, und hinten schaut nach weiteren Gegnern."
+
+# ------------------------------------------------------------ e2-ergebnis: Ergebnis, Training und Ausstieg
+- id: e2-splash
+  title: SPLASH – Treffer
+  # SPLASH(ED): ATP 1-02.1 (2020/21), S. 60 (Ziel zerstört); Ausgabe 2025: beobachteter Treffer mit gültiger Wirkung. Wer ruft
+  # und in welcher Form, legt die Definition nicht fest – die Form mit Gruppenname ist Praxis.
+  layer: community
+  context: >-
+    Du siehst, wie deine Rakete das Ziel trifft. Der Flight und der AWACS sollen es wissen – sonst schießt gleich jemand ein
+    zweites Mal auf eine Gruppe, die es nicht mehr gibt.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Schuss
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "splash {pic.g1.name}"
+          role: brevity
+          critical: true
+          alt: [splash one, splash]
+          note: >-
+            SPLASH: Treffer mit Wirkung beobachtet. Mit Gruppenname weiß jeder, welche Gruppe gemeint ist; in Sim-Staffeln hört
+            man auch „splash one“ (ein Flugzeug).
+
+- id: e2-trashed
+  title: TRASHED – die Rakete hat nicht getroffen
+  # TRASHED: ATP 1-02.1 (2020/21), S. 67. Die Form mit Gruppenname ist Praxis.
+  layer: community
+  context: >-
+    Der Gegner ist deiner Rakete ausgewichen. Die Gruppe ist also noch da – und sie ist immer noch deine.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Schuss
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "trashed {pic.g1.name}"
+          role: brevity
+          critical: true
+          alt: [trashed]
+          note: >-
+            TRASHED: Die eigene Rakete wurde ausmanövriert oder getäuscht. Wichtig für alle: Die Gruppe lebt, und auf sie ist
+            gerade keine Rakete mehr unterwegs.
+
+- id: e2-vanished
+  title: VANISHED – der AWACS streicht die Gruppe
+  # VANISHED: ATP 3-52.4 (2021), S. 64–65 – Sonderfall von FADED: außerhalb bekannter Blindzonen und passend zu einem
+  # erfolgreichen Schuss; Antwort auf DECLARE/STATUS und in neuen Pictures. STATUS mit Gruppenname: ATP 1-02.1 (2020/21),
+  # S. 62. Die Gesprächsform ist ein Beispiel.
+  layer: community
+  context: >-
+    Nach deinem Schuss willst du wissen, ob die Gruppe noch da ist. Der AWACS sieht sie nicht mehr – und weil das zu deinem
+    Schuss passt, streicht er sie.
+  freq: "{awacs} · AWACS"
+  place: Nach dem Schuss
+  vars:
+    awacs: { pool: callsigns.awacs }
+    pic: { geo: true, groups: 2, label: range, id: hostile }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{awacs}", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "status {pic.g1.name}"
+          role: request
+          critical: true
+          alt: ["declare {pic.g1.name}"]
+          note: STATUS mit Gruppenname fragt nach der aktuellen Lage dieser Gruppe.
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{awacs}", role: callsign }
+        - text: "{pic.g1.name} vanished"
+          role: brevity
+          note: >-
+            VANISHED: keine Sensordaten mehr, außerhalb bekannter Blindzonen und passend zu einem Schuss. Anders als bei FADED
+            gilt die Gruppe damit als erledigt – niemand zielt mehr auf sie.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: e2-kio
+  title: Knock it off – alles stoppen
+  # KNOCK-IT-OFF: ATP 1-02.1 (2020/21), S. 40 (nur Training). Wer es ruft und wie bestätigt wird, regeln Trainingsregeln und
+  # Briefing; dass jeder mit dem Rufzeichen bestätigt, ist verbreitete Praxis (⚠). Korea-BEM (2005), Abs. 4.7.5.4: im Training
+  # „terminate“ oder „knock it off“, wenn ein Partner auf „defensive“ nicht reagiert.
+  layer: community
+  context: >-
+    Im Training: Two sieht, dass er den Lead verloren hat und beide sich gefährlich nahekommen. Er stoppt die ganze Übung.
+    Jeder bestätigt – so weiß Two, dass alle es gehört haben.
+  freq: Flight · VHF
+  place: Im Training
+  perspective: [lead, two]
+  transmissions:
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - text: knock it off, knock it off
+          role: brevity
+          critical: true
+          alt: [knock it off]
+          note: >-
+            KNOCK IT OFF: alle Manöver und Angriffe sofort einstellen – nur im Training. Oft doppelt gerufen, damit es auch im
+            dichtesten Funk ankommt.
+        - { text: "{wingman|spoken}", role: callsign, note: Wer gerufen hat. }
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{lead|spoken}", role: callsign, critical: true, note: Jeder bestätigt mit dem eigenen Rufzeichen … }
+        - { text: knock it off, role: brevity, critical: true, note: "… und dem Ruf. Dann geht es mit Höhe und Abstand weiter, wie gebrieft." }
+
+- id: e2-egress
+  title: Bugout – raus aus dem Gefecht und wieder zusammen
+  # BUGOUT, VISUAL: ATP 1-02.1 (2020/21), S. 19 und 69. Ablauf nach dem Korea-BEM (2005), Abs. 4.7.7.8: Der Flieger, der
+  # gerade die Entflechtung hat, ruft den Ausstieg mit Kurs und gibt dem anderen gleich den Sichtpunkt („VIPER 2, BUGOUT
+  # 150“ – „VIPER 2, VISUAL LEFT 9, 10 LOW“); mit „VIPER 2 VISUAL“ gilt wieder die normale Rollenverteilung.
+  layer: core
+  context: >-
+    Der Gegner ist abgeschossen, und Two hatte zuletzt angegriffen. Der Lead hat unterstützt – er ruft den Ausstieg und sagt
+    Two, wo er ihn findet. Erst mit Twos „visual“ sind beide wieder ein Flight wie vorher.
+  freq: Flight · VHF
+  place: Nach dem Gefecht
+  perspective: [lead, two]
+  vars:
+    bh: { number: heading }
+    clk: { number: clock, range: [30, 330], step: 30 }
+    hilo: { oneOf: [{ text: "10 high", spoken: ten high }, { text: "10 low", spoken: ten low }, { text: "20 high", spoken: twenty high }, { text: "20 low", spoken: twenty low }] }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{wingman|spoken}", role: addressee, critical: true }
+        - text: "bugout {bh|spoken}"
+          role: brevity
+          critical: true
+          note: >-
+            BUGOUT: raus aus diesem Gefecht, ohne zurückzukehren – mit Kurs ({bh}). Gerufen hat ihn der Lead, weil er als
+            Unterstützer den Überblick hat.
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{wingman|spoken}", role: addressee, critical: true }
+        - text: "visual {clk|spoken}"
+          role: position
+          critical: true
+          note: >-
+            Wo Two den Lead findet – aus Twos Sicht, {clk}. „visual“ steht hier für den Freund, den Two suchen soll.
+        - { text: "{hilo|spoken}", role: value, critical: true }
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - text: visual
+          role: brevity
+          critical: true
+          note: >-
+            Two sieht den Lead. Damit gilt wieder der Grundvertrag: Two weicht dem Lead aus, der Lead führt.
+
+- id: e2-bingo-bugout
+  title: Bingo im Gefecht
+  # BINGO, BUGOUT: ATP 1-02.1 (2020/21), S. 17 und 19; JOKER: S. 40 (Stand, ab dem SEPARATE oder BUGOUT beginnen soll).
+  layer: core
+  context: >-
+    Mitten im Gefecht erreicht Two den gebrieften Bingo-Stand. Ab jetzt reicht der Treibstoff nur noch für den Heimweg – der
+    Flight muss raus.
+  freq: Flight · VHF
+  place: Im Gefecht
+  perspective: [two, lead]
+  vars:
+    hh: { number: heading }
+  transmissions:
+    - speaker: "{wingman}"
+      station: two
+      segments:
+        - { text: "{wingman|spoken}", role: callsign, critical: true }
+        - { text: bingo, role: brevity, critical: true, note: Ungefragt und sofort – das muss der Lead jetzt wissen. }
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{flightName}", role: addressee, critical: true, note: Der ganze Flight. }
+        - text: "bugout {hh|spoken}"
+          role: brevity
+          critical: true
+          note: Raus, ohne zurückzukehren – mit dem Kurs nach Hause ({hh}).

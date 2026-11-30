@@ -1,7 +1,8 @@
 /**
  * Schematische Platzskizze aus den Flugplatzdaten: Bahnen nach Kurs, aktive Bahn, Wind, eigene Position.
- * Ausdrücklich keine Navigationskarte.
+ * Ausdrücklich keine Navigationskarte. Beschriftung und Hinweiszeile englisch wie auf echten Karten.
  */
+import { NOT_FOR_NAVIGATION } from '../core/charts/chart'
 import type { ScenarioSketch } from '../core/drills/types'
 import { airfieldSketchLayout, RWY_HALF, vec } from './airfield-sketch-geometry'
 
@@ -83,7 +84,7 @@ export function AirfieldSketch({ sketch, pos }: { sketch: ScenarioSketch; pos?: 
           </marker>
         </defs>
       </svg>
-      <figcaption className="px-1 pb-1 text-[10px] tracking-wider text-muted uppercase">Schematisch · keine Navigationskarte</figcaption>
+      <figcaption className="px-1 pb-1 text-[10px] tracking-wider text-muted uppercase">{NOT_FOR_NAVIGATION}</figcaption>
     </figure>
   )
 }

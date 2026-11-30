@@ -1,0 +1,756 @@
+# Funksprüche für Modul Z1 (Mehrsitzer-Crew): Intercom und Funk im Zweisitzer (F-14, F-4E, F-15E).
+#
+# Ehrliche Ebenen: Für das Gespräch im Cockpit gibt es keine öffentliche, verbindliche Phraseologie. Ein Intercom-Satz ist
+# nur `core`, wenn er aus Standardwörtern oder Brevity besteht (standby, go ahead, JOKER) oder wörtlich in einer Vorschrift
+# steht („you have the aircraft“ / „I have the aircraft“, AFMAN 11-2F-16 V3, Abs. 3.32). Alles andere – die Anrede „back
+# seat“, die Aufteilung der Funkgeräte, Antworten in Checklisten, Callouts – ist Crew-Praxis (`community`, Wortlaut ein
+# Vorschlag). Funksprüche nach außen folgen den Lektionen der Grundausbildung und E1 (Check-in nach ATP 3-52.4).
+#
+# Stationen: pilot (vorn) und rear (hinten: RIO in der F-14, WSO in F-4E und F-15E). Mit perspective: [pilot, rear] lässt
+# sich ein Austausch von beiden Sitzen aus spielen. Intercom-Übertragungen tragen channel: intercom und radio: intercom,
+# der Funk nach außen radio: uhf.
+#
+# Grundlage: Heatblur F-14 Manual (ICS S. 307–309, Jester S. 530–535, Pre-Start S. 543–546, UHF 1 „AUX“ S. 575, UHF 2
+# „PRI“ S. 749), Heatblur F-4E Manual (Steuerknüppel in beiden Cockpits S. 180, Übergabe der Steuerung S. 308,
+# Intercom S. 403–405, COMM CMD S. 407, Jester S. 808–809, Before Takeoff S. 845, Cruise S. 847), AFMAN 11-2F-16 V3
+# (Abs. 3.32, Tabelle A2.6), ATP 1-02.1 (JOKER), ATP 3-52.4 (Check-in).
+
+# ------------------------------------------------------------ z-crew-wer-spricht: wer spricht wo?
+- id: z-crew-split
+  title: Wer funkt mit wem? – die Absprache vor dem Flug
+  layer: community
+  context: >-
+    Vor dem Anlassen verteilt die Crew die Gesprächspartner draußen. Laut Missionsbriefing spricht der Pilot mit den
+    Lotsen und dem eigenen Flight, der hintere Sitz mit dem AWACS. Gesagt wird das kurz auf dem Intercom.
+  freq: Intercom
+  place: Auf dem Vorfeld
+  perspective: [pilot, rear]
+  vars:
+    awacs: { pool: callsigns.awacs }
+    fr: { number: uhf }
+  transmissions:
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: Back seat
+          role: addressee
+          alt: [rear seat]
+          note: >-
+            Auf dem Intercom gibt es keine Rufzeichen – die Position reicht. Viele Crews nehmen auch den Namen oder das
+            Rufzeichen der Person.
+        - text: I've got tower and the flight
+          role: intent
+          alt: ["I have tower and the flight", "I've got ATC and the flight"]
+          note: Was du selbst übernimmst – die Lotsen und den eigenen Flight.
+        - text: "you've got {awacs}"
+          role: instruction
+          alt: ["you have {awacs}"]
+          note: >-
+            Was hinten übernommen wird. In der F-14 landet der AWACS damit meist auf dem Gerät des RIO (V/UHF 2), in der
+            F-4E heißt es nur, wer spricht – Sender gibt es dort einen.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: copy, role: proword, note: "Verstanden – auf dem Intercom reicht das." }
+        - text: "{awacs}"
+          role: info
+          critical: true
+          alt: ["I've got {awacs}", "I have {awacs}"]
+          note: Was du hinten übernimmst – mit Namen, damit klar ist, dass es angekommen ist.
+        - text: "{fr|spoken}"
+          role: value
+          optional: true
+          alt: ["on {fr|spoken}"]
+          note: >-
+            Zur Sicherheit die Frequenz von der Comm Card ({fr}). Hat einer eine andere im Kopf, merkt ihr es jetzt – und
+            nicht erst, wenn der AWACS nicht antwortet.
+
+- id: z-crew-rear-checkin
+  title: Der hintere Sitz meldet das Flugzeug beim AWACS an
+  # Wortlaut wie m5-awacs-checkin-fragged (ATP 3-52.4, S. 8). Wer spricht, ist Crew-Absprache.
+  layer: core
+  context: >-
+    Laut Absprache spricht hinten jemand mit dem AWACS. Draußen gibt es aber nur ein Flugzeug: Angemeldet wird mit
+    dessen Rufzeichen und genau so wie in Modul E1 – nicht als „RIO“ oder „WSO“.
+  freq: "{awacs} · AWACS"
+  place: Unterwegs ins Einsatzgebiet
+  perspective: [rear]
+  vars:
+    awacs: { pool: callsigns.awacs }
+    mn: { int: [1000, 9999] }
+    pic: { geo: true, groups: 1 }
+  transmissions:
+    - speaker: "{callsign}"
+      station: rear
+      radio: uhf
+      segments:
+        - { text: "{awacs}", role: addressee, critical: true, note: Wen du rufst – das Rufzeichen des AWACS aus dem Briefing. }
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+          note: >-
+            Das Rufzeichen des Flugzeugs. Ob vorn oder hinten gesprochen wird, hört draußen niemand – und muss auch niemand
+            wissen.
+        - text: "mission number {mn|spoken}"
+          role: info
+          critical: true
+          note: Die Missionsnummer aus dem Einsatzbefehl. Damit ordnet der AWACS euch seinem Auftrag zu.
+        - text: checking in as fragged
+          role: intent
+          critical: true
+          alt: [as fragged]
+          note: „As fragged“ – ihr fliegt wie geplant.
+        - text: request alpha check bullseye
+          role: request
+          alt: [request alpha check, alpha check, alpha check bullseye]
+          note: Bitte um eine Positionsprüfung vom Bullseye – hinten liegt die Navigation ohnehin oft in deiner Hand.
+    - speaker: "{awacs}"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{awacs}", role: callsign }
+        - { text: contact, role: info, note: "Der AWACS hat euch auf dem Schirm." }
+        - text: "alpha check bullseye {pic.own.bulls|spoken}"
+          role: value
+          note: "Eure Position vom Bullseye: {pic.own.bulls}. Passt sie zu eurem Navigationssystem, ist der Check-in durch."
+    - speaker: "{callsign}"
+      station: rear
+      radio: uhf
+      segments:
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+          note: Quittung nur mit dem Rufzeichen. Vorn bleibt es still – der Pilot hat mitgehört.
+
+- id: z-crew-comm-cmd
+  title: COMM CMD – das eine Funkgerät der F-4E übergeben
+  layer: community
+  aircraft: [f4]
+  context: >-
+    Die F-4E hat nur einen Sender. Bedient wird er von dem Sitz, an dem neben COMM CMD die grüne Lampe leuchtet. Hinten
+    liegt schon die Frequenz des AWACS bereit. Ein Druck auf COMM CMD, und das Funkgerät sendet dort.
+  freq: Intercom
+  place: Nach dem Abflug
+  perspective: [pilot, rear]
+  vars:
+    awacs: { pool: callsigns.awacs }
+    fr: { number: uhf }
+  transmissions:
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Back seat, role: addressee, alt: [rear seat] }
+        - text: your comm
+          role: instruction
+          critical: true
+          alt: [you have comm, "you've got comm"]
+          note: >-
+            Ich gebe dir das Funkgerät. Wer COMM CMD drückt, gibt die Bedienung ab. Die grüne Lampe wandert nach hinten,
+            und gesendet wird ab jetzt auf der Frequenz, die hinten eingestellt ist (Heatblur F-4E Manual, S. 407).
+    - speaker: WSO
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: my comm
+          role: info
+          critical: true
+          alt: [I have comm, "I've got comm"]
+          note: Bestätigt – die Lampe leuchtet hinten. Ab jetzt stellt hinten ein, vorn nicht mehr.
+        - text: "{awacs}, {fr|spoken}"
+          role: value
+          note: Was jetzt aktiv ist ({fr}). So wartet vorn niemand auf eine Frequenz, die gar nicht mehr eingestellt ist.
+
+# ------------------------------------------------------------ z-crew-disziplin: Intercom-Disziplin
+- id: z-crew-hotmic-check
+  title: Hot-Mic-Check – hörst du mich ohne Taste?
+  layer: community
+  context: >-
+    Steht das Intercom auf HOT MIC, hört der andere Sitz alles, ohne dass jemand eine Taste drückt. Ob das wirklich so
+    ist, prüft ihr mit einem kurzen Satz – bevor ihr euch im Flug darauf verlasst.
+  freq: Intercom
+  place: Auf dem Vorfeld
+  perspective: [pilot, rear]
+  transmissions:
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Back seat, role: addressee, alt: [rear seat] }
+        - text: hot mic check
+          role: request
+          critical: true
+          note: Ich drücke keine Taste – hörst du mich trotzdem?
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: loud and clear
+          role: info
+          critical: true
+          alt: [five by five, "loud and clear, hot mic"]
+          note: Die Lesbarkeit wie beim Radio Check. Kommt die Antwort auch vom Flight, ging es über das falsche Gerät hinaus.
+
+- id: z-crew-standby
+  title: Funk geht vor – „standby“ auf dem Intercom
+  layer: community
+  context: >-
+    Hinten wird gerade der weitere Weg erklärt, da ruft Departure euer Flugzeug. Laut Absprache antwortet vorn. Ein Wort
+    auf dem Intercom hält den Satz von hinten an, dann kommt der Readback, dann geht es an Bord weiter.
+  freq: "Departure · {af.dep} {af.dep.band} + Intercom"
+  place: "Im Abflug von {af.name}"
+  perspective: [pilot, rear]
+  vars:
+    af: { pool: airfields }
+    wpn: { int: [2, 8] }
+    hdg: { number: heading }
+    lr: { oneOf: [left, right] }
+    h2: { number: heading, distinctFrom: [hdg] }
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Front seat, role: addressee, alt: [pilot] }
+        - text: "after waypoint {wpn|spoken}, steer {hdg|spoken}"
+          role: info
+          note: Ein ganz normaler Satz an Bord – bis der Funk dazwischenkommt.
+    - speaker: "{af.name} Departure"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee, note: Euer Rufzeichen – jetzt gilt der Funk. }
+        - { text: "turn {lr} heading {h2|spoken}", role: instruction }
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: standby
+          role: proword
+          critical: true
+          alt: [stand by]
+          note: >-
+            Ein Wort auf dem Intercom: „Kurz still, der Funk geht vor.“ Hinten bricht den Satz ab und hört mit. Auf dem
+            Intercom ist das Praxis, das Wort selbst ist ein Standardwort (Modul 2, Lektion 7).
+    - speaker: "{callsign}"
+      station: pilot
+      radio: uhf
+      segments:
+        - text: "{lr} heading {h2|spoken}"
+          role: instruction
+          critical: true
+          alt: ["turn {lr} heading {h2|spoken}", "turning {lr} heading {h2|spoken}"]
+          note: Der Readback auf dem Funk – wie immer mit Drehrichtung.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: Pilot
+      station: pilot
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: go ahead
+          role: proword
+          critical: true
+          note: Funk erledigt – hinten darf weitersprechen. Auch das ist ein Standardwort.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: "copy {lr} {h2|spoken}"
+          role: value
+          optional: true
+          note: Hinten hat die neue Anweisung mitgehört und bestätigt sie kurz.
+        - text: "after waypoint {wpn|spoken}, steer {hdg|spoken}"
+          role: info
+          note: >-
+            Der unterbrochene Satz noch einmal, von vorn. Ob er nach dem Vektor noch gilt, entscheidet ihr gleich – erst
+            fliegt ihr, was Departure gesagt hat.
+
+- id: z-crew-one-answer
+  title: Einer antwortet – der AWACS ruft das Flugzeug
+  layer: community
+  context: >-
+    Der AWACS ruft euer Flugzeug. Laut Absprache antwortet hinten, vorn bleibt es still: Zwei Antworten zugleich
+    überlagern sich, und der AWACS hört keine.
+  freq: "{awacs} · AWACS"
+  place: Auf Station
+  vars:
+    awacs: { pool: callsigns.awacs }
+  transmissions:
+    - speaker: "{awacs}"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee, note: Gerufen wird das Flugzeug – nicht ein Sitz. }
+        - { text: "{awacs}", role: callsign }
+        - { text: picture clean, role: brevity, note: "Keine Radarkontakte in eurem Bereich." }
+    - speaker: "{callsign}"
+      you: true
+      station: rear
+      radio: uhf
+      segments:
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+          note: >-
+            Die Quittung mit dem Rufzeichen – von dem Sitz, der laut Absprache mit dem AWACS spricht. Der andere hört mit
+            und sagt nichts, auch nicht auf dem Intercom, solange hinten gesendet wird.
+
+- id: z-crew-hot-on-freq
+  title: Das Intercom landet auf dem Funk
+  layer: community
+  context: >-
+    Auf der Frequenz des Flights hört man plötzlich euer Bordgespräch – jemand hat das Funkgerät statt des Intercoms
+    getastet. Der Lead macht euch darauf aufmerksam. Der Wortlaut ist ein Vorschlag, wie man es in vielen Sim-Staffeln
+    hört.
+  freq: Flight · UHF
+  place: Unterwegs
+  vars:
+    net: { oneOf: [Flight, Strike, Package] }
+  transmissions:
+    - speaker: "{lead}"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "you're transmitting on {net}"
+          role: info
+          note: Euer Gespräch an Bord geht über die Frequenz hinaus. Mehr muss der Lead nicht sagen.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: copy
+          role: proword
+          critical: true
+          note: >-
+            Kurz quittieren – und dann an Bord die Ursache suchen: welches Gerät gewählt ist, ob eine Taste hängt, ob
+            Sprachaktivierung läuft.
+
+# ------------------------------------------------------------ z-crew-checklisten: Checklisten am Boden
+- id: z-crew-checklist
+  title: Challenge and Response – einer liest, einer antwortet
+  layer: community
+  context: >-
+    Vor dem Start geht die Crew die letzten Punkte gemeinsam durch. Hinten wird gelesen, vorn nach einem Blick auf den
+    Schalter geantwortet. Wer liest, ist Absprache – die KI-RIO der F-14 kann dem Piloten seine Checkliste ebenfalls
+    vorlesen (Heatblur F-14 Manual, S. 533–534). Prüfpunkte nach den Checklisten von F-14 und F-4E, die Antworten sind ein
+    Vorschlag.
+  freq: Intercom
+  place: Am Rollhalt
+  perspective: [pilot, rear]
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: before takeoff checklist
+          role: request
+          alt: [takeoff checklist]
+          note: Was jetzt kommt – damit vorn niemand nebenbei etwas anderes anfängt.
+        - text: canopy
+          role: request
+          critical: true
+          note: >-
+            Der erste Prüfpunkt (die Challenge). In der F-14 gehört das Schließen der Haube abgestimmt, in der F-4E
+            schließen beide ihre eigene Haube – erst hinten, dann vorn.
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: closed and locked
+          role: info
+          critical: true
+          alt: ["closed, locked", closed and checked]
+          note: Die Antwort (Response) – der Zustand, nachdem du hingeschaut hast. Nicht aus dem Gedächtnis.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: ejection seats
+          role: request
+          critical: true
+          note: Der nächste Punkt. Hier prüft jeder seinen Sitz – und in der F-14 auch den des anderen.
+    - speaker: Pilot
+      station: pilot
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: armed front
+          role: info
+          critical: true
+          alt: [front armed, front seat armed]
+          note: Vorn ist scharf.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: armed back, role: info, alt: [back armed, rear armed], note: "Hinten auch – jetzt ist der Punkt erledigt." }
+        - text: before takeoff checklist complete
+          role: info
+          critical: true
+          alt: [checklist complete, takeoff checklist complete]
+          note: Das Ende. Erst danach geht es weiter – ohne „complete“ weiß vorn niemand, ob noch etwas offen ist.
+
+- id: z-crew-canopy
+  title: Haube runter – erst fragen, dann schließen
+  layer: community
+  context: >-
+    In der F-14 schließt der Pilot die eine große Haube für beide, und der RIO achtet vorher darauf, dass vorn alles
+    bereit ist (Heatblur F-14 Manual, S. 544–545). Hände und Kopf gehören dann nicht in den Weg. Der Wortlaut ist
+    verbreitete Praxis, belegt ist nur, dass es abgestimmt wird.
+  freq: Intercom
+  place: Auf dem Vorfeld
+  perspective: [pilot, rear]
+  transmissions:
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Back seat, role: addressee, alt: [rear seat] }
+        - text: canopy coming down
+          role: intent
+          critical: true
+          alt: [canopy closing]
+          note: Eine Ankündigung, kein Befehl – hinten hat einen Moment, um Hände und Kopf aus dem Weg zu nehmen.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: clear
+          role: info
+          critical: true
+          alt: [clear back]
+          note: Frei. Erst jetzt bewegt sich die Haube. Ist hinten noch etwas im Weg, heißt es „standby“.
+
+- id: z-crew-ready-start
+  title: Ready to start – hinten ist fertig
+  layer: community
+  context: >-
+    Beide Sitze haben ihre Checks vor dem Anlassen. In der F-14 meldet der RIO am Ende „ready to start“, und der Pilot
+    meldet es seinerseits nach hinten (Heatblur F-14 Manual, S. 544–546). Danach überwacht hinten das Anlassen und die
+    Zeichen der Bodencrew mit.
+  freq: Intercom
+  place: Auf dem Vorfeld
+  perspective: [pilot, rear]
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Front seat, role: addressee, alt: [pilot] }
+        - text: ready to start
+          role: info
+          critical: true
+          note: Hinten ist alles erledigt, was vor dem Anlassen hinten zu tun ist.
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: copy, role: proword, critical: true, alt: [roger] }
+        - text: starting engines
+          role: intent
+          alt: [starting]
+          note: Was als Nächstes passiert – hinten weiß jetzt, wann es laut wird und worauf zu achten ist.
+
+- id: z-crew-ready-taxi
+  title: Erst ausgerichtet, dann rollen
+  layer: community
+  context: >-
+    Nach dem Anlassen richtet hinten das Trägheitsnavigationssystem aus (INS). Solange das läuft, darf das Flugzeug nicht
+    rollen – sonst ist die Navigation ungenau (Heatblur F-4E Manual, S. 808–809). Vor der Rollanfrage bei Ground fragt
+    vorn deshalb nach hinten.
+  freq: Intercom
+  place: Auf dem Vorfeld
+  perspective: [pilot, rear]
+  transmissions:
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Back seat, role: addressee, alt: [rear seat] }
+        - text: ready to taxi
+          role: request
+          critical: true
+          alt: [ready to taxi?, you ready to taxi]
+          note: Die Frage, bevor du Ground rufst – nicht danach.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: negative, role: proword, critical: true }
+        - text: still aligning
+          role: info
+          alt: [aligning, alignment running]
+          note: Die Ausrichtung läuft noch. Vorn wartet – auch wenn der Flight schon ungeduldig ist.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Front seat, role: addressee, optional: true, alt: [pilot] }
+        - text: aligned, ready to taxi
+          role: info
+          critical: true
+          alt: [ready to taxi, "aligned, ready"]
+          note: Jetzt ist hinten fertig.
+    - speaker: Pilot
+      station: pilot
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: copy, role: proword, note: "Danach ruft vorn Ground – laut Absprache spricht vorn mit den Lotsen." }
+
+# ------------------------------------------------------------ z-crew-callouts: Callouts im Flug
+- id: z-crew-steering
+  title: Steering von hinten – Kurs und Entfernung
+  layer: community
+  context: >-
+    Hinten liegt die Navigation. Der neue Kurs kommt als Erstes, denn den braucht vorn sofort; die Entfernung zum
+    nächsten Punkt folgt. Vorn liest die Zahl kurz zurück. Wortlaut ein Vorschlag.
+  freq: Intercom
+  place: Unterwegs
+  perspective: [pilot, rear]
+  vars:
+    hdg: { number: heading }
+    dist: { number: distance, range: [8, 45] }
+    wpn: { int: [2, 8] }
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: "steer {hdg|spoken}"
+          role: instruction
+          critical: true
+          alt: ["come to {hdg|spoken}", "heading {hdg|spoken}"]
+          note: Der neue Kurs zuerst ({hdg}). Auf dem Intercom reicht die Zahl, Richtung der Kurve sieht vorn selbst.
+        - text: "{dist|spoken} miles to waypoint {wpn|spoken}"
+          role: value
+          alt: ["{dist|spoken} to waypoint {wpn|spoken}"]
+          note: Wie weit es bis zum nächsten Wegpunkt ist ({dist} NM) – damit vorn weiß, wann die nächste Kurve kommt.
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: "steer {hdg|spoken}"
+          role: value
+          critical: true
+          alt: ["{hdg|spoken}", "coming to {hdg|spoken}", "heading {hdg|spoken}"]
+          note: Kurz zurückgelesen – die Zahl genügt. Ein Zahlendreher fällt so an Bord auf, nicht erst am falschen Ziel.
+
+- id: z-crew-thats-us
+  title: „That's us“ – hinten hört die Freigabe mit
+  layer: community
+  context: >-
+    Departure ruft euer Flugzeug, vorn kommt nichts – der Pilot ist gerade mit etwas anderem beschäftigt. Hinten hat
+    mitgehört und sagt es auf dem Intercom, mit den Zahlen als Gedächtnisstütze. Den Readback gibt vorn, laut Absprache.
+  freq: "Departure · {af.dep} {af.dep.band} + Intercom"
+  place: "Im Abflug von {af.name}"
+  perspective: [pilot, rear]
+  vars:
+    af: { pool: airfields }
+    alt: { int: [6, 9], above: { airfield: af, add: 4000, unit: 1000 } }
+    lr: { oneOf: [left, right] }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{af.name} Departure"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "turn {lr} heading {hdg|spoken}", role: instruction }
+        - { text: "{af.climb} {alt|spoken} thousand", role: instruction }
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: that's us
+          role: info
+          critical: true
+          alt: [that was us, "front seat, that's us"]
+          note: Achtung, der Ruf galt uns. Auf dem Intercom – nicht auf dem Funk, dort wartet Departure auf den Readback.
+        - text: "{lr} {hdg|spoken}"
+          role: value
+          alt: ["{lr} heading {hdg|spoken}", "turn {lr} {hdg|spoken}"]
+          note: Die Zahlen als Gedächtnisstütze – erst der Kurs …
+        - text: "climb {alt|spoken} thousand"
+          role: value
+          alt: ["climbing {alt|spoken} thousand", "up to {alt|spoken} thousand"]
+          note: … dann die Höhe. Kurz, ohne die ganze Freigabe zu wiederholen.
+    - speaker: "{callsign}"
+      station: pilot
+      you: true
+      radio: uhf
+      segments:
+        - text: "{lr} heading {hdg|spoken}"
+          role: instruction
+          critical: true
+          alt: ["turn {lr} heading {hdg|spoken}", "turning {lr} heading {hdg|spoken}"]
+        - text: "{af.climb} {alt|spoken} thousand"
+          role: instruction
+          critical: true
+          alt: ["{af.climb.ing} {alt|spoken} thousand", "climbing {alt|spoken} thousand"]
+          weak: ["{af.climb.other} {alt|spoken} thousand", "{af.climb.otherIng} {alt|spoken} thousand"]
+          weakNote: "In der {af.phraseology.form} heißt es „{af.climb}“"
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: z-crew-joker
+  title: Joker – hinten sieht es, vorn funkt es
+  # JOKER ist Brevity (ATP 1-02.1), der Ablauf an Bord ist Praxis.
+  layer: community
+  context: >-
+    In der F-14 hat der RIO eine eigene Treibstoffanzeige und behält sie im Auge. Ist der gebriefte Joker-Stand erreicht,
+    sagt er es auf dem Intercom. Der Lead erfährt es vom Piloten, der laut Absprache mit dem Flight spricht – und hinten
+    hört dabei mit. Das ist zugleich die Quittung an Bord.
+  freq: Flight · UHF + Intercom
+  place: Im Einsatzgebiet
+  perspective: [two]
+  transmissions:
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Front seat, role: addressee, optional: true, alt: [pilot] }
+        - text: joker
+          role: brevity
+          critical: true
+          note: Das Brevity-Wort gilt an Bord genauso wie im Funk – der gebriefte Stand über Bingo ist erreicht.
+    - speaker: "{two}"
+      station: two
+      radio: uhf
+      segments:
+        - text: "{two|spoken}"
+          role: callsign
+          critical: true
+          weak: [Two]
+          weakNote: "Vorschrift: volles Flight-Rufzeichen „{two}“ bei selbst begonnenen Meldungen (AFMAN 11-2F-16 V3, Abs. 3.30)"
+          note: Das volle Rufzeichen eures Flugzeugs, wie in Modul 4, Lektion 8.
+        - text: joker
+          role: brevity
+          critical: true
+          note: >-
+            Die Meldung an den Lead. Eine eigene Quittung an Bord braucht es nicht: Hinten hört deinen Funkspruch und weiß,
+            dass er angekommen ist.
+
+- id: z-crew-fuel-check
+  title: Fuel check – hinten fehlt die Anzeige
+  layer: community
+  aircraft: [f4]
+  context: >-
+    Der WSO der F-4E hat keine Treibstoffanzeige (Heatblur F-4E Manual, S. 808). Wie viel noch im Tank ist, erfährt er nur
+    von vorn. Zum Ops Check der Reise-Checkliste gehört Treibstoff für beide Sitze (S. 847).
+  freq: Intercom
+  place: Unterwegs
+  perspective: [pilot, rear]
+  vars:
+    fuel: { number: fuel, range: [5.0, 9.0] }
+  transmissions:
+    - speaker: WSO
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - { text: Front seat, role: addressee, optional: true, alt: [pilot] }
+        - text: fuel check
+          role: request
+          critical: true
+          alt: [say fuel, fuel state]
+          note: Die Frage nach dem Stand – hinten führt das Gesamtbild, kann den Treibstoff aber nicht sehen.
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: "{fuel|spoken}"
+          role: value
+          critical: true
+          alt: ["{fuel|spoken} total"]
+          note: Der Gesamtstand in tausend Pfund ({fuel}) – wie im Flight beim Ops Check, nur an Bord.
+        - text: feeding normally
+          role: info
+          optional: true
+          alt: [transferring normally]
+          note: Wenn alles läuft wie geplant, reicht dieser Zusatz.
+
+- id: z-crew-controls
+  title: You have the aircraft – die Übergabe der Steuerung
+  # Wortlaut wörtlich aus AFMAN 11-2F-16 V3, Abs. 3.32 (F-16B/D). Für F-4E und F-15E dasselbe Prinzip.
+  layer: core
+  aircraft: [f4, f15e]
+  context: >-
+    Wer fliegt? Beide müssen es jederzeit wissen. Die USAF-Vorschrift für die zweisitzige F-16 regelt die Übergabe in zwei
+    Sätzen: Wer abgibt, sagt „you have the aircraft“, wer übernimmt, bestätigt „I have the aircraft“. Wer übernommen hat,
+    behält die Steuerung, bis er sie genauso wieder abgibt (AFMAN 11-2F-16 V3, Abs. 3.32).
+  freq: Intercom
+  place: Unterwegs
+  perspective: [pilot, rear]
+  transmissions:
+    - speaker: Pilot
+      station: pilot
+      you: true
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: you have the aircraft
+          role: instruction
+          critical: true
+          note: Ich gebe ab. Loslassen erst, wenn die Bestätigung da ist.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: I have the aircraft
+          role: info
+          critical: true
+          note: Ich habe übernommen. Ab jetzt fliegt hinten – bis es ausdrücklich zurückgeht.
+    - speaker: Hinterer Sitz
+      station: rear
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: you have the aircraft
+          role: instruction
+          critical: true
+          note: Später geht es auf demselben Weg zurück.
+    - speaker: Pilot
+      station: pilot
+      channel: intercom
+      radio: intercom
+      segments:
+        - text: I have the aircraft
+          role: info
+          critical: true
+          note: Vorn fliegt wieder.

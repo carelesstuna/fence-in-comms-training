@@ -65,10 +65,10 @@ entscheidet der Lotse bzw. die Station:
 
 :::warn
 Eine **hängende Sprechtaste** (stuck mic) legt eine Frequenz komplett lahm: Einer sendet dauerhaft,
-alle anderen hören Atmen und Triebwerksgeräusche. Ähnlich ist es bei der Sprachaktivierung (:term[VOX]),
-bei der deine Stimme das Mikrofon ohne Taste einschaltet: Ist sie zu empfindlich, senden Atmen und
-Geräusche mit. Der Betroffene merkt es nicht, denn er empfängt ja nichts. Wer es bemerkt, sagt es ihm
-auf einem anderen Weg.
+alle anderen hören Atmen und Triebwerksgeräusche. Der Betroffene merkt es nicht, denn er empfängt ja
+nichts. Wer es bemerkt, sagt es ihm auf einem anderen Weg. Die Sprachaktivierung von SRS (:term[VOX]),
+bei der deine Stimme das Mikrofon ohne Taste einschaltet, ist dafür nicht verantwortlich: Laut Quellcode
+öffnet sie nur das Intercom eines Zweisitzers, nie ein Funkgerät.
 :::
 
 ---

@@ -1,0 +1,939 @@
+# Übungen für Modul Z4 (Trägerbetrieb): Deck (z-traeger-deck), Marshal (z-traeger-marshal), Case I (z-traeger-case1),
+# Case III und II (z-traeger-case3) und LSO (z-traeger-lso). Funksprüche: content/calls/z-traeger.yaml.
+# Übungen nur für ein Muster tragen `aircraft:` (fa18 oder f14), Übungen zu einer Sim `sims:`.
+
+# ------------------------------------------------------------ z-traeger-deck
+- id: z-traeger-deck-stations
+  type: match
+  prompt: Wer ist am Flugzeugträger wofür zuständig? Ordne zu.
+  pairs:
+    - [Marshal, "Anmeldung bei der Rückkehr, Warteraum, Höhe und Anflugzeit"]
+    - [Tower (Air Boss), "Flugdeck und Luftraum bis 5 NM um das Schiff, wenn man sieht"]
+    - [Paddles (LSO), Der Endanflug bis aufs Deck]
+    - [Departure, "Abflug bei Wetter, dazu Tanker und Flugzeuge mit wenig Treibstoff"]
+    - [Plane Director, Führt dich mit Handzeichen über das Deck]
+  explain: >-
+    Marshal, Approach und Departure sitzen im CATCC unter Deck, der Air Boss im Tower auf der Insel, der LSO auf seiner
+    Plattform am Heck. Auf dem Deck selbst führen die gelben Westen – ohne Funk (NAVEDTRA 14342A, Tab. 11-1; CNATRA P-1211).
+
+- id: z-traeger-deck-director
+  type: choice
+  prompt: >-
+    Du rollst auf dem Trägerdeck zum Katapult. Ein Flugzeug schiebt sich zwischen dich und den Plane Director, der dich
+    gerade führt – du siehst ihn nicht mehr. Was tust du?
+  options:
+    - Anhalten und warten, bis dich wieder ein Director sicher führt – wenn es nicht weitergeht, den Tower rufen
+    - Langsam weiterrollen, die Richtung war ja klar
+    - Dem nächsten Director folgen, den du siehst, auch wenn er gerade ein anderes Flugzeug führt
+    - Den Tower sofort um eine Rollfreigabe bitten
+  answer: 0
+  explain: >-
+    Im Zweifel anhalten. Bewegen darfst du dich nur auf das Zeichen des Directors, der dich gerade führt. Wer nicht weiß, wer
+    sein Director ist, darf laut Navy-Ausbildung den Tower rufen – Rollfreigaben gibt es auf dem Deck aber nicht (CNATRA
+    P-1211, Flight Deck Procedures und Deck Procedures).
+
+- id: z-traeger-deck-cat-order
+  type: sequence
+  prompt: Bring den Katapultstart in die richtige Reihenfolge.
+  items:
+    - Hinter dem Strahlabweiser die Flügel ausklappen
+    - Auf Zeichen auf die Katapultspur rollen, anhalten, Launch Bar ausfahren
+    - Vorrollen, bis die Launch Bar über dem Shuttle sitzt
+    - "Spannung („tension“): Bremsen lösen, volle Leistung"
+    - Instrumente prüfen, Knüppel und Ruder durchbewegen
+    - Bereit melden – am Tag mit dem Salut
+    - Der Katapultoffizier prüft und berührt das Deck – der Schuss
+  explain: >-
+    Erst Flügel und Spur, dann Launch Bar und Shuttle, dann Spannung und volle Leistung. Erst wenn alles geprüft ist, meldest
+    du dich bereit. Gefunkt wird dabei nichts (DCS Supercarrier Operations Guide, Catapult Procedures; CNATRA P-1211).
+
+- id: z-traeger-deck-night
+  type: choice
+  prompt: >-
+    Nachtstart vom Träger: Du hängst unter Spannung am Katapult, alles ist geprüft. Wie zeigst du dem Katapultoffizier, dass
+    du bereit bist?
+  options:
+    - Mit den Positionslichtern – auf Dauerlicht schalten
+    - Mit dem Salut, wie am Tag
+    - "Mit „ready“ auf der Tower-Frequenz"
+    - Mit dem Landelicht – dreimal blinken
+  answer: 0
+  explain: >-
+    Nachts sieht der Katapultoffizier keinen Salut. Deshalb gehen die Positionslichter auf Dauerlicht – vorher sind die
+    Außenlichter aus (NAVEDTRA 14310, ICCS Launching Procedures). Funk ist auch nachts nicht das Zeichen.
+
+- id: z-traeger-deck-call-suspend
+  type: call
+  call: z-traeger-suspend
+  self: "{modex}"
+  situation: >-
+    Du hängst unter Spannung am Katapult, volle Leistung. Beim letzten Blick auf die Anzeigen geht eine Warnleuchte an –
+    salutiert hast du noch nicht.
+  prompt: Halte den Start über Funk an.
+  hint: Das Wort, dreimal – und dazu den Kopf schütteln
+  explain: >-
+    „suspend, suspend, suspend“ – und deutlich den Kopf schütteln. Die Leistung bleibt, bis der Katapultoffizier vor dir steht
+    und das Zeichen zum Zurücknehmen gibt (CNATRA P-1211). Ein Salut wäre jetzt das Gegenteil: „Ich bin bereit.“
+
+- id: z-traeger-deck-clearing
+  type: choice
+  prompt: >-
+    Case-I-Start bei schönem Wetter von **Katapult 3** – einem der beiden Katapulte in der Mitte, an der Seite des Schiffs.
+    Wohin kurvst du direkt nach dem Abheben?
+  options:
+    - Nach links, dann parallel zur BRC
+    - Nach rechts, dann parallel zur BRC
+    - Geradeaus, ohne Kurve
+    - Nach links, direkt auf den Abflugkurs
+  answer: 0
+  explain: >-
+    Von den Bug-Katapulten 1 und 2 kurvt man rechts weg, von den seitlichen Katapulten 3 und 4 links – so kommen sich zwei
+    gleichzeitig gestartete Flugzeuge nicht in die Quere. Danach geht es parallel zur BRC weiter (DCS Supercarrier Operations
+    Guide, Glossar „Clearing Turn“; DCS F/A-18C Guide).
+
+- id: z-traeger-deck-case1-departure
+  type: choice
+  prompt: Case-I-Abflug nach dem Clearing Turn – wie geht es weiter?
+  options:
+    - In 500 ft mit 300 Knoten parallel zur BRC bis 7 NM, dann steigen
+    - Sofort mit voller Leistung auf Reiseflughöhe
+    - In 1.500 ft auf den 10-NM-Bogen um das Schiff
+    - In 800 ft zurück zum Initial
+  answer: 0
+  explain: >-
+    500 ft, 300 Knoten, parallel zur BRC bis 7 NM – darüber fliegen die anderen, die landen wollen. Erst dann steigst du
+    (DCS Supercarrier Operations Guide, Case I Departure; CNATRA P-1211). Der 10-NM-Bogen gehört zu Case II und III.
+
+- id: z-traeger-deck-call-departure
+  type: call
+  call: z-traeger-departure-checkin
+  self: "{modex}"
+  situation: >-
+    Case-I-Start, du bist auf dem Abflugweg im Steigflug. Der Tower hat dich zu Departure geschickt, die Frequenz ist
+    eingestellt.
+  prompt: Melde dich bei Departure.
+  hint: (Adressat) – Side Number – dass du in der Luft bist
+  explain: >-
+    „Departure, {modex|spoken}, airborne“ – mit der Side Number, nicht mit dem taktischen Rufzeichen. Departure antwortet mit
+    „radar contact“. Den Wortlaut gibt keine öffentliche Vorschrift vor; Rufzeichen und Wechsel auf Anweisung schon (CNATRA
+    P-1211).
+
+- id: z-traeger-deck-fa18-launchbar
+  type: choice
+  aircraft: [fa18]
+  prompt: >-
+    F/A-18C auf dem Katapult: Die Bugradachse steht direkt hinter dem Shuttle. Wie kommt die Launch Bar herunter, und woran
+    siehst du es?
+  options:
+    - Schalter LAUNCH BAR auf EXTEND – das grüne L BAR leuchtet
+    - Die Deckcrew klappt sie von Hand herunter, im Cockpit siehst du nichts
+    - Sie fährt mit dem Fanghaken zusammen aus
+    - Taste U – sie fährt aus und verbindet sich in einem Zug, ohne Anzeige
+  answer: 0
+  explain: >-
+    Der Schalter LAUNCH BAR auf EXTEND fährt sie aus, das grüne L BAR zeigt es mit Gewicht auf den Rädern. In DCS verbindet
+    danach die Taste U mit dem Shuttle. Nach dem Schuss zieht eine Feder sie wieder hoch (DCS F/A-18C Early Access Guide).
+
+- id: z-traeger-deck-f14-kneel
+  type: choice
+  aircraft: [f14]
+  prompt: F-14 auf dem Weg zum Katapult – wie kommt die Launch Bar herunter?
+  options:
+    - Mit dem Schalter NOSE STRUT auf KNEEL – das Bugfahrwerk geht in die Knie
+    - Mit einem eigenen Schalter LAUNCH BAR auf EXTEND
+    - Der RIO fährt sie über sein Pult aus
+    - Gar nicht – die F-14 startet mit dem Fanghaken am Shuttle
+  answer: 0
+  explain: >-
+    In der F-14 „kniet“ das Bugfahrwerk: NOSE STRUT auf KNEEL drückt das Federbein zusammen und gibt die Launch Bar frei – in
+    DCS fährt sie dabei von selbst aus. Taste U verbindet mit dem Shuttle, LShift+U ist der Salut (Heatblur F-14 Manual,
+    Nosegear Catapult System).
+
+- id: z-traeger-deck-dcs-salute
+  type: choice
+  sims: [dcs]
+  prompt: DCS mit Supercarrier, du hängst am Katapult und bist bereit. Wie gibst du dem Katapultoffizier das Zeichen?
+  options:
+    - Funkmenü Ground Crew → Salute (oder das Tastenkürzel dafür)
+    - Funkmenü ATC → Request Takeoff
+    - Gar nicht – der Schuss kommt, sobald du volle Leistung gibst
+    - Über SRS „ready“ auf der Tower-Frequenz sagen
+  answer: 0
+  explain: >-
+    Der Salut steht im Funkmenü unter Ground Crew, alternativ LCtrl+LShift+LAlt+S. Erst dann prüft der Katapultoffizier, schaut
+    nach vorn und hinten und berührt das Deck (DCS Supercarrier Operations Guide). Funken beim Rollen ist in DCS ausdrücklich
+    nicht vorgesehen.
+
+# ------------------------------------------------------------ z-traeger-marshal
+- id: z-traeger-marshal-build-checkin
+  type: build
+  call: z-traeger-marshal-checkin
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Ihr seid zu zweit auf dem Rückweg zum Schiff. Dein TACAN zeigt dich auf dem Radial **{rad}** in **{dme} NM**, ihr fliegt
+    in **{ang}.000 ft**. Du hast **{hi}**, dein Wingman ({modex2}) **{low}** (Tausend Pfund). Laut Briefing ist Case I.
+  prompt: Bau die Anmeldung bei Marshal.
+  distractors:
+    - "mother's {back|spoken} for {dme|spoken}"
+    - "low state {hi|spoken}"
+    - "{callsign|spoken}"
+    - see you at ten
+    - request Case I
+  pick: 3
+  explain: >-
+    Marshal – Side Number – Anzahl – Position vom Schiff – angels – niedrigster Stand ({low}), dazu „holding hands with
+    {modex2|spoken}“. Die Position ist das Radial **vom Schiff** ({rad}), nicht der Gegenkurs ({back}). Rund ums Schiff gilt
+    die Side Number statt des taktischen Rufzeichens (CNATRA P-1211; DCS Supercarrier Guide).
+
+- id: z-traeger-marshal-position
+  type: input
+  vars:
+    to: { number: bearing }
+    rad: { derive: reciprocal, from: to }
+    dme: { number: distance, range: [20, 48] }
+  prompt: >-
+    Rückkehr zum Träger: Dein TACAN zeigt zum Schiff die Peilung **{to}** und **{dme} NM**. Wie gibst du deine Position bei
+    Marshal an – mit dem passenden Wort für das Schiff?
+  accept:
+    - "mother's {rad|spoken} for {dme|spoken}"
+    - "mothers {rad|spoken} for {dme|spoken}"
+    - "marking mom's {rad|spoken} for {dme|spoken}"
+    - "marking moms {rad|spoken} for {dme|spoken}"
+    - "marking mother's {rad|spoken} for {dme|spoken}"
+    - "mother's {rad|spoken} for {dme.digits|spoken}"
+  placeholder: Position eintippen …
+  explain: >-
+    „mother's {rad|spoken} for {dme|spoken}“ – das Radial **vom** Schiff ist der Gegenkurs zur Peilung zum Schiff: {to} ± 180
+    = {rad}. MOTHER ist das Brevity-Wort für das eigene Schiff (ATP 1-02.1); DCS sagt „marking mom's …“.
+
+- id: z-traeger-marshal-anatomy-position
+  type: anatomy
+  call: z-traeger-marshal-checkin
+  transmission: 0
+  target: position
+  prompt: Anmeldung bei Marshal – wo steht, wo der Flight gerade ist?
+
+- id: z-traeger-marshal-lowstate
+  type: choice
+  vars:
+    low: { number: fuel, range: [5.0, 7.0] }
+    d: { oneOf: ["0.4", "0.6", "0.9"] }
+    hi: { derive: sum, of: [low, d], kind: fuel }
+    sum: { derive: sum, of: [low, hi], kind: fuel }
+  prompt: >-
+    Ihr kommt zu zweit zum Träger zurück. Du hast **{hi}**, dein Wingman meldet **{low}** (Tausend Pfund). Welchen
+    Treibstoff meldest du bei Marshal?
+  options:
+    - "low state {low}"
+    - "low state {hi}"
+    - "state {sum}"
+    - "Beide: „state {hi}, {low}“"
+  answer: 0
+  explain: >-
+    Marshal bekommt den **niedrigsten** Stand im Flight – nach ihm richtet sich, wann ihr landen müsst (CNATRA P-1211, „low
+    state“). Den Stand jedes Einzelnen fragt der Lead vorher im Flight ab.
+
+- id: z-traeger-marshal-call-checkin
+  type: call
+  call: z-traeger-marshal-checkin
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Ihr seid zu zweit, auf dem Radial **{rad}** des Schiffs in **{dme} NM**, in **{ang}.000 ft**. Niedrigster Stand im Flight:
+    **{low}**. Dein Wingman fliegt die {modex2}. Die Marshal-Frequenz ist eingestellt.
+  prompt: Melde den Flight bei Marshal an.
+  hint: Marshal – Side Number – Anzahl – Position – angels – low state
+  explain: >-
+    „Marshal, {modex|spoken}, flight of two, mother's {rad|spoken} for {dme|spoken}, angels {ang|spoken}, low state
+    {low|spoken}“ – dazu darf „holding hands with {modex2|spoken}“. Reihenfolge nach CNATRA P-1211.
+
+- id: z-traeger-marshal-call-ack
+  type: call
+  call: z-traeger-marshal-checkin
+  transmission: 2
+  show: 2
+  self: "{modex}"
+  situation: Ihr seid zu zweit unterwegs zum Schiff, Case I. Marshal hat deine Anmeldung beantwortet.
+  prompt: Quittiere die Antwort von Marshal.
+  hint: Kurz – wer du bist
+  explain: >-
+    Nur die Side Number – so quittiert das DCS-Funkmenü die Case-I-Zuweisung. BRC und Altimeter liest du nicht zurück; den
+    Höhenmesser stellst du ein. Nennt Marshal dir eine Höhe für den Stack, gehört sie in den Readback.
+
+- id: z-traeger-marshal-decoder
+  type: form
+  vars:
+    carrier: { pool: carriers }
+    modex: { number: modex }
+    fb: { derive: offset, from: carrier.brc, add: -10, kind: heading }
+    mrad: { derive: reciprocal, from: fb }
+    mang: { int: [6, 12] }
+    mdme: { derive: offset, from: mang, add: 15, kind: distance }
+    eat: { int: [10, 55] }
+    btn: { number: channel }
+    altim: { number: altimeter }
+  prompt: Case III, du bist {modex}. Schreib mit, was Marshal dir zuweist.
+  context: >-
+    **Marshal:** „{modex|spoken}, Case III recovery, CV-1 approach, expected final bearing {fb|spoken}, altimeter
+    {altim|spoken}. {modex|spoken}, marshal mother's {mrad|spoken} radial, {mdme|spoken} DME, angels {mang|spoken}, expected
+    approach time {eat|spoken}, approach button {btn|spoken}.“
+  fields:
+    - { label: Radial, accept: ["{mrad}", "{mrad|spoken}"], placeholder: z. B. 175 }
+    - { label: "Entfernung (DME)", accept: ["{mdme}", "{mdme|spoken}", "{mdme.digits|spoken}"], placeholder: z. B. 24 }
+    - { label: "Höhe (angels)", accept: ["{mang}", "{mang|spoken}"], placeholder: z. B. 9 }
+    - { label: "Anflugzeit (Minute nach der vollen Stunde)", accept: ["{eat}", "{eat|spoken}"], placeholder: z. B. 35 }
+    - { label: Approach-Kanal, accept: ["{btn}", "{btn|spoken}"], placeholder: z. B. 12 }
+  explain: >-
+    Radial {mrad}, {mdme} DME, angels {mang}, Anflugzeit xx:{eat}, Approach auf Kanal {btn}. Das Radial ist der Gegenkurs zum
+    Final Bearing {fb}, die Entfernung angels plus 15 – so liegt jede Etage eine Meile weiter hinten (NAVEDTRA 14342A, Tab.
+    11-11).
+
+- id: z-traeger-marshal-call-readback
+  type: call
+  call: z-traeger-marshal-case3
+  transmission: 2
+  show: 2
+  self: "{modex}"
+  situation: Case III, du fliegst allein zurück und hast dich bei Marshal angemeldet. Marshal hat dir die Zuweisung gegeben.
+  prompt: Lies die Zuweisung zurück.
+  hint: Side Number – Radial – DME – angels – Anflugzeit – (Approach-Kanal)
+  explain: >-
+    Pflicht sind Radial, DME, angels und die Anflugzeit, dazu der Approach-Kanal. Final Bearing und Altimeter darfst du
+    zurücklesen, verlangt sind sie nicht (DCS Supercarrier Guide S. 76). Erst mit „readback correct“ ist alles bestätigt.
+
+- id: z-traeger-marshal-dme
+  type: input
+  vars:
+    a: { int: [6, 16] }
+    d: { derive: offset, from: a, add: 15 }
+  prompt: Case III – Marshal weist dir **angels {a}** im Stack hinter dem Schiff zu. In welcher Entfernung (DME) liegt dein Warteplatz?
+  accept: ["{d}", "{d|spoken}", "{d} DME", "{d|spoken} DME"]
+  placeholder: z. B. 23
+  explain: >-
+    Höhe in Tausend Fuß plus 15: angels {a} → **{d} DME**. So liegt jede Etage eine Meile weiter hinten und 1.000 ft höher
+    (NAVEDTRA 14342A, Tab. 11-11; DCS Supercarrier Guide S. 76).
+
+- id: z-traeger-marshal-radial
+  type: input
+  vars:
+    fb: { number: heading }
+    r: { derive: reciprocal, from: fb }
+  prompt: Case III – das Final Bearing ist **{fb}**. Auf welchem Radial des Schiffs liegt der Marshal-Stack normalerweise?
+  accept: ["{r}", "{r|spoken}", "{r} radial", "{r|spoken} radial"]
+  placeholder: z. B. 170
+  explain: >-
+    Auf dem Gegenkurs zum Final Bearing: {fb} ± 180 = **{r}**. Von dort fliegst du geradeaus auf dem Final Bearing zum Schiff
+    (NAVEDTRA 14342A, Tab. 11-11: der 180er relativ zum erwarteten Final Bearing).
+
+- id: z-traeger-marshal-f14-ics
+  type: call
+  aircraft: [f14]
+  call: z-traeger-f14-marshal-ics
+  situation: >-
+    F-14, Case III, nachts. Laut Briefing führt der RIO den Funk mit Marshal. Die Zuweisung ist zurückgelesen: Radial
+    **{mrad}**, **{mdme} NM**, **{mang}.000 ft**, Anflugzeit **xx:{eat}**. Der Pilot hat die Zahlen noch nicht mitgeschrieben.
+  prompt: Gib dem Piloten die Zuweisung über das Intercom.
+  hint: (Pilot) – Radial und DME – angels – Anflugzeit
+  explain: >-
+    Nur die Zahlen, die vorn gebraucht werden: wohin, wie hoch, wann. Wer in eurer Crew mit Marshal spricht, legt das Briefing
+    fest – beide Sitze können auf beiden Funkgeräten senden (Heatblur F-14 Manual, ICS). Mehr zur Crew in Modul Z1,
+    Lektion 1 („Wer spricht wo?“).
+
+- id: z-traeger-marshal-dcs-inbound
+  type: choice
+  sims: [dcs]
+  prompt: DCS mit Supercarrier – wann und wie meldest du dich bei Marshal an?
+  options:
+    - Innerhalb von 50 NM im Funkmenü der Trägerflugsicherung „Inbound“ wählen – Antwort und Quittung laufen dann von selbst
+    - Erst bei 10 NM mit „See you at 10“
+    - Über das Funkmenü des Towers mit „Request Landing“
+    - Gar nicht – der Träger ruft dich, sobald du in Reichweite bist
+  answer: 0
+  explain: >-
+    „Inbound“ im Trägermenü, wenn du 50 NM oder näher bist. DCS spricht deine Anmeldung, Marshal antwortet, und deine Quittung
+    bzw. der Readback kommen automatisch (Supercarrier Operations Guide S. 64 und 76).
+
+- id: z-traeger-marshal-bms-inbound
+  type: choice
+  sims: [bms]
+  prompt: Falcon BMS – wie meldest du dich zur Landung auf dem Träger an?
+  options:
+    - Bei etwa 30 NM über die Seite „Carrier & LSO“ im ATC-Menü mit „Inbound Mother“, auf der Anflugfrequenz des Schiffs
+    - Über die normale Approach-Seite des ATC-Menüs, wie an Land
+    - Bei 10 NM über die Tower-Seite mit „Request Landing“
+    - Mit „Inbound“ beim AWACS, der dich weitergibt
+  answer: 0
+  explain: >-
+    BMS hat für den Träger eine eigene Seite im ATC-Menü (Taste T): „Carrier & LSO“. Bei 30 NM rufst du dort „Inbound Mother“
+    auf der Anflugfrequenz. Mother nennt den Case, Wetter, Höhe und BRC (BMS Naval Ops, Kap. 4.4).
+
+# ------------------------------------------------------------ z-traeger-case1
+- id: z-traeger-case1-which
+  type: match
+  prompt: Welches Verfahren gilt am Träger? Ordne zu.
+  pairs:
+    - ["Tag, Wolken ab 4.000 ft, Sicht 8 NM", Case I]
+    - ["Tag, Wolken bei 1.800 ft, Sicht 6 NM", Case II]
+    - ["Nacht, wolkenlos, Sicht 10 NM", Case III]
+  explain: >-
+    Case I ab 3.000 ft Wolkenuntergrenze und 5 NM Sicht, Case II ab 1.000 ft und 5 NM, darunter Case III – und nachts immer
+    Case III, egal wie klar es ist (CNATRA P-1211; DCS Supercarrier Guide). Wolken bei 700 ft am Tag wären also auch Case III.
+
+- id: z-traeger-case1-call-seeyou
+  type: call
+  call: z-traeger-see-you
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Case I. Dein Flight ist auf seiner Höhe für den Stack, etwa 10 NM vor dem Schiff. Gerade siehst du es. Ihr seid noch auf
+    der Marshal-Frequenz.
+  prompt: Melde Marshal, dass du das Schiff siehst.
+  hint: Side Number – die Meldung
+  explain: >-
+    „{modex|spoken}, see you at ten“ – der Lead für den Flight (CNATRA P-1211). Steht das TACAN auf einer anderen Entfernung,
+    sagst du diese Zahl.
+
+- id: z-traeger-case1-call-state
+  type: call
+  call: z-traeger-see-you
+  transmission: 2
+  show: 2
+  self: "{modex}"
+  situation: >-
+    Case I. Du hast dich bei 10 NM mit „see you“ gemeldet. Niedrigster Stand im Flight: **{low}** (Tausend Pfund).
+  prompt: Antworte Marshal.
+  hint: Side Number – Treibstoff
+  explain: >-
+    „{modex|spoken}, state {low|spoken}“ – dann wechselst du zum Tower. So läuft es im DCS-Funkmenü (Supercarrier Guide S. 64).
+
+- id: z-traeger-case1-charlie
+  type: choice
+  prompt: >-
+    Case I, dein Flight kreist im Stack über dem Schiff. Der Tower gibt euch „Charlie“. Was heißt das?
+  options:
+    - Raus aus dem Stack und ins Landemuster – ihr dürft landen
+    - Ihr sollt auf eurer Höhe weiter warten und Treibstoff sparen
+    - Ihr sollt die nächste Etage nach unten nehmen
+    - Das Deck ist nicht frei – Kurs auf den Ausweichflugplatz
+  answer: 0
+  explain: >-
+    CHARLIE ist die Anweisung zu landen (ATP 1-02.1). Der Lead führt den Flight aus dem Stack zum Initial (CNATRA P-1211).
+    Warten und Sprit sparen hieße DELTA.
+
+- id: z-traeger-case1-delta
+  type: choice
+  prompt: >-
+    Case I, du kreist mit deinem Flight im Stack. Das Deck ist noch nicht frei, der Tower sagt euch „Delta“. Was tust du?
+  options:
+    - Höhe und Position halten, Treibstoff sparen und auf das nächste Signal warten
+    - Sofort zum Initial, damit ihr beim nächsten Freiwerden bereit seid
+    - Zum Ausweichflugplatz fliegen
+    - Eine Etage tiefer gehen
+  answer: 0
+  explain: >-
+    DELTA: halten und Treibstoff sparen (ATP 1-02.1). Mit einer Zahl dahinter nennt die Navy die Verzögerung in Minuten
+    („Delta six“, NAVEDTRA 14342A). Wer schon im Anflug ist, bekommt eigene Anweisungen.
+
+- id: z-traeger-case1-order
+  type: sequence
+  prompt: Bring einen Case-I-Anflug in die richtige Reihenfolge.
+  items:
+    - Bei Marshal anmelden (innerhalb 50 NM)
+    - Bei 10 NM „see you at ten“, zum Tower wechseln
+    - Auf der eigenen Höhe im Stack über dem Schiff kreisen
+    - "„Charlie“ – runter auf 800 ft zum Initial"
+    - Break vor dem Bug, Downwind in 600 ft
+    - Im Groove der Ball Call
+  explain: >-
+    Erst Marshal, dann Tower. Im Stack wartet ihr auf Charlie, dann geht es über Initial und Break in die Runde. Der nächste
+    Funkspruch nach dem Charlie ist der Ball Call (DCS Supercarrier Guide; CNATRA P-1211).
+
+- id: z-traeger-case1-break
+  type: choice
+  prompt: >-
+    Case I. Dein Flight ist über das Initial gekommen, du ziehst vor dem Bug in den Break, dein Wingman folgt 15 Sekunden
+    später. Was funkst du im Break?
+  options:
+    - Nichts – der nächste Funkspruch ist der Ball Call
+    - "„{callsign|spoken}, break“ an den Tower"
+    - "„Two, kiss off“ an den Wingman"
+    - Deinen Treibstoff an Paddles
+  answer: 0
+  explain: >-
+    Im Break wird nicht gefunkt – im Groove landet vielleicht gerade jemand, und der braucht die Frequenz. „Kiss off“ ist in
+    DCS ein Menübefehl an KI-Wingmen; mit Menschen trennt man sich ohne Worte (DCS Supercarrier Guide).
+
+- id: z-traeger-case1-call-ball
+  type: call
+  call: z-traeger-ball
+  self: "{modex}"
+  situation: >-
+    Du fliegst eine **{ac.type}** und rollst hinter dem Schiff in den Endanflug aus, die Flügel gerade. Den Ball siehst du.
+    Treibstoff: **{fuel}** (Tausend Pfund).
+  prompt: Gib deinen Ball Call.
+  hint: Side Number – Typ – Ball – Treibstoff
+  explain: >-
+    „{modex|spoken}, {ac.radio} ball, {fuel|spoken}“ – Side Number, Typ, Ball, Treibstoff (CNATRA P-1211). Paddles antwortet
+    „roger ball“.
+
+- id: z-traeger-case1-build-ball
+  type: build
+  call: z-traeger-ball
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Du fliegst eine **{ac.type}**, rollst in den Groove aus und siehst den Ball. Treibstoff: **{fuel}** (Tausend Pfund).
+  prompt: Bau deinen Ball Call.
+  distractors:
+    - Clara
+    - "{callsign|spoken}"
+    - request landing
+    - on glidepath
+    - see you at ten
+  pick: 3
+  explain: >-
+    Side Number – Typ – „ball“ – Treibstoff. „Clara“ hieße: kein Ball in Sicht. Das taktische Rufzeichen und „request
+    landing“ gibt es am Träger nicht – mit „roger ball“ bist du freigegeben.
+
+- id: z-traeger-case1-f14-who
+  type: choice
+  aircraft: [f14]
+  prompt: F-14 im Groove, Case I. Wer im Cockpit gibt den Ball Call?
+  options:
+    - Der Pilot – er sieht den Ball und fliegt danach
+    - Der RIO – damit der Pilot sich aufs Fliegen konzentrieren kann
+    - Beide nacheinander
+    - Niemand – im Case I gibt es keinen Ball Call
+  answer: 0
+  explain: >-
+    Den Ball sieht der, der fliegt. Deshalb ruft ihn der Pilot – der RIO hält die Frequenz frei und hilft im Intercom mit Höhe,
+    Geschwindigkeit und Treibstoff (Praxis; die Aufteilung legt eure Absprache fest). „Tomcat ball“ heißt es dann.
+
+- id: z-traeger-case1-fa18-auto
+  type: choice
+  aircraft: [fa18]
+  prompt: >-
+    In Beispielen der Navy für den Ball Call einer Hornet steht am Ende „manual“ oder „auto“ – etwa „201 Hornet ball, five
+    point three, auto“. Was ist damit vermutlich gemeint?
+  options:
+    - Ob die Leistung von Hand oder von der Autothrottle geregelt wird
+    - Ob der Pilot automatisch oder von Hand landen will
+    - Ob die Landeklappen automatisch oder von Hand ausgefahren sind
+    - Ob der Funkspruch vom Funkmenü automatisch gesendet wurde
+  answer: 0
+  explain: >-
+    Die Hornet hat eine Autothrottle (ATC), die im Anflug die Leistung für den richtigen Anstellwinkel regelt (DCS F/A-18C
+    Guide). Das Lotsenhandbuch der Navy zeigt „manual/auto“ am Ende des Ball Calls (NAVEDTRA 14342A, PALS); was genau gemeint
+    ist, erklärt es nicht – die Autothrottle ist die naheliegende Deutung.
+
+- id: z-traeger-case1-dcs
+  type: choice
+  sims: [dcs]
+  prompt: DCS mit Supercarrier, Case I. Du hast „See you at 10“ gewählt. Wie geht es im Funk weiter?
+  options:
+    - Marshal schickt dich zum Tower; innerhalb 3 NM meldet sich dein Flight automatisch „overhead“, der Tower antwortet mit BRC und „Charlie“
+    - Du wählst sofort „Commencing“ und fliegst den Anflug wie im Case III
+    - Der Tower ruft dich erst wieder, wenn du im Groove bist
+    - Du musst im Break „Break“ funken, sonst hilft der LSO nicht
+  answer: 0
+  explain: >-
+    Nach „see you at ten“ kommt „update state, go tower“. Im Stack innerhalb 3 NM sendet DCS deine Overhead-Meldung selbst,
+    der Tower antwortet mit „your signal is Charlie“. Den Ball Call wählst du dann im Groove im Menü (Supercarrier Guide
+    S. 64–68).
+
+- id: z-traeger-case1-bms
+  type: choice
+  sims: [bms]
+  prompt: Falcon BMS, Case I am Träger. Welche Meldung ist dort Pflicht, die es im echten Case I so nicht gibt?
+  options:
+    - "„Report Overhead Break“ im ATC-Menü, wenn du abeam der Insel in den Break gehst"
+    - "„See you at ten“ bei 10 NM"
+    - Der Ball Call im Groove
+    - Die Anmeldung „Inbound Mother“
+  answer: 0
+  explain: >-
+    BMS braucht „Report Overhead Break“, um den LSO auszulösen – ohne diese Meldung bleibt der LSO stumm. Im echten Case I wird
+    im Break nicht gefunkt (BMS Naval Ops, Kap. 4.4.1).
+
+# ------------------------------------------------------------ z-traeger-case3
+- id: z-traeger-case3-order
+  type: sequence
+  prompt: Bring den Funk eines Case-III-Anflugs in die richtige Reihenfolge.
+  items:
+    - "„established angels …“ in der Warteschleife"
+    - "Zur Anflugzeit „commencing“"
+    - "„switch approach“ – bei Approach „checking in“"
+    - "Durch 5.000 ft: „platform“"
+    - "Auf dem Final Bearing: „fly bullseye“"
+    - "„ACLS lock on …, say needles“"
+    - "Bei ¾ NM „call the ball“ – dein Ball Call"
+  explain: >-
+    Erst in der Schleife ankommen, dann pünktlich raus, zu Approach wechseln und im Sinkflug „platform“ melden. Auf dem Final
+    Bearing fliegst du nach ICLS, das Radar prüft deine Nadeln, und bei ¾ NM übernimmt der LSO (DCS Supercarrier Guide S. 76–81).
+
+- id: z-traeger-case3-call-established
+  type: call
+  call: z-traeger-established
+  self: "{modex}"
+  situation: >-
+    Case III. Du bist auf deinem Radial in der Warteschleife angekommen, in **{mang}.000 ft**. Treibstoff: **{st}** (Tausend
+    Pfund).
+  prompt: Melde Marshal, dass du angekommen bist.
+  hint: Side Number – angekommen auf deiner Höhe – Treibstoff
+  explain: >-
+    „{modex|spoken}, established angels {mang|spoken}, state {st|spoken}“ – so im DCS-Funkmenü (Supercarrier Guide S. 76).
+    Marshal wiederholt deinen Stand.
+
+- id: z-traeger-case3-eat
+  type: choice
+  vars:
+    eat: { int: [10, 55] }
+  prompt: >-
+    Case III, du kreist in der Warteschleife hinter dem Schiff. Deine Anflugzeit ist **xx:{eat}**. Es ist eine Minute vorher,
+    und Marshal hat sich seit dem „readback correct“ nicht mehr gemeldet. Was tust du?
+  options:
+    - "Zur Minute {eat} die Schleife verlassen und „commencing“ melden – auch ohne weitere Anweisung"
+    - Warten, bis Marshal dich ausdrücklich losschickt
+    - Schon jetzt losfliegen, damit du sicher pünktlich bist
+    - Marshal fragen, ob die Anflugzeit noch gilt
+  answer: 0
+  explain: >-
+    Die Anflugzeit (EAT) ist die Zeit, zu der du die Schleife verlässt – ohne weitere Anweisung genau dann (NAVEDTRA 14342A,
+    Tab. 11-1). Zwischen zwei Flugzeugen liegt nur etwa eine Minute; wer zu früh oder zu spät kommt, bringt die Reihe
+    durcheinander.
+
+- id: z-traeger-case3-call-commencing
+  type: call
+  call: z-traeger-commencing
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Case III. Es ist die Minute deiner Anflugzeit, du verlässt gerade die Warteschleife. Der Höhenmesser steht auf
+    **{altim}**, Treibstoff **{st}** (Tausend Pfund).
+  prompt: Melde Marshal, dass du den Anflug beginnst.
+  hint: Side Number – die Meldung – Höhenmesser – Treibstoff
+  explain: >-
+    „{modex|spoken}, commencing, altimeter {altim|spoken}, state {st|spoken}“ (DCS Supercarrier Guide S. 77). Marshal antwortet
+    mit „radar contact“ und dem erwarteten Final Bearing. Dann sinkst du mit 4.000 ft pro Minute und 250 kt.
+
+- id: z-traeger-case3-call-checkin
+  type: call
+  call: z-traeger-switch-approach
+  transmission: 2
+  show: 2
+  self: "{modex}"
+  situation: >-
+    Case III, im Sinkflug {dist} NM vor dem Schiff. Marshal hat dich zu Approach geschickt, du hast Kanal {btn} eingestellt.
+    Treibstoff: **{st}** (Tausend Pfund).
+  prompt: Melde dich bei Approach.
+  hint: (Approach) – Side Number – die Meldung – Entfernung – Treibstoff
+  explain: >-
+    „{modex|spoken}, checking in, {dist|spoken} miles, state {st|spoken}“ – Approach bestätigt das Final Bearing (DCS
+    Supercarrier Guide S. 78).
+
+- id: z-traeger-case3-call-platform
+  type: call
+  call: z-traeger-platform
+  self: "{modex}"
+  situation: Case III, Sinkflug zum Schiff mit 4.000 ft pro Minute. Du gehst gerade durch 5.000 ft und nimmst die Sinkrate zurück.
+  prompt: Melde es Approach.
+  hint: Side Number – der Punkt
+  explain: >-
+    „{modex|spoken}, platform“ – ab hier sinkst du höchstens 2.000 ft pro Minute bis auf 1.200 ft (NAVEDTRA 14342A; DCS
+    Supercarrier Guide S. 78).
+
+- id: z-traeger-case3-profile
+  type: match
+  prompt: Ordne die Punkte eines Case-III-Anflugs zu.
+  pairs:
+    - [Warteschleife auf angels 6, 21 NM hinter dem Schiff]
+    - [Platform, "Durch 5.000 ft – Sinkrate auf 2.000 ft pro Minute"]
+    - [8 NM, "Waagerecht in 1.200 ft, Landekonfiguration beginnen"]
+    - [¾ NM, Den Ball melden]
+  explain: >-
+    angels plus 15 ergibt die Entfernung der Warteschleife. Platform liegt in 5.000 ft, normalerweise etwa 20 NM vor dem Schiff.
+    Bei 8 NM bist du waagerecht in 1.200 ft und fängst an zu konfigurieren, bei 6 NM bist du fertig (NAVEDTRA 14342A, Tab.
+    11-1). Bei ¾ NM übernimmt der LSO.
+
+- id: z-traeger-case3-needles
+  type: call
+  call: z-traeger-needles
+  transmission: 1
+  show: 1
+  self: "{modex}"
+  situation: >-
+    Case III, 6 NM vor dem Schiff, waagerecht in 1.200 ft. Laut deinen Instrumenten liegst du **{gs}** und **{crs}**. Approach
+    fragt nach deinen Nadeln.
+  prompt: Antworte Approach.
+  hint: Side Number – erst Gleitpfad, dann Kurs – wohin du fliegen musst
+  explain: >-
+    „{modex|spoken}, {gs|spoken} and {crs|spoken}“ – die Nadeln zeigen, wohin du fliegen musst: erst nach oben oder unten, dann
+    nach links oder rechts (DCS Supercarrier Guide S. 80; NAVEDTRA 14342A, PALS: „needles up and right“).
+
+- id: z-traeger-case3-needles-meaning
+  type: choice
+  prompt: >-
+    Case III, Approach: „…, say needles.“ Im HUD steht der ACLS-Kreis **unter und rechts** von deinem Geschwindigkeitsvektor.
+    Was sagst du?
+  options:
+    - "„down and right“"
+    - "„up and left“"
+    - "„right and down“"
+    - "„low and left“"
+  answer: 0
+  explain: >-
+    Du sagst, wohin die Nadeln dich schicken – zum Kreis hin: nach unten und nach rechts. Erst der Gleitpfad, dann der Kurs
+    (DCS Supercarrier Guide S. 80). „up and left“ wäre die Lage des Flugzeugs, nicht der Weg zum Kreis.
+
+- id: z-traeger-case3-call-ball
+  type: call
+  call: z-traeger-case3-ball
+  transmission: 1
+  show: 1
+  self: "{modex}"
+  situation: >-
+    Case III, nachts. Du fliegst eine **{ac.type}** auf dem Gleitpfad und siehst jetzt den Ball. Treibstoff: **{fuel}** (Tausend
+    Pfund).
+  prompt: Antworte Approach.
+  hint: Side Number – Typ – Ball – Treibstoff
+  explain: >-
+    „{modex|spoken}, {ac.radio} ball, {fuel|spoken}“ – derselbe Ball Call wie im Case I. Der LSO antwortet mit „roger ball“
+    und dem Wind über Deck.
+
+- id: z-traeger-case3-case2
+  type: choice
+  prompt: Was ist am Träger ein Case-II-Anflug?
+  options:
+    - Draußen wie Case III, ab 10 NM wie Case I – mit „see you at ten“, Tower und Break, aber ohne Stack über dem Schiff
+    - Ein Case III, bei dem zwei Flugzeuge gleichzeitig landen
+    - Ein Case I bei Nacht
+    - Ein Case III ohne Marshal, nur mit Approach
+  answer: 0
+  explain: >-
+    Case II gilt am Tag, wenn die Wolken über 1.000 ft liegen: durch die Wolken wie im Case III, unter den Wolken weiter wie im
+    Case I. Höchstens zwei Flugzeuge fliegen zusammen. Siehst du das Schiff bei 5 NM noch nicht, wird es Case III – eine freie
+    Etage im Stack erlaubt dann das Trennen (DCS Supercarrier Guide S. 74; NAVEDTRA 14342A, Tab. 11-11).
+
+- id: z-traeger-case3-fa18-icls
+  type: choice
+  aircraft: [fa18]
+  prompt: F/A-18C, Case III. Wie bringst du die ICLS-Nadeln des Schiffs ins HUD?
+  options:
+    - Am UFC „ILS“ wählen, einschalten, den ICLS-Kanal aus dem Briefing eingeben – und im HSI ILS anwählen
+    - Über das TACAN – das Schiff schickt die Nadeln automatisch mit
+    - Der LSO schaltet sie vom Schiff aus frei
+    - Gar nicht – die Hornet fliegt den Träger nur nach dem Ball an
+  answer: 0
+  explain: >-
+    ICLS am UFC: ILS drücken, ON, Kanal eintippen und ENT, dann am HSI ILS wählen (DCS F/A-18C Early Access Guide, ICLS). Den
+    Kanal legt die Mission fest – er steht im Briefing.
+
+- id: z-traeger-case3-f14-who
+  type: choice
+  aircraft: [f14]
+  prompt: F-14, Case III. Wer stellt was für den Anflug ein?
+  options:
+    - Den ICLS-Kanal der Pilot (Pult vorn); die ACLS-Antwortbake schaltet der RIO an seinem Pult auf ACLS
+    - Beides der RIO – der Pilot fliegt nur
+    - Beides der Pilot – hinten gibt es dafür nichts
+    - Gar nichts – das Schiff stellt die F-14 per Datenlink ein
+  answer: 0
+  explain: >-
+    Das ICLS-Pult (ARA-63, 20 Kanäle) sitzt vorn beim Piloten, die Radarbake APN-154 mit der Stellung ACLS beim RIO; das TACAN
+    kann je nach Schalter TACAN CMD jeder von beiden bedienen (Heatblur F-14 Manual). Die Nadeln liest der Pilot – „say
+    needles“ beantwortet also, wer vorn sitzt, oder ihr sprecht es ab.
+
+- id: z-traeger-case3-dcs
+  type: choice
+  sims: [dcs]
+  prompt: DCS mit Supercarrier, Case III. Was musst du im Funkmenü selbst auswählen?
+  options:
+    - Established, Commencing, Check In, Platform und im Groove Ball (oder Clara)
+    - Nur Inbound – alles andere läuft von selbst
+    - Jeden Readback und jede Quittung einzeln
+    - Gar nichts – DCS fliegt den Case III über Funk automatisch
+  answer: 0
+  explain: >-
+    Die Meldungen wählst du im Trägermenü selbst: Established, Commencing, nach „switch approach“ Check In, bei 5.000 ft
+    Platform, im Groove Ball. Readbacks und kurze Quittungen sendet DCS von selbst (Supercarrier Guide S. 76–81).
+
+# ------------------------------------------------------------ z-traeger-lso
+- id: z-traeger-lso-match
+  type: match
+  prompt: Was verlangt der LSO? Ordne die Calls zu.
+  pairs:
+    - [power, Sofort mehr Leistung]
+    - [right for lineup, Zurück nach rechts auf die Mittellinie]
+    - ["you're fast", "Anstellwinkel zu klein – Nase und Leistung anpassen"]
+    - [easy with it, Kleiner korrigieren]
+  explain: >-
+    „power“ und „right for lineup“ sind Befehle – sofort ausführen. „you're fast“ ist ein Hinweis: zu wenig Anstellwinkel.
+    „easy with it“ heißt: deine Korrekturen sind zu groß (CNATRA P-1211; DCS Supercarrier Guide S. 69–70).
+
+- id: z-traeger-lso-respond
+  type: choice
+  prompt: Du bist im Groove, der LSO hat „roger ball“ gesagt. Jetzt ruft er „power“. Was funkst du?
+  options:
+    - Nichts – du gibst Leistung
+    - "„roger, power“"
+    - Deine Side Number als Quittung
+    - "„wilco“"
+  answer: 0
+  explain: >-
+    Auf LSO-Calls antwortest du mit dem Flugzeug, nicht mit dem Funk. Jede Quittung kostet Zeit und blockiert die Frequenz für
+    den nächsten Call. Wer zu spät reagiert, kann in der Navy-Ausbildung an der Trägerqualifikation scheitern (CNATRA P-1211).
+
+- id: z-traeger-lso-must
+  type: choice
+  prompt: Welche dieser LSO-Calls musst du sofort befolgen? (Alles Zutreffende)
+  options:
+    - wave off
+    - power
+    - right for lineup
+    - "you're a little high"
+    - winds are slightly starboard
+  answer: [0, 1, 2]
+  explain: >-
+    „wave off“, „power“ und „right for lineup“ sind Befehle (imperative calls). „you're a little high“ und der Wind sind
+    Hinweise (informative calls) – du korrigierst, aber du musst nicht sofort reißen (CNATRA P-1211).
+
+- id: z-traeger-lso-lights
+  type: match
+  prompt: Was sagen dir die Lichter an der optischen Landehilfe? Ordne zu.
+  pairs:
+    - ["Grüne Cut Lights, kurz, beim Einrollen in den Groove", "roger ball – du darfst landen"]
+    - ["Grüne Cut Lights noch einmal", Mehr Leistung]
+    - ["Rote Lichter links und rechts blinken", Sofort durchstarten]
+    - ["Cut Lights und rote Lichter im Wechsel", Zum Ausweichflugplatz fliegen]
+  explain: >-
+    Ohne Funk spricht der LSO mit Licht: Cut Lights für „roger ball“ und „power“, die roten Wave-off-Lichter für „wave off“,
+    beides im Wechsel für den Weg zum Ausweichflugplatz (CNATRA P-1211, Ball Call; DCS F/A-18C Guide).
+
+- id: z-traeger-lso-call-clara
+  type: call
+  call: z-traeger-clara
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Du fliegst eine **{ac.type}** und rollst hinter dem Schiff in den Groove aus. Den Ball siehst du nicht – nur die Lichter
+    der Landebahn. Treibstoff: **{fuel}** (Tausend Pfund).
+  prompt: Sag es dem LSO.
+  hint: Side Number – (Typ) – die Meldung – (Treibstoff)
+  explain: >-
+    „{modex|spoken}, Clara“ – Typ und Treibstoff darfst du wie im Ball Call dazusagen. Der LSO führt dich dann mit Worten;
+    siehst du den Ball, meldest du „ball“ (CNATRA P-1211).
+
+- id: z-traeger-lso-wave-off
+  type: choice
+  prompt: >-
+    Kurz vor dem Heck ruft der LSO „wave off, wave off, wave off, foul deck“, die roten Lichter blinken. Was tust du?
+  options:
+    - Volle Leistung, Bremsklappen ein, Lage halten und die schräge Landebahn hinauf steigen – ohne Funk
+    - Erst „{callsign|spoken}, wave off“ quittieren, dann durchstarten
+    - Weiter anfliegen – foul deck heißt nur, dass jemand am Rand steht
+    - Sofort nach rechts abdrehen, weg vom Schiff
+  answer: 0
+  explain: >-
+    Ein Wave-off ist Pflicht und sofort: volle Leistung, Bremsklappen ein, nicht über den optimalen Anstellwinkel, Flügel
+    gerade, die schräge Landebahn hinauf. Erst am Bug drehst du parallel zur BRC (CNATRA P-1211). „Foul deck“ ist der Grund –
+    die Landebahn ist nicht frei.
+
+- id: z-traeger-lso-bolter
+  type: choice
+  prompt: >-
+    Du setzt auf dem Träger auf – und der Haken erwischt kein Seil. Der LSO ruft „bolter, bolter, bolter“. Was hast du schon
+    beim Aufsetzen getan, und was jetzt?
+  options:
+    - Beim Aufsetzen schon volle Leistung gegeben – jetzt Nase hoch, steigen, zurück in die Runde
+    - Beim Aufsetzen Leerlauf – jetzt schnell Vollgas
+    - Bremsen und auf dem Deck stehen bleiben
+    - "Erst „bolter“ quittieren, dann Gas geben"
+  answer: 0
+  explain: >-
+    Auf dem Träger gibt man beim Aufsetzen immer volle Leistung und fährt die Bremsklappen ein – fängt der Haken, hält dich das
+    Seil. Beim Bolter fliegst du so einfach weiter: Anstellwinkel, Flügel gerade, steigen (DCS Supercarrier Guide S. 71–73;
+    CNATRA P-1211). Im Case I zurück auf 600 ft in die Runde, im Case III auf 1.200 ft.
+
+- id: z-traeger-lso-call-state
+  type: call
+  call: z-traeger-bolter-state
+  self: "{modex}"
+  situation: >-
+    Case III, nachts. Nach einem Bolter bist du auf 1.200 ft und auf Anweisung von Approach im Gegenanflug, jetzt querab vom
+    Schiff. Treibstoff: **{st}** (Tausend Pfund).
+  prompt: Melde Approach deinen Stand.
+  hint: Side Number – (wo) – Treibstoff
+  explain: >-
+    „{modex|spoken}, abeam, state {st|spoken}“ – querab meldest du den Treibstoff (DCS Supercarrier Guide S. 87). Danach
+    entscheidet das Schiff, ob du noch einmal anfliegst, erst tankst oder zum Ausweichflugplatz musst.
+
+- id: z-traeger-lso-call-bingo
+  type: call
+  call: z-traeger-bingo
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Nach zwei Anflügen ohne Fangseil zeigt dein Treibstoff den gebrieften Bingo-Wert. Niemand hat dich bisher nach deinem
+    Stand gefragt.
+  prompt: Sag es dem Schiff.
+  hint: Side Number – das Wort
+  explain: >-
+    „{modex|spoken}, bingo“ – sofort und von selbst; laut Navy-Ausbildung wartest du nicht, bis jemand fragt (CNATRA P-1211).
+    Das Schiff schickt dich dann zum Ausweichflugplatz und gibt dir Peilung und Entfernung.
+
+- id: z-traeger-lso-call-bingo-readback
+  type: call
+  call: z-traeger-bingo
+  transmission: 2
+  show: 2
+  self: "{modex}"
+  situation: Du hast „bingo“ gemeldet. Approach schickt dich zum Ausweichflugplatz.
+  prompt: Bestätige, wohin du fliegst.
+  hint: Side Number – das Ziel – (Peilung und Entfernung)
+  explain: >-
+    „{modex|spoken}, bingo {div.name}“ – dazu darfst du Peilung und Entfernung zurücklesen. Dann sofort auf Kurs, Haken und
+    Fahrwerk ein und ins Steigprofil für Bingo (CNATRA P-1211, Bingo Procedures). ⚠ Die Form der Bestätigung ist Praxis.
+
+- id: z-traeger-lso-fa18-bingo
+  type: choice
+  aircraft: [fa18]
+  prompt: F/A-18C – wo stellst du den Bingo-Wert ein, damit dich die Hornet warnt?
+  options:
+    - Am IFEI mit den Pfeiltasten in der Mitte – dann kommt der Hinweis BINGO
+    - Am UFC unter dem Menü ILS
+    - Über das Funkmenü beim Träger
+    - Gar nicht – die Hornet rechnet Bingo selbst aus
+  answer: 0
+  explain: >-
+    Den Bingo-Wert stellst du am IFEI mit den Pfeiltasten ein, in Schritten von 100 Pfund; erreichst du ihn, warnt die Hornet
+    mit „Bingo“ (DCS F/A-18C Early Access Guide). Den Wert selbst legt das Briefing fest.
+
+- id: z-traeger-lso-f14-bingo
+  type: choice
+  aircraft: [f14]
+  prompt: F-14, Bingo am Träger – ihr müsst zum Ausweichflugplatz. Wie teilt ihr die Arbeit sinnvoll auf?
+  options:
+    - Der Pilot fliegt sofort Kurs und Steigprofil; der RIO navigiert zum Platz, behält den Treibstoff im Blick und führt den Funk, wie abgesprochen
+    - Beide funken gleichzeitig, damit nichts verloren geht
+    - Der RIO fliegt, der Pilot rechnet
+    - Erst klärt ihr im Intercom in Ruhe die Lage, dann wird gedreht
+  answer: 0
+  explain: >-
+    Bingo ist eilig: Kurs und Steigprofil sofort. In der Tomcat kann der RIO navigieren und auf beiden Funkgeräten senden –
+    gerade unter Druck hilft eine Absprache, wer was macht (Heatblur F-14 Manual; Praxis). Mehr zur Crew in Modul Z1,
+    Lektion 1 („Wer spricht wo?“).
+
+- id: z-traeger-lso-dcs-grade
+  type: choice
+  sims: [dcs]
+  prompt: DCS mit Supercarrier – du bist gelandet. Wo siehst du, wie der LSO deinen Anflug bewertet hat?
+  options:
+    - Oben rechts auf dem Bildschirm, als Note mit Fehlern, Stelle im Anflug und Fangseil
+    - Gar nicht – DCS bewertet keine Landungen
+    - Nur im Debriefing nach dem Ende der Mission
+    - Der LSO sagt die Note über Funk durch
+  answer: 0
+  explain: >-
+    Der LSO von DCS bewertet jeden Anflug und zeigt das Ergebnis oben rechts: Note, Fehler, Stelle und Seil – etwa „(OK)“ mit
+    Kürzeln wie „LO“ für zu tief (Supercarrier Guide S. 71–72). Menschliche LSOs sitzen auf der LSO-Station (LAlt+F9).

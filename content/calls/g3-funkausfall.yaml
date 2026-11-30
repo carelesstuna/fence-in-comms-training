@@ -1,0 +1,106 @@
+# Funksprüche für Modul 3 (Guard & Notfälle): Funkausfall unter VFR (g3-funkausfall).
+#
+# Grundlage:
+# - Blind senden: ICAO Annex 10 Bd. II (7. Ausgabe 2016), 5.2.2.7.1.2 (Vorwort TRANSMITTING BLIND, Nachricht zweimal) und
+#   5.2.2.7.1.3 (Empfänger ausgefallen: TRANSMITTING BLIND DUE TO RECEIVER FAILURE, danach eine vollständige Wiederholung,
+#   Absicht für den weiteren Flug). FAA Pilot/Controller Glossary: TRANSMITTING IN THE BLIND.
+# - Inhalt der Meldung an einen Platz mit Tower: FAA AIM 4-2-13 (Empfänger tot: Typ, Position, Höhe, Absicht zu landen und
+#   die Bitte, mit Lichtzeichen geführt zu werden; etwa 3–5 NM vorher Position, in der Runde Gegenanflug und/oder
+#   Queranflug). Einen festen Wortlaut gibt die AIM nicht vor – „request light signals“ ist die knappe Form dieses Inhalts.
+# - Nur der Sender tot: FAA JO 7110.65 10-4-4 (der Lotse lässt per Ident, Code oder Kurve antworten; Wortlaut
+#   „REPLY NOT RECEIVED“ und „(Action) OBSERVED“), 3-2-3 (Quittung ohne Sender: in der Luft mit den Flächen wackeln, nachts
+#   Lande- oder Positionslichter), 3-10-1 (ENTER LEFT/RIGHT BASE). Die Bitte selbst hat keinen festen Wortlaut.
+# - Höhen VFR in Fuß über dem Meer, über der Platzhöhe gewürfelt (above).
+
+- id: g3-blind-receiver
+  title: Blind senden, wenn nur der Empfänger schweigt
+  context: >-
+    Kurz vor {dest.name}: Seit dem Wechsel auf die Tower-Frequenz hörst du nichts mehr, auf keinem Gerät. Dein Sender kann
+    trotzdem funktionieren. Also sagst du dem Tower, wer du bist, wo du bist und was du vorhast – ohne eine Antwort zu
+    erwarten. Danach sendest du dieselbe Nachricht gleich noch einmal.
+  freq: "Tower · {dest.twr} {dest.twr.band}"
+  place: "Im Anflug auf {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    nm: { oneOf: [{ text: "8", spoken: eight }, { text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
+    dir: { number: cardinal }
+    alt: { number: altitude, range: [2500, 4500], step: 500, above: { airfield: dest, add: 1500 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: transmitting blind due to receiver failure
+          role: proword
+          critical: true
+          free: true
+          weak: ["transmitting blind"]
+          weakNote: >-
+            Vorschrift (ICAO) bei kaputtem Empfänger: „transmitting blind due to receiver failure“ – so weiß der Tower, dass
+            du ihn nicht hörst und er dir anders antworten muss.
+          note: >-
+            Das Vorwort der ICAO, es steht vor der Nachricht. Es sagt: Ich höre dich nicht, eine Antwort über Funk kommt bei
+            mir nicht an. Weißt du nicht, welche Hälfte kaputt ist, reicht „transmitting blind“.
+        - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{nm|spoken} miles {dir}"
+          role: position
+          critical: true
+          alt: ["{nm|spoken} miles {dir} of the field"]
+          note: >-
+            Wo du bist – Entfernung und Himmelsrichtung vom Platz aus. Der Tower sucht dich jetzt mit den Augen, damit er
+            die Lichtkanone auf dich richten kann.
+        - text: "{alt|spoken}"
+          role: value
+          note: Deine Höhe, wie der Höhenmesser sie zeigt.
+        - text: inbound for landing
+          role: intent
+          critical: true
+          alt: ["landing", "inbound full stop", "full stop"]
+          note: Was du vorhast. Die ICAO verlangt ausdrücklich deine Absicht für den weiteren Flug.
+        - text: request light signals
+          role: request
+          critical: true
+          alt: ["request light gun signals", "request light gun", "request control by light signals"]
+          note: >-
+            Die Bitte, dich mit der Lichtkanone zu führen. Die FAA nennt diesen Inhalt (AIM 4-2-13), aber keinen festen
+            Wortlaut – das hier ist die knappe Form.
+
+- id: g3-ident-acknowledge
+  title: Antworten ohne Worte, wenn nur der Sender schweigt
+  context: >-
+    Du hörst den Tower von {dest.name}, er hört dich aber nicht: Deine Rufe kommen nicht an, der Transponder steht auf 7600.
+    Der Lotse lässt dich mit der Ident-Taste antworten und führt dich danach weiter. Sprechen musst du nicht – du drückst,
+    fliegst und wackelst mit den Flächen.
+  freq: "Tower · {dest.twr} {dest.twr.band}"
+  place: "Im Anflug auf {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    wx: { weather: true, airfield: dest, sky: vmc }
+    side: { oneOf: [left, right] }
+  transmissions:
+    - speaker: "{dest.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{dest.name} Tower", role: callsign, optional: true }
+        - text: if you read, squawk ident
+          role: instruction
+          note: >-
+            Die Bitte um eine Antwort ohne Worte: Drück die Ident-Taste (im Militärflugzeug oft I/P), dann leuchtet dein Punkt
+            auf seinem Schirm auf. Dass der Lotse so fragt – per Ident, Code oder Kurve –, steht in FAA JO 7110.65 (10-4-4);
+            einen festen Wortlaut gibt es dafür nicht.
+    - speaker: "{dest.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: ident observed
+          role: info
+          note: >-
+            Er hat das Aufleuchten gesehen. Damit weiß er: Dein Empfänger geht, nur dein Sender nicht. „… observed“ ist
+            Wortlaut aus JO 7110.65 (10-4-4); kommt nichts an, sagt er „reply not received“.
+        - text: "enter {side} base runway {wx.runway|spoken}"
+          role: instruction
+          note: Er führt dich wie jeden anderen – nur antwortest du nicht über Funk, sondern fliegst einfach.
+        - text: rock your wings
+          role: instruction
+          note: >-
+            Die Quittung in der Luft bei Tag: mit den Flächen wackeln (JO 7110.65 3-2-3). Nachts blinkst du mit den Lande- oder
+            Positionslichtern. Auch hier legt die Vorschrift fest, was du tust, nicht den Wortlaut der Bitte.

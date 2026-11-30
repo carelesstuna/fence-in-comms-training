@@ -1,0 +1,147 @@
+# Prüfungsfragen für Modul 2 zu den Lektionen mit g2-IDs (Flight Following, Ankunft, Funkhorizont auf der Strecke).
+# Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen oder der Einstufung.
+
+# ------------------------------------------------------------ g2-flight-following
+- id: g2-flight-following-x-service
+  type: choice
+  exam: true
+  prompt: Du fliegst nach Sicht mit Flight Following. Was bekommst du dadurch – und was nicht?
+  options:
+    - Verkehrshinweise, solange der Lotse Zeit hat; Rausschauen und Ausweichen bleiben deine Sache.
+    - Staffelung zu allen anderen Flugzeugen – der Lotse weicht für dich aus.
+    - Eine Freigabe für einen Flug durch Wolken.
+    - Eine Wetterberatung für die ganze Strecke, aber keine Verkehrshinweise.
+  answer: 0
+  explain: >-
+    Flight Following heißt Verkehrshinweise nach Arbeitslage (FAA AIM 4-1-15). Einen Ausweichkurs gibt es nur auf
+    Bitte, durch Wolken darfst du unter VFR trotzdem nicht.
+
+- id: g2-flight-following-x-vfr-code
+  type: choice
+  exam: true
+  prompt: Der Lotse sagt „squawk VFR“. Welchen Code stellst du in den USA ein?
+  options: ["1200", "7000", "7600", "Den letzten zugewiesenen Code behalten"]
+  answer: 0
+  explain: >-
+    „squawk VFR“ heißt in den USA 1200 (FAA AIM 4-1-20), in Europa meist 7000. 7600 bedeutet Funkausfall.
+
+- id: g2-flight-following-x-negative
+  type: input
+  exam: true
+  prompt: >-
+    Ein Lotse hat dir Verkehr bei 2 Uhr gemeldet. Du findest das Flugzeug nicht. Was meldest du? (mit Rufzeichen)
+  accept: ["negative contact, {callsign|spoken}", "negative contact {callsign|spoken}", "{callsign|spoken}, negative contact"]
+  placeholder: Funkspruch eintippen …
+  explain: „negative contact“ – so steht es im FAA-Glossar. „no joy“ ist Brevity für den Einsatz.
+
+- id: g2-flight-following-x-checkin
+  type: call
+  exam: true
+  call: g2-ff-handoff
+  transmission: 2
+  show: 2
+  situation: Du fliegst auf **{alt} ft** mit Flight Following. Die neue Frequenz hast du zurückgelesen und eingestellt.
+  prompt: Melde dich beim neuen Lotsen.
+  explain: Adressat, Rufzeichen, Höhe – der Rest liegt dem neuen Lotsen schon vor.
+
+- id: g2-flight-following-x-ident
+  type: choice
+  exam: true
+  prompt: Wann drückst du die Ident-Taste (I/P) deines Transponders?
+  options:
+    - Nur wenn der Lotse „ident“ sagt.
+    - Bei jedem Erstanruf auf einer neuen Frequenz.
+    - Immer, wenn du einen neuen Code eingestellt hast.
+    - Wenn der Lotse „radar contact“ meldet.
+  answer: 0
+  explain: Die Ident-Taste nur auf Anweisung (FAA AIM 4-1-20) – sonst leuchten auf dem Schirm Punkte auf, die keiner sucht.
+
+# ------------------------------------------------------------ g2-ankunft
+- id: g2-ankunft-x-initial
+  type: call
+  exam: true
+  call: g2-arrival-initial
+  transmission: 0
+  situation: >-
+    Du bist rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft** und willst dort landen. Die ATIS-Ausgabe **{info}**
+    hast du gehört. Den Tower hast du eingestellt.
+  prompt: Melde dich beim Tower.
+
+- id: g2-ankunft-x-two-way
+  type: choice
+  exam: true
+  vars:
+    dest: { pool: airfields }
+  prompt: >-
+    Du meldest dich vor {dest.name} beim Tower. Die Antwort: „Aircraft calling {dest.name} Tower, standby.“ Was tust du?
+  options:
+    - Außerhalb seines Luftraums bleiben, bis er dich mit Rufzeichen anspricht.
+    - Einfliegen – er hat dich gehört und lässt dich nur warten.
+    - Auf die Ground-Frequenz wechseln und dort nachfragen.
+    - Sofort noch einmal rufen, bis er dein Rufzeichen nennt.
+  answer: 0
+  explain: >-
+    Ohne dein Rufzeichen steht keine Zwei-Wege-Verbindung (FAA AIM 3-2-5). Warte, bis er dich ruft – ein zweiter Ruf
+    sofort verstopft nur die Frequenz.
+
+- id: g2-ankunft-x-cleared
+  type: call
+  exam: true
+  call: g2-cleared-to-land
+  transmission: 1
+  show: 1
+  situation: Du bist im Queranflug zu {dest.name}. Der Tower ruft dich.
+  prompt: Lies die Freigabe zurück.
+
+- id: g2-ankunft-x-ground-when
+  type: choice
+  exam: true
+  prompt: Nach der Landung sagt der Tower „contact ground“. Wann wechselst du die Frequenz?
+  options:
+    - Wenn du hinter der Haltelinie des Abrollwegs bist.
+    - Sofort, noch während du auf der Piste ausrollst.
+    - Erst wenn du am Abstellplatz stehst.
+    - Wenn Ground dich auf seiner Frequenz ruft.
+  answer: 0
+  explain: >-
+    Solange du auf der Piste bist, gehörst du dem Tower. Erst hinter der Haltelinie bist du von der Piste herunter – dann
+    zu Ground.
+
+# ------------------------------------------------------------ g2-funkhorizont
+- id: g2-funkhorizont-x-valley
+  type: choice
+  exam: true
+  prompt: >-
+    Im Sinkflug in ein Tal verlierst du den Kontakt zu Approach, dessen Antenne hinter einem Kamm steht. Das Funkgerät
+    funktioniert. Wie nennt man das, und was hilft?
+  options:
+    - Funkschatten – steigen oder die Position wechseln, bis wieder Sichtlinie besteht.
+    - Funkausfall – sofort das Verfahren ohne Funk fliegen.
+    - Überlagerung – warten, bis der andere Sender aufhört.
+    - Falsche Modulation – von AM auf FM umschalten.
+  answer: 0
+  explain: Der Berg versperrt den Weg der Welle. Eine andere Position oder ein Relais hilft, lauter rufen nicht.
+
+- id: g2-funkhorizont-x-plateau
+  type: choice
+  exam: true
+  prompt: >-
+    Dein Höhenmesser zeigt 10.000 ft. Du fliegst über einem Hochplateau, das 5.000 ft hoch liegt, die Bodenstation steht
+    auf dem Plateau. Mit welcher Reichweite rechnest du etwa?
+  options:
+    - Rund 90 NM – es zählt die Höhe über dem Gelände, also 5.000 ft.
+    - Rund 120 NM – es zählt die Anzeige des Höhenmessers.
+    - Rund 210 NM – auf dem Plateau ist die Luft dünner.
+    - Rund 40 NM – über Gelände halbiert sich die Reichweite immer.
+  answer: 0
+  explain: Für den Funkhorizont zählt die Höhe der Antenne über dem Gelände dazwischen, nicht über dem Meer.
+
+- id: g2-funkhorizont-x-atis
+  type: choice
+  exam: true
+  prompt: >-
+    Tief unterwegs, auf 1.000 ft über flachem Land: Ab welcher Entfernung kannst du die ATIS des Zielplatzes etwa
+    erwarten?
+  options: ["Rund 40 NM", "Rund 120 NM", "Rund 10 NM", "Sofort nach dem Start, egal wie weit"]
+  answer: 0
+  explain: Auf 1.000 ft reicht der Funk zu einer Antenne am Boden rund 40 NM.

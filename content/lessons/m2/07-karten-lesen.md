@@ -2,10 +2,10 @@
 id: m2-l7
 module: g2
 order: 2
-title: Platz- und Anflugkarten lesen
-summary: Wo auf einer Flugplatzkarte und einer Anflugkarte die Frequenzen stehen – und was der Rest bedeutet.
-minutes: 8
-xp: 90
+title: Platzkarten lesen
+summary: Wo auf einer Flugplatzkarte die Frequenzen stehen, was der Rest bedeutet – und welche Quelle gilt, wenn Karten sich widersprechen.
+minutes: 7
+xp: 80
 sources:
   - title: "FAA Aeronautical Chart Users' Guide, 9 Jul 2026 – Terminal Procedures Publication (S. 100–103, 122–123)"
     url: https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/aero_guide/
@@ -13,16 +13,14 @@ sources:
   - title: "DCS World, Kneeboard-Karten der Terrains Caucasus, Nevada, Kola, Syria (im DCS-Ordner Mods\\terrains)"
 ---
 
-## Zwei Karten, die du immer brauchst
+## Die Karte für den Boden
 
-Für jeden Flugplatz gibt es zwei Kartenarten, die dir beim Funken helfen:
+Für jeden Flugplatz gibt es Karten, die dir beim Funken helfen. Für einen Flug nach Sicht brauchst du vor allem eine:
+die **Platzkarte** (Airport Diagram), den Flugplatz von oben. Sie ist für die **Bewegungen am Boden** gemacht: Bahnen,
+Rollwege, Parkplätze. Ganz oben steht ein **Funkblock** mit den Platzfrequenzen.
 
-- Die **Platzkarte** (Airport Diagram): der Flugplatz von oben. Sie ist für die **Bewegungen am
-  Boden** gemacht: Bahnen, Rollwege, Parkplätze. Ganz oben steht ein **Funkblock** mit den
-  Platzfrequenzen.
-- Die **Anflugkarte** (Approach Plate): ein Instrumentenanflug auf eine bestimmte Bahn, also ein Anflug nach
-  Instrumenten, auch ohne Sicht zur Bahn. Im Kopf
-  stehen die **Frequenzen in der Reihenfolge, in der du sie brauchst**.
+Fliegst du nach Instrumenten, kommt die **Anflugkarte** dazu – ein Anflug auf eine bestimmte Bahn, auch ohne Sicht. Sie
+kommt in Modul 5, Lektion 4 (Anflugkarten lesen).
 
 Militärische und zivile Karten sehen sich sehr ähnlich: Die US-Streitkräfte nutzen dasselbe
 Grundformat wie die FAA. Was du hier lernst, gilt in DCS und BMS gleichermaßen.
@@ -60,42 +58,7 @@ runway …“ auf Anhieb – und brauchst kein :term[progressive taxi] (bei dem 
 
 ---
 
-## Die Anflugkarte
-
-Eine Anflugkarte hat vier Teile, von oben nach unten:
-
-1. **Kopf (Briefing Strip)** – drei schmale Streifen:
-   - **oben:** Navigationshilfe (z. B. :term[ILS] (Instrumentenlandesystem) mit Frequenz und Kennung oder TACAN-Kanal), Anflugkurs,
-     Landestrecke, Aufsetzzonenhöhe (TDZE) und Platzhöhe
-   - **Mitte:** Hinweise und der **Fehlanflug** als Text
-   - **unten:** die **Frequenzen**, von links nach rechts in der Reihenfolge des Anflugs: ATIS →
-     Approach → **Tower** (fett) → Ground → Clearance Delivery
-2. **Draufsicht (Plan View):** der Weg von oben – Einflugpunkte (IAF), weitere :term[Fixes] (Wegpunkte),
-   Warteschleifen (Muster, in denen du auf die nächste Freigabe wartest), der Fehlanflug gestrichelt und der
-   **MSA-Kreis** mit den Mindesthöhen für Notfälle.
-3. **Profil:** die Höhen entlang des Anflugs, der Gleitpfad und der **FAF** (Beginn des Endanflugs, als
-   Malteserkreuz). Ungefähr dort übergibt Approach an den Tower.
-4. **Minima:** die Mindestwerte für den Anflug. Dazu gehören die Entscheidungshöhe (dort entscheidest du,
-   ob du weiterfliegst oder durchstartest, je nachdem, ob du die nötigen Sichtmerkmale hast) und die Sicht,
-   je Flugzeugkategorie (eingeteilt nach Anfluggeschwindigkeit) – Kampfjets fallen in Kategorie D.
-
-Die Lernkarten in dieser App sind schematisch und kürzer: Der Kopf ist in drei Spalten geteilt, und die
-Frequenzen stehen rechts untereinander, in derselben Reihenfolge. Geh die Karte einmal von oben nach unten
-durch – jeder blaue Punkt erklärt dir einen Teil mit den Werten genau dieses Anflugs:
-
-::chart{kind=approach annotate}
-
----
-
-::drill{id=m2-l7-strip-order}
-
----
-
-::drill{id=m2-l7-tap-tower}
-
----
-
-::hangar{id=jeppesen-black-book}
+::hangar{id=hot-spots}
 
 ---
 
@@ -140,7 +103,7 @@ BMS-eigenen Karten und das Briefing.
 ## Merke
 
 :::example
-**Platzkarte:** für den Boden – Funkblock oben, Bahnen, Rollwege. **Anflugkarte:** Kopf mit
-Navigationshilfe, Fehlanflug und den Frequenzen in Gebrauchsreihenfolge (Tower fett), darunter
-Draufsicht, Profil, Minima. **Widerspruch?** Briefing vor Sim-Karte vor echter Karte.
+**Platzkarte:** für den Boden – Funkblock oben (ATIS, Tower, Ground, oft Clearance Delivery), Bahnen, Rollwege, Hot Spots.
+**Widerspruch?** Briefing vor Sim-Karte vor echter Karte – und was ein Lotse gerade sagt, schlägt alles Gedruckte. Die
+Anflugkarte für den Flug nach Instrumenten kommt in Modul 5.
 :::

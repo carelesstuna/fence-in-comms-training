@@ -80,4 +80,6 @@ Briefing, welches System gilt.
 - [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Höhen, Flight Levels und das Altimeter liest du zurück.
 - [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 2): das Altimeter aus der Ansage.
 - [Departure](/lesson/m3-l6) (Modul 2): Flight Levels und Übergangshöhe.
+- [Abflug und Steigflug nach Instrumenten](/lesson/g5-abflug) (Modul 5): Übergangshöhe in den USA und nach ICAO, das niedrigste nutzbare Flight Level.
+- [Militärische Anflüge: RAPCON und PAR](/lesson/g5-rapcon-par) (Modul 5): bei der Flugsicherung Fuß statt angels.
 - [Anmelden beim AWACS](/lesson/m5-l1) (Modul E1): angels für Freunde, thousand für Kontakte.

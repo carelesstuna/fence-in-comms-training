@@ -185,7 +185,7 @@ describe('Freitext und Funkgerät', () => {
     expect(checkTune(tune.alsoFreq!, tune).correct).toBe(true)
     expect(checkTune('251.25', tune).correct).toBe(false)
     // Kneeboard zeigt beide Bänder
-    expect(sc.kneeboard?.rows.find((r) => r.label.startsWith('Platzfrequenz'))?.value).toMatch(/UHF \/ .* VHF/)
+    expect(sc.kneeboard?.rows.find((r) => r.label.startsWith('CTAF'))?.value).toMatch(/UHF \/ .* VHF/)
     expect(af).toBeDefined()
   })
 

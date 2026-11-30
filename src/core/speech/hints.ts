@@ -95,8 +95,8 @@ function moduleMap(index: ContentIndex): ModuleMap {
       if (step.kind === 'drill') {
         const call = (index.drills.get(step.drillId) as { call?: string } | undefined)?.call
         if (call && !exchange.has(call)) exchange.set(call, lesson.module)
-      } else if (step.kind === 'scenario' && !scenario.has(step.scenarioId)) {
-        scenario.set(step.scenarioId, lesson.module)
+      } else if (step.kind === 'scenario') {
+        for (const id of step.pick ?? [step.scenarioId]) if (!scenario.has(id)) scenario.set(id, lesson.module)
       }
     }
   }
@@ -222,15 +222,24 @@ function glossaryTerms(index: ContentIndex): string[] {
   return out
 }
 
+/** Zwischenspeicher je Inhaltsstand und Modul: Die Zählung läuft über alle Glossarbegriffe und den ganzen Modultext. */
+const MODULE_TERMS = new WeakMap<ContentIndex, Map<string, string[]>>()
+
 /** Begriffe, die in den Funksprüchen des Moduls vorkommen – häufige zuerst. */
 function moduleTerms(index: ContentIndex, moduleId: string | undefined): string[] {
   const text = moduleId ? moduleMap(index).texts.get(moduleId) : undefined
-  if (!text) return []
-  return glossaryTerms(index)
+  if (!moduleId || !text) return []
+  let cache = MODULE_TERMS.get(index)
+  if (!cache) MODULE_TERMS.set(index, (cache = new Map()))
+  const hit = cache.get(moduleId)
+  if (hit) return [...hit]
+  const terms = glossaryTerms(index)
     .map((term) => ({ term, n: occurrences(text, term) }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n || a.term.localeCompare(b.term))
     .map((x) => x.term)
+  cache.set(moduleId, terms)
+  return [...terms]
 }
 
 /**

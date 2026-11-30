@@ -25,13 +25,18 @@ const lessonCount = new Map([...index.modules.values()].map((m) => [m.code, m.le
 const plannedModules = [...index.modules.values()].filter((m) => m.status === 'planned')
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
-const plannedName = new RegExp(
-  `Moduls?\\s+(?:${plannedModules
-    .flatMap((m) => [m.code, m.title])
-    .map((s) => escape(s).replace(/ /g, '\\s+'))
-    .join('|')})(?![\\p{L}\\p{N}])`,
-  'gu',
-)
+/** Muster für die Namen dieser Module; ohne Module keins (dann gibt es nichts zu kennzeichnen). */
+function plannedNamePattern(modules: readonly { code: string; title: string }[]): RegExp | null {
+  if (modules.length === 0) return null
+  return new RegExp(
+    `Moduls?\\s+(?:${modules
+      .flatMap((m) => [m.code, m.title])
+      .map((s) => escape(s).replace(/ /g, '\\s+'))
+      .join('|')})(?![\\p{L}\\p{N}])`,
+    'gu',
+  )
+}
+const plannedName = plannedNamePattern(plannedModules)
 
 /** „Modul N, Lektion M“, wo es Modul N nicht gibt oder es weniger als M Lektionen hat. */
 function kaputteLektionsverweise(text: string): string[] {
@@ -46,9 +51,10 @@ function kaputteLektionsverweise(text: string): string[] {
 }
 
 /** Namen geplanter Module ohne „später geplant“ unmittelbar davor. */
-function ungekennzeichneteModule(text: string): string[] {
+function ungekennzeichneteModule(text: string, pattern: RegExp | null = plannedName): string[] {
   const treffer: string[] = []
-  for (const m of text.matchAll(plannedName)) {
+  if (!pattern) return treffer
+  for (const m of text.matchAll(pattern)) {
     if (!/später geplante[nrms]?\s+$/.test(text.slice(0, m.index)))
       treffer.push(m[0].replace(/\s+/g, ' '))
   }
@@ -58,7 +64,7 @@ function ungekennzeichneteModule(text: string): string[] {
 describe('Querverweise in den Inhalten', () => {
   it('kennt die Inhaltsdateien und die geplanten Module', () => {
     expect(Object.keys(raw).length).toBeGreaterThan(50)
-    expect(plannedModules.map((m) => m.code)).toEqual(expect.arrayContaining(['5', 'Z1', 'Z3', 'Z4', 'E2', 'GM']))
+    // Seit Modul GM fertig ist, ist kein Modul mehr geplant; kommt eins dazu, hat es noch keine Lektionen
     expect(plannedModules.every((m) => m.lessons.length === 0)).toBe(true)
   })
 
@@ -85,22 +91,27 @@ describe('Querverweise in den Inhalten', () => {
     expect(kaputteLektionsverweise(`siehe Modul 4, Lektion ${g4}.`)).toEqual([])
     expect(kaputteLektionsverweise(`siehe Modul 4, Lektion ${g4 + 1}.`)).toHaveLength(1)
     expect(kaputteLektionsverweise(`siehe Modul Z2, Lektion ${lessonCount.get('Z2')! + 1}.`)).toHaveLength(1)
-    expect(kaputteLektionsverweise('siehe Modul GM, Lektion 1.')).toHaveLength(1)
+    expect(kaputteLektionsverweise('siehe Modul GM, Lektion 1.')).toEqual([])
+    expect(kaputteLektionsverweise(`siehe Modul GM, Lektion ${lessonCount.get('GM')! + 1}.`)).toHaveLength(1)
     expect(kaputteLektionsverweise('siehe Modul 9, Lektion 1.')).toHaveLength(1)
     expect(kaputteLektionsverweise('siehe Modul 1, Lektion 0.')).toHaveLength(1)
   })
 
   it('erkennt geplante Module ohne Kennzeichnung und lässt gekennzeichnete durch', () => {
-    expect(ungekennzeichneteModule('Mehr dazu in Modul Z4.')).toEqual(['Modul Z4'])
-    expect(ungekennzeichneteModule('Das kommt in Modul 5 (IFR).')).toEqual(['Modul 5'])
-    expect(ungekennzeichneteModule('Stoff des Moduls Luftkampf im Verband.')).toHaveLength(1)
-    expect(ungekennzeichneteModule('Stoff des Moduls Luftkampf\n  im Verband.')).toHaveLength(1)
-    expect(ungekennzeichneteModule('im später geplanten Modul Z4 (Trägerbetrieb)')).toEqual([])
-    expect(ungekennzeichneteModule('im später geplanten\n      Modul GM')).toEqual([])
-    expect(ungekennzeichneteModule('(später geplantes Modul 5)')).toEqual([])
-    expect(ungekennzeichneteModule('des später geplanten Moduls E2')).toEqual([])
+    // Ein gedachtes geplantes Modul (so stand GM bis Etappe 6 im Lehrplan) – derzeit ist keins geplant
+    const geplant = plannedNamePattern([{ code: 'GM', title: 'Gesamtmissionen' }])
+    const pruefe = (text: string) => ungekennzeichneteModule(text, geplant)
+    expect(pruefe('Mehr dazu in Modul GM.')).toEqual(['Modul GM'])
+    expect(pruefe('Das kommt in Modul GM (Gesamtmissionen).')).toEqual(['Modul GM'])
+    expect(pruefe('Stoff des Moduls Gesamtmissionen.')).toHaveLength(1)
+    expect(pruefe('im später geplanten Modul Z4 (Trägerbetrieb)')).toEqual([])
+    expect(pruefe('im später geplanten\n      Modul GM')).toEqual([])
+    expect(pruefe('(später geplantes Modul 5)')).toEqual([])
+    expect(pruefe('des später geplanten Moduls GM')).toEqual([])
     // Spielbare Module und andere Zahlen sind nicht gemeint
-    expect(ungekennzeichneteModule('Modul 4, Lektion 3 und Modul Z2, dazu Modul E1')).toEqual([])
-    expect(ungekennzeichneteModule('Modul 50 und Modul Z41')).toEqual([])
+    expect(pruefe('Modul 4, Lektion 3 und Modul Z2, dazu Modul E1')).toEqual([])
+    expect(pruefe('Modul 50 und Modul Z41')).toEqual([])
+    // Ohne geplante Module gibt es nichts zu kennzeichnen
+    expect(ungekennzeichneteModule('Mehr dazu in Modul GM.', null)).toEqual([])
   })
 })

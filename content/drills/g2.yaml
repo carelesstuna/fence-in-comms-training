@@ -1,0 +1,361 @@
+# Übungen für Modul 2 (Überlandflug mit ATC): Flight Following (g2-flight-following), Ankunft am Zielplatz
+# (g2-ankunft), Funkhorizont auf der Strecke (g2-funkhorizont) und Checkride-Vorbereitung (g2-checkride).
+# Funksprüche: content/calls/g2.yaml.
+
+# ------------------------------------------------------------ g2-flight-following
+- id: g2-flight-following-build-request
+  type: build
+  call: g2-ff-request
+  transmission: 0
+  situation: >-
+    Du hast {af.name} nach Sicht verlassen und fliegst auf **{alt} ft** Richtung **{dest.name}**. Departure hast du
+    eingestellt.
+  prompt: Bitte Departure, dich unterwegs auf dem Radar zu begleiten.
+  distractors:
+    - "{af.name} Tower"
+    - request taxi
+    - "IFR to {dest.name}"
+    - radar contact
+    - "angels {alt|spoken}"
+    - request startup
+  pick: 3
+  explain: >-
+    Adressat, Rufzeichen, Höhe, wohin, Anfrage. „radar contact“ sagt der Lotse, nicht du. Nach Sicht fliegst du VFR –
+    IFR wäre ein Flug nach Instrumenten mit Freigabe – das kommt in Modul 5 (IFR).
+
+- id: g2-flight-following-squawk
+  type: call
+  call: g2-ff-request
+  transmission: 2
+  show: 2
+  situation: Du hast eben bei Departure um Flight Following gebeten. Der Lotse antwortet dir.
+  prompt: Lies die Anweisung zurück.
+  hint: Anweisung mit Code – Rufzeichen
+  explain: >-
+    Den Code Ziffer für Ziffer zurücklesen und einstellen. Erst danach kann der Lotse dich auf dem Schirm finden und
+    „radar contact“ melden.
+
+- id: g2-flight-following-ident
+  type: choice
+  prompt: >-
+    Du fliegst mit Flight Following. Der Lotse sagt: „{callsign|spoken}, squawk ident.“ Was tust du?
+  options:
+    - Die Ident-Taste (im Militärflugzeug oft I/P) drücken – der Code bleibt, wie er ist.
+    - Den Notfallcode 7700 einstellen, bis der Lotse dich gefunden hat.
+    - „ident“ ins Mikrofon sagen und dazu deine Position und Höhe melden.
+    - Den Transponder kurz auf standby und wieder zurück schalten.
+  answer: 0
+  explain: >-
+    „squawk ident“ heißt: Ident-Taste drücken. Dein Punkt leuchtet auf dem Schirm kurz auf, und der Lotse weiß, welcher
+    du bist. Ohne Aufforderung drückst du die Taste nie (FAA AIM 4-1-20).
+
+- id: g2-flight-following-clock
+  type: match
+  prompt: Ein Lotse meldet Verkehr nach der Uhr. Ordne jede Angabe der Richtung zu, in die du schaust.
+  pairs:
+    - ["twelve o'clock", Geradeaus voraus]
+    - ["two o'clock", Rechts vorn]
+    - ["three o'clock", "Rechts, quer zur Flugrichtung"]
+    - ["nine o'clock", "Links, quer zur Flugrichtung"]
+    - ["eleven o'clock", Knapp links vor der Nase]
+  explain: >-
+    12 Uhr ist vorn, 3 Uhr rechts, 6 Uhr hinten, 9 Uhr links. Genau genommen ist 12 Uhr dein Weg über Grund – so sieht ihn
+    das Radar (FAA AIM 4-1-15).
+
+- id: g2-flight-following-crab
+  type: choice
+  prompt: >-
+    Starker Wind von rechts: Du hältst deutlich vor, deine Nase zeigt also etwas rechts an deinem Weg über Grund vorbei.
+    Der Lotse meldet Verkehr bei 12 Uhr. Wo suchst du ihn?
+  options:
+    - Etwas links von der Nase – 12 Uhr meint deinen Weg über Grund.
+    - Etwas rechts von der Nase – der Wind schiebt ihn dorthin.
+    - Genau vor der Nase – 12 Uhr ist immer die Nase.
+    - Gar nicht, 12-Uhr-Meldungen sind ohne Kurs nicht zu gebrauchen.
+  answer: 0
+  explain: >-
+    Das Radar sieht, wohin du dich über Grund bewegst, nicht, wohin die Nase zeigt. Mit Vorhaltewinkel nach rechts liegt
+    dein Weg links neben der Nase – dort steht auch der gemeldete Verkehr (FAA AIM 4-1-15, Abb. 4-1-1).
+
+- id: g2-flight-following-in-sight
+  type: choice
+  prompt: >-
+    Ein Lotse hat dir eben Verkehr gemeldet. Jetzt siehst du das Flugzeug. Was sagst du ihm?
+  options:
+    - "„traffic in sight“ mit deinem Rufzeichen"
+    - "„tally“ mit deinem Rufzeichen"
+    - "„contact“ mit deinem Rufzeichen"
+    - "„roger“ mit deinem Rufzeichen"
+  answer: 0
+  explain: >-
+    Bei der Flugsicherung heißt es „traffic in sight“, siehst du ihn nicht, „negative contact“ (FAA Pilot/Controller
+    Glossary). „tally“ ist Brevity im Einsatz: ein Gegner oder ein Ziel in Sicht. „contact“ meint ein Radarziel, und
+    „roger“ sagt nur, dass du die Meldung gehört hast – nicht, ob du ihn siehst.
+
+- id: g2-flight-following-negative
+  type: input
+  vars:
+    clock: { oneOf: [{ text: "2", spoken: two }, { text: "10", spoken: ten }, { text: "11", spoken: eleven }, { text: "1", spoken: one }] }
+  prompt: >-
+    Der Lotse hat dir Verkehr bei {clock} Uhr gemeldet. Du hast eine Weile gesucht, siehst ihn aber nicht. Was meldest du
+    ihm? (mit Rufzeichen)
+  accept: ["negative contact, {callsign|spoken}", "negative contact {callsign|spoken}", "{callsign|spoken}, negative contact"]
+  placeholder: Funkspruch eintippen …
+  explain: >-
+    „negative contact, {callsign|spoken}“ – du siehst ihn nicht. Dann darfst du um einen Kurs bitten, der dich um ihn
+    herumführt. „no joy“ heißt dasselbe, ist aber Brevity für den Einsatz.
+
+- id: g2-flight-following-checkin
+  type: call
+  call: g2-ff-handoff
+  transmission: 2
+  show: 2
+  situation: Du fliegst auf **{alt} ft**. Die Frequenz von {dest.name} Approach hast du zurückgelesen und eingestellt.
+  prompt: Melde dich beim neuen Lotsen.
+  hint: Adressat – Rufzeichen – Höhe
+  explain: >-
+    Mehr braucht der neue Lotse nicht: Er hat deine Daten vom alten schon bekommen. Mit der Höhe prüft er die Anzeige
+    deines Transponders.
+
+- id: g2-flight-following-terminate
+  type: call
+  call: g2-ff-terminate
+  transmission: 1
+  show: 1
+  situation: Du fliegst mit Flight Following. Der Lotse beendet den Dienst.
+  prompt: Lies die Anweisung zurück.
+  hint: Transponder – (Frequenz) – Rufzeichen
+  explain: >-
+    Die Anweisung für den Transponder liest du zurück und stellst den VFR-Code ein (USA 1200, in Europa meist 7000). Ab
+    jetzt bekommst du keine Verkehrshinweise mehr.
+
+- id: g2-flight-following-match
+  type: match
+  prompt: Ordne jeden Satz des Lotsen seiner Bedeutung zu.
+  pairs:
+    - [radar contact, Du bist auf dem Schirm erkannt – ab jetzt gibt es Verkehrshinweise]
+    - [traffic no factor, Der gemeldete Verkehr spielt keine Rolle mehr]
+    - [traffic no longer observed, "Der Verkehr ist vom Schirm verschwunden – er kann trotzdem noch da sein"]
+    - [radar service terminated, Der Radar-Service ist zu Ende]
+    - [squawk VFR, Den Code für Sichtflug ohne Zuweisung einstellen]
+  explain: >-
+    „no longer observed“ ist der heimtückische: Der Lotse sieht ihn nicht mehr, aber das heißt nicht, dass er weg ist.
+    Weiter rausschauen (FAA Pilot/Controller Glossary).
+
+# ------------------------------------------------------------ g2-ankunft
+- id: g2-ankunft-build-initial
+  type: build
+  call: g2-arrival-initial
+  transmission: 0
+  situation: >-
+    Du bist rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft** und willst dort landen. Die ATIS-Ausgabe **{info}**
+    hast du gehört. Den Tower hast du eingestellt.
+  prompt: Melde dich beim Tower.
+  distractors:
+    - "{dest.name} Ground"
+    - request taxi
+    - "ready for departure"
+    - "request flight following"
+    - "information {info} received"
+    - "departing the pattern"
+  pick: 3
+  explain: >-
+    Adressat, Rufzeichen, Position, Höhe, Absicht, ATIS-Kennung – so verlangt es die FAA für den Einflug in den Luftraum
+    eines Towers (AIM 3-2-5). Melde dich früh genug, etwa 15 NM vorher (AIM 4-3-2).
+
+- id: g2-ankunft-readback
+  type: call
+  call: g2-arrival-initial
+  transmission: 2
+  show: 2
+  situation: Du hast dich eben beim Tower von {dest.name} gemeldet. Er antwortet dir.
+  prompt: Lies die Anweisung zurück.
+  hint: Seite und Piste – Rufzeichen
+  explain: >-
+    Piste und Seite der Runde liest du zurück: Eine falsche Piste oder Seite hört der Tower so sofort. Die Bitte um die
+    Meldung ist mit „wilco“ beantwortet – oder steckt einfach im Zurücklesen mit drin.
+
+- id: g2-ankunft-standby
+  type: choice
+  vars:
+    dest: { pool: airfields }
+  prompt: >-
+    Du meldest dich 12 NM vor {dest.name} beim Tower. Welche Antwort erlaubt dir, in seinen Luftraum einzufliegen?
+  options:
+    - "„{callsign|spoken}, standby.“"
+    - "„Aircraft calling {dest.name} Tower, standby.“"
+    - "„Station calling, say again.“"
+    - Gar keine Antwort – wer gerufen hat, darf einfliegen.
+  answer: 0
+  explain: >-
+    Zwei-Wege-Funk steht erst, wenn der Lotse **dein Rufzeichen** nennt – auch mit „standby“. Ohne Rufzeichen weiß er
+    nicht, wer du bist: draußen bleiben und warten (FAA AIM 3-2-5).
+
+- id: g2-ankunft-number-two
+  type: call
+  call: g2-number-two
+  transmission: 2
+  show: 2
+  situation: >-
+    Du hast dich in der Mitte des Gegenanflugs gemeldet. Der Tower hat dir geantwortet, und du siehst das Flugzeug, das er
+    meint.
+  prompt: Antworte dem Tower.
+  hint: Sichtmeldung – Reihenfolge – Rufzeichen
+  explain: >-
+    „traffic in sight“ zuerst – folgen kannst du nur, wenn du ihn siehst. Dann deine Nummer und dein Rufzeichen. Siehst du
+    ihn nicht, sag „negative contact“: Der Tower beschreibt ihn dann genauer oder schickt dich anders herum.
+
+- id: g2-ankunft-cleared
+  type: call
+  call: g2-cleared-to-land
+  transmission: 1
+  show: 1
+  situation: Du bist im Queranflug zu {dest.name}. Der Tower ruft dich.
+  prompt: Lies die Freigabe zurück.
+  hint: Piste – Freigabe – Rufzeichen (den Wind musst du nicht zurücklesen)
+  explain: >-
+    Piste und „cleared to land“ – mit der Pistennummer merkt der Tower sofort, wenn du die falsche Piste anfliegst.
+
+- id: g2-ankunft-no-clearance
+  type: choice
+  vars:
+    dest: { pool: airfields }
+  prompt: >-
+    Kurzer Endanflug in {dest.name}: Du hast dich gemeldet, aber noch keine Landefreigabe bekommen. Die Frequenz ist
+    gerade frei. Was tust du?
+  options:
+    - Kurz beim Tower nachfragen – und durchstarten, wenn die Freigabe nicht rechtzeitig kommt.
+    - Landen – die Piste ist frei, die Freigabe kommt sicher gleich.
+    - Landen und danach melden, dass die Freigabe gefehlt hat.
+    - Auf die Ground-Frequenz wechseln und dort um die Landefreigabe bitten.
+  answer: 0
+  explain: >-
+    Ohne „cleared to land“ wird nicht gelandet, auch wenn die Piste leer aussieht (FAA AIM 4-3-2). Vielleicht hat der
+    Tower dich vergessen, vielleicht weiß er etwas, das du nicht siehst. Nachfragen kostet ein paar Sekunden,
+    Durchstarten eine Runde.
+
+- id: g2-ankunft-go-around
+  type: call
+  call: g2-go-around
+  transmission: 1
+  show: 1
+  situation: Du bist im kurzen Endanflug auf {dest.name} und hast die Landefreigabe. Plötzlich ruft dich der Tower.
+  prompt: Antworte dem Tower.
+  hint: Handlung – Rufzeichen
+  explain: >-
+    „going around“ – und gleichzeitig Gas geben. Ein „go around“ des Towers hebt deine Landefreigabe auf; diskutiert wird
+    später.
+
+- id: g2-ankunft-vacate
+  type: call
+  call: g2-vacate
+  transmission: 1
+  show: 1
+  situation: Du bist in {dest.name} gelandet und rollst auf der Piste aus. Der Tower ruft dich.
+  prompt: Lies die Anweisung zurück.
+  hint: (Abrollweg) – Frequenz – Rufzeichen
+  explain: >-
+    Die Frequenz liest du zurück, den Abrollweg darfst du mitlesen. Gewechselt wird erst, wenn du hinter der Haltelinie
+    des Rollwegs bist – vorher gehörst du noch dem Tower.
+
+- id: g2-ankunft-taxi
+  type: build
+  call: g2-taxi-parking
+  transmission: 0
+  situation: >-
+    Du bist in {dest.name} gelandet, hinter der Haltelinie von Piste **{wx.runway}** zum Stehen gekommen und hast Ground
+    eingestellt.
+  prompt: Bitte Ground um den Weg zum Abstellplatz.
+  distractors:
+    - "{dest.name} Tower"
+    - "request startup"
+    - "ready for departure"
+    - "holding short runway {wx.runway|spoken}"
+    - "request taxi to runway {wx.runway|spoken}"
+  pick: 3
+  explain: >-
+    „clear of runway …“ sagt Ground, dass die Piste frei ist. Dann die Bitte um den Weg zum Abstellplatz.
+
+- id: g2-ankunft-tap-hear
+  type: pattern-tap
+  prompt: Ein anderer Pilot funkt den Tower an. Tippe, wo du ihn suchen musst.
+  side: any
+  atc: tower
+  from: other
+  hear: [inbound, entry, downwind, base, clear]
+  explain: >-
+    Mit Tower meldet man sich an den Stellen, die der Tower verlangt – meist von außen, im Gegenanflug und im Queranflug.
+    Wer mithört, weiß so auch ohne Sicht, wo die anderen sind.
+
+- id: g2-ankunft-order
+  type: sequence
+  prompt: Bring die Funksprüche einer Ankunft mit Tower in die richtige Reihenfolge.
+  items:
+    - ATIS des Zielplatzes hören
+    - "Tower: Erstanruf mit Position, Höhe, Absicht und ATIS"
+    - "Tower: Meldung im Gegenanflug"
+    - "Tower: Landefreigabe zurücklesen"
+    - "Tower: Abrollen, Ground-Frequenz zurücklesen"
+    - "Ground: Rollen zum Abstellplatz"
+  explain: >-
+    Erst hören, dann rufen: Die ATIS spart dem Tower Zeit. Ground kommt erst, wenn du von der Piste herunter bist.
+
+# ------------------------------------------------------------ g2-funkhorizont
+- id: g2-funkhorizont-atis
+  type: choice
+  prompt: >-
+    Du fliegst auf 1.000 ft über flachem Land, der Zielplatz liegt noch 60 NM vor dir. Die ATIS-Frequenz stimmt, du
+    hörst aber nur Rauschen. Was ist los?
+  options:
+    - Du bist noch hinter ihrem Funkhorizont – auf 1.000 ft kommt sie erst rund 40 NM vorher herein.
+    - Die ATIS sendet erst, wenn sich jemand beim Tower gemeldet hat.
+    - Dein Funkgerät ist defekt – auf 60 NM muss jede Station zu hören sein.
+    - UHF und VHF tragen grundsätzlich nur 15 NM weit, darum ruft man den Tower erst dort.
+  answer: 0
+  explain: >-
+    Auf 1.000 ft reicht der Funk rund 40 NM. Warte ein paar Meilen oder steig – dann kommt die ATIS herein. Die 15 NM
+    für den Erstanruf beim Tower sind eine Regel, keine Reichweite.
+
+- id: g2-funkhorizont-climb
+  type: choice
+  prompt: >-
+    Du willst eine Bodenstation, die 85 NM vor dir über flachem Land liegt, schon jetzt erreichen. Wie hoch musst du
+    ungefähr fliegen?
+  options:
+    - Rund 5.000 ft – das reicht für etwa 90 NM.
+    - Rund 1.000 ft – das reicht für etwa 90 NM.
+    - Rund 30.000 ft – darunter reicht es nie so weit.
+    - Die Höhe ist egal, es kommt auf die Sendeleistung an.
+  answer: 0
+  explain: >-
+    Die Merkwerte: 1.000 ft ≈ 40 NM, 5.000 ft ≈ 90 NM, 10.000 ft ≈ 120 NM. Mehr Leistung verschiebt den Horizont nicht.
+
+- id: g2-funkhorizont-ridge
+  type: choice
+  prompt: >-
+    Du sinkst Richtung Zielplatz in ein Tal, ein Bergkamm liegt jetzt zwischen dir und der Antenne von Approach. Eben war
+    der Lotse noch gut zu lesen, jetzt rauscht es nur noch, und auf deine Rufe kommt nichts. Was tust du zuerst?
+  options:
+    - Etwas steigen oder zurück, wo du ihn gut gehört hast, und dort erneut rufen.
+    - Sofort den Code für Funkausfall einstellen und ohne Funk zum Zielplatz fliegen.
+    - Lauter ins Mikrofon sprechen und alle paar Sekunden wieder rufen.
+    - Reihum alle Frequenzen der Comm Card durchprobieren, bis jemand antwortet.
+  answer: 0
+  explain: >-
+    Das ist ein Funkschatten, kein Funkausfall: Dein Gerät ist in Ordnung, nur der Weg ist versperrt. Höhe oder eine
+    andere Position helfen. Das Verfahren für Funkausfall gilt erst, wenn du sicher bist, dass du gar nicht mehr sendest.
+
+- id: g2-funkhorizont-relay
+  type: choice
+  prompt: >-
+    Hinter einem Bergrücken erreichst du den Tower deines Zielplatzes nicht. Ein anderes Flugzeug fliegt deutlich
+    höher über dem Kamm, du hörst es klar auf der Frequenz. Was kann helfen?
+  options:
+    - Es bitten, deine Meldung an den Tower weiterzugeben und die Antwort zurückzureichen.
+    - Den Tower auf der Notfrequenz Guard rufen, weil sie weiter trägt.
+    - Den Notfallcode 7700 einstellen, damit der Tower dich auf dem Radar sieht.
+    - Ohne Meldung in den Luftraum des Towers einfliegen, weil du es versucht hast.
+  answer: 0
+  explain: >-
+    Ein Relais: Wer höher fliegt, hört beide Seiten. Guard trägt nicht weiter als jede andere UHF- oder VHF-Frequenz,
+    und ein Notfallcode ist für Notfälle. In den Luftraum eines Towers fliegst du erst mit Zwei-Wege-Funk.

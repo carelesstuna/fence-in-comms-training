@@ -1,94 +1,24 @@
 ---
 id: m4-l7
 module: g4
-order: 8
-title: Wenn etwas schiefgeht – lost wingman, beide blind, NORDO
-summary: "Anschluss verloren, beide blind, Funk ausgefallen: Was zuerst kommt, was der Lead sagt und wann ein Wingman wieder heran darf."
-minutes: 12
-xp: 100
+order: 9
+title: Wenn etwas schiefgeht – beide blind, NORDO
+summary: "Beide blind, Funk ausgefallen: Wer jetzt führt, wie ihr die Höhen staffelt und wie man sich im Verband ohne Worte verständigt."
+minutes: 9
+xp: 80
 sources:
-  - title: "AFMAN 11-2F-16 Vol. 3 (2020), Abs. 7.9 – Lost Wingman (PDF-S. 42–43)"
   - title: "AFMAN 11-2F-16 Vol. 3 (2020), Abs. 3.12.2 – Loss of Visual (PDF-S. 20)"
   - title: "AFMAN 11-2F-16 Vol. 3 (2020), Abs. 7.6.1 und 7.6.5 – NORDO im Verband und im Anflug (PDF-S. 40–41)"
-  - title: "Korea-BEM (Einsatzhandbuch F-16 der koreanischen Luftwaffe, 2005; liegt Falcon BMS bei) – Lost Wingman"
----
-
-## Der Anschluss ist weg
-
-Im Verband kann es zwei Dinge geben, die den Plan sprengen: Ein Wingman verliert den **Anschluss** – etwa
-in einer Wolke – oder jemandes **Funk fällt aus**. Beide Fälle sind geregelt. Du musst sie nicht
-erfinden, nur kennen.
-
-Beginnen wir mit **:term[lost wingman]**. Die USAF-Vorschrift für die F-16 legt die Reihenfolge fest
-(AFMAN 11-2F-16 V3, Abs. 7.9):
-
-1. **Sicheren Abstand** (englisch *separation*) zu den anderen Flugzeugen herstellen – Wingman, Tanker, wer
-   auch immer in der Nähe fliegt. Erst danach kommt eine eigene Freigabe, die Hindernis- und Verkehrsfreiheit sichert.
-2. **Gleichzeitig** auf Instrumente gehen und den **Lead informieren**.
-3. Der Lead **bestätigt** und gibt dir **Fluglage, Kurs, Höhe und Geschwindigkeit** durch (Fluglage = die Lage seines
-   Flugzeugs im Raum, etwa die Querlage, also die Seitenneigung).
-4. **Wiederanschluss nur mit Erlaubnis des Leads.**
-
-Wie das Wegdrehen genau aussieht, hängt von der Lage ab – im Geradeausflug etwa ein Abbiegen mit
-15 Grad Querlage für 15 Sekunden und danach wieder Kurs halten. Die Einzelheiten (außen in der Kurve,
-innen in der Kurve, im Anflug) findest du auf der Hangar-Karte weiter unten.
-
-:::warn
-Fliegen geht vor Funken. Der Ruf ist kurz, und er kommt **gleichzeitig** mit dem Wegdrehen, nicht danach.
-:::
-
----
-
-## Der Funkspruch
-
-Den Wortlaut des Rufs legt die Vorschrift nicht fest. Belegt ist nur, **dass** du den Lead informierst
-und **was** er dir durchgibt. Die Form unten ist deshalb Praxis (`community`). Als Two meldest du dich
-mit vollem Rufzeichen, denn du funkst von dir aus:
-
-::call{id=m4-lost-wingman}
-
-Der Lead sagt dir seine **Fluglage, seinen Kurs, seine Höhe und seine Geschwindigkeit**. Damit weißt du,
-wo er ist und wie er fliegt – auch wenn du ihn nicht siehst.
-
----
-
-::drill{id=m4-l7-priorities}
-
----
-
-::drill{id=m4-l7-call-two}
-
----
-
-::drill{id=m4-l7-call-lead}
-
----
-
-## Wiederanschluss nur mit Freigabe
-
-Hast du wieder eine sichere Lage und siehst den Lead, ist die Versuchung groß, einfach wieder
-heranzufliegen. Das ist genau falsch: Der Lead weiß nicht, wo du bist. Erst fragst du, dann bekommst du
-die **Freigabe** – oder du bleibst auf Abstand (siehe Funkspruch oben).
-
-:::layer{layer=community}
-„Request rejoin“ und „cleared to rejoin“ sind Praxis, keine Einträge der ATP 1-02.1. Belegt ist nur: Der
-Lead muss den Wiederanschluss erlauben. Im Vierer geht Nummer 4 davon aus, dass Nummer 3 ebenfalls
-getrennt ist.
-:::
-
----
-
-::drill{id=m4-l7-rejoin}
-
----
-
-::hangar{id=lost-wingman}
-
 ---
 
 ## Beide blind
 
-In Lektion 6 hast du „blind“ gelernt: ich sehe dich nicht, plus Höhe auf hundert Fuß. Was passiert, wenn
+Im Verband gibt es zwei Dinge, die den Plan sprengen können: Ihr verliert euch gegenseitig aus den Augen, oder jemandes
+**Funk fällt aus**. Beide Fälle sind geregelt – du musst sie nicht erfinden, nur kennen. Verliert ein Wingman im engen
+Verband in den Wolken den Anschluss, gilt ein eigenes Verfahren, **lost wingman**; das kommt beim Instrumentenflug in
+Modul 5, Lektion 8.
+
+In Lektion 7 hast du „blind“ gelernt: ich sehe dich nicht, plus Höhe auf hundert Fuß. Was passiert, wenn
 **auch der Lead blind** ist?
 
 Beide rufen „blind“ mit der Höhe. Dann ist der **Lead direktiv**: Er weist Höhen und Flugrichtung zu.
@@ -101,8 +31,8 @@ Kommt auf einen „blind“-Ruf keine Antwort, dreht der Rufer von der letzten b
 anderen weg und steigt oder sinkt bei Bedarf; der Lead übernimmt weitere Maßnahmen. In taktischer
 Formation geht die Verantwortung für den Flugweg bei „blind“ oder **padlocked** (Blick fest auf einen
 Gegner gerichtet) auf den Lead über, bis der Wingman wieder Sicht bestätigt (AFMAN 11-2F-16 V3,
-Abs. 3.12.1–3.12.2). Wird der Anschluss danach neu hergestellt, gilt das Lost-Wingman-Verfahren: nur mit
-Freigabe.
+Abs. 3.12.1–3.12.2). Wird der Anschluss danach neu hergestellt, gilt dasselbe wie beim lost wingman: nur mit
+Freigabe des Leads.
 
 ---
 
@@ -159,16 +89,14 @@ eigene Lichtzeichen – auch sie stehen dort.
 ## Merke
 
 :::example
-**Lost wingman: Abstand zuerst, Lead informieren, Lead gibt Fluglage – Kurs – Höhe – Geschwindigkeit,
-Anschluss nur mit Freigabe.**
-
-Beide blind: Der Lead ist direktiv und staffelt die Höhen. NORDO: im Verband innerhalb der Positionsgrenzen
-auffällig manövrieren und Sichtzeichen geben, sonst auf etwa 500 Fuß anrücken und auf das Wingrock warten. Squawk 7600, Haken oder
-Landelicht für das Fangseil.
+**Beide blind:** Der Lead ist direktiv und staffelt die Höhen (500 Fuß, über 5.000 Fuß über Grund 1.000 Fuß), niemand
+fliegt durch die Höhe des anderen. **NORDO:** im Verband innerhalb der Positionsgrenzen auffällig manövrieren und
+Sichtzeichen geben, sonst auf etwa 500 Fuß anrücken und auf das Wingrock warten. Squawk 7600, Haken oder Landelicht für
+das Fangseil. **Wiederanschluss** immer nur mit Freigabe des Leads.
 :::
 
 :::sim{sim=dcs}
-Die KI-Wingmen in DCS kennen weder Lost Wingman noch NORDO-Zeichen. Üben kannst du das nur mit
+Die KI-Wingmen in DCS kennen weder die Höhenstaffelung bei „beide blind“ noch NORDO-Zeichen. Üben kannst du das nur mit
 Menschen über **SRS** – verabrede vorher, wer wann „funkausfall“ spielt, und nimm den Lead dazu.
 :::
 

@@ -774,7 +774,9 @@ describe('Migration v5 → v6 (Lehrplan nach Flugschul-Logik)', () => {
     // … Modul 2 (darin u. a. Roger und Wilco, Readback, Karten) ist trotzdem offen
     expect(progress.unlocked).toContain('g2')
     expect(moduleState(index, p, 'g2')).toBe('available')
-    expect(moduleState(index, p, 'g3')).toBe('done')
+    // Modul 3 hat neue Lektionen (Notruf, verirrt, Funkausfall, Notlandung, Anderen helfen): offen, Guard (m2-l3) bleibt erledigt
+    expect(moduleState(index, p, 'g3')).toBe('available')
+    expect(lessonState(index, p, 'm2-l3')).toBe('done')
     // Rufzeichen (m1-l4) und Funkgeräte (m2-l1) liegen jetzt in Modul 4, Bullseye (m2-l10) in E1: auch die bleiben offen –
     // ebenso Warbirds (Spur W ging nach Modul 2 auf)
     expect(progress.unlocked).toEqual(['g1', 'g2', 'g4', 'z-warbirds', 'e1'])

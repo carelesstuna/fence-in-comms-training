@@ -73,7 +73,7 @@ Deine eigenen Kurse, Frequenzen und Codes sprichst du weiter Ziffer für Ziffer.
 - [Die Karte in deiner Sim lesen](/lesson/m2-l8) (Modul 2): Kurse, dreistellig.
 - [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Zahlen werden zurückgelesen.
 - [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 2): Wind, Sicht, Altimeter, Zulu-Zeit.
-- [Departure](/lesson/m3-l6) (Modul 2): Flight Levels und Squawk.
+- [Departure](/lesson/m3-l6) (Modul 2): Flight Levels.
 - [Kommen alle mit?](/lesson/m4-l2) (Modul 4): Uhrzeiten in Zulu und die Minuten bei ROLEX.
 - [Treibstoff im Verband](/lesson/m4-l4) (Modul 4): Treibstoff in Tausend Pfund.
 - [Anmelden beim AWACS](/lesson/m5-l1) (Modul E1): Höhen taktisch in angels.

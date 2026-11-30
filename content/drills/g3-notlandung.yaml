@@ -1,0 +1,147 @@
+# Übungen für Modul 3 (Guard & Notfälle): Notlandung (g3-notlandung) und Anderen helfen (g3-helfen).
+# Funksprüche in calls/g3-notlandung.yaml, Prüfungsfragen in drills/exam-g3-notlandung.yaml.
+# Die SFO-Übungen gelten nur für einmotorige Jets (Profil-Filter aircraft); ohne Flugzeug im Profil kommen sie für alle.
+
+# ------------------------------------------------------------ g3-notlandung
+- id: g3-notlandung-build-mayday
+  type: build
+  call: g3-mayday-straight-in
+  transmission: 0
+  situation: >-
+    {emerg}. Du bist rund **{nm} NM {dir}** von {af.name} auf **{alt} ft**, aktive Piste **{wx.runway}**. Den Tower hast
+    du eingestellt.
+  prompt: Bau deinen Notruf an den Tower – du willst ohne Platzrunde auf dem kürzesten Weg landen.
+  distractors:
+    - "pan pan, pan pan, pan pan"
+    - minimum fuel
+    - request touch and go
+    - "{af.name} Ground"
+    - request flight following
+    - ready for departure
+  pick: 3
+  explain: >-
+    Mayday – Stelle – Rufzeichen – was los ist – was du willst – wo du bist. Ein Triebwerksausfall ist eine Notlage, also
+    mayday, nicht pan pan; „minimum fuel“ ist gar kein Notfall. „request straight-in“ heißt: ohne Platzrunde gerade in den
+    Endanflug.
+
+- id: g3-notlandung-tap-hear
+  type: pattern-tap
+  prompt: In der Platzrunde ruft ein anderes Flugzeug Mayday. Tippe, wo du es suchen musst.
+  side: any
+  atc: tower
+  from: other
+  hear:
+    - at: downwind
+      call: g3-mayday-downwind
+      explain: >-
+        „… downwind runway …“: im Gegenanflug, parallel zur Piste, auf der Seite, die „left“ oder „right“ nennt. Wer
+        dahinter fliegt, macht Platz und folgt den Anweisungen des Towers.
+    - at: base
+      call: g3-mayday-base
+      explain: >-
+        „… base runway …“: im Queranflug, quer vor dem Anfang der Piste – gleich im Endanflug. Wer selbst im Endanflug ist,
+        rechnet jetzt mit einem Durchstarten.
+    - at: final
+      call: g3-mayday-final
+      explain: >-
+        „final runway …“: im Endanflug, direkt vor der Piste. Wer am Rollhalt steht, bleibt dort, bis die Landung vorbei ist.
+  explain: >-
+    Der Notruf nennt die Stelle in der Runde mit ihrem Namen – so wissen alle auf der Frequenz, wo sie schauen und wem sie
+    ausweichen müssen.
+
+- id: g3-notlandung-keys-match
+  type: match
+  aircraft: [f16, f86, mig15, mig21, ajs37, mirage-f1, modern-other, cw-other]
+  prompt: Flameout-Anflug mit einem einmotorigen Jet – ordne die Punkte und Meldungen zu.
+  pairs:
+    - [High Key, "Über der Piste, etwa ein Drittel hinter ihrem Anfang – der Einstieg in die Spirale"]
+    - [Low Key, "Im Gegenanflug, querab der Stelle, an der du aufsetzen würdest"]
+    - [Base Key, "In der Mitte der Kurve in den Endanflug – hier meldest du „gear down“"]
+    - ["„… mile simulated flameout final“", "Meldung im geraden Endanflug beim straight-in SFO"]
+  explain: >-
+    High Key, Low Key und Base Key gliedern die Spirale über dem Platz (FAA JO 7110.65, 3-10-13). Gemeldet werden mindestens
+    alle drei, am Base Key mit Fahrwerk und Absicht (AFMAN 11-2F-16 V3, 7.11.2.4).
+
+- id: g3-notlandung-base-key
+  type: call
+  call: g3-sfo
+  transmission: 6
+  aircraft: [f16, f86, mig15, mig21, ajs37, mirage-f1, modern-other, cw-other]
+  situation: >-
+    Du übst mit einem einmotorigen Jet einen simulierten Triebwerksausfall über {af.name}. Beide Meldepunkte davor hast du
+    gemeldet, die Freigabe des Towers ist da. Jetzt bist du in der Mitte der Kurve in den Endanflug, das Fahrwerk ist draußen.
+  prompt: Melde dich beim Tower.
+  hint: Rufzeichen – Punkt – Fahrwerk – Absicht
+  explain: >-
+    „Base Key, gear down“ und die Absicht – beim SFO ein Low Approach, denn aus einem geübten Flameout-Anflug setzt man
+    nicht auf (AFMAN 11-2F-16 V3, 7.11.2.3–7.11.2.4).
+
+# ------------------------------------------------------------ g3-helfen
+- id: g3-helfen-build-relay
+  type: build
+  call: g3-relay
+  transmission: 1
+  situation: >-
+    Du fliegst hoch über einem Kamm. Unter dir ruft ein anderes Flugzeug {af.name} Approach – Approach antwortet nicht, du
+    hast den Ruf aber klar verstanden.
+  prompt: Gib die Meldung an Approach weiter.
+  distractors:
+    - "{af.name} Tower"
+    - "mayday, mayday, mayday"
+    - request flight following
+    - say again
+    - "relay to {oth} {othNum|spoken} one"
+  pick: 3
+  explain: >-
+    Erst wer du bist, dann wessen Meldung es ist, dann die Angaben des anderen – genau so, wie sie gefunkt wurden. Ohne
+    „relay from …“ hielte Approach die Position für deine.
+
+- id: g3-helfen-silence
+  type: call
+  call: g3-distress-heard
+  expect: silence
+  show: 2
+  situation: >-
+    Du fliegst auf der Frequenz von {af.name} Approach und wolltest gerade um Flight Following bitten. Da hörst du das hier.
+  prompt: Was funkst du jetzt?
+  explain: >-
+    Nichts. Ein Mayday hat absoluten Vorrang, und die gerufene Stelle hat geantwortet – sie führt den Notfunk. Du hörst
+    weiter zu, bis klar ist, dass geholfen wird, und bittest später um dein Flight Following (ICAO Annex 10, 5.3.2.4).
+
+- id: g3-helfen-build-mayday-relay
+  type: build
+  call: g3-mayday-relay
+  transmission: 1
+  situation: >-
+    Ein anderes Flugzeug hat eben Mayday gerufen. {af.name} Approach hat nicht geantwortet, auch nach ein paar Sekunden
+    nicht – du hast den Notruf aber klar verstanden.
+  prompt: Gib den Notruf an Approach weiter.
+  distractors:
+    - "pan pan, pan pan, pan pan"
+    - stop transmitting
+    - request straight-in
+    - "{af.name} Tower"
+    - say again
+  pick: 3
+  explain: >-
+    Auch weitergegeben beginnt der Notruf mit Mayday. Der entscheidende Teil ist „relaying mayday from …“: Nicht du bist in
+    Not, sondern das andere Flugzeug (ICAO Annex 10, 5.3.2.1.1). Danach dessen Angaben, so wie sie gefunkt wurden.
+
+- id: g3-helfen-build-elt
+  type: build
+  call: g3-elt-report
+  transmission: 0
+  situation: >-
+    Auf **{gf}** hörst du den Heulton eines Notsenders. Zum ersten Mal kam er rund **{d1} NM {dir1}** von {af.name}, am
+    lautesten war er rund **{d2} NM {dir2}**. Du fliegst auf **{alt} ft**.
+  prompt: Melde den Notsender bei Approach.
+  distractors:
+    - "{af.name} Tower"
+    - request flight following
+    - stop transmitting
+    - radio check
+    - say again
+  pick: 3
+  explain: >-
+    Was du hörst und auf welcher Frequenz, wo zuerst, wo am stärksten, in welcher Höhe – das verlangt die FAA (AIM 6-2-4).
+    Wo das Signal verschwindet, meldest du nach.

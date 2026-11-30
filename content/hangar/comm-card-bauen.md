@@ -11,12 +11,13 @@ sources:
 Eine Comm Card ist nichts anderes als eine Tabelle – aber sie muss **in der Reihenfolge des Flugs**
 gebaut sein, nicht alphabetisch.
 
-**Spalten, die sich bewährt haben:**
+**Spalten, die sich bewährt haben** – englisch wie auf echten Comm Cards: Kanal (Chan), Netz oder Stelle, Frequenz,
+Funkgerät (Radio) und wann du sie brauchst (When):
 
-| Kanal | Netz / Stelle | Frequenz | Gerät | Wann |
+| Chan | Net / Station | Freq | Radio | When |
 |---|---|---|---|---|
-| 2 | Platz Ground | 2xx.xx | UHF | Anlassen, Rollen |
-| 3 | Platz Tower | 2xx.xx | UHF | Rollhalt bis Abflug |
+| 2 | Home Ground | 2xx.xx | UHF | Start-up, taxi |
+| 3 | Home Tower | 2xx.xx | UHF | Hold short to departure |
 | … | … | … | … | … |
 
 **Tipps:**

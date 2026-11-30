@@ -26,13 +26,13 @@ vars:
   pb: { number: bearing }
   pr: { oneOf: [{ text: "25", spoken: twenty-five }, { text: "40", spoken: forty }, { text: "55", spoken: fifty-five }] }
 kneeboard:
-  title: "Comm Card {flight} – Alarmrotte"
+  title: "Comm Card {flight} – Scramble"
   rows:
-    - { label: "Leitstelle (GCI)", value: "{gci}" }
-    - { label: "Leitstelle – Kanal", value: "{gch}" }
-    - { label: "Leitstelle – Frequenz (VHF)", value: "{gf}" }
-    - { label: "Tower – Kanal", value: "B" }
-    - { label: "Auftrag", value: "Alarmrotte – Start auf Befehl der Leitstelle" }
+    - { label: "GCI", value: "{gci}" }
+    - { label: "GCI – channel", value: "{gch}" }
+    - { label: "GCI – freq (VHF)", value: "{gf}" }
+    - { label: "Tower – channel", value: "B" }
+    - { label: "Tasking", value: "alert pair – scramble on GCI order" }
   where:
     dcs: >-
       Missionsbriefing bzw. Comm Card im Kneeboard. In P-51D, P-47D, Spitfire und Mosquito drückst du den Kanalknopf
@@ -118,7 +118,7 @@ steps:
           - { text: tally, role: brevity }
     explain: >-
       TALLY – Gegner in Sicht. „Tally-ho“ ist das alte RAF-Wort, CONTACT meint das eigene Radar, VISUAL ein
-      eigenes Flugzeug. Was im Luftkampf weiter passiert, übt das später geplante Modul E2 (Luftkampf im Verband).
+      eigenes Flugzeug. Was im Luftkampf weiter passiert, übt Modul E2, Lektion 5.
 
   - stage: Heimweg
     place: Auf dem Heimweg

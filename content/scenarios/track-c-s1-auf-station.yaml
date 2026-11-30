@@ -29,7 +29,7 @@ vars:
       - { text: "4 Mk-82, 2 Maverick, 30 mm", spoken: "four Mk-82, two Maverick, thirty millimeter" }
   playtime: { number: playtime, range: [40, 90], step: 10 }
 kneeboard:
-  title: "Line-up-Card {flight} – CAS"
+  title: "Line-up Card {flight} – CAS"
   rows:
     - { label: "AWACS", value: "{awacs}" }
     - { label: "AWACS (UHF)", value: "{aw}" }
@@ -37,7 +37,7 @@ kneeboard:
     - { label: "JTAC (VHF-FM)", value: "{fm}" }
     - { label: "Flight", value: "{flightSize}× A-10C" }
     - { label: "IP", value: "{cas.ip}" }
-    - { label: "Bewaffnung (Flight)", value: "{ord}" }
+    - { label: "Ordnance (flight)", value: "{ord}" }
     - { label: "Playtime", value: "{playtime}" }
   where:
     dcs: "Missionsbriefing bzw. Kneeboard der Mission. In der A-10C stellst du den JTAC am VHF-FM-Gerät ein."

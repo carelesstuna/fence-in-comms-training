@@ -305,6 +305,10 @@ export interface ResolvedScenarioStep {
   silence: boolean
   /** Mitschreiben (9-Line/5-Line) aus dem, was in diesem Schritt zu hören ist. */
   decode?: { format: 'nineline' | 'fiveline'; fields: NineLineField[]; area: CasArea }
+  /** Vorbereitung ohne Funk: Felder ausfüllen, optional mit einer Karte als Vorlage. */
+  form?: { prompt: string; chart?: ChartData; fields: FormField[] }
+  /** Ab diesem Schritt eine andere Skizze (z. B. am Zielplatz). */
+  sketch?: ScenarioSketch
   reply: ResolvedTransmission[]
   explain?: string
   /** Im Checkride: Fehler in diesem Schritt sind kritisch. */
@@ -327,6 +331,8 @@ export interface ResolvedScenario {
   title: string
   summary: string
   self: SelfCallsign
+  /** Rufzeichen für die Rahmenleiste, wenn das Szenario ein anderes nennt (`self`, z. B. die Side Number). */
+  selfLabel?: string
   steps: ResolvedScenarioStep[]
   sketch?: ScenarioSketch
   kneeboard?: ResolvedKneeboard

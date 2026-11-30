@@ -83,7 +83,11 @@ export type LessonStep =
   /** `series`: Serie mit neu gewürfelten Werten (`::drill{id=… series}`), siehe core/drills/series.ts. */
   | { kind: 'drill'; drillId: string; series?: SeriesSpec }
   | { kind: 'hangar'; cardId: string }
-  | { kind: 'scenario'; scenarioId: string }
+  /**
+   * `pick`: mehrere Szenarien zur Auswahl (`::scenario{pick=a,b,c}`) – der Lektionsspieler würfelt je Durchlauf eines;
+   * `scenarioId` ist dann das erste.
+   */
+  | { kind: 'scenario'; scenarioId: string; pick?: string[] }
 
 export interface Lesson extends LessonMeta {
   steps: LessonStep[]
@@ -340,7 +344,9 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
       } else if (directive?.name === 'hangar') {
         steps.push({ kind: 'hangar', cardId: directive.attributes.id ?? '' })
       } else if (directive?.name === 'scenario') {
-        steps.push({ kind: 'scenario', scenarioId: directive.attributes.id ?? '' })
+        const pick = (directive.attributes.pick ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+        if (pick.length && directive.attributes.id) errors.push({ file, message: '::scenario: entweder id oder pick, nicht beides' })
+        steps.push(pick.length ? { kind: 'scenario', scenarioId: pick[0], pick } : { kind: 'scenario', scenarioId: directive.attributes.id ?? '' })
       } else {
         // Übung, Hangar-Karte und Szenario stehen allein auf ihrer Seite – mitten im Text würden sie nie angezeigt
         for (const d of findDirectives(page)) {
@@ -511,8 +517,10 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
       if (step.kind === 'hangar' && !hangar.has(step.cardId)) {
         errors.push({ file: lesson.file, message: `Hangar-Karte "${step.cardId}" existiert nicht` })
       }
-      if (step.kind === 'scenario' && !scenarios.has(step.scenarioId)) {
-        errors.push({ file: lesson.file, message: `Szenario "${step.scenarioId}" existiert nicht` })
+      if (step.kind === 'scenario') {
+        for (const id of step.pick ?? [step.scenarioId]) {
+          if (!scenarios.has(id)) errors.push({ file: lesson.file, message: `Szenario "${id}" existiert nicht` })
+        }
       }
       if (step.kind === 'read') checkMarkdown(step.markdown, lesson.file, undefined)
     }
@@ -671,6 +679,9 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
         if (spec.sameMap !== undefined && (spec.pool !== 'airfields' || kinds.get(spec.sameMap) !== 'airfields')) {
           errors.push({ file, message: `${where}: sameMap "${spec.sameMap}" braucht pool: airfields und eine vorher definierte Flugplatz-Variable` })
         }
+        if (spec.neighbor && spec.pool !== 'airfields') {
+          errors.push({ file, message: `${where}: neighbor gibt es nur bei pool: airfields` })
+        }
         kinds.set(name, spec.pool)
       }
       if ('distinctFrom' in spec) {
@@ -698,7 +709,9 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
           errors.push({ file, message: `${where}: derive ${spec.derive} braucht "of"` })
         }
         for (const r of refs) {
-          if (!seen.includes(r) && !BUILTIN_VARS.includes(r as never)) errors.push({ file, message: `${where}: derive-Quelle "${r}" muss vor "${name}" definiert sein` })
+          // „from“ darf ein Unterfeld nennen („apc.course“); dann muss die Variable davor stehen
+          const base = r.split('.')[0]
+          if (!seen.includes(base) && !BUILTIN_VARS.includes(base as never)) errors.push({ file, message: `${where}: derive-Quelle "${r}" muss vor "${name}" definiert sein` })
         }
       }
       if ('geo' in spec) kinds.set(name, 'geo')
@@ -1000,7 +1013,7 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
         checkMore(seg.more, file, `${where}, „${seg.text}“`)
       }
     }
-    texts.push(sc.place ?? '')
+    texts.push(sc.place ?? '', sc.self ?? '')
     if (!sc.place && !sc.steps[0]?.place) errors.push({ file, message: `${where}: Ort fehlt (place am Szenario oder am ersten Schritt)` })
     sc.steps.forEach((st, i) => {
       texts.push(st.stage, st.situation ?? '', st.task ?? '', st.place ?? '', st.freq ?? '', st.explain ?? '')
@@ -1025,6 +1038,13 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
         if (st.you || st.silence) errors.push({ file, message: `${where}, Schritt ${i + 1}: decode schließt you und silence aus` })
       }
       if (st.tune) texts.push(st.tune.name, st.tune.freq, st.tune.channel ?? '', ...Object.values(st.tune.where ?? {}))
+      if (st.form) {
+        texts.push(st.form.prompt, ...st.form.fields.flatMap((fl) => [fl.label, ...fl.accept, fl.placeholder ?? '']))
+        const ch = st.form.chart ? sc.vars?.[st.form.chart] : undefined
+        if (st.form.chart && !(ch && 'chart' in ch)) errors.push({ file, message: `${where}, Schritt ${i + 1}: form.chart "${st.form.chart}" ist keine Karten-Variable` })
+        if (st.you || st.silence || st.decode) errors.push({ file, message: `${where}, Schritt ${i + 1}: form schließt you, silence und decode aus` })
+        if (!st.task) errors.push({ file, message: `${where}, Schritt ${i + 1}: Auftrag fehlt (task) – was sollst du eintragen?` })
+      }
     })
     const kb = sc.kneeboard
     if (kb) {
@@ -1043,27 +1063,36 @@ export function buildContentIndex(rawFiles: Record<string, string>): BuildResult
     }
     if (sc.steps.some((st) => st.tune) && !kb) errors.push({ file, message: `${where}: Schritte mit tune brauchen ein kneeboard – sonst gibt es nichts zum Nachschlagen` })
     for (const t of texts) checkPlaceholders(t, sc.vars, file, where)
-    if (sc.sketch) {
-      const af = sc.vars?.[sc.sketch.airfield]
-      if (!af || !('pool' in af) || af.pool !== 'airfields') errors.push({ file, message: `${where}: sketch.airfield "${sc.sketch.airfield}" muss eine Flugplatz-Variable sein` })
-      const wx = sc.sketch.weather ? sc.vars?.[sc.sketch.weather] : undefined
-      if (sc.sketch.weather && (!wx || !('weather' in wx))) errors.push({ file, message: `${where}: sketch.weather "${sc.sketch.weather}" muss eine Wetter-Variable sein` })
-      const pattern = sc.sketch.kind === 'pattern'
-      if (!pattern && (sc.sketch.variant || sc.sketch.side || sc.sketch.atc)) {
-        errors.push({ file, message: `${where}: sketch.variant, sketch.side und sketch.atc gelten nur mit kind: pattern` })
+    // Skizze am Szenario und an einzelnen Schritten (ab dort gültig): Variablen prüfen, Positionen gegen die gerade gültige Skizze
+    const checkSketch = (sk: NonNullable<typeof sc.sketch>, at: string) => {
+      const af = sc.vars?.[sk.airfield]
+      if (!af || !('pool' in af) || af.pool !== 'airfields') errors.push({ file, message: `${at}: sketch.airfield "${sk.airfield}" muss eine Flugplatz-Variable sein` })
+      const wx = sk.weather ? sc.vars?.[sk.weather] : undefined
+      if (sk.weather && (!wx || !('weather' in wx))) errors.push({ file, message: `${at}: sketch.weather "${sk.weather}" muss eine Wetter-Variable sein` })
+      if (sk.kind !== 'pattern' && (sk.variant || sk.side || sk.atc)) {
+        errors.push({ file, message: `${at}: sketch.variant, sketch.side und sketch.atc gelten nur mit kind: pattern` })
       }
-      sc.steps.forEach((st, i) => {
-        if (!st.pos) return
-        const problem = pattern
-          ? patternPosProblem(st.pos, sc.sketch!.variant ?? 'rect')
+    }
+    if (sc.sketch) checkSketch(sc.sketch, where)
+    let active = sc.sketch
+    sc.steps.forEach((st, i) => {
+      if (st.sketch) {
+        checkSketch(st.sketch, `${where}, Schritt ${i + 1}`)
+        active = st.sketch
+      }
+      if (!st.pos) return
+      if (!active) {
+        errors.push({ file, message: `${where}, Schritt ${i + 1}: Schritte mit pos brauchen eine Skizze (sketch)` })
+        return
+      }
+      const problem =
+        active.kind === 'pattern'
+          ? patternPosProblem(st.pos, active.variant ?? 'rect')
           : (SKETCH_POSITIONS as readonly string[]).includes(st.pos)
             ? null
             : `Position "${st.pos}" gibt es in der Platzskizze nicht (erlaubt: ${SKETCH_POSITIONS.join(', ')}; Platzrunden-Positionen mit sketch.kind: pattern)`
-        if (problem) errors.push({ file, message: `${where}, Schritt ${i + 1}: ${problem}` })
-      })
-    } else if (sc.steps.some((st) => st.pos)) {
-      errors.push({ file, message: `${where}: Schritte mit pos brauchen eine Skizze (sketch)` })
-    }
+      if (problem) errors.push({ file, message: `${where}, Schritt ${i + 1}: ${problem}` })
+    })
   }
 
   for (const a of airfields) {

@@ -95,8 +95,8 @@ kommt die Drehrichtung dazu.
 :::tip
 Nicht jede Stelle will einen Readback. Im eigenen Flight quittierst du eine Anweisung des Leads nur mit
 deiner Nummer: „Two“ heißt „verstanden, mache ich“. Für Bodenziele und den Flugzeugträger gibt es
-eigene Regeln: für Bodenziele mit dem JTAC in Modul E3, für den Flugzeugträger im später geplanten Modul Z4
-(Trägerbetrieb).
+eigene Regeln: für Bodenziele mit dem JTAC in Modul E3, für den Flugzeugträger in
+Modul Z4, Lektion 2 (Marshal-Zuweisung).
 :::
 
 ---

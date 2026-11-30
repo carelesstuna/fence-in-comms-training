@@ -1,0 +1,278 @@
+# Modul Z4, Checkride (z-traeger-checkride), Variante Case I – für Hornet und Tomcat. Die Lektion würfelt mit
+# ::scenario{pick=…} zwischen diesem und den Case-III-Szenarien (z-traeger-s2-case3-hornet, z-traeger-s3-case3-tomcat),
+# bevorzugt die, die zum Profil passen. Der Typ im Ball Call kommt aus dem Flugzeug-Pool (Hornet oder Tomcat, bevorzugt aus
+# dem Profil).
+#
+# Ablauf (du bist Lead eines Zweierflights): Marshal einstellen → Check-in → Quittung → bei 10 NM „see you at ten“ → „update
+# state, go tower“ → Tower einstellen → overhead (DCS-Wortlaut) → „your signal is Charlie“ → Quittung → Break (schweigen) →
+# Ball Call → „roger ball“ → LSO-Befehl (schweigen) → „wave off, foul deck“ (schweigen) → Two landet (schweigen) → zweiter
+# Ball Call → „roger ball“.
+# Quellen: CNATRA P-1211 (Check-in, see you at ten, Signal Charlie, Ball Call, Waveoff), DCS Supercarrier Guide S. 63–70
+# (Wortlaute von Marshal und Tower, Break ohne Funk), ATP 1-02.1 (CHARLIE, HOLDING HANDS, MOTHER).
+id: z-traeger-s1-case1
+title: "Case I an der {carrier.short}"
+summary: Als Lead zurück an Bord bei gutem Wetter – Marshal, see you at ten, Charlie, ein Break ohne Funk, der Ball Call, ein Wave-off wegen Foul Deck und der zweite Anflug.
+layer: community
+aircraft: [fa18, f14]
+self: "{modex}"
+sources:
+  - title: "CNATRA P-1211 Carrier Qualification – Marshal Procedures (Case I), Ball Call, Touch and Go/Bolter"
+    url: http://navyflightmanuals.tpub.com/P-1211/index.htm
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021) – CHARLIE, HOLDING HANDS, MOTHER"
+    url: https://www.alssa.mil/MTTPs/Brevity/
+  - title: "DCS Supercarrier Operations Guide – Case I Recovery, S. 63–70 (liegt DCS bei)"
+vars:
+  carrier: { pool: carriers }
+  ac: { pool: aircraft, where: { service: usn } }
+  modex: { number: modex }
+  modex2: { derive: offset, from: modex, add: 1 }
+  rad: { number: bearing }
+  dme: { number: distance, range: [30, 45] }
+  ang: { int: [14, 22] }
+  low: { number: fuel, range: [5.6, 7.0] }
+  d: { oneOf: ["0.3", "0.5", "0.7"] }
+  hi: { derive: sum, of: [low, d], kind: fuel }
+  low2: { derive: offset, from: low, add: -0.4 }
+  low3: { derive: offset, from: low, add: -0.8 }
+  f1: { derive: offset, from: low, add: -1.1 }
+  f2: { derive: offset, from: low, add: -1.6 }
+  f3: { derive: offset, from: low, add: -1.3 }
+  hold: { int: [2, 4] }
+  altim: { number: altimeter }
+  mf: { number: uhf }
+  mch: { number: channel }
+  tf: { number: uhf, distinctFrom: [mf] }
+  tch: { number: channel, distinctFrom: [mch] }
+place: "Rückkehr zur {carrier.short}"
+kneeboard:
+  title: "Comm Card {flight} – Return to {carrier.short}"
+  rows:
+    - { label: Carrier, value: "{carrier.name} ({carrier.hull}), callsign Mother" }
+    - { label: Side numbers, value: "{modex} (you), {modex2} (wingman)" }
+    - { label: Marshal, value: "{mf} · Ch {mch}" }
+    - { label: Tower / Paddles, value: "{tf} · Ch {tch}" }
+    - { label: TACAN, value: "{carrier.tacan}" }
+    - { label: Recovery, value: "Case I, stack: angels {hold}" }
+  where:
+    dcs: "Missionsbriefing bzw. Kneeboard: Frequenz, TACAN und ICLS des Trägers. Die KI-Flugsicherung von DCS nutzt für Marshal, Tower und LSO eine einzige Frequenz – mit menschlichen Lotsen über SRS sind es oft getrennte, so wie hier."
+    bms: "Briefing bzw. Comm Ladder: Mother auf der Anflugfrequenz des Schiffs, Paddles auf der Tower-Frequenz."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Frequenzen kommen aus dem Briefing."
+steps:
+  # ------------------------------------------------------------ Marshal
+  - stage: Marshal
+    tune: { name: Marshal, freq: "{mf}", channel: "{mch}" }
+    situation: >-
+      Ihr seid zu zweit auf dem Rückweg zum Schiff und innerhalb von 50 NM. Dein TACAN zeigt dich auf dem Radial **{rad}** in
+      **{dme} NM**, ihr fliegt in **{ang}.000 ft**. Du hast **{hi}**, dein Wingman ({modex2}) meldet **{low}** (Tausend Pfund).
+    task: Stell Marshal ein und melde den Flight an.
+    you:
+      mode: type
+      hint: Marshal – Side Number – Anzahl – Position vom Schiff – angels – low state
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Marshal, role: addressee, critical: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: flight of two, role: info, critical: true, alt: ["two {ac.radio}s", "flight of two {ac.radio}s"] }
+          - text: "mother's {rad|spoken} for {dme|spoken}"
+            role: position
+            critical: true
+            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+          - { text: "angels {ang|spoken}", role: value, critical: true }
+          - { text: "low state {low|spoken}", role: value, critical: true, alt: ["state {low|spoken}"] }
+          - { text: "holding hands with {modex2|spoken}", role: info, optional: true, free: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: Case I recovery, role: info }
+          - { text: "expected BRC {carrier.brc|spoken}", role: value }
+          - { text: "altimeter {altim|spoken}", role: value }
+          - { text: report see me at ten, role: instruction }
+    explain: >-
+      Side Number, Anzahl, Position **vom** Schiff, angels und der **niedrigste** Stand im Flight ({low}) – Reihenfolge nach
+      CNATRA P-1211. „holding hands with {modex2|spoken}“ darf dabei sein.
+
+  - stage: Marshal
+    situation: Marshal hat geantwortet. Den Höhenmesser hast du eingestellt.
+    task: Quittiere die Antwort.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "altimeter {altim|spoken}", role: value, optional: true, free: true }
+    explain: Kurz mit der Side Number – BRC und Höhenmesser musst du nicht zurücklesen (DCS Supercarrier Guide S. 64).
+
+  # ------------------------------------------------------------ See you at ten
+  - stage: See you
+    place: "Anflug auf die {carrier.short}"
+    situation: >-
+      Ihr seid auf eurer Etage für den Stack, etwa 10 NM vor dem Schiff – und jetzt siehst du es.
+    task: Melde es Marshal.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: see you at ten, role: info, critical: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "update state, go tower", role: instruction }
+    explain: Der Lead meldet für den Flight, sobald er das Schiff sieht (CNATRA P-1211).
+
+  - stage: See you
+    situation: Niedrigster Stand im Flight jetzt **{low2}** (Tausend Pfund).
+    task: Antworte Marshal.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "state {low2|spoken}", role: value, critical: true, alt: ["{low2|spoken}", "low state {low2|spoken}"] }
+    explain: Treibstoff und dann zum Tower – so läuft es im DCS-Funkmenü (Supercarrier Guide S. 64).
+
+  # ------------------------------------------------------------ Stack und Charlie
+  - stage: Charlie
+    tune: { name: Tower, freq: "{tf}", channel: "{tch}" }
+    place: Im Stack
+    situation: >-
+      Ihr kreist auf eurer Etage im Stack über dem Schiff, keine 3 NM entfernt. Niedrigster Stand jetzt **{low3}**.
+    task: Stell den Tower ein und melde dich über dem Schiff.
+    you:
+      mode: type
+      hint: Tower – Side Number – über dem Schiff – Höhe – low state
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Tower, role: addressee, critical: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: overhead, role: position, critical: true }
+          - { text: "angels {hold|spoken}", role: value, critical: true }
+          - { text: flight of two, role: info, optional: true, alt: ["holding hands with {modex2|spoken}"] }
+          - { text: "low state {low3|spoken}", role: value, critical: true, alt: ["state {low3|spoken}"] }
+    reply:
+      - speaker: Tower
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: Tower, role: callsign }
+          - { text: roger, role: proword }
+          - { text: "BRC is {carrier.brc|spoken}", role: value }
+          - { text: your signal is Charlie, role: instruction }
+    explain: >-
+      So meldet sich der Flight im DCS-Funkmenü dicht über dem Schiff (Supercarrier Guide S. 66). CHARLIE heißt: Ihr dürft
+      landen (ATP 1-02.1) – runter auf 800 ft zum Initial.
+
+  - stage: Charlie
+    situation: Der Tower hat euch das Charlie gegeben.
+    task: Quittiere.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+
+  # ------------------------------------------------------------ Break und Groove
+  - stage: Break
+    place: Initial
+    situation: >-
+      Ihr kommt in 800 ft über das Initial knapp rechts am Schiff vorbei. Vor dem Bug ziehst du in die Linkskurve, dein Wingman
+      folgt 15 Sekunden später. Im Downwind gehst du auf 600 ft, Fahrwerk, Klappen, Haken.
+    task: Reagiere auf die Lage.
+    silence: true
+    explain: >-
+      Im Break und in der Runde wird nicht gefunkt – im Groove landet vielleicht gerade jemand. Der nächste Funkspruch ist der
+      Ball Call (DCS Supercarrier Guide).
+
+  - stage: Groove
+    place: Im Groove
+    situation: >-
+      Du fliegst eine **{ac.type}**, rollst hinter dem Schiff in den Groove aus und siehst den Ball. Treibstoff: **{f1}**
+      (Tausend Pfund).
+    task: Gib deinen Ball Call.
+    you:
+      mode: type
+      hint: Side Number – Typ – Ball – Treibstoff
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "{ac.radio}", role: info, critical: true }
+          - { text: ball, role: info, critical: true }
+          - { text: "{f1|spoken}", role: value, critical: true, alt: ["state {f1|spoken}"] }
+          - { text: auto, role: info, optional: true, alt: [manual] }
+    reply:
+      - speaker: Paddles
+        segments:
+          - { text: roger ball, role: proword }
+    explain: Side Number, Typ, Ball, Treibstoff (CNATRA P-1211). „Roger ball“ ist deine Landefreigabe.
+
+  - stage: Groove
+    situation: In der Mitte des Groove sackst du etwas unter den Gleitpfad.
+    task: Reagiere auf den LSO.
+    hear:
+      - speaker: Paddles
+        segments:
+          - { text: power, role: instruction }
+    silence: true
+    explain: Ein Befehl des LSO – du gibst Leistung und antwortest nicht. Jede Quittung blockiert den nächsten Call (CNATRA P-1211).
+
+  - stage: Wave-off
+    situation: Dicht vor dem Heck blinken neben dem Ball plötzlich die roten Lichter.
+    task: Reagiere.
+    hear:
+      - speaker: Paddles
+        segments:
+          - { text: "wave off, wave off, wave off", role: instruction }
+          - { text: foul deck, role: info }
+    silence: true
+    explain: >-
+      Wave-off ist Pflicht: volle Leistung, Bremsklappen ein, die schräge Landebahn hinauf, am Bug parallel zur BRC – ohne
+      Funk. „Foul deck“: Die Landebahn war nicht frei, das zählt nicht gegen dich (CNATRA P-1211). Danach gehst du auf 600 ft
+      zurück in die Runde.
+
+  - stage: Wave-off
+    place: Runde am Schiff
+    situation: Du fliegst wieder im Downwind, mit Abstand hinter deinem Wingman, der jetzt vor dir landet.
+    task: Reagiere auf den Funkverkehr.
+    hear:
+      - speaker: "{modex2}"
+        segments:
+          - { text: "{modex2|spoken}", role: callsign }
+          - { text: "{ac.radio}", role: info }
+          - { text: ball, role: info }
+          - { text: "{f3|spoken}", role: value }
+      - speaker: Paddles
+        segments:
+          - { text: roger ball, role: proword }
+    silence: true
+    explain: Das ist der Anflug deines Wingman – du hörst zu und schweigst.
+
+  - stage: Groove
+    place: Im Groove
+    situation: >-
+      Zweiter Anflug. Du rollst wieder im Groove aus und siehst den Ball. Treibstoff jetzt: **{f2}** (Tausend Pfund).
+    task: Gib deinen Ball Call.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "{ac.radio}", role: info, critical: true }
+          - { text: ball, role: info, critical: true }
+          - { text: "{f2|spoken}", role: value, critical: true, alt: ["state {f2|spoken}"] }
+          - { text: auto, role: info, optional: true, alt: [manual] }
+    reply:
+      - speaker: Paddles
+        segments:
+          - { text: roger ball, role: proword }
+    explain: >-
+      Derselbe Ball Call mit dem neuen Treibstoff – nach dem Wave-off ist es weniger geworden. Beim Aufsetzen volle Leistung,
+      dann hält dich das Seil. Willkommen an Bord.

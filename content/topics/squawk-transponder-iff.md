@@ -98,11 +98,15 @@ SPADES heißt nicht „Feind“. Vielleicht hat nur jemand den Transponder falsc
 
 - [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Der Squawk gehört zu den Dingen, die du zurückliest.
 - [Guard](/lesson/m2-l3) (Modul 3): Wer abgefangen wird, stellt 7700 ein.
-- [Ground](/lesson/m3-l3) (Modul 2): Der Squawk steht in der IFR-Freigabe.
+- [Funkausfall unter VFR](/lesson/g3-funkausfall) (Modul 3): 7600, und mit der Ident-Taste antworten, wenn nur der Sender
+  schweigt.
+- [Die IFR-Freigabe](/lesson/g5-freigabe) (Modul 5): Der Squawk steht in der Streckenfreigabe.
 - [Am Bahnende](/lesson/m3-l4) (Modul 2): IFF ist Teil der Checkliste vor dem Start.
-- [Departure](/lesson/m3-l6) (Modul 2): ein Squawk für den ganzen Flight.
+- [Am Boden und beim Start als Flight](/lesson/g4-boden) (Modul 4): ein Squawk für den ganzen Flight.
+- [Flight Following – unterwegs mit Radar](/lesson/g2-flight-following) (Modul 2): squawk, ident und squawk VFR.
 - [Fence in, fence out](/lesson/m4-l3) (Modul E1): IFF auf die Einstellung aus dem Briefing.
-- [Wenn etwas schiefgeht](/lesson/m4-l7) (Modul 4): 7600 bei Funkausfall.
+- [Wenn etwas schiefgeht](/lesson/m4-l7) (Modul 4): 7600 bei Funkausfall im Verband.
+- [Durchstarten und Funkausfall unter IFR](/lesson/g5-lost-comms) (Modul 5): 7600 und die Regel für die Wolken.
 - [Declare](/lesson/m5-l5) (Modul E1): PAINTS, SPADES und SQUAWKING.
 
 Die KI-Lotsen von DCS und BMS achten laut Modul 2 nicht auf den Transponder. Bei menschlichen Lotsen und beim

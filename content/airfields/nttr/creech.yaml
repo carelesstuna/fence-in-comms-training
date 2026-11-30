@@ -6,7 +6,7 @@ elevationFt: 3126
 runways: ["13/31", "08/26"]
 atc: { uhf: 360.6, vhf: 118.3 }
 tacan: 87X
-ils: "ILS 08: 108.70 (ICRR) – zweites ILS: RWY 13 auf 108.50 (ICRS)"
+ils: "ILS 08: 108.70 (ICRR) · ILS 13: 108.50 (ICRS)"
 verified: dcs-data
 notes:
   - Real Heimat von Drohnen-Staffeln (RPA) – gemischter Verkehr.

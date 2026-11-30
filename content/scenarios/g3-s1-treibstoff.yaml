@@ -1,0 +1,173 @@
+# Modul 3, Checkride (g3-checkride), Notlage „Treibstoff“: Auf dem Weg zum Zielplatz wird der Treibstoff knapp –
+# erst minimum fuel, dann wegen einer Verzögerung mayday fuel, straight-in und Landung.
+# Wortlaut wie in den Funksprüchen g3-minimum-fuel und g3-mayday-fuel (ICAO Annex 10 Vol II 5.3, Doc 4444 15.5.4,
+# FAA AIM 5-5-15, JO 7110.65 2-1-8, 3-10-5, 5-6-2).
+id: g3-s1-treibstoff
+title: "Notlage unterwegs: Der Treibstoff wird knapp"
+summary: Minimum fuel beim Erstanruf, dann eine Verzögerung zu viel – mayday fuel, straight-in und Landung.
+sources:
+  - title: "FAA AIM 5-5-15 – Minimum Fuel Advisory"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_5.html
+  - title: "FAA JO 7110.65 – 2-1-8 Minimum Fuel, 3-10-5 Landing Clearance"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_1.html
+  - title: "ICAO Annex 10, Volume II, 5.3 – Distress and urgency radiotelephony procedures"
+vars:
+  dest: { pool: airfields }
+  wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
+  cpd: { commplan: true, airfield: dest }
+  infod: { letter: true }
+  alt: { number: altitude, range: [3500, 6500], step: 1000, above: { airfield: dest, add: 2000 } }
+  hdg: { number: heading }
+  min: { int: [8, 12] }
+  nm: { oneOf: [{ text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
+  dir: { number: cardinal }
+place: "Im Anflug auf {dest.name}"
+sketch: { airfield: dest, weather: wxd, kind: pattern, side: left, atc: tower }
+kneeboard:
+  title: "Kneeboard {dest.name}"
+  commplan: cpd
+  stations: [atis, approach, tower, ground]
+  airfield: dest
+  rows:
+    - { label: Route, value: "VFR to {dest.name}, cruise {alt} ft, flight following" }
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card. Am Zielplatz: UHF-Preset 2 Ground, 3 Tower, 4 Approach, ATIS auf VHF 2."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
+steps:
+  - stage: Anflug
+    pos: inbound
+    tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}", channel: "{cpd.approach.channel}" }
+    situation: >-
+      Departure hat dich eben an Approach von {dest.name} übergeben. Du fliegst auf **{alt} ft**. Gegen den Wind hast du
+      mehr verbraucht als geplant: Der Treibstoff reicht bis zur Landung, aber nicht für Warteschleifen oder Umwege.
+    task: Stell Approach ein und mach deinen Erstanruf – mit allem, was der Lotse jetzt über dich wissen muss.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Treibstofflage – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Approach", role: addressee, alt: ["Approach", "{dest.alias} Approach"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: minimum fuel, role: info, critical: true }
+          - { text: "{alt|spoken}", role: value, optional: true }
+    reply:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: roger, role: proword }
+          - { text: no delay expected, role: info }
+    explain: >-
+      „minimum fuel“ ist ein Hinweis, kein Notruf: Du kannst keine unnötige Verzögerung mehr hinnehmen. Vorrang bekommst
+      du damit nicht – aber der Lotse weiß Bescheid und gibt es weiter.
+
+  - stage: Anflug
+    pos: inbound
+    situation: >-
+      Kurz darauf ändert sich die Lage am Platz. Der Kurs, den Approach dir jetzt gibt, kostet dich gut zehn Minuten –
+      danach würdest du mit weniger als der Reserve landen. Dir bleiben noch **{min} Minuten** Flugzeit, Reserve
+      eingerechnet.
+    task: Antworte Approach so, dass du sofort landen kannst.
+    hear:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "turn right heading {hdg|spoken}", role: instruction }
+          - { text: vector for spacing, role: info, note: "Ein Umweg, um Abstand zu anderem Verkehr zu schaffen." }
+    you:
+      mode: type
+      hint: Notruf mit Grund – Adressat – Rufzeichen – Minuten – Anfrage
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "mayday, mayday, mayday fuel", role: proword, critical: true, alt: ["mayday mayday mayday fuel", "mayday, mayday, mayday, fuel"] }
+          - { text: "{dest.name} Approach", role: addressee, alt: ["Approach", "{dest.alias} Approach"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{min|spoken} minutes of fuel remaining", role: value, critical: true, alt: ["{min|spoken} minutes of fuel", "{min|spoken} minutes fuel remaining", "fuel remaining {min|spoken} minutes"] }
+          - { text: "request straight-in runway {wxd.runway|spoken}", role: request, alt: ["request straight-in", "request straight-in approach runway {wxd.runway|spoken}"] }
+    reply:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: roger mayday, role: proword }
+          - { text: number one, role: info }
+          - { text: "make straight-in runway {wxd.runway|spoken}", role: instruction }
+    explain: >-
+      Jetzt ist es ein Notfall, und den erklärst du ausdrücklich: „mayday fuel“ mit dem Rest in **Minuten**. Erst damit
+      bekommst du Vorrang. Den Umweg nimmst du nicht an – „unable“ steckt im Notruf.
+
+  - stage: Anflug
+    pos: inbound
+    situation: Approach hat deinen Notruf bestätigt.
+    task: Lies die Anweisung zurück.
+    you:
+      mode: type
+      hint: Anweisung mit Piste – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "straight-in runway {wxd.runway|spoken}", role: instruction, critical: true, alt: ["make straight-in runway {wxd.runway|spoken}", "straight-in {wxd.runway|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    reply:
+      - speaker: "{dest.name} Approach"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "contact {dest.name} Tower {cpd.tower.freq|spoken}", role: instruction }
+
+  - stage: Anflug
+    pos: inbound
+    situation: Approach schickt dich zum Tower.
+    task: Lies die Anweisung zurück.
+    you:
+      mode: type
+      hint: Stelle und Frequenz – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Tower {cpd.tower.freq|spoken}", role: value, critical: true, alt: ["Tower {cpd.tower.freq|spoken}", "{cpd.tower.freq|spoken}", "contact {dest.name} Tower {cpd.tower.freq|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+  - stage: Landung
+    pos: final
+    tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}", channel: "{cpd.tower.channel}" }
+    situation: >-
+      Du bist rund **{nm} NM {dir}** im langen Endanflug auf Runway **{wxd.runway}**. Die ATIS **{infod}** hast du nebenbei
+      gehört. Approach hat dem Tower deinen Notfall schon gemeldet.
+    task: Stell den Tower ein und melde dich.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Notlage – Position – Anflug
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: mayday fuel, role: info, optional: true, alt: ["mayday"] }
+          - { text: "{nm|spoken} miles {dir}", role: position, critical: true, alt: ["{nm|spoken} miles {dir} of the field"] }
+          - { text: "straight-in runway {wxd.runway|spoken}", role: intent, critical: true, alt: ["straight-in", "straight-in {wxd.runway|spoken}"] }
+          - { text: "with information {infod}", role: info, optional: true, free: true, alt: ["information {infod}"] }
+    reply:
+      - speaker: "{dest.name} Tower"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "wind {wxd.wind|spoken}", role: value }
+          - { text: "runway {wxd.runway|spoken}", role: value }
+          - { text: cleared to land, role: instruction }
+
+  - stage: Landung
+    pos: final
+    situation: Der Tower hat dir geantwortet.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      hint: Piste – Freigabe – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "runway {wxd.runway|spoken}", role: value, critical: true, free: true }
+          - { text: cleared to land, role: instruction, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: >-
+      Gelandet mit Reserve. „minimum fuel“ früh, „mayday fuel“ sobald es nicht mehr reicht – und den Rest immer in
+      Minuten.

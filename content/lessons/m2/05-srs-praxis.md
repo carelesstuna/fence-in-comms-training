@@ -87,7 +87,7 @@ andere am Platz auf dich reagieren. Kommt nichts an, liegt es meist an einem die
 |---|---|---|
 | Du hörst die anderen, aber niemand reagiert auf dich | falsches Gerät zum Senden gewählt | Overlay prüfen, das Gerät mit der Platzfrequenz wählen |
 | Frequenz stimmt, du hörst niemanden | falsche Modulation (AM/FM) | Modulation angleichen |
-| Alle hören dich atmen | VOX an oder Taste hängt | VOX aus, Taste prüfen |
+| Alle hören dich atmen | Sprechtaste hängt (Taste, Pedal, Belegung) | Taste lösen, Belegung prüfen |
 | Wer weit weg oder hinter einem Berg ist, hört dich nicht | Sichtlinie oder Entfernung (Servereinstellung) | steigen, näher heran |
 | Ein Gerät ist stumm | Gerät im Cockpit aus oder leise | Cockpit-Schalter und Lautstärke prüfen |
 

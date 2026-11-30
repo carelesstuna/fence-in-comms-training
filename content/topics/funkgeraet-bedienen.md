@@ -47,8 +47,9 @@ Das **Intercom** ist die Verständigung der Besatzung. Nur sie hört es.
 
 - **Hot Mic**: Das Intercom läuft ohne Taste, alles wird gehört. **Cold Mic**: Das Intercom geht nur mit Taste.
   **Radio Override**: Das Intercom hat Vorrang vor dem Funk.
-- **VOX** ist die Sprachaktivierung: Die Stimme schaltet das Mikrofon ein. Sie ist in SRS standardmäßig aus. Läuft sie
-  oder hängt die Taste, hören alle dich atmen.
+- **VOX** ist die Sprachaktivierung: Die Stimme schaltet das Mikrofon ein. Sie ist in SRS standardmäßig aus und wirkt
+  dort nur auf das Intercom, wenn das Cockpit Hot Mic meldet – ohne VOX läuft ein Hot-Mic-Intercom dann ununterbrochen.
+  Hängt dagegen eine Sprechtaste, hören alle auf der Frequenz dich atmen.
 - Im Zweisitzer sitzt hinten der **RIO** (Radar Intercept Officer, F-14) oder der **WSO** (Weapons Systems Officer, F-4E).
   Die klassische Panne: Der Pilot will dem hinteren Sitz etwas sagen und hat noch das Funkgerät gewählt. Dann hört der
   Tower mit. Ein Intercom-Check vor dem Anlassen deckt das auf.

@@ -347,61 +347,6 @@
     Quittung hast. Ground und Tower sind dafür nicht zuständig.
 
 # ------------------------------------------------------------ m3-l3 (Modul 2): Ground
-- id: m3-l3-build-clearance-readback
-  type: build
-  call: m3-ifr-clearance
-  transmission: 2
-  situation: >-
-    Du stehst noch auf dem Vorfeld. Für den Flug nach Instrumentenflugregeln hast du die Streckenfreigabe angefragt,
-    Clearance hat sie dir eben gegeben.
-  prompt: Lies die Freigabe zurück.
-  distractors:
-    - request taxi
-    - "hold short of runway {airfield.runway|spoken}"
-    - readback correct
-    - "cleared to {airfield.name} airport"
-    - cleared for takeoff
-    - "{airfield.descend} {alt|spoken}"
-  pick: 4
-  explain: >-
-    Die Freigabe kommt in fester Reihenfolge – Ziel, Route, Höhe, Abflugfrequenz, Squawk – und genau so
-    liest du sie zurück, dein Rufzeichen am Ende. Ziel ist {dest.name}, nicht der Platz, auf dem du stehst. Rollen
-    und Rollhalt kommen erst danach von Ground, die Startfreigabe vom Tower.
-
-- id: m3-l3-memory-clearance
-  type: memory
-  prompt: >-
-    Hör die Freigabe, merk sie dir oder schreib sie aufs Kneeboard, und lies sie dann zurück. Die IFR-Freigabe ist lang –
-    hier lohnt sich das Mitschreiben in der festen Reihenfolge.
-  few:
-    call: m1-taxi-request
-    heard: 1
-    situation: Du stehst angelassen auf dem Vorfeld und hast Ground ums Rollen gebeten.
-  many:
-    call: m3-ifr-clearance
-    heard: 1
-    situation: Du stehst kalt auf dem Vorfeld und hast die IFR-Freigabe angefordert.
-  explain: >-
-    Die IFR-Freigabe kommt immer in derselben Reihenfolge: Freigabegrenze (meist der Zielplatz), Route („as filed“),
-    Höhe, Abflugfrequenz, Squawk. Wer auf dem Kneeboard eine Zeile mit diesen fünf Feldern vorbereitet, muss beim
-    Zuhören nur noch ausfüllen.
-
-- id: m3-l3-clearance-items
-  type: choice
-  exam: true
-  prompt: Was steht in einer IFR-Freigabe vor dem Start? (Alles Zutreffende)
-  options:
-    - Freigabegrenze, meist der Zielplatz
-    - Route oder Abflugroute
-    - Höhe, die du zunächst hältst
-    - Abflugfrequenz und Squawk
-    - Rollweg zur Startbahn
-    - Startfreigabe
-  answer: [0, 1, 2, 3]
-  explain: >-
-    Die Streckenfreigabe sagt, wohin und wie du fliegst. Den Rollweg gibt danach Ground, die
-    Startfreigabe der Tower (FAA JO 7110.65, 4-2-1).
-
 - id: m3-l3-progressive
   type: choice
   exam: true
@@ -664,22 +609,6 @@
     Eine Startfreigabe, die du nicht sicher dir zuordnen kannst, ist keine. Genau so begann Teneriffa
     1977. Nachfragen kostet Sekunden, Raten kann alles kosten.
 
-- id: m3-l5-interval
-  type: choice
-  exam: true
-  prompt: >-
-    Zwei F-16 der US Air Force starten nacheinander, die zweite Maschine trägt scharfe Bomben (keine
-    BDU-33, keine Raketen). Welches Mindestintervall gilt nach AFMAN 11-2F-16 V3?
-  options:
-    - 20 Sekunden
-    - 10 Sekunden
-    - 15 Sekunden – die gelten bei Waffen immer
-    - 5 Sekunden, weil beide Maschinen im selben Element starten
-  answer: 0
-  explain: >-
-    Grundwert 10 Sekunden, 15 mit Nachbrenner. Bei scharfen Luft-Boden-Waffen (außer BDU-33, Raketen
-    und 20-mm-Munition) und beim Join-up „on top“ (über den Wolken) mindestens 20 Sekunden (Abs. 3.6.8).
-
 - id: m3-l5-abort-call
   type: choice
   prompt: >-
@@ -695,24 +624,6 @@
     „Cable, Cable, Cable“ bei Seil, „Barrier, Barrier, Barrier“ bei einem Netz. Davor, soweit möglich:
     Rufzeichen und Absicht (AFMAN 11-2F-16 V3, Abs. 7.4.1). Die Nachfolgenden ändern ihren Startlauf
     oder brechen ab.
-
-- id: m3-l5-ack-clearance
-  type: choice
-  exam: true
-  prompt: >-
-    Zwei F-16 der US Air Force fliegen gemeinsam ab. Vor dem Rollen kommt die erste ATC-Freigabe, die
-    Flugfreigabe; der Lead hat sie zurückgelesen. Was gilt für die Nummer 2 nach AFMAN 11-2F-16 V3?
-  options:
-    - Jeder Flugteilnehmer quittiert die erste Freigabe, die Nummer 2 mit „Two“.
-    - Nur der Lead quittiert, die anderen schweigen immer.
-    - Die Nummer 2 liest die komplette Freigabe wörtlich zurück.
-    - Der Flügel quittiert gar nichts, weil der Tower nur mit dem Lead spricht.
-  answer: 0
-  explain: >-
-    Alle Flugteilnehmer bestätigen die erste ATC-Freigabe (AFMAN 11-2F-16 V3, Abs. 3.30.2), laut Korea-BEM
-    die Flugfreigabe. Spätere Anweisungen nur auf Aufforderung des Leads. Eine eigene Regel im Korea-BEM:
-    Tower-Freigaben auf die Bahn wie „on to hold“ oder „cleared for takeoff“ werden immer quittiert. In BMS
-    und DCS spricht ATC dagegen nur mit dem Lead.
 
 # ------------------------------------------------------------ m3-l6 (Modul 2): Departure
 - id: m3-l6-build-checkin
@@ -801,22 +712,3 @@
     contact, monitor, remain this frequency und change to my frequency kommen von der Flugsicherung
     (FAA JO 7110.65, 2-1-17). push ist Brevity und gilt im eigenen Flight.
 
-- id: m3-l6-formation-squawk
-  type: choice
-  exam: true
-  vars:
-    sq: { number: squawk }
-  prompt: >-
-    Ihr fliegt zu zweit in enger Formation. Departure sagt zum Lead: „{lead|spoken}, squawk
-    {sq|spoken}.“ Du bist Nummer 2. Was stellst du ein?
-  options:
-    - Standby – den Code squawkt nur der Lead.
-    - "Ebenfalls {sq} – jeder in der Formation setzt den zugewiesenen Code."
-    - 1200, den VFR-Code (für Sichtflug), weil nicht du, sondern der Lead geführt wird.
-    - 7600, weil du nicht selbst mit Departure sprichst.
-  answer: 0
-  explain: >-
-    In einer Standard-Formation (höchstens 1 NM und 100 ft vom Lead) ist die Formation für die
-    Flugsicherung ein einziger Verkehr. Nur der Lead squawkt, alle anderen stehen auf standby
-    (FAA JO 7110.65, 2-1-13). Eigene Codes gibt es erst, wenn sich die Formation aufteilt. 1200 ist der
-    US-Code für VFR-Flüge ohne Zuweisung, 7600 heißt Funkausfall.

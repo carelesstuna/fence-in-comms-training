@@ -30,7 +30,7 @@ Netze passiert das in einer Mission ein Dutzend Mal – Departure, AWACS, Strike
 Der Check ist die einzige Stelle, an der der Lead merkt, dass **jemand fehlt**. Darum zählt er mit:
 Two, Three, Four – sind alle da? Es ist eine Funkprobe (die Vorschrift sagt „radio check“): Jeder quittiert der
 Reihe nach mit seiner Nummer. „check“ als Aufruf ist dafür Praxis, in der Brevity-Liste bedeutet das Wort etwas
-anderes (Lektion 6).
+anderes (Lektion 7).
 
 ---
 
@@ -95,7 +95,7 @@ oder beiden. ⚠ Die ATP 1-02.1 regelt nur das Wort.
 Kurz bevor der Flight ins Einsatzgebiet einfliegt, funkt der Lead an den ganzen Flight: „{flightName},
 :term[fence in]“. Laut ATP 1-02.1 heißt das: Cockpit-Schalter für den Einflug in den Einsatzraum setzen. Welche
 Schalter genau, steht im Briefing und hängt vom Flugzeug ab. **fence out** ist dieselbe Liste rückwärts, wenn der
-Flight das Gebiet wieder verlässt. Im Checkride am Ende dieses Moduls folgt „fence in“ direkt auf „pushing“.
+Flight das Gebiet wieder verlässt. Im Einsatz in Modul E1, Lektion 9 folgt „fence in“ direkt auf „pushing“.
 
 Du bestätigst wie jede Anweisung des Leads **nur mit deiner Nummer** – „Two“, kein „roger“, kein „fenced in“ – und
 arbeitest die Liste still ab. Was hinter der Checkliste steckt, lernst du in Modul E1, Lektion 1.

@@ -8,7 +8,8 @@
 #   m2-l4: m2-l4-what-you-hear, m2-l4-match-discipline
 #   m2-l5: m2-l5-horizon
 #   m2-l6: m2-l6-match-sources, m2-l6-preselect, m2-l6-wrong-freq
-#   m2-l7: m2-l7-diagram-purpose, m2-l7-match-parts, m2-l7-msa, m2-l7-conflict
+#   m2-l7: m2-l7-diagram-purpose, m2-l7-conflict (die Fragen zur Anflugkarte stehen seit Etappe 4 als
+#          g5-anflugkarte-x-… in exam-g5.yaml)
 #   m2-l8: m2-l8-match-questions, m2-l8-north, m2-l8-dcs-atc-line (DCS), m2-l8-dcs-match-fields (DCS)
 #   m2-l9: m2-l9-match-sources, m2-l9-mission-wins
 # Getippte Funksprüche (type: call) – die Prüfung soll auch produzieren lassen: m2-l1-x-call-fm-readback,
@@ -105,7 +106,7 @@
   prompt: |
     Dein Funkgerät hat die Presets nicht geladen, du stellst Frequenzen von Hand ein. Deine Comm Card:
 
-    | Kanal | Netz | Frequenz |
+    | Chan | Net | Freq |
     |---|---|---|
     | {cp.ground.channel} | {airfield.name} Ground | {cp.ground.freq} |
     | {cp.tower.channel} | {airfield.name} Tower | {cp.tower.freq} |
@@ -313,7 +314,7 @@
     „departure {cp.departure.freq|spoken}, {callsign|spoken}“ – die Frequenz allein genügt auch. Erst nach dem
     Zurücklesen schaltest du um, am schnellsten über den Kanal auf der Comm Card.
 
-# ------------------------------------------------------------ m2-l7 (Modul 2): Platz- und Anflugkarten lesen
+# ------------------------------------------------------------ m2-l7 (Modul 2): Platzkarten lesen
 - id: m2-l7-x-tap-ground
   type: chart-tap
   exam: true

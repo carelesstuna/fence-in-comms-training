@@ -202,10 +202,18 @@
     Mit Datalink zur Leitstelle genügen Rufzeichen und Gruppenname; ohne Datalink gehört die Bullseye-Position dazu.
     TARGETED beendet einen UNTARGETED- oder THREAT-Kontrakt. ATP 1-02.1 (2020/21), S. 65; ATP 3-52.4 (2021), S. 50.
   see: [SORTED, COMMIT, UNTARGETED, LOCKED]
+- word: SORT
+  meaning: "Luft-Luft: Zuweisung der Verantwortung innerhalb einer Gruppe – wer welches Flugzeug darin nimmt, nach Radar, Sicht oder beidem."
+  category: anfragen
+  example: "Viper 1-2, sort western, lead group bullseye 260/15."
+  note: >-
+    ATP 1-02.1 (2020/21), S. 59. Die Flugzeuge in der Gruppe heißen nach ihrer Lage (western, eastern, lead, trail).
+    Wortlaut des Beispiels nach dem Korea-BEM (2005), Abs. 4.8.9.1; die Antwort ist SORTED oder „unable“.
+  see: [SORTED, TARGET, LOCKED]
 - word: SORTED
   meaning: Die Zielaufteilung innerhalb einer Gruppe ist erledigt – jeder weiß, wer welchen Kontakt nimmt.
   category: anfragen
-  see: [TARGETED, LOCKED]
+  see: [SORT, TARGETED, LOCKED]
 - word: STERN
   meaning: Anfrage oder Anweisung, mit Heckgeometrie abzufangen.
   category: anfragen
@@ -249,6 +257,7 @@
     ATP 1-02.1 (2020/21), S. 25. Beim Check-in antwortet der AWACS im Beispiel der ATP 3-52.4 (2021), S. 8 mit „contact“, bei
     Verfahrenskontrolle mit „negative contact“ (S. 14). Erklärt wird das Wort dort nicht; naheliegend ist der Sensorkontakt, also
     „ich habe dich“. Nicht verwechseln mit „contact“ der Flugsicherung: Das heißt, auf die genannte Frequenz zu wechseln und sich zu melden.
+    Und am Tanker meldet der Boomer mit „contact“, dass der Boom eingerastet ist (Verfahrenswort der Luftbetankung, kein Brevity).
   see: [TALLY, GROUP, NEGATIVE CONTACT, contact (Flugsicherung)]
 - word: MERGED
   meaning: Eigene und Ziele sind im selben Sichtbereich angekommen.
@@ -283,6 +292,14 @@
     BRAA und Aspekt sind damit schon gemeldet. Die Leitstelle antwortet mit Gruppe, BRAA, Declaration und Fill-ins;
     war die Gruppe unbekannt, heißt sie THREAT GROUP. ATP 1-02.1 (2020/21), S. 59; ATP 3-52.4 (2021), S. 59–60.
   see: [SPIKED, THREAT GROUP, BRAA]
+- word: TIED
+  meaning: Eindeutiger Radarkontakt mit einem eigenen Flugzeug oder Element.
+  category: sensoren
+  example: "Viper 1-2, tied."
+  note: >-
+    ATP 1-02.1 (2020/21), S. 66. Im Radar Trail durch die Wolken meldet jeder „tied“, sobald er den Vordermann sicher auf
+    dem Radar hat; danach hält er den Abstand mit dem Radar (AFMAN 11-2F-16 V3, Abs. 4.3.3.1).
+  see: [CONTACT, VISUAL]
 - word: NAKED
   meaning: Keine Anzeige auf dem Radarwarnempfänger.
   category: sensoren
@@ -320,6 +337,21 @@
   meaning: Radaraufschaltung. Mit Gruppenname heißt das nicht, dass die Ziele schon aufgeteilt sind.
   category: sensoren
   see: [SORTED, TARGETED]
+- word: SNOOZE
+  meaning: Emissionskontrolle (EMCON) beginnen – Sender wie Radar, Störsender oder TACAN nach Briefing aus. Gegenteil von ALARM.
+  category: sensoren
+  example: "Viper, snooze."
+  note: >-
+    ATP 1-02.1 (2020/21), S. 59. Was genau ausgeht und was auf der Frequenz noch gesagt wird, legt das Briefing fest – am
+    Tanker etwa die EMCON-Stufe der Betankung (Modul Z3).
+  see: [ALARM]
+- word: ALARM
+  meaning: Emissionskontrolle (EMCON) beenden – die Sender dürfen wieder an. Gegenteil von SNOOZE.
+  category: sensoren
+  note: >-
+    ATP 1-02.1 (2020/21), S. 14. In der elektronischen Kampfführung hat ALARM eine zweite Bedeutung: Ein gemeldeter Sender strahlt
+    am genannten Ort.
+  see: [SNOOZE]
 
 # ------------------------------------------------------------------ Waffen
 - word: FOX ONE
@@ -350,9 +382,10 @@
   meaning: "Luft-Luft: Ziel zerstört. Luft-Boden: Waffeneinschlag. Boden-Luft/Boden-Boden: Hinweis an den Beobachter etwa 5 Sekunden vor dem erwarteten Einschlag."
   category: waffen
   note: >-
-    ATP 1-02.1 (2020/21), S. 60. Im Korea-BEM (2005) ist die Vorwarnung vor dem Einschlag in der Luft-Boden-Lage ein eigener
-    Ruf, THUNDER (eine Minute vorher).
-  see: [THUNDER]
+    ATP 1-02.1 (2020/21), S. 60. Die Ausgabe vom April 2025 fasst Luft-Luft enger: ein beobachteter Treffer mit gültiger
+    Wirkung am Ziel. Im Korea-BEM (2005) ist die Vorwarnung vor dem Einschlag in der Luft-Boden-Lage ein eigener Ruf,
+    THUNDER (eine Minute vorher).
+  see: [THUNDER, TRASHED, TIMEOUT]
 - word: THUNDER
   meaning: Hinweis etwa eine Minute vor dem Einschlag einer Luft-Boden-Waffe.
   category: waffen
@@ -362,6 +395,15 @@
 - word: TRASHED
   meaning: Eine eigene Rakete wurde vom Gegner ausmanövriert oder gestört.
   category: waffen
+  note: ATP 1-02.1 (2020/21), S. 67. Gerufen wird es mit der Gruppe, auf die geschossen wurde – der Schuss gilt damit als verfehlt.
+  see: [SPLASH, TIMEOUT]
+- word: TIMEOUT
+  meaning: "Luft-Luft: Der Schütze schätzt, dass sein Schuss auf große Entfernung gültig war und die Rakete ihr Ende erreicht hat. Luft-Boden: Einschlag verdeckt, die Flugzeit ist abgelaufen."
+  category: waffen
+  note: >-
+    ATP 1-02.1 (2020/21), S. 66. TIMEOUT sagt nicht, ob getroffen wurde – nur, dass die Rakete fertig ist. Im Training ist der
+    Schütze bei TIMEOUT mit Sicht auf das Ziel berechtigt, KILL zu rufen.
+  see: [SPLASH, TRASHED, KILL, PITBULL]
 - word: MAGNUM
   meaning: Start einer eigenen Anti-Radar-Rakete.
   category: waffen
@@ -449,12 +491,26 @@
   category: manoever
   example: "Viper 1-2, break right!"
   note: Nicht verwechseln mit dem Standardwort „break“, das Teile einer Nachricht trennt, und mit „break break“ (Trennung zwischen Nachrichten an verschiedene Flugzeuge). ATP 1-02.1 (2020/21), S. 19.
-  see: [DEFENDING]
-- word: DEFENDING
-  meaning: In defensiver Lage, man manövriert gegen eine SAM-Bedrohung.
+  see: [DEFENDING, BREAK AWAY]
+- word: BREAK AWAY
+  meaning: Ruf von Tanker oder Receiver – Tanker und Receiver müssen sofort auseinander, nach unten und nach hinten.
   category: manoever
-  note: ATP 1-02.1 (2020/21), S. 28.
-  see: [NOTCH, BREAK, DEFENSIVE]
+  example: "Texaco 1-1, breakaway, breakaway, breakaway."
+  aliases: [breakaway]
+  note: >-
+    ATP 1-02.1 (2020/21), S. 19. Im Funk zuerst das Rufzeichen des Tankers, dann dreimal „breakaway“ (Korea-BEM 6.15.1).
+    Rufen darf jeder in Tanker oder Receiver, der eine Gefahr sieht. Der Receiver löst, nimmt Leistung raus und sinkt, der
+    Tanker gibt Gas. Nicht verwechseln mit BREAK, der Maximalkurve. Mehr im Modul Z3 (Luftbetankung).
+  see: [BREAK]
+- word: DEFENDING
+  meaning: In defensiver Lage, man manövriert gegen eine Radarbedrohung – mit der Richtung, in die man ausweicht („defending south“).
+  category: manoever
+  check: true
+  note: >-
+    Die Ausgaben weichen ab: ATP 1-02.1 (2020/21), S. 28 nennt eine Bedrohung durch Boden-Luft-Raketen (SAM), die Ausgabe vom
+    April 2025 eine Radarbedrohung allgemein – also auch die Rakete eines Jägers. Gegen einen Jäger, der dich angreift und
+    dich bindet, heißt es DEFENSIVE.
+  see: [NOTCH, BREAK, DEFENSIVE, SPIKED]
 - word: NOTCH
   meaning: In defensiver Lage, man manövriert gegen eine Bedrohung.
   category: manoever
@@ -473,6 +529,19 @@
 - word: SKATE
   meaning: Schießen und abdrehen (launch and leave) auf gebriefte Entfernung.
   category: manoever
+  note: ATP 1-02.1 (2020/21), S. 57; Zusätze LONG und SHORT (2025 auch QUICK).
+  see: [BANZAI, CRANK, PITBULL]
+- word: BANZAI
+  meaning: Schießen und danach entscheiden – mit der Absicht, in den Kampf auf Sicht zu gehen.
+  category: manoever
+  note: ATP 1-02.1 (2020/21), S. 17. Das Gegenstück auf der Zeitleiste ist SKATE (schießen und abdrehen).
+  see: [SKATE, MERGED]
+- word: SHOOT
+  meaning: "Luft-Luft: Anweisung, Waffen gegen einen Kontakt bzw. eine Gruppe einzusetzen – ohne die Zielaufteilung zu ändern."
+  category: waffen
+  example: "Viper 1-2, shoot lead group."
+  note: ATP 1-02.1 (2020/21), S. 56; ATP 3-52.4 (2021), S. 52. Wer „shoot“ bekommt, bleibt für seine bisherige Gruppe verantwortlich.
+  see: [TARGET, TARGETED, FOX THREE]
 - word: EXTEND
   meaning: Kurzes Manöver, um Energie, Abstand oder Trennung zu gewinnen – meist, um wieder anzugreifen.
   category: manoever
@@ -490,6 +559,14 @@
   category: manoever
   note: ATP 1-02.1 (2020/21), S. 19. Mit Richtungsangabe („bugout north“). Im Unterschied zu SEPARATE ist die Rückkehr nicht vorgesehen.
   see: [SEPARATE, JOKER]
+- word: JINK
+  meaning: Unvorhersehbar manövrieren, um dem Gegner die Zielauflösung (etwa für die Kanone) zu nehmen.
+  category: manoever
+  example: "Viper 1-1, jink now!"
+  note: >-
+    ATP 1-02.1 (2020/21), S. 40. Fehlt im Kurvenkampf die Zeit für eine Beschreibung, folgen nur Anweisungen wie „break
+    right“, „jink now“, „extend“ (Korea-BEM, 2005, Abs. 4.7.2.2.1).
+  see: [BREAK, EXTEND, DEFENSIVE]
 - word: BRACKET
   meaning: Manöver auf entgegengesetzte Seiten des Ziels, seitlich oder in der Höhe.
   category: manoever
@@ -629,9 +706,10 @@
   note: ATP 1-02.1 (2020/21), S. 17.
   see: [CHATTERMARK]
 - word: ANCHOR
-  meaning: Um einen bestimmten Punkt kreisen. Auch Kurvenkampf an einem Ort oder Tankerstrecke.
+  meaning: Um einen bestimmten Punkt kreisen. Auch die Strecke, auf der ein Tanker kreist.
   category: ablauf
-  see: [CAP, ANCHORED]
+  note: ATP 1-02.1 (2020/21), S. 15. Der Kurvenkampf an einer Stelle heißt dagegen ANCHORED.
+  see: [CAP, ANCHORED, ARIP]
 - word: CAP
   meaning: >-
     Combat Air Patrol – Jäger halten einen zugewiesenen Luftraum frei und warten dort, bis ein Gegner auftaucht. Als

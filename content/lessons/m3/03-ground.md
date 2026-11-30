@@ -3,13 +3,11 @@ id: m3-l3
 module: g2
 order: 9
 title: Ground – Rollen ohne Umwege
-summary: IFR-Freigabe, Rollfreigabe für den Flight, progressive taxi auf fremden Plätzen, hold position und give way.
-minutes: 11
-xp: 100
+summary: Rollfreigabe für den Flight, progressive taxi auf fremden Plätzen, hold position und give way.
+minutes: 9
+xp: 90
 sources:
-  - title: "FAA JO 7110.65 – 4-2-1 Clearance Items, 4-3 Departure Clearances (cleared to … airport as filed)"
-    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap4_section_2.html
-  - title: "UK CAA CAP 413 Radiotelephony Manual (ICAO: Clearance Delivery, taxi to holding point)"
+  - title: "UK CAA CAP 413 Radiotelephony Manual (ICAO: taxi to holding point)"
   - title: "FAA JO 7110.65 – 3-7-2 Taxi and Ground Movement Operations"
     url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_7.html
   - title: "FAA Pilot/Controller Glossary (Progressive Taxi, Hold Position)"
@@ -21,56 +19,14 @@ sources:
   - title: "Falcon BMS 4.38 Comms & Nav Book, S. 9, 14 – Presets, Rollanfrage und Antworten"
   - title: "DCS A-10C II Flight Manual, Kommunikationsmenü F5 ATC – Anfragen am Boden"
   - title: "DCS Ka-50 Black Shark 3 Manual, Kap. 14 – Bodendienste, ATC und FARP"
-  - title: "IVAO Deutschland – Military Phraseology (Community-Dokument: Last Chance, IFR-Freigabe)"
-    url: https://de.ivao.aero/en/special-operations-en/military-aviation/military-phraseology/
   - title: "DCS P-51D Mustang Flight Manual, S. 174–176 – Funkmenü: ATC (Anlassen, Rollen, Start, Inbound)"
 ---
 
-## Vor dem Rollen: die IFR-Freigabe
-
-Wer nach Instrumentenflugregeln (IFR) fliegt, braucht vor dem Start eine **Streckenfreigabe**. An großen
-Plätzen gibt sie eine eigene Stelle, **:term[Clearance Delivery]**, sonst Ground. Die Freigabe hat eine feste
-Reihenfolge:
-
-1. **Freigabegrenze**: bis wohin die Freigabe reicht, meist der Zielplatz („cleared to … airport“)
-2. **Route**: wie im Flugplan („as filed“) oder eine Abflugroute (SID)
-3. **Höhe**, die du zunächst hältst
-4. **Abflugfrequenz** und **Squawk**
-
-Die ganze Freigabe liest du zurück. Erst nach „readback correct“ rufst du Ground zum Rollen. Wer die Stellen
-sind, steht auf der Seite [Die ATC-Stellen](/wissen/atc-stellen), was ein Squawk ist, auf der Seite
-[Squawk, Transponder und IFF](/wissen/squawk-transponder-iff).
-
-::call{id=m3-ifr-clearance}
-
----
-
-::drill{id=m3-l3-build-clearance-readback}
-
----
-
-::drill{id=m3-l3-memory-clearance}
-
----
-
-:::layer{layer=community}
-An deutschen Militärplätzen läuft es oft anders herum: Die Jets rollen erst zum **Last Chance** (der letzten Kontrollstelle) am
-Bahnende, und dort holt der Lead die Freigabe beim Tower ab („ready to copy IFR“). So steht es in
-Community-Unterlagen (IVAO Deutschland); was an deinem Platz gilt, sagt das Briefing.
-:::
-
-:::sim{sim=dcs}
-Die KI-Flugsicherung in DCS gibt keine IFR-Freigaben. Mit menschlichen Lotsen gibt es sie manchmal,
-meist aber nur auf Servern, die Wert auf Verfahren legen.
-:::
-
-:::sim{sim=bms}
-Auch die BMS-KI kennt keine Streckenfreigabe: Nach dem Anlassen rufst du direkt Ground zum Rollen.
-:::
-
----
-
 ## Die Rollfreigabe – kurz wiederholt
+
+Ground ist für alles zuständig, was sich am Boden bewegt. Fliegst du nach Sicht, ist die Rollfreigabe dein erster
+Kontakt. Fliegst du nach Instrumenten, holt der Lead vorher noch die Streckenfreigabe ab – die kommt in Modul 5,
+Lektion 1 (Die IFR-Freigabe).
 
 Aus Lektion 8 kennst du den Rollantrag für den Flight und den Readback mit „hold short“. Hier noch einmal
 zum Auffrischen. Achte darauf, dass du als Lead für alle sprichst:

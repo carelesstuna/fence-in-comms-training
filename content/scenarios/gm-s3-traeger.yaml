@@ -1,0 +1,524 @@
+# Modul GM, Mission „BARCAP vom Träger“ (Lektion gm-checkride, für Hornet und Tomcat). Lead eines 2-ship vom Katapult bis
+# zum Ball Call – nichts Neues, nur die Kette: die Wortlaute stammen aus z-traeger-deck (Katapult, Departure),
+# m5-s1-cap-station (Check-in, Picture, Declare, Pigeons), m4-s2-als-lead (fence in/out, joker, RTB, push) und
+# z-traeger-s1-case1 (Marshal, see you at ten, Charlie, Ball Call).
+#
+# Ablauf: Vorbereitung (Frag und Comm Card) → Katapult (Salut statt Funk) → Departure „airborne“ → push E-2-Netz, Check →
+# Check-in as fragged → fence in → picture (Core Information) → Declare: bandit (laut Frag nur HOSTILE bekämpfen) → Two joker
+# → RTB → fence out → Abmelden mit Pigeons → push Marshal, Check → Case-I-Check-in → see you at ten → state, go tower →
+# overhead → Charlie → Break ohne Funk → Ball Call.
+# Kritisch: alle Segmente mit critical: true (Side Number, Marshal-Check-in, Ball Call).
+# Taktisches Rufzeichen im Einsatz, rund ums Schiff die Side Number (Modul Z4, Lektion 1 und 2). Treibstoff in Tausend Pfund.
+id: gm-s3-traeger
+title: "BARCAP von der {carrier.short}: {flight}"
+summary: Eine ganze Mission vom Träger als Lead eines 2-ship – Katapult ohne Funk, Check-in beim E-2, ein Declare, das nicht zum Schuss führt, und zurück an Bord mit Marshal, Charlie und Ball Call.
+layer: community
+as: lead
+aircraft: [fa18, f14]
+sources:
+  - title: "CNATRA P-1211 Carrier Qualification – Catapult Procedures, Departures, Marshal Procedures (Case I), Ball Call"
+    url: http://navyflightmanuals.tpub.com/P-1211/index.htm
+  - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), S. 8 (Check-in), S. 28–29 (Core Information), S. 50–51 (Declare)"
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021) – CHARLIE, MOTHER, HOME PLATE, JOKER"
+    url: https://www.alssa.mil/MTTPs/Brevity/
+  - title: "DCS Supercarrier Operations Guide – Launch Operations, Case I Recovery, S. 63–70 (liegt DCS bei)"
+  - title: "Falcon BMS 4.38 Naval Ops, Kap. 4.3 (Abflug vom Träger)"
+vars:
+  carrier: { pool: carriers }
+  ac: { pool: aircraft, where: { service: usn } }
+  cp: { commplan: true }
+  awacs: { pool: callsigns.awacs }
+  mn: { int: [1000, 9999] }
+  modex: { number: modex }
+  modex2: { derive: offset, from: modex, add: 1 }
+  pic: { geo: true, groups: 2, id: bogey, labelled: false }
+  joker: { number: fuel, range: [7.5, 8.5] }
+  pb: { number: bearing }
+  pr: { oneOf: [{ text: "60", spoken: sixty }, { text: "75", spoken: seventy-five }, { text: "90", spoken: ninety }] }
+  rad: { number: bearing }
+  dme: { number: distance, range: [30, 45] }
+  ang: { int: [14, 22] }
+  low: { number: fuel, range: [5.6, 7.0] }
+  d: { oneOf: ["0.3", "0.5", "0.7"] }
+  hi: { derive: sum, of: [low, d], kind: fuel }
+  low2: { derive: offset, from: low, add: -0.4 }
+  low3: { derive: offset, from: low, add: -0.8 }
+  f1: { derive: offset, from: low, add: -1.1 }
+  hold: { int: [2, 4] }
+  altim: { number: altimeter }
+place: "An Deck der {carrier.short}"
+kneeboard:
+  title: "Frag & Comm Card {flight} – {carrier.short}"
+  commplan: cp
+  stations: [flight, awacs]
+  rows:
+    - { label: Mission, value: "{mn}" }
+    - { label: Callsign, value: "{flight}, 2-ship · side numbers {modex} (you), {modex2} (wingman)" }
+    - { label: Carrier, value: "{carrier.name} ({carrier.hull}), callsign Mother · TACAN {carrier.tacan}" }
+    - { label: Tasking, value: "BARCAP – CAP at bullseye {pic.own.bulls}" }
+    - { label: Control, value: "{awacs} (E-2), check-in as fragged" }
+    - { label: ROE, value: "engage HOSTILE only" }
+    - { label: Joker, value: "{joker}" }
+    - { label: Departure, value: "Ch {cp.departure.channel} · {cp.departure.freq}" }
+    - { label: Marshal, value: "Ch {cp.approach.channel} · {cp.approach.freq}" }
+    - { label: Tower / Paddles, value: "Ch {cp.tower.channel} · {cp.tower.freq}" }
+    - { label: Recovery, value: "Case I, stack: angels {hold}" }
+  where:
+    dcs: "Missionsbriefing bzw. Kneeboard: Frequenzen, TACAN und ICLS des Trägers. Die KI-Flugsicherung von DCS nutzt für Marshal, Tower und LSO eine einzige Frequenz – mit menschlichen Lotsen über SRS sind es oft getrennte, so wie hier."
+    bms: "Briefing bzw. Comm Ladder: Mother auf der Anflugfrequenz des Schiffs, Paddles auf der Tower-Frequenz; der AWACS auf dem Tactical-Netz (UHF-Preset 6)."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Frequenzen kommen aus Briefing, Frag und Comm Card."
+steps:
+  # ------------------------------------------------------------ Vorbereitung
+  - stage: Vorbereitung
+    situation: >-
+      Vor dem Start, im Ready Room. Im Kneeboard liegen deine Zeile aus der ATO (Frag) und die Comm Card mit den Stellen des
+      Schiffs.
+    task: Lies Frag und Comm Card und trag ein, was du für den Einsatz und die Rückkehr brauchst.
+    form:
+      prompt: "Frag und Comm Card lesen: Bei wem meldest du dich im Einsatz an, womit – und auf welchem Kanal meldest du dich zurück an Bord?"
+      fields:
+        - { label: Missionsnummer, accept: ["{mn}", "{mn|spoken}"], placeholder: z. B. 4711 }
+        - { label: Rufzeichen des AWACS (E-2), accept: ["{awacs}"], placeholder: Name eintippen … }
+        - { label: Kanal von Marshal, accept: ["{cp.approach.channel}", "{cp.approach.channel|spoken}"], placeholder: z. B. 6 }
+        - { label: Deine Side Number, accept: ["{modex}", "{modex|spoken}"], placeholder: z. B. 301 }
+    explain: >-
+      Missionsnummer {mn} und {awacs} brauchst du beim Check-in, Kanal {cp.approach.channel} für Marshal auf dem Heimweg – und
+      ab dort meldest du dich mit der Side Number {modex}, nicht mit dem taktischen Rufzeichen.
+
+  # ------------------------------------------------------------ Start
+  - stage: Katapult
+    situation: >-
+      Case I bei Tag. Du stehst auf Katapult 1, die Launch Bar sitzt, Spannung, volle Leistung. Anzeigen und Ruder sind
+      geprüft, der Shooter schaut zu dir herauf.
+    task: Melde dem Shooter, dass du bereit bist.
+    silence: true
+    explain: >-
+      Am Tag mit dem Salut, nachts mit den Positionslichtern – nicht per Funk. Auf dem Deck spricht die Hand (Modul Z4,
+      Lektion 1).
+
+  - stage: Departure
+    place: Nach dem Katapult
+    tune: { name: Departure, freq: "{cp.departure.freq}", channel: "{cp.departure.channel}" }
+    situation: >-
+      Nach dem Clearing Turn fliegst du in 500 ft parallel zur BRC. Der Tower hat dich zu Departure geschickt, Two startet
+      gleich hinter dir.
+    task: Stell Departure ein und melde dich.
+    you:
+      mode: type
+      hint: (Adressat) – Side Number – dass du in der Luft bist
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Departure, role: addressee, optional: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: airborne, role: position, critical: true, alt: ["airborne, climbing"] }
+    reply:
+      - speaker: Departure
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: radar contact, role: info }
+    explain: Rund ums Schiff die Side Number, Ziffer für Ziffer. Der Wortlaut ist Praxis (Modul Z4, Lektion 1).
+
+  # ------------------------------------------------------------ In den Einsatz
+  - stage: E-2
+    place: Unterwegs zur CAP
+    situation: >-
+      Two hat aufgeschlossen, ihr seid außerhalb der Zone des Schiffs. Laut Frag geht der Flight jetzt auf das Netz des E-2.
+    task: Schick den Flight auf das Netz des AWACS.
+    you:
+      mode: type
+      hint: Adressat – push – Netz (Name oder Kanal von der Comm Card)
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: push, role: brevity, critical: true }
+          - { text: "{cp.awacs.name}", role: info, critical: true, alt: ["{awacs}", "AWACS", "button {cp.awacs.channel|spoken}", "channel {cp.awacs.channel|spoken}", "{cp.awacs.channel|spoken}"] }
+    explain: >-
+      Ab hier gilt wieder das taktische Rufzeichen. Die Side Number brauchst du erst auf dem Heimweg bei Marshal.
+
+  - stage: E-2
+    tune: { name: "{awacs} ({cp.awacs.name})", freq: "{cp.awacs.freq}", channel: "{cp.awacs.channel}" }
+    situation: Two wechselt gerade auf das Netz des E-2.
+    task: Stell das Netz selbst ein und prüf, ob Two mitgekommen ist.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+
+  - stage: E-2
+    situation: Dein Flight hat **2** Flugzeuge und fliegt genau wie in der Frag geplant.
+    task: Melde deinen Flight beim AWACS an.
+    you:
+      mode: type
+      hint: Adressat – Flight-Rufzeichen – mission number … – checking in as fragged
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+          - { text: "mission number {mn|spoken}", role: info, critical: true }
+          - { text: checking in as fragged, role: intent, critical: true, alt: [as fragged] }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{flight|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: contact, role: info }
+
+  - stage: E-2
+    situation: Die CAP liegt voraus.
+    task: Lass deinen Flight die Schalter für den Einsatz setzen.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: fence in, role: brevity, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+
+  # ------------------------------------------------------------ Auftrag: BARCAP
+  - stage: CAP
+    place: Auf CAP
+    situation: >-
+      Ihr kreist auf der CAP bei **bullseye {pic.own.bulls}**, zwischen dem Schiff und der Küste. Commit seid ihr nicht –
+      das Lagebild kommt ohne Label.
+    task: Frag den AWACS nach dem Lagebild.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: picture, role: request, critical: true }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{awacs}", role: callsign }
+          - { text: "{pic.label|spoken}", role: info, note: Gesamtzahl der Gruppen. }
+          - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
+          - { text: "{pic.g2.call|spoken}", role: value, note: "{pic.g2.call}" }
+
+  - stage: CAP
+    situation: >-
+      Ein paar Minuten später zeigt dein Radar die nähere Gruppe bei **bullseye {pic.near.bulls}**, **{pic.near.alt}**. Im
+      Picture war sie noch „bogey“.
+    task: Frag den AWACS, wer das ist.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – declare – bullseye … – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: declare, role: brevity, critical: true, free: true }
+          - { text: "bullseye {pic.near.bulls|spoken}", role: position, critical: true, tolerance: 3, alt: ["group bullseye {pic.near.bulls|spoken}"] }
+          - { text: "{pic.near.alt|spoken}", role: value, tolerance: 2 }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{awacs}", role: callsign }
+          - { text: "group bullseye {pic.near.bulls|spoken}", role: position }
+          - { text: "{pic.near.alt|spoken}", role: value }
+          - { text: "track {pic.near.track}", role: info }
+          - { text: bandit, role: brevity, note: Feindlich – aber nicht freigegeben. }
+
+  - stage: CAP
+    situation: Die Antwort des AWACS ist da.
+    task: Antworte dem AWACS.
+    you:
+      mode: choice
+      wrong:
+        - "{flightName} commit"
+        - "{awacs}, {callsign|spoken}, engaging"
+        - "Roger, bandit, {callsign|spoken}"
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: >-
+      Bandit heißt feindlich, aber nicht freigegeben – laut Frag bekämpft ihr nur HOSTILE. Also kein Commit: bestätigen und
+      die Gruppe im Auge behalten (Modul E1, Lektion 7).
+
+  # ------------------------------------------------------------ Ende der Arbeit
+  - stage: Heimweg
+    situation: Die Gruppe ist abgedreht. Kurz darauf meldet sich Two.
+    task: Reagiere auf die Meldung von Two.
+    hear:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: "{two|spoken}", role: callsign }
+          - { text: joker, role: brevity, note: "Twos Treibstoff hat Joker erreicht ({joker})." }
+    you:
+      mode: choice
+      wrong:
+        - "{flightName}, bingo"
+        - "Two, say again"
+        - "Roger, Two, joker, wilco"
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: copy, role: proword }
+    explain: >-
+      Joker heißt: das laufende Ereignis zu Ende bringen, kein neues anfangen (Modul 4, Lektion 8). Ein knappes „copy“ reicht
+      (⚠ informell, aber verbreitet). Bingo ist bei der Navy der Treibstoff für den Weg zum Ausweichplatz an Land – den willst
+      du hier nicht.
+
+  - stage: Heimweg
+    situation: Die Ablösung ist auf der CAP angekommen, eure Zeit laut Frag ist um.
+    task: Schick den Flight nach Hause.
+    you:
+      mode: type
+      hint: Adressat – Brevity
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: RTB, role: brevity, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+
+  - stage: Heimweg
+    place: Auf dem Rückweg
+    situation: Ihr verlasst die CAP Richtung Schiff.
+    task: Lass den Flight die Schalter für den Rückflug setzen.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: fence out, role: brevity, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+
+  - stage: Heimweg
+    situation: Bevor du das Netz des E-2 verlässt, meldest du dich ab.
+    task: Melde dich beim AWACS ab und lass dir den Weg zum Schiff geben.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – RTB – request pigeons
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: RTB, role: intent, critical: true }
+          - { text: request pigeons, role: request, alt: [pigeons, "say pigeons", "request pigeons home plate", "request pigeons mother"] }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: pigeons home plate, role: brevity, note: HOME PLATE ist hier das Schiff. }
+          - { text: "{pb|spoken}", role: value }
+          - { text: "{pr|spoken}", role: value }
+
+  - stage: Heimweg
+    situation: Der AWACS hat dir Kurs und Entfernung zum Schiff gegeben. Du drehst auf den Kurs.
+    task: Antworte dem AWACS.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+  # ------------------------------------------------------------ Zurück an Bord: Case I
+  - stage: Marshal
+    place: "Rückkehr zur {carrier.short}"
+    situation: Ihr seid innerhalb von 50 NM. Laut Comm Card meldet sich der Flight jetzt bei Marshal.
+    task: Schick den Flight zu Marshal.
+    you:
+      mode: type
+      hint: Adressat – push – Stelle
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: push, role: brevity, critical: true }
+          - { text: Marshal, role: info, critical: true, alt: ["button {cp.approach.channel|spoken}", "channel {cp.approach.channel|spoken}", "{cp.approach.channel|spoken}"] }
+
+  - stage: Marshal
+    tune: { name: Marshal, freq: "{cp.approach.freq}", channel: "{cp.approach.channel}" }
+    situation: Two wechselt gerade zu Marshal.
+    task: Stell Marshal selbst ein und prüf, ob Two mitgekommen ist.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+
+  - stage: Marshal
+    situation: >-
+      Dein TACAN zeigt dich auf dem Radial **{rad}** in **{dme} NM**, ihr fliegt in **{ang}.000 ft**. Du hast **{hi}**, dein
+      Wingman ({modex2}) meldet **{low}** (Tausend Pfund).
+    task: Melde den Flight bei Marshal an.
+    you:
+      mode: type
+      hint: Marshal – Side Number – Anzahl – Position vom Schiff – angels – low state
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Marshal, role: addressee, critical: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: flight of two, role: info, critical: true, alt: ["two {ac.radio}s", "flight of two {ac.radio}s"] }
+          - text: "mother's {rad|spoken} for {dme|spoken}"
+            role: position
+            critical: true
+            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+          - { text: "angels {ang|spoken}", role: value, critical: true }
+          - { text: "low state {low|spoken}", role: value, critical: true, alt: ["state {low|spoken}"] }
+          - { text: "holding hands with {modex2|spoken}", role: info, optional: true, free: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: Case I recovery, role: info }
+          - { text: "expected BRC {carrier.brc|spoken}", role: value }
+          - { text: "altimeter {altim|spoken}", role: value }
+          - { text: report see me at ten, role: instruction }
+    explain: >-
+      Ab hier die Side Number – und der niedrigste Stand im Flight ({low}), nicht deiner (Modul Z4, Lektion 2).
+
+  - stage: Marshal
+    situation: Marshal hat geantwortet. Den Höhenmesser hast du eingestellt.
+    task: Quittiere die Antwort.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "altimeter {altim|spoken}", role: value, optional: true, free: true }
+
+  - stage: See you
+    place: "Anflug auf die {carrier.short}"
+    situation: Ihr seid auf eurer Etage für den Stack, etwa 10 NM vor dem Schiff – und jetzt siehst du es.
+    task: Melde es Marshal.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: see you at ten, role: info, critical: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "update state, go tower", role: instruction }
+
+  - stage: See you
+    situation: Niedrigster Stand im Flight jetzt **{low2}** (Tausend Pfund).
+    task: Antworte Marshal.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "state {low2|spoken}", role: value, critical: true, alt: ["{low2|spoken}", "low state {low2|spoken}"] }
+
+  - stage: Charlie
+    tune: { name: Tower, freq: "{cp.tower.freq}", channel: "{cp.tower.channel}" }
+    place: Im Stack
+    situation: >-
+      Ihr kreist auf eurer Etage im Stack über dem Schiff, keine 3 NM entfernt. Two hat das „go tower“ mitgehört. Niedrigster
+      Stand jetzt **{low3}**.
+    task: Stell den Tower ein und melde dich über dem Schiff.
+    you:
+      mode: type
+      hint: Tower – Side Number – über dem Schiff – Höhe – low state
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Tower, role: addressee, critical: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: overhead, role: position, critical: true }
+          - { text: "angels {hold|spoken}", role: value, critical: true }
+          - { text: flight of two, role: info, optional: true, alt: ["holding hands with {modex2|spoken}"] }
+          - { text: "low state {low3|spoken}", role: value, critical: true, alt: ["state {low3|spoken}"] }
+    reply:
+      - speaker: Tower
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: Tower, role: callsign }
+          - { text: roger, role: proword }
+          - { text: "BRC is {carrier.brc|spoken}", role: value }
+          - { text: your signal is Charlie, role: instruction }
+
+  - stage: Charlie
+    situation: Der Tower hat euch das Charlie gegeben.
+    task: Quittiere.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+    explain: "CHARLIE heißt: Ihr dürft landen – runter auf 800 ft zum Initial (Modul Z4, Lektion 3)."
+
+  - stage: Break
+    place: Initial
+    situation: >-
+      Ihr kommt in 800 ft über das Initial knapp rechts am Schiff vorbei. Vor dem Bug ziehst du in die Linkskurve, dein Wingman
+      folgt 15 Sekunden später. Im Downwind gehst du auf 600 ft, Fahrwerk, Klappen, Haken.
+    task: Reagiere auf die Lage.
+    silence: true
+    explain: Im Break und in der Runde wird nicht gefunkt – der nächste Funkspruch ist der Ball Call.
+
+  - stage: Groove
+    place: Im Groove
+    situation: >-
+      Du fliegst eine **{ac.type}**, rollst hinter dem Schiff in den Groove aus und siehst den Ball. Treibstoff: **{f1}**
+      (Tausend Pfund).
+    task: Gib deinen Ball Call.
+    you:
+      mode: type
+      hint: Side Number – Typ – Ball – Treibstoff
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "{ac.radio}", role: info, critical: true }
+          - { text: ball, role: info, critical: true }
+          - { text: "{f1|spoken}", role: value, critical: true, alt: ["state {f1|spoken}"] }
+          - { text: auto, role: info, optional: true, alt: [manual] }
+    reply:
+      - speaker: Paddles
+        segments:
+          - { text: roger ball, role: proword }
+    explain: >-
+      „Roger ball“ – deine Landefreigabe. Vom Salut am Katapult über den E-2 und Marshal bis zum Ball Call hast du jede
+      Nahtstelle gefunden, das Rufzeichen gewechselt, wo es sich ändert, und geschwiegen, wo Funk stört – eine ganze Mission
+      vom Träger.

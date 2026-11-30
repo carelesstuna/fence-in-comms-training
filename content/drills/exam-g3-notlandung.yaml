@@ -1,0 +1,224 @@
+# Prüfungsfragen für Modul 3 (Guard & Notfälle) zu den Lektionen Notlandung (g3-notlandung) und Anderen helfen
+# (g3-helfen). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen oder der Einstufung.
+
+# ------------------------------------------------------------ g3-notlandung
+- id: g3-notlandung-x-mayday
+  type: call
+  exam: true
+  call: g3-mayday-straight-in
+  transmission: 0
+  situation: >-
+    {emerg}. Du bist rund **{nm} NM {dir}** von {af.name} auf **{alt} ft**, aktive Piste **{wx.runway}**. Den Tower hast
+    du eingestellt.
+  prompt: Ruf den Tower – du willst ohne Platzrunde auf dem kürzesten Weg landen.
+  explain: >-
+    Mayday – Stelle – Rufzeichen – was los ist – „request straight-in runway …“ – Position und Höhe. Vorrang hast du mit dem
+    Mayday schon.
+
+- id: g3-notlandung-x-readback
+  type: call
+  exam: true
+  call: g3-mayday-straight-in
+  transmission: 2
+  show: 2
+  situation: >-
+    Du hast wegen eines Notfalls Mayday gerufen und um einen geraden Anflug auf {af.name} gebeten. Der Tower antwortet dir.
+  prompt: Lies die Freigabe zurück.
+  explain: >-
+    Auch im Notfall liest du Piste und Landefreigabe zurück – kurz, damit die Frequenz frei bleibt. Den Wind musst du nicht
+    zurücklesen.
+
+- id: g3-notlandung-x-downwind
+  type: call
+  exam: true
+  call: g3-mayday-downwind
+  transmission: 0
+  situation: >-
+    Du fliegst die Platzrunde von {af.name} mit Tower, Piste **{wx.runway}**, Seite der Runde: **{side}**. Mitten im
+    Gegenanflug setzt dein Triebwerk aus.
+  prompt: Ruf den Tower.
+  explain: >-
+    Mayday, Stelle, Rufzeichen, „engine failure“, deine Stelle in der Runde mit Seite und Piste, „landing“. Kurz – fliegen
+    geht vor.
+
+- id: g3-notlandung-x-others
+  type: choice
+  exam: true
+  vars:
+    af: { pool: airfields }
+  prompt: >-
+    Du bist im Gegenanflug von {af.name}. Ein Pilot vor dir ruft: „Mayday, mayday, mayday … engine failure, base, landing.“
+    Was tust du?
+  options:
+    - Nicht mehr senden, Ausschau halten und den Anweisungen des Towers folgen – auch wenn das Verlängern oder Durchstarten heißt.
+    - Sofort „traffic in sight“ melden, damit der Tower weiß, dass du das Flugzeug siehst.
+    - Schneller eindrehen, um davor zu landen, solange die Piste frei ist.
+    - Auf Guard wechseln und dort weiterfunken, damit die Frequenz frei bleibt.
+  answer: 0
+  explain: >-
+    Der Notfunk hat absoluten Vorrang, alle anderen schweigen (ICAO Annex 10, 5.3.2.4). Der Tower schickt dich aus dem Weg
+    – und du folgst.
+
+- id: g3-notlandung-x-cable-end
+  type: choice
+  exam: true
+  prompt: Ein Pilot funkt einem US-Tower nur „request cable“. Welches Seil fährt der Tower hoch?
+  options:
+    - Das Seil am Bahnende.
+    - Das Seil am Pistenanfang.
+    - Beide Seile.
+    - Keins – ohne Mayday gibt es kein Seil.
+  answer: 0
+  explain: >-
+    „cable“ oder „barrier“ allein meint das Bahnende. Das Seil am Pistenanfang muss man ausdrücklich verlangen: „request
+    approach-end cable“ (FAA JO 7110.65, 3-3-6).
+
+- id: g3-notlandung-x-cable
+  type: choice
+  exam: true
+  vars:
+    af: { pool: airfields }
+  prompt: >-
+    Anflug auf {af.name}: Die Radbremsen sind ausgefallen, dein Jet hat einen Fanghaken. Du willst gleich nach dem Aufsetzen
+    ins Seil am **Anfang** der Piste. Was funkst du dem Tower?
+  options:
+    - "„request approach-end cable“"
+    - "„request cable“"
+    - "„cable, cable, cable“"
+    - "„request barrier“"
+  answer: 0
+  explain: >-
+    „cable“ oder „barrier“ allein heißt für den Tower: Seil bzw. Netz am Bahnende. Das Seil am Pistenanfang musst du
+    ausdrücklich verlangen (FAA JO 7110.65, 3-3-6). „cable, cable, cable“ ist der Notruf, wenn es sofort gehen muss.
+
+- id: g3-notlandung-x-sfo-end
+  type: choice
+  exam: true
+  aircraft: [f16, f86, mig15, mig21, ajs37, mirage-f1, modern-other, cw-other]
+  prompt: Du übst mit einem einmotorigen Jet einen SFO (simulierten Triebwerksausfall). Wie endet der Anflug normalerweise?
+  options:
+    - Mit einem Low Approach – tief über die Piste, ohne aufzusetzen.
+    - Mit einer Landung bis zum Stillstand.
+    - Mit einem Touch-and-go.
+    - Mit einem Durchstarten schon an Low Key.
+  answer: 0
+  explain: >-
+    Aus einem SFO setzt man nicht auf; an Low Key gibt der Tower den Low Approach frei (FAA JO 7110.65, 3-10-13; AFMAN
+    11-2F-16 V3, 7.11.2.3).
+
+# ------------------------------------------------------------ g3-helfen
+- id: g3-helfen-x-pass-on
+  type: call
+  exam: true
+  call: g3-relay
+  transmission: 3
+  show: 3
+  situation: >-
+    Du gibst für ein tiefes Flugzeug Meldungen an Approach weiter, weil Approach es hinter einem Kamm nicht hört. Approach
+    hat dir eben geantwortet.
+  prompt: Gib die Anweisung an den anderen Piloten weiter.
+  explain: >-
+    Adressat, dein Rufzeichen, die Quelle („relay from … Approach“) und die Anweisung wörtlich. Die Quittung des anderen geht
+    danach zurück an Approach.
+
+- id: g3-helfen-x-pilot-down
+  type: call
+  exam: true
+  call: g3-pilot-down
+  transmission: 0
+  situation: >-
+    **{oth} {othNum}-1** ist rund **{d} NM {dir}** von {af.name} abgestürzt, die Besatzung ist ausgestiegen, du siehst einen
+    offenen Fallschirm. Du kreist auf **{alt} ft** über der Stelle.
+  prompt: Melde Approach, was passiert ist.
+  explain: >-
+    Mayday – Stelle – dein Rufzeichen – wer ausgestiegen ist – wo – Fallschirm – was du tust. Wichtig ist, dass klar wird:
+    Nicht du bist in Not.
+
+- id: g3-helfen-x-onscene-order
+  type: sequence
+  exam: true
+  prompt: >-
+    Ein Pilot in deiner Nähe ist ausgestiegen. Bring die fünf Schritte für die Zeit danach in die Reihenfolge, in der die
+    F-16-Vorschrift der US Air Force sie nennt.
+  items:
+    - "Squawk: Übung abbrechen, IFF auf Notfall"
+    - "Talk: einer übernimmt vor Ort und meldet die Lage"
+    - "Mark: die letzte Position festhalten und weitergeben"
+    - "Separate: über den Fallschirmen bleiben"
+    - "Bingo: Treibstoff neu rechnen, an die Retter übergeben"
+  explain: >-
+    Squawk, Talk, Mark, Separate, Bingo (AFMAN 11-2F-16 V3, 7.12). Erst alarmieren und melden, dann die Stelle festhalten –
+    und nie vergessen, dass dein eigener Treibstoff endlich ist.
+
+- id: g3-helfen-x-who-silence
+  type: choice
+  exam: true
+  prompt: Wer darf auf einer Frequenz „stop transmitting – mayday“ sagen?
+  options:
+    - Das Flugzeug in Not und die Stelle, die den Notfunk führt.
+    - Jeder, der den Notruf gehört hat.
+    - Nur ein Tower, kein Approach und kein Center.
+    - Jeder Flight Lead auf der Frequenz.
+  answer: 0
+  explain: >-
+    Funkstille verhängen dürfen nur das Flugzeug in Not und die Stelle, die den Notfunk führt (ICAO Annex 10, 5.3.2.3). Alle
+    anderen schweigen und hören zu.
+
+- id: g3-helfen-x-elt
+  type: choice
+  exam: true
+  prompt: Du hörst auf Guard den Heulton eines Notsenders. Wie meldest du ihn?
+  options:
+    - Bei der Flugsicherung, mit der du sprichst, auf ihrer Frequenz – Positionen beim ersten Hören, beim stärksten Signal und beim letzten Hören, dazu Höhe und Frequenz.
+    - Auf Guard selbst, damit die Retter mithören.
+    - Gar nicht – Satelliten haben jeden Notsender längst geortet.
+    - Erst nach der Landung, damit die Frequenz frei bleibt.
+  answer: 0
+  explain: >-
+    So verlangt es die FAA (AIM 6-2-4). Seit 2009 hören Satelliten 121.5 und 243.0 nicht mehr ab – ältere Sender findet nur,
+    wer in der Nähe mithört.
+
+- id: g3-helfen-x-chute
+  type: choice
+  exam: true
+  vars:
+    h: { int: [5, 12] }
+    far: { derive: offset, from: h, add: 10 }
+  prompt: >-
+    Nach einem Ausstieg öffnet sich ein Fallschirm rund **{h}.000 ft** über dem Boden. Wie lange dauert es etwa, bis der
+    Schirm unten ist?
+  options:
+    - "Etwa {h} Minuten"
+    - Etwa eine Minute
+    - "Etwa {far} Minuten"
+    - "Etwa {h} Sekunden"
+  answer: 0
+  explain: >-
+    Faustwert der US Air Force: etwa eine Minute pro 1.000 ft (AFMAN 11-2F-16 V3, 7.12.4). So lange bleibst du oberhalb des
+    Schirms.
+
+- id: g3-helfen-x-visual-code
+  type: match
+  exam: true
+  prompt: Überlebende legen am Boden Zeichen aus, ein Flugzeug antwortet von oben. Ordne die Bedeutung zu.
+  pairs:
+    - [V, Wir brauchen Hilfe]
+    - [X, Wir brauchen ärztliche Hilfe]
+    - [N, Nein]
+    - [Y, Ja]
+    - [Flügelwackeln bei Tag, Verstanden]
+  explain: >-
+    Der Ground-Air Visual Code aus der FAA AIM (6-2-6). Nicht verstanden heißt bei Tag: ein ganzer Rechtskreis.
+
+- id: g3-helfen-x-relay-source
+  type: choice
+  exam: true
+  prompt: Du gibst für ein anderes Flugzeug eine Meldung an Approach weiter. Was darf darin auf keinen Fall fehlen?
+  options:
+    - Von wem die Meldung stammt – sonst hält der Lotse sie für deine.
+    - Deine eigene Position und Höhe.
+    - Das Wort „over“ am Ende.
+    - Eine Bitte um Entschuldigung für die Störung.
+  answer: 0
+  explain: >-
+    Wer weitergibt, nennt die Quelle – so verlangt es die FAA von Lotsen (JO 7110.65, 2-4-7), und für dich gilt dasselbe.

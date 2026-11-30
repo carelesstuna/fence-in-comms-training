@@ -1,0 +1,386 @@
+# Modul Z3, Checkride (z-tanker-checkride), Variante Korb – für Flugzeuge mit Tanksonde (refuel: probe). Die Lektion
+# würfelt mit ::scenario{pick=…} zwischen diesem und z-tanker-s1-boom, bevorzugt das, das zum Profil passt.
+#
+# Ablauf (du bist Lead): Tankerkarte lesen (auch: welcher Korb) → Flight auf die Tankerfrequenz → Check → Erstanruf →
+# visual, request to join → nose cold, switches safe → echelon left → astern right → contact → you received …, cleared
+# disconnect → join echelon right → Two hängt noch am Korb und kommt dem Tanker zu nahe: Breakaway (kritisch) → Two tankt
+# fertig (du schweigst) → request to leave → cleared to leave → Flight zurück zum AWACS.
+# Der Ablauf mit Readback folgt der Community-Seite von IVAO Deutschland (Praxis, layer: community); Breakaway nach ATP 1-02.1
+# und TO 1F-16CM/AM-1 BMS 37.13.1. Lead am rechten Korb, Two am linken – fest auf der Tankerkarte.
+id: z-tanker-s2-korb
+title: "Am Korb von {tanker} {tkn}"
+summary: Als Lead vom Briefing bis zurück zum AWACS – Erstanruf, Anschluss mit Readback, zwei Körbe, ein Breakaway und die Freigabe zum Verlassen.
+layer: community
+aircraft: [fa18, f14]
+as: lead
+sources:
+  - title: "IVAO Deutschland – Military Phraseology, Reiter Air-to-Air Refueling (Community)"
+    url: https://de.ivao.aero/en/special-operations-en/military-aviation/military-phraseology/
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021) – BREAK AWAY, PUSH, VISUAL"
+    url: https://www.alssa.mil/MTTPs/Brevity/
+  - title: "TO 1F-16CM/AM-1 BMS (Falcon BMS 4.38), Kap. 37.13.1; Training Manual, Mission 4D.5"
+  - title: "Korea-BEM Vol. 5 (Korean AF TTP 3-3, 2005), Kap. 6.5.1 und 6.15 (liegt Falcon BMS bei)"
+vars:
+  af: { pool: airfields }
+  cp: { commplan: true, airfield: af }
+  tanker: { pool: callsigns.tanker }
+  tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+  tfl: { int: [20, 26] }
+  rfl: { derive: offset, from: tfl, add: -1 }
+  arct: { number: time }
+  off: { number: fuel, range: [3.0, 5.0], step: 0.5 }
+  off2: { number: fuel, range: [3.0, 5.0], step: 0.5 }
+  tacan: { int: [30, 63] }
+place: Unterwegs zum Tanker
+kneeboard:
+  title: "Tanker Card {flight}"
+  commplan: cp
+  stations: [awacs, tanker, flight]
+  rows:
+    - { label: Tanker, value: "{tanker} {tkn} · KC-130 · drogue, one pod under each wing" }
+    - { label: Track, value: "ARIP → ARCP, tanker holds at ARCP" }
+    - { label: ARCT, value: "{arct}Z" }
+    - { label: Tanker altitude, value: "FL {tfl}0" }
+    - { label: Offload, value: "{off} per aircraft (thousand lb)" }
+    - { label: A/A TACAN, value: "{tacan}Y" }
+    - { label: Drogues, value: "lead right drogue, Two left drogue (4-ship: then Three, Four)" }
+    - { label: Procedure, value: "readback – read back every clearance" }
+    - { label: After AR, value: "flight back to AWACS freq" }
+  where:
+    dcs: "Missionsbriefing bzw. Kneeboard: Tanker mit Rufzeichen, Frequenz und TACAN – auf der F10-Karte mit „K“ markiert, wenn die Mission das zeigt. AWACS- und Flight-Frequenz stehen auf der Comm Card."
+    bms: "Comm Ladder im Briefing: Mit Tankpunkt im Flugplan liegt die Tankerfrequenz auf UHF-Preset 13, der AWACS auf 6, die Flight-Frequenz auf VHF 15."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – Frequenzen und Ablauf kommen aus Briefing und Tankerkarte."
+steps:
+  # ------------------------------------------------------------ Vorbereitung
+  - stage: Briefing
+    situation: >-
+      Dein Flight hat **{flightSize}** Flugzeuge und fliegt laut Missionsbriefing vor dem Einsatz zum Tanker. Ihr seid noch
+      auf der AWACS-Frequenz, das ARIP liegt voraus.
+    task: Lies die Tankerkarte im Kneeboard und trag ein, was du am Tanker brauchst.
+    form:
+      prompt: "Tankerkarte lesen: Wen rufst du, in welcher Höhe fliegst du an, und an welchen Korb gehst du?"
+      fields:
+        - { label: Rufzeichen des Tankers, accept: ["{tanker} {tkn}", "{tanker} {tkn|spoken}"], placeholder: Name und Nummer }
+        - { label: Deine Höhe bis Sichtkontakt, accept: ["FL {rfl}0", "FL{rfl}0", "{rfl}0", "flight level {rfl|spoken} zero"], placeholder: Höhe eintippen … }
+        - { label: "Dein Korb (Seite)", accept: [rechts, rechter, right, rechter Korb], placeholder: Seite eintippen … }
+    explain: >-
+      {tanker} {tkn} wartet auf FL {tfl}0, du kommst 1.000 Fuß darunter, auf FL {rfl}0. Als Lead nimmst du laut Karte den
+      rechten Korb – das hörst du gleich in der Freigabe wieder.
+
+  - stage: Tankerfrequenz
+    situation: Kurz vor dem ARIP. Laut Tankerkarte geht der Flight jetzt auf die Tankerfrequenz.
+    task: Schick den Flight auf die Tankerfrequenz.
+    you:
+      mode: type
+      hint: Flight – Brevity – wohin
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: push, role: brevity, critical: true }
+          - text: "{cp.tanker.name}"
+            role: info
+            critical: true
+            alt: ["tanker", "tanker frequency", "channel {cp.tanker.channel|spoken}", "button {cp.tanker.channel|spoken}"]
+
+  - stage: Tankerfrequenz
+    tune: { name: "{tanker} {tkn}", freq: "{cp.tanker.freq}", channel: "{cp.tanker.channel}" }
+    situation: Du hast den Flight auf die Tankerfrequenz geschickt.
+    task: Stell die Tankerfrequenz ein und prüf, ob alle da sind.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+
+  # ------------------------------------------------------------ Erstanruf und Anschluss
+  - stage: Erstanruf
+    situation: Ihr seid kurz vor dem ARIP, auf **FL {rfl}0**, pünktlich zur ARCT.
+    task: Melde den Flight beim Tanker an.
+    you:
+      mode: type
+      hint: Tanker – Rufzeichen – Anzahl – Position – Höhe – (Menge)
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken} flight"] }
+          - { text: "flight of {flightSize|spoken}", role: info, critical: true }
+          - { text: approaching ARIP, role: position, alt: ["at the ARIP", "approaching the ARIP"] }
+          - { text: "flight level {rfl|spoken} zero", role: value, critical: true }
+          - { text: on time, role: info, optional: true }
+          - { text: "request {off|spoken} each", role: request, optional: true, alt: ["{off|spoken} each", "request {off|spoken} per aircraft"] }
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{tanker} {tkn|spoken}", role: callsign }
+          - { text: "flight level {tfl|spoken} zero", role: value }
+          - { text: cleared to depart ARIP, role: instruction }
+    explain: >-
+      Derselbe Erstanruf wie am Boom: wer, wie viele, wo, wie hoch. Bis zum Sichtkontakt bleibt ihr 1.000 Fuß unter dem Tanker.
+
+  - stage: Anschluss
+    place: Hinter dem Tanker
+    situation: Der Tanker rollt einige Meilen vor euch aus, du hast ihn in Sicht. Laut Tankerkarte gilt der Ablauf mit Readback.
+    task: Bitte den Tanker für den ganzen Flight, sich anschließen zu dürfen.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+          - { text: "{flight|spoken} flight", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+          - { text: visual, role: brevity, optional: true }
+          - { text: request to join, role: request, critical: true, alt: ["request join"] }
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{flight|spoken} flight", role: addressee }
+          - { text: "confirm nose cold, switches safe", role: request }
+    explain: Für den ganzen Flight, mit „… flight“ – sonst klingt es wie ein einzelnes Flugzeug.
+
+  - stage: Anschluss
+    situation: Vorhin im Flight hast du abgefragt – alle haben Radar aus und Waffen gesichert.
+    task: Antworte dem Tanker für den ganzen Flight.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "nose cold, switches safe", role: info, critical: true, alt: ["nose cold switches safe", "switches safe, nose cold"] }
+          - { text: "{flight|spoken} flight", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{flight|spoken} flight", role: addressee }
+          - { text: cleared echelon left, role: instruction }
+    explain: Der Lead bestätigt für alle. Danach sammelt sich der Flight links neben dem Tanker.
+
+  - stage: Anschluss
+    situation: Der Tanker hat den Flight an seine linke Seite geholt.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: cleared echelon left, role: instruction, critical: true, alt: ["echelon left"] }
+          - text: "{flight|spoken} flight"
+            role: callsign
+            critical: true
+            weak: ["{flight|spoken}"]
+            weakNote: "Mit „flight“: Ohne den Zusatz klingt das Flight-Rufzeichen wie ein einzelnes Flugzeug"
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: cleared astern right, role: instruction }
+
+  # ------------------------------------------------------------ Am Korb
+  - stage: Korb
+    place: Am Korb
+    situation: Der Tanker ruft dich – zum ersten Mal einzeln.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: cleared astern right, role: instruction, critical: true, alt: ["astern right"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: cleared astern left, role: instruction }
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: cleared astern left, role: instruction }
+          - { text: "{two|spoken}", role: callsign }
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: cleared contact, role: instruction }
+    explain: Die Seite gehört in den Readback – so fliegt niemand hinter den falschen Korb. Two nimmt den linken.
+
+  - stage: Korb
+    situation: Du stehst stabil hinter dem rechten Korb. Der Tanker hat dich freigegeben.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: cleared contact, role: instruction, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: cleared contact, role: instruction }
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: cleared contact, role: instruction }
+          - { text: "{two|spoken}", role: callsign }
+    explain: >-
+      Dann fliegst du die Sonde mit wenigen Knoten Annäherung in den Korb. Grün am Behälter: Treibstoff fließt.
+
+  - stage: Korb
+    situation: Du hängst am Korb, das Licht am Behälter ist grün. Der Tanker ruft dich.
+    task: Lies die Freigabe zurück.
+    hear:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "you received {off|spoken}", role: info }
+          - { text: cleared disconnect, role: instruction }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: cleared disconnect, role: instruction, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: join echelon right, role: instruction }
+    explain: Die Menge ({off}) liest du nicht zurück, du notierst sie. Dann zurückfallen, bis die Sonde aus dem Korb gleitet.
+
+  - stage: Korb
+    situation: Du bist aus dem Korb.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: joining echelon right, role: instruction, critical: true, alt: ["join echelon right", "echelon right"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: Rechts neben dem Tanker sammelt sich, wer fertig ist.
+
+  # ------------------------------------------------------------ Breakaway
+  - stage: Breakaway
+    critical: true
+    place: Rechts neben dem Tanker
+    situation: >-
+      Du stehst rechts neben dem Tanker. Two hängt noch am linken Korb – da schiebt es ihn nach vorn, der Schlauch schlägt
+      eine Schlaufe, und Two kommt dem Tankerflügel gefährlich nahe.
+    task: Reagiere sofort.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{tanker} {tkn|spoken}", role: addressee }
+          - text: breakaway, breakaway, breakaway
+            role: brevity
+            critical: true
+            alt: ["breakaway breakaway breakaway"]
+            weak: ["breakaway, breakaway", "breakaway"]
+            weakNote: "Vorschrift: dreimal „breakaway“ (Korea-BEM 6.15.1; TO 1F-16CM/AM-1 BMS 37.13.1)"
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: cleared astern left, role: instruction }
+    explain: >-
+      Breakaway gilt am Korb wie am Boom: Rufzeichen des Tankers, dreimal „breakaway“ – rufen darf jeder, der die Gefahr
+      sieht (ATP 1-02.1; TO 1F-16CM/AM-1 BMS, 37.13.1). Two trennt, nimmt Leistung raus und fällt nach hinten unten. Ist
+      wieder Ruhe, holt der Tanker Two zurück hinter den Korb.
+
+  - stage: Two am Korb
+    situation: Two hat sich wieder hinter dem linken Korb stabilisiert.
+    task: Reagiere auf den Funkverkehr.
+    hear:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: cleared astern left, role: instruction }
+          - { text: "{two|spoken}", role: callsign }
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: cleared contact, role: instruction }
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: cleared contact, role: instruction }
+          - { text: "{two|spoken}", role: callsign }
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: "you received {off2|spoken}", role: info }
+          - { text: cleared disconnect, role: instruction }
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: cleared disconnect, role: instruction }
+          - { text: "{two|spoken}", role: callsign }
+    silence: true
+    explain: Nichts sagen – das ist Twos Gespräch mit dem Tanker. Im Vierer folgen Three und Four genauso.
+
+  # ------------------------------------------------------------ Abschluss
+  - stage: Abflug
+    situation: Alle im Flight haben getankt und stehen rechts neben dem Tanker.
+    task: Bitte den Tanker, ihn verlassen zu dürfen.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+          - { text: "{flight|spoken} flight", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+          - { text: request to leave, role: request, critical: true, alt: ["request to leave the tanker", "request leave"] }
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{flight|spoken} flight", role: addressee }
+          - { text: cleared to leave, role: instruction }
+    explain: Weggeflogen wird erst mit Freigabe – damit niemand quer durch die Formation zieht.
+
+  - stage: Abflug
+    situation: Der Tanker hat den Flight entlassen.
+    task: Lies die Freigabe zurück.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: cleared to leave, role: instruction, critical: true }
+          - { text: "{flight|spoken} flight", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+
+  - stage: Abflug
+    situation: Laut Tankerkarte geht es zurück auf die AWACS-Frequenz.
+    task: Schick den Flight zurück zum AWACS.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: push, role: brevity, critical: true }
+          - text: "{cp.awacs.name}"
+            role: info
+            critical: true
+            alt: ["AWACS", "channel {cp.awacs.channel|spoken}", "button {cp.awacs.channel|spoken}"]
+    explain: Getankt und zurück in den Einsatz. Auf der AWACS-Frequenz folgt wie immer der Check.

@@ -72,4 +72,5 @@ Welche Regeln du fliegst, bestimmt, wer dich führt und was du zurücklesen muss
   ICAO.
 - [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): Luftdruck als „altimeter“ (FAA) oder „QNH“ (ICAO).
 - [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Die ICAO-Liste der Readback-Pflichten ist länger als die der FAA.
-- [Ground](/lesson/m3-l3) (Modul 2): IFR-Freigabe und die Hangar-Karte „Zwei Dialekte der Flugsicherung“.
+- [Ground](/lesson/m3-l3) (Modul 2): die Hangar-Karte „Zwei Dialekte der Flugsicherung“.
+- [Die IFR-Freigabe](/lesson/g5-freigabe) (Modul 5): Fliegen nach IFR beginnt mit der Streckenfreigabe.

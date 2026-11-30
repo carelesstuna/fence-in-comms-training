@@ -1,0 +1,604 @@
+# Funksprüche für Modul Z3 (Luftbetankung, Lektionen z-tanker-…).
+#
+# Grundlage (zusammengefasst; Wortlaute, die keine Vorschrift so vorgibt, sind als Praxis markiert):
+# - Korea-BEM Vol. 5 (Korean AF TTP 3-3, 2005), Kap. 6 (liegt Falcon BMS bei, Ordner Real Manuals): Daten aus dem
+#   Briefing (6.2), Funkkontakt vor dem ARIP und Freigabe ab ARIP durch GCI/ATC oder den Tanker, 1.000 ft unter dem Tanker
+#   bis Sichtkontakt (6.5.1), „push it up“ (6.5.1.1), Funkcheck des Boomers und Wingmen in die Observation Position auf
+#   Freigabe des Leads (6.8), „VIPER 2, STABILIZED and READY“ (6.10), „STABILIZE“ (6.11), „DISCONNECT NOW“ und beide
+#   quittieren (6.14.1), Breakaway mit dem Tanker-Rufzeichen und dreimal „breakaway“ (6.15.1); EMCON 1–4 und die
+#   Pflichtrufe des Boomers („cleared pre-contact“ in EMCON 2, 6.6), Kontaktfreigabe in EMCON per stetigem „F“-Licht (6.10).
+# - TO 1F-16CM/AM-1 BMS (Falcon BMS 4.38), Kap. 37: Breakaway darf jeder rufen, der die Gefahr sieht, auch ohne in der
+#   Kontaktposition zu sein; Quick Flow; Reform am rechten Flügel.
+# - ATP 1-02.1 (Mai 2020, Change 1 April 2021), PDF-S. 19: BREAK AWAY; S. 59: SNOOZE; ALARM als Gegenteil.
+# - IVAO Deutschland, „Military Phraseology“, Reiter Air-to-Air Refueling (Community): Ablauf am Korb mit Readbacks –
+#   request to join, nose cold/switches safe, cleared echelon, cleared astern, cleared contact, you received …, cleared
+#   disconnect, join echelon right, cleared to leave.
+# Höhen zwischen Tanker und Receiver als Flight Level (über der Übergangshöhe mit 29.92 inHg, TO 1F-16CM/AM-1 BMS 37.11.1).
+
+# ------------------------------------------------------------ z-tanker-rendezvous: Check-in und Rendezvous
+- id: z-tanker-checkin
+  title: Erstanruf beim Tanker
+  # Inhalt: C-141-AR-Supplement (Erstanruf rund 15 min vor der ARCT: Rufzeichen, Höhe, früh/pünktlich/spät), Korea-BEM
+  # 6.5.1 (Funkkontakt vor dem ARIP, Freigabe ab ARIP durch GCI/ATC oder den Tanker). Reihenfolge und Mengenangabe: Praxis.
+  layer: community
+  context: >-
+    Der Flight nähert sich dem Einstiegspunkt der Tankerstrecke (ARIP). Laut Missionsbriefing wartet dort {tanker}
+    {tkn} auf **FL {tfl}0**. Der Lead meldet den Flight auf der Tankerfrequenz an – so früh, dass beide noch Zeit
+    zum Planen haben.
+  freq: "{tanker} {tkn} · UHF"
+  place: Vor dem ARIP
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+    tfl: { int: [20, 26] }
+    rfl: { derive: offset, from: tfl, add: -1 }
+    off: { number: fuel, range: [3.0, 6.0], step: 0.5 }
+    timing: { oneOf: [{ text: pünktlich, spoken: on time }, { text: zwei Minuten zu früh, spoken: two minutes early }, { text: drei Minuten zu spät, spoken: three minutes late }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{tanker} {tkn|spoken}"
+          role: addressee
+          critical: true
+          note: Der Tanker mit Rufzeichen und Nummer, so wie er im Missionsbriefing steht.
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+          note: Du sprichst als Lead für den ganzen Flight.
+        - text: "flight of {flightSize|spoken}"
+          role: info
+          critical: true
+          note: Wie viele Receiver kommen – danach plant der Boomer die Reihenfolge am Boom oder am Korb.
+        - text: approaching ARIP
+          role: position
+          alt: ["at the ARIP", "approaching the ARIP"]
+          note: >-
+            Wo du bist: kurz vor dem Einstiegspunkt der Strecke (Air Refueling Initial Point). Ab dort fliegst du auf
+            der Strecke zum Tanker.
+        - text: "flight level {rfl|spoken} zero"
+          role: value
+          critical: true
+          note: >-
+            Deine Höhe: FL {rfl}0, also 1.000 Fuß unter dem Tanker. So bleibt ihr getrennt, bis du ihn siehst
+            (Korea-BEM 6.5.1).
+        - text: "{timing|spoken}"
+          role: info
+          optional: true
+          note: >-
+            Pünktlich, früh oder spät zur vereinbarten Zeit (ARCT). Steht so im Erstanruf der USAF-Tanker (C-141-AR-Supplement);
+            im Sim-Alltag fällt es oft weg.
+        - text: "request {off|spoken} each"
+          role: request
+          alt: ["{off|spoken} each", "request {off|spoken} per aircraft"]
+          note: >-
+            Die Menge je Flugzeug in Tausend Pfund, wie im Missionsbriefing geplant ({off}). ⚠ Ob und wie man sie
+            im Erstanruf nennt, regelt das Briefing – hier als Praxis.
+    - speaker: "{tanker} {tkn}"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{tanker} {tkn|spoken}", role: callsign }
+        - text: "flight level {tfl|spoken} zero"
+          role: value
+          note: Die Höhe des Tankers. Bis du ihn siehst, bleibst du 1.000 Fuß darunter.
+        - text: cleared to depart ARIP
+          role: instruction
+          note: >-
+            Erst mit dieser Freigabe fliegst du vom ARIP auf der Strecke zum Tanker – laut Korea-BEM gibt sie die
+            Radarstelle oder der Tanker (6.5.1). ⚠ Wortlaut als Praxis.
+
+- id: z-tanker-push-it-up
+  title: push it up – Tanker, schneller!
+  # Korea-BEM 6.5.1.1 und 6.5.1.1.2: Der Receiver fordert den Tanker mit „push it up“ auf, auf Tankgeschwindigkeit
+  # zu beschleunigen. Ob das eigene Rufzeichen davor steht, sagen die Quellen nicht.
+  layer: core
+  context: >-
+    Point-Parallel-Rendezvous: Der Tanker dreht vor dir auf deinen Kurs. Er fliegt noch langsamer als du, und der Abstand
+    schrumpft schneller als geplant.
+  freq: "{tanker} {tkn} · UHF"
+  place: Im Rendezvous
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true, note: Der Tanker. }
+        - text: "{callsign|spoken}"
+          role: callsign
+          optional: true
+          note: Dein Rufzeichen. Auf der Tankerfrequenz weiß der Tanker meist, wer gerade im Rendezvous ist – es schadet aber nie.
+        - text: push it up
+          role: request
+          critical: true
+          note: >-
+            „Beschleunige auf Tankgeschwindigkeit.“ Der Tanker wartet langsamer und gibt erst auf diesen Ruf Gas – so
+            kommst du nicht an ihm vorbei (Korea-BEM 6.5.1.1).
+
+- id: z-tanker-visual
+  title: Tanker in Sicht – wer wohin fliegt
+  # VISUAL: ATP 1-02.1 (eigenes Flugzeug in Sicht). „cleared pre-contact“: Pflichtruf des Boomers (Korea-BEM 6.6). Die
+  # Wingmen gehen auf Freigabe des Leads in die Observation Position (Korea-BEM 6.8) – Wortlaut dafür Praxis.
+  layer: community
+  context: >-
+    Der Tanker ist in Sicht. Erst jetzt darf der Flight die 1.000 Fuß Abstand aufgeben. Der Lead geht als Erster an den
+    Boom, die Wingmen warten am linken Flügel des Tankers.
+  freq: "{tanker} {tkn} · UHF"
+  place: Hinter dem Tanker
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: visual
+          role: brevity
+          critical: true
+          weak: [tally]
+          weakNote: "Brevity: Ein eigenes Flugzeug in Sicht heißt VISUAL – TALLY meint einen Gegner (ATP 1-02.1)"
+          note: Ich sehe den Tanker. VISUAL heißt in der Brevity-Liste – ein eigenes Flugzeug in Sicht.
+    - speaker: "{tanker} {tkn} (Boomer)"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: cleared pre-contact
+          role: instruction
+          note: >-
+            Du darfst hinter den Boom in die Wartestellung (pre-contact). Diesen Ruf sagt der Boomer auch dann, wenn
+            sonst fast Funkstille herrscht (EMCON 2, Korea-BEM 6.6).
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{wingman|spoken}"
+          role: addressee
+          note: Dein Wingman. In den Beobachtungsplatz geht er erst, wenn du es ihm sagst (Korea-BEM 6.8).
+        - text: cleared observation
+          role: instruction
+          critical: true
+          alt: ["cleared to observation", "observation"]
+          note: >-
+            Links neben den Tanker, knapp hinter seinen Flügel – dort wartet er, bis er dran ist. ⚠ Die Vorschrift
+            nennt die Freigabe, keinen festen Wortlaut.
+
+# ------------------------------------------------------------ z-tanker-boom: am Boom
+- id: z-tanker-boom-ready
+  title: Pre-contact – stabilized and ready
+  # Korea-BEM 6.10/6.11: Freigabe in pre-contact durch den Boomer, „call sign, stabilized and
+  # ready“, Kontaktfreigabe, Quittung, „stabilize“, Kontakt. Die Form der Quittung ist nicht vorgegeben (Praxis).
+  layer: core
+  context: >-
+    Der Boomer hat dich hinter den Boom geholt. Du stabilisierst etwa 50 Fuß dahinter und leicht darunter, ohne
+    Annäherung – und meldest dich erst, wenn du wirklich stillstehst.
+  freq: "{tanker} {tkn} · UHF"
+  place: Pre-contact
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+  transmissions:
+    - speaker: "{tanker} {tkn} (Boomer)"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: cleared pre-contact
+          role: instruction
+          note: Der Platz am Boom ist frei. Du rutschst etwas zurück und nach unten hinter den Boom.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+          note: Dein volles Rufzeichen – am Tanker hängen oft mehrere Flights.
+        - text: stabilized and ready
+          role: info
+          critical: true
+          alt: ["stabilized, ready", "stable and ready"]
+          note: >-
+            Du stehst still hinter dem Boom und bist bereit. „Pre-contact“ ist der Name der Position, kein Ruf – du
+            meldest, dass du stabil bist (Korea-BEM 6.10).
+    - speaker: "{tanker} {tkn} (Boomer)"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: cleared contact
+          role: instruction
+          note: Jetzt darfst du langsam nach vorn unter den Boom – vorher nicht.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - text: cleared contact
+          role: instruction
+          critical: true
+          note: >-
+            Kurz quittieren, dann mit wenig Leistung nach vorn. Die Vorschrift verlangt die Quittung, nicht ihren
+            Wortlaut – üblich ist die Freigabe mit Rufzeichen.
+        - { text: "{callsign|spoken}", role: callsign, critical: true, free: true }
+    - speaker: "{tanker} {tkn} (Boomer)"
+      radio: uhf
+      segments:
+        - text: stabilize
+          role: instruction
+          note: >-
+            Du bist an der richtigen Stelle – Leistung minimal zurück, nicht weiter nach vorn. Ab hier fliegt der Boomer
+            den Boom in deine Tanköffnung.
+    - speaker: "{tanker} {tkn} (Boomer)"
+      radio: uhf
+      segments:
+        - text: contact
+          role: info
+          note: >-
+            Der Boom ist eingerastet, der Treibstoff fließt. Mit dem Brevity-Wort CONTACT (Sensorkontakt) hat das nichts
+            zu tun – es ist die Meldung am Tanker.
+
+- id: z-tanker-boom-disconnect
+  title: Disconnect – genug getankt
+  # Korea-BEM 6.14.1: Der Boomer meldet die gebriefte Menge, der Receiver leitet den Disconnect mit
+  # „disconnect now“ ein, beide quittieren. Wortlaut der Mengenmeldung: Praxis ⚠.
+  layer: core
+  context: >-
+    Du hängst am Boom und tankst. Bekommst du nicht volle Tanks, sagt dir der Boomer, wann die geplante Menge drin ist.
+    Dann löst du selbst.
+  freq: "{tanker} {tkn} · UHF"
+  place: Am Boom
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+    off: { number: fuel, range: [3.0, 6.0], step: 0.5 }
+  transmissions:
+    - speaker: "{tanker} {tkn} (Boomer)"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "you have {off|spoken}"
+          role: info
+          note: >-
+            Die geplante Menge ({off} Tausend Pfund) ist drin. ⚠ Wortlaut als Praxis – die Vorschrift sagt nur, dass der
+            Boomer es dir mitteilt (Korea-BEM 6.14.1).
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: disconnect now
+          role: intent
+          critical: true
+          note: >-
+            Du kündigst die Trennung an und drückst den Disconnect-Knopf. So machen es laut Korea-BEM (6.14.1) die
+            meisten Piloten. Bleib in Position, bis der Boom frei ist.
+    - speaker: "{tanker} {tkn} (Boomer)"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: disconnect
+          role: info
+          note: Der Boom ist draußen. Receiver und Boomer quittieren beide die Trennung.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: disconnect
+          role: info
+          critical: true
+          note: Deine Quittung. Dann zurück und nach unten, in pre-contact – und weiter, wie im Briefing festgelegt.
+
+- id: z-tanker-breakaway
+  title: Breakaway
+  # ATP 1-02.1 (2020/21), PDF-S. 19 (BREAK AWAY); Korea-BEM 6.15.1 und TO 1F-16CM/AM-1 BMS 37.13.1:
+  # Tanker-Rufzeichen, dreimal „breakaway“; rufen darf jeder in Tanker oder Receiver, der die Gefahr sieht.
+  layer: core
+  context: >-
+    Ein Receiver kommt zu schnell näher, ein Triebwerk fällt aus, der Abstand stimmt nicht mehr: Wer die Gefahr sieht –
+    Tanker oder Receiver –, ruft auf der Tankerfrequenz die Trennung aus.
+  freq: "{tanker} {tkn} · UHF"
+  place: Am Tanker
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{tanker} {tkn|spoken}"
+          role: addressee
+          note: >-
+            Das Rufzeichen des Tankers zuerst – auch wenn der Ruf einem Receiver gilt. So weiß jeder auf der Frequenz, an
+            welchem Tanker es brennt.
+        - text: breakaway, breakaway, breakaway
+          role: brevity
+          critical: true
+          alt: ["breakaway breakaway breakaway", "break away, break away, break away"]
+          weak: ["breakaway, breakaway", "breakaway"]
+          weakNote: "Vorschrift: dreimal „breakaway“ (Korea-BEM 6.15.1; TO 1F-16CM/AM-1 BMS 37.13.1)"
+          note: >-
+            Sofort trennen: Wer am Boom oder Korb hängt, löst, nimmt Leistung raus und fällt nach hinten unten, bis er
+            den ganzen Tanker sieht. Der Tanker gibt Gas.
+
+# ------------------------------------------------------------ z-tanker-korb: am Korb (Ablauf mit Readback, Community)
+- id: z-tanker-korb-join
+  title: Am Korb anmelden
+  # IVAO Deutschland (Community): request to join, nose cold/switches safe (der Lead antwortet für alle), cleared echelon
+  # left, Readback mit „flight“. „Nose cold“ für Radar aus auch in TO 1F-16CM/AM-1 BMS 37.6.
+  layer: community
+  context: >-
+    Ein Tanker mit Schlauch und Korb, zum Beispiel mit zwei Behältern unter den Flügeln. Der Flight hat ihn in Sicht und
+    bittet, sich anschließen zu dürfen.
+  freq: "{tanker} {tkn} · UHF"
+  place: Hinter dem Tanker
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+        - text: "{flight|spoken} flight"
+          role: callsign
+          critical: true
+          alt: ["{callsign|spoken}"]
+          note: Das Flight-Rufzeichen mit „flight“ – du sprichst für alle.
+        - { text: visual, role: brevity, optional: true, note: Tanker in Sicht. }
+        - text: request to join
+          role: request
+          critical: true
+          alt: ["request join"]
+          note: Die Bitte, an den Tanker heranzufliegen.
+    - speaker: "{tanker} {tkn}"
+      radio: uhf
+      segments:
+        - { text: "{flight|spoken} flight", role: addressee }
+        - text: confirm nose cold, switches safe
+          role: request
+          note: >-
+            Bevor jemand näher kommt, will der Tanker wissen: Radar aus (nose cold) und alle Waffenschalter gesichert
+            (switches safe).
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - text: nose cold, switches safe
+          role: info
+          critical: true
+          alt: ["nose cold switches safe", "switches safe, nose cold"]
+          note: Der Lead bestätigt für den ganzen Flight – das hat er vorher im Flight abgefragt.
+        - { text: "{flight|spoken} flight", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+    - speaker: "{tanker} {tkn}"
+      radio: uhf
+      segments:
+        - { text: "{flight|spoken} flight", role: addressee }
+        - text: cleared echelon left
+          role: instruction
+          note: >-
+            Alle sammeln sich in Staffelung links neben dem Tanker – das ist hier die Beobachtungsposition. Noch hängt
+            niemand am Korb.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - text: cleared echelon left
+          role: instruction
+          critical: true
+          alt: ["echelon left"]
+          note: In diesem Ablauf wird jede Freigabe zurückgelesen.
+        - text: "{flight|spoken} flight"
+          role: callsign
+          critical: true
+          weak: ["{flight|spoken}"]
+          weakNote: "Mit „flight“: Ohne den Zusatz klingt das Flight-Rufzeichen wie ein einzelnes Flugzeug"
+
+- id: z-tanker-korb-astern
+  title: Astern und Kontakt am Korb
+  # IVAO Deutschland (Community): cleared astern right/left, cleared contact, jeweils mit Readback.
+  layer: community
+  context: >-
+    Der Tanker hat zwei Korbbehälter, einen unter jedem Flügel. Er teilt jedem Receiver einen Korb zu und holt ihn
+    dahinter – zwei Flugzeuge können gleichzeitig tanken.
+  freq: "{tanker} {tkn} · UHF"
+  place: Am Korb
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+    side: { oneOf: [{ text: rechten, spoken: right }, { text: linken, spoken: left }] }
+  transmissions:
+    - speaker: "{tanker} {tkn}"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "cleared astern {side|spoken}"
+          role: instruction
+          note: >-
+            Hinter den Korb unter dem {side} Flügel, stabil und ohne Annäherung – die Wartestellung am Korb. Bei der
+            USAF heißt dieselbe Stelle pre-contact.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "cleared astern {side|spoken}"
+          role: instruction
+          critical: true
+          alt: ["astern {side|spoken}"]
+          note: Die Seite liest du mit zurück – so fliegt niemand hinter den falschen Korb.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{tanker} {tkn}"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: cleared contact
+          role: instruction
+          note: Du darfst die Sonde in den Korb fliegen – mit wenigen Knoten Annäherung, ohne den Korb zu jagen.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: cleared contact, role: instruction, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: z-tanker-korb-disconnect
+  title: Disconnect und Reform am Korb
+  # IVAO Deutschland (Community): „you received …, cleared disconnect“, „join echelon right“, jeweils mit Readback.
+  layer: community
+  context: >-
+    Du hängst am Korb, die geplante Menge ist drin. Der Tanker meldet, wie viel du bekommen hast, und schickt dich nach
+    rechts – auf die andere Seite als die, auf der die Wartenden stehen.
+  freq: "{tanker} {tkn} · UHF"
+  place: Am Korb
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+    off: { number: fuel, range: [3.0, 6.0], step: 0.5 }
+  transmissions:
+    - speaker: "{tanker} {tkn}"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "you received {off|spoken}"
+          role: info
+          note: Die Menge, die du bekommen hast (in Tausend Pfund, {off}) – für deine Treibstoffplanung und das Debriefing.
+        - text: cleared disconnect
+          role: instruction
+          note: Leistung etwas raus und zurückfallen, bis die Sonde aus dem Korb gleitet.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: cleared disconnect, role: instruction, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{tanker} {tkn}"
+      radio: uhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: join echelon right
+          role: instruction
+          note: Rechts neben den Tanker – dort sammelt sich, wer fertig ist (Reform).
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: joining echelon right, role: instruction, critical: true, alt: ["join echelon right", "echelon right"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: z-tanker-korb-leave
+  title: Den Tanker verlassen
+  # IVAO Deutschland (Community): request to leave, cleared to leave, Readback; Höhe zum Verlassen laut Tanker.
+  layer: community
+  context: >-
+    Alle im Flight haben getankt und stehen rechts neben dem Tanker. Der Lead bittet, den Tanker verlassen zu dürfen –
+    weggeflogen wird erst mit Freigabe, damit niemand quer durch die Formation zieht.
+  freq: "{tanker} {tkn} · UHF"
+  place: Rechts neben dem Tanker
+  vars:
+    tanker: { pool: callsigns.tanker }
+    tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+        - { text: "{flight|spoken} flight", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+        - { text: request to leave, role: request, critical: true, alt: ["request to leave the tanker", "request leave"] }
+    - speaker: "{tanker} {tkn}"
+      radio: uhf
+      segments:
+        - { text: "{flight|spoken} flight", role: addressee }
+        - text: cleared to leave
+          role: instruction
+          note: Ihr dürft den Tanker verlassen – in die Richtung und Höhe, die das Briefing oder der Tanker nennt.
+    - speaker: "{callsign}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: cleared to leave, role: instruction, critical: true }
+        - { text: "{flight|spoken} flight", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
+
+# ------------------------------------------------------------ z-tanker-track: Strecke, Block und Flugsicherung
+- id: z-tanker-report-arip
+  title: Bis zum ARIP bei der Flugsicherung
+  # FAA JO 7110.65 9-2-13: Der Lotse kann sich ARIP, ARCP oder den Ausflugpunkt melden lassen („REPORT A-R-I-P“); spätestens
+  # am ARIP gibt er die Receiver an die Tankerfrequenz ab (JO 7610.14A, 5-1-6). Positionsmeldung wie in Modul 5:
+  # Adressat, Rufzeichen, Position, Höhe.
+  layer: core
+  context: >-
+    Auf dem Weg zur Tankerstrecke ist der Flight noch bei der Streckenkontrolle. Der Lotse will wissen, wann ihr am
+    Einstiegspunkt seid – spätestens dort gibt er euch an den Tanker ab.
+  freq: "Center · {ctrf} UHF"
+  place: Unterwegs zum Tanker
+  vars:
+    ctrf: { number: uhf }
+    tfl: { int: [20, 26] }
+    rfl: { derive: offset, from: tfl, add: -1 }
+  transmissions:
+    - speaker: Center
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: report ARIP
+          role: instruction
+          note: Melde, wenn du am ARIP bist. Die Punkte der Tankerstrecke werden im Funk buchstabiert, A-R-I-P (FAA JO 7110.65, 9-2-13).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: wilco, role: proword, critical: true, note: Verstanden und wird gemacht – die Meldung kommt am ARIP. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: Center, role: addressee }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: ARIP
+          role: position
+          critical: true
+          alt: ["at the ARIP", "at ARIP"]
+          note: Du bist am Einstiegspunkt der Tankerstrecke.
+        - text: "flight level {rfl|spoken} zero"
+          role: value
+          critical: true
+          note: Deine Höhe im Block, 1.000 Fuß unter dem Tanker.
+
+# ------------------------------------------------------------ z-tanker-emcon: Funkstille
+- id: z-tanker-snooze
+  title: SNOOZE und ALARM – Emissionen aus und wieder an
+  # ATP 1-02.1 (2020/21), PDF-S. 59 (SNOOZE: EMCON-Verfahren beginnen; Gegenteil ALARM). Antwort im Flight: Praxis wie
+  # beim Check (Nummer), ⚠.
+  layer: community
+  context: >-
+    Laut Missionsbriefing tankt der Flight ohne Funk. Vor dem Tanker schaltet der Lead den Flight auf Emissionskontrolle:
+    Radar, Störsender, TACAN-Sender aus – und auf der Frequenz nur noch das Nötigste.
+  freq: Flight · UHF
+  place: Vor dem Tanker
+  perspective: [two, three, four]
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{flightName}", role: addressee, note: Alle im Flight. }
+        - text: snooze
+          role: brevity
+          note: >-
+            „EMCON-Verfahren beginnen“ (ATP 1-02.1). Welche Geräte genau ausgehen und was noch gesprochen wird, steht im
+            Briefing. Aufgehoben wird es mit ALARM.
+    - speaker: "{two}"
+      station: two
+      segments:
+        - { text: Two, role: callsign, critical: true, note: "⚠ Quittung wie beim Check, mit der Nummer – sofern das Briefing nichts anderes sagt." }
+    - speaker: "{three}"
+      station: three
+      segments:
+        - { text: Three, role: callsign, critical: true }
+    - speaker: "{four}"
+      station: four
+      segments:
+        - { text: Four, role: callsign, critical: true }

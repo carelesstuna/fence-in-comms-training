@@ -1,0 +1,348 @@
+# Modul Z3, Checkride (z-tanker-checkride), Variante Boom – für Flugzeuge mit Tanköffnung (refuel: boom). Die Lektion
+# würfelt mit ::scenario{pick=…} zwischen diesem und z-tanker-s2-korb, bevorzugt das, das zum Profil passt.
+#
+# Ablauf (du bist Lead): Tankerkarte lesen → Flight auf die Tankerfrequenz schicken → Check → Erstanruf vor dem ARIP →
+# „push it up“ im Rendezvous → „visual“ → pre-contact, „stabilized and ready“ → „cleared contact“ quittieren → Menge drin,
+# „disconnect now“ → Two ist dran (du schweigst) → Two schießt vorbei: Breakaway (kritisch) → Two tankt fertig (du
+# schweigst) → Flight zurück zum AWACS.
+# Kritisch: der Breakaway-Schritt und alle Segmente mit critical: true. EMCON laut Tankerkarte Option 1 (alle Rufe).
+# Grundlage: Korea-BEM (2005) Kap. 6; TO 1F-16CM/AM-1 BMS Kap. 37; ATP 1-02.1 (BREAK AWAY,
+# PUSH, CHECK, VISUAL). Wortlaute ohne feste Vorschrift (Erstanruf, Freigabe ab ARIP, Mengenmeldung) als Praxis.
+id: z-tanker-s1-boom
+title: "Am Boom von {tanker} {tkn}"
+summary: Als Lead vom Briefing bis zurück zum AWACS – Erstanruf, Rendezvous, Boom, ein Breakaway und der Weg zurück in den Einsatz.
+layer: community
+aircraft: [f16, f15e, f15c, a10, f4]
+as: lead
+sources:
+  - title: "Korea-BEM Vol. 5 (Korean AF TTP 3-3, 2005), Kap. 6 (liegt Falcon BMS bei)"
+  - title: "TO 1F-16CM/AM-1 BMS (Falcon BMS 4.38), Kap. 37 – Air Refueling Procedures"
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021) – BREAK AWAY, PUSH, VISUAL"
+    url: https://www.alssa.mil/MTTPs/Brevity/
+vars:
+  af: { pool: airfields }
+  cp: { commplan: true, airfield: af }
+  tanker: { pool: callsigns.tanker }
+  tkn: { oneOf: [{ text: "1-1", spoken: one one }, { text: "2-1", spoken: two one }, { text: "3-1", spoken: three one }, { text: "4-1", spoken: four one }] }
+  tfl: { int: [20, 26] }
+  rfl: { derive: offset, from: tfl, add: -1 }
+  arct: { number: time }
+  off: { number: fuel, range: [3.0, 5.0], step: 0.5 }
+  tacan: { int: [30, 63] }
+  timing: { oneOf: [{ text: pünktlich, spoken: on time }, { text: zwei Minuten zu früh, spoken: two minutes early }, { text: drei Minuten zu spät, spoken: three minutes late }] }
+place: Unterwegs zum Tanker
+kneeboard:
+  title: "Tanker Card {flight}"
+  commplan: cp
+  stations: [awacs, tanker, flight]
+  rows:
+    - { label: Tanker, value: "{tanker} {tkn} · KC-135 · Boom" }
+    - { label: Track, value: "ARIP → ARCP, tanker holds at ARCP" }
+    - { label: ARCT, value: "{arct}Z" }
+    - { label: Tanker altitude, value: "FL {tfl}0" }
+    - { label: Offload, value: "{off} per aircraft (thousand lb)" }
+    - { label: A/A TACAN, value: "{tacan}Y" }
+    - { label: EMCON, value: "Option 1 – all calls" }
+    - { label: Sequence, value: "lead first, then Two (4-ship: Three, Four); wingmen wait in observation left, move right when done" }
+    - { label: After AR, value: "flight back to AWACS freq" }
+  where:
+    dcs: "Missionsbriefing bzw. Kneeboard: Tanker mit Rufzeichen, Frequenz und TACAN – auf der F10-Karte mit „K“ markiert, wenn die Mission das zeigt. AWACS- und Flight-Frequenz stehen auf der Comm Card."
+    bms: "Comm Ladder im Briefing: Mit Tankpunkt im Flugplan liegt die Tankerfrequenz auf UHF-Preset 13, der AWACS auf 6, die Flight-Frequenz auf VHF 15."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – Frequenzen und Ablauf kommen aus Briefing und Tankerkarte."
+steps:
+  # ------------------------------------------------------------ Vorbereitung
+  - stage: Briefing
+    situation: >-
+      Dein Flight hat **{flightSize}** Flugzeuge und fliegt laut Missionsbriefing vor dem Einsatz zum Tanker. Ihr seid noch
+      auf der AWACS-Frequenz, das ARIP liegt voraus.
+    task: Lies die Tankerkarte im Kneeboard und trag ein, was du für den Erstanruf brauchst.
+    form:
+      prompt: "Tankerkarte lesen: Wen rufst du, in welcher Höhe fliegst du an, und wie viel bekommt jeder?"
+      fields:
+        - { label: Rufzeichen des Tankers, accept: ["{tanker} {tkn}", "{tanker} {tkn|spoken}"], placeholder: Name und Nummer }
+        - { label: Deine Höhe bis Sichtkontakt, accept: ["FL {rfl}0", "FL{rfl}0", "{rfl}0", "flight level {rfl|spoken} zero"], placeholder: Höhe eintippen … }
+        - { label: Menge je Flugzeug (Tausend Pfund), accept: ["{off}", "{off|spoken}"], placeholder: z. B. 3.5 }
+    explain: >-
+      {tanker} {tkn} wartet auf FL {tfl}0 – du fliegst bis zum Sichtkontakt 1.000 Fuß darunter, auf FL {rfl}0 (Korea-BEM
+      6.5.1). Jeder bekommt {off}.
+
+  - stage: Tankerfrequenz
+    situation: Kurz vor dem ARIP. Laut Tankerkarte geht der Flight jetzt auf die Tankerfrequenz.
+    task: Schick den Flight auf die Tankerfrequenz.
+    you:
+      mode: type
+      hint: Flight – Brevity – wohin
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: push, role: brevity, critical: true }
+          - text: "{cp.tanker.name}"
+            role: info
+            critical: true
+            alt: ["tanker", "tanker frequency", "channel {cp.tanker.channel|spoken}", "button {cp.tanker.channel|spoken}"]
+    explain: >-
+      „push“ und das Ziel – keiner antwortet, alle wechseln. Den Kanal kennt jeder von der Comm Card.
+
+  - stage: Tankerfrequenz
+    tune: { name: "{tanker} {tkn}", freq: "{cp.tanker.freq}", channel: "{cp.tanker.channel}" }
+    situation: Du hast den Flight auf die Tankerfrequenz geschickt.
+    task: Stell die Tankerfrequenz ein und prüf, ob alle da sind.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: check, role: request, critical: true }
+    reply:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: Two, role: callsign }
+      - speaker: "{three}"
+        station: three
+        segments:
+          - { text: Three, role: callsign }
+      - speaker: "{four}"
+        station: four
+        segments:
+          - { text: Four, role: callsign }
+    explain: Alle da. Ab jetzt gehört die Frequenz dem Tanker und den Receivern.
+
+  # ------------------------------------------------------------ Erstanruf und Rendezvous
+  - stage: Erstanruf
+    situation: >-
+      Ihr seid kurz vor dem ARIP, auf **FL {rfl}0**. Zur ARCT seid ihr **{timing}**.
+    task: Melde den Flight beim Tanker an.
+    you:
+      mode: type
+      hint: Tanker – Rufzeichen – Anzahl – Position – Höhe – (Zeit) – (Menge)
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "flight of {flightSize|spoken}", role: info, critical: true }
+          - { text: approaching ARIP, role: position, alt: ["at the ARIP", "approaching the ARIP"] }
+          - { text: "flight level {rfl|spoken} zero", role: value, critical: true }
+          - { text: "{timing|spoken}", role: info, optional: true }
+          - { text: "request {off|spoken} each", role: request, optional: true, alt: ["{off|spoken} each", "request {off|spoken} per aircraft"] }
+    reply:
+      - speaker: "{tanker} {tkn}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{tanker} {tkn|spoken}", role: callsign }
+          - { text: "flight level {tfl|spoken} zero", role: value }
+          - { text: cleared to depart ARIP, role: instruction }
+    explain: >-
+      Wer, wie viele, wo, wie hoch – Zeit und Menge sind Zugaben. Deine Höhe ist FL {rfl}0, die des Tankers FL {tfl}0. Erst
+      mit „cleared to depart ARIP“ fliegst du auf der Strecke zu ihm (Korea-BEM 6.5.1).
+
+  - stage: Rendezvous
+    situation: >-
+      Ihr fliegt vom ARIP auf den Tanker zu, 1.000 Fuß unter ihm. Er dreht vor euch auf euren Kurs ein – am Kontrollpunkt
+      auf dem Radar ist er schon näher als geplant, und er fliegt noch langsamer als die Tankgeschwindigkeit.
+    task: Sorg dafür, dass ihr nicht an ihm vorbeischießt.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, optional: true }
+          - { text: push it up, role: request, critical: true }
+    explain: >-
+      „push it up“ – der Tanker beschleunigt auf Tankgeschwindigkeit, du nimmst Leistung raus und drehst leicht von ihm weg
+      (Korea-BEM 6.5.1.1).
+
+  - stage: Rendezvous
+    place: Hinter dem Tanker
+    situation: Der Tanker rollt einige Meilen vor euch aus – jetzt siehst du ihn.
+    task: Sag es dem Tanker.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: visual, role: brevity, critical: true, weak: [tally], weakNote: "Ein eigenes Flugzeug in Sicht heißt VISUAL – TALLY meint einen Gegner (ATP 1-02.1)" }
+    reply:
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: cleared pre-contact, role: instruction }
+    explain: >-
+      Erst mit Sichtkontakt gibst du die 1.000 Fuß auf. Der Boomer holt dich hinter den Boom, deine Wingmen schickst du an den
+      linken Flügel in die Beobachtung (Korea-BEM 6.8).
+
+  # ------------------------------------------------------------ Am Boom
+  - stage: Boom
+    place: Am Boom
+    situation: Du bist hinter den Boom gerutscht und stehst jetzt still – etwa 50 Fuß dahinter und leicht darunter, ohne Annäherung.
+    task: Melde dem Boomer, dass du bereit bist.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: stabilized and ready, role: info, critical: true, alt: ["stabilized, ready", "stable and ready"] }
+    reply:
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: cleared contact, role: instruction }
+    explain: Rufzeichen und „stabilized and ready“ – pre-contact ist die Position, nicht der Ruf (Korea-BEM 6.10).
+
+  - stage: Boom
+    situation: Der Boomer hat dich freigegeben.
+    task: Quittiere die Freigabe.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: cleared contact, role: instruction, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, free: true }
+    reply:
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: stabilize, role: instruction }
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: contact, role: info }
+    explain: >-
+      Kurz quittieren und mit ein, zwei Knoten nach vorn. Auf „stabilize“ bleibst du stehen, mit „contact“ fließt der
+      Treibstoff.
+
+  - stage: Boom
+    situation: Du hängst am Boom und tankst. Der Boomer meldet sich.
+    task: Leite die Trennung ein.
+    hear:
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "you have {off|spoken}", role: info }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: disconnect now, role: intent, critical: true }
+    reply:
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: disconnect, role: info }
+    explain: >-
+      „disconnect now“ und Knopf drücken, in Position bleiben, bis der Boom frei ist (Korea-BEM 6.14.1). Dann zurück in
+      pre-contact und an den rechten Flügel.
+
+  # ------------------------------------------------------------ Two ist dran
+  - stage: Two am Boom
+    place: Rechts neben dem Tanker
+    situation: Du stehst rechts neben dem Tanker in der Reform-Position, Tanköffnung zu. Jetzt ist Two dran.
+    task: Reagiere auf den Funkverkehr.
+    hear:
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: cleared pre-contact, role: instruction }
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: "{two|spoken}", role: callsign }
+          - { text: stabilized and ready, role: info }
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: cleared contact, role: instruction }
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: cleared contact, role: instruction }
+          - { text: "{two|spoken}", role: callsign }
+    silence: true
+    explain: >-
+      Nichts sagen – am Boom sprechen Boomer und Receiver. Du hältst deine Position und schaust zu.
+
+  - stage: Breakaway
+    critical: true
+    situation: >-
+      Two schiebt sich viel zu schnell nach vorn, unter den Tanker – die Annäherung stoppt nicht, der Boom kommt auf seine
+      Kabine zu.
+    task: Reagiere sofort.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{tanker} {tkn|spoken}", role: addressee }
+          - text: breakaway, breakaway, breakaway
+            role: brevity
+            critical: true
+            alt: ["breakaway breakaway breakaway"]
+            weak: ["breakaway, breakaway", "breakaway"]
+            weakNote: "Vorschrift: dreimal „breakaway“ (Korea-BEM 6.15.1; TO 1F-16CM/AM-1 BMS 37.13.1)"
+    reply:
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: cleared pre-contact, role: instruction }
+    explain: >-
+      Wer die Gefahr sieht, ruft – auch vom Flügel aus: Rufzeichen des Tankers, dreimal „breakaway“ (TO 1F-16CM/AM-1 BMS,
+      37.13.1). Two trennt, nimmt Leistung raus und fällt nach hinten unten, der Tanker gibt Gas. Du bleibst an seinem
+      Flügel (Korea-BEM 6.15.3). Ist wieder Ruhe, holt der Boomer Two zurück in pre-contact.
+
+  - stage: Two am Boom
+    situation: Two hat sich wieder stabilisiert und tankt.
+    task: Reagiere auf den Funkverkehr.
+    hear:
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: "{two|spoken}", role: callsign }
+          - { text: stabilized and ready, role: info }
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: cleared contact, role: instruction }
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: "you have {off|spoken}", role: info }
+      - speaker: "{two}"
+        station: two
+        segments:
+          - { text: "{two|spoken}", role: callsign }
+          - { text: disconnect now, role: intent }
+      - speaker: "{tanker} {tkn} (Boomer)"
+        segments:
+          - { text: "{two|spoken}", role: addressee }
+          - { text: disconnect, role: info }
+    silence: true
+    explain: >-
+      Wieder nichts sagen. Im Vierer folgen Three und Four genauso; wer fertig ist, sammelt sich rechts bei dir.
+
+  # ------------------------------------------------------------ Zurück in den Einsatz
+  - stage: Zurück
+    place: Rechts neben dem Tanker
+    situation: Alle im Flight haben getankt und stehen rechts neben dem Tanker. Laut Tankerkarte geht es zurück auf die AWACS-Frequenz.
+    task: Schick den Flight zurück zum AWACS.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: push, role: brevity, critical: true }
+          - text: "{cp.awacs.name}"
+            role: info
+            critical: true
+            alt: ["AWACS", "channel {cp.awacs.channel|spoken}", "button {cp.awacs.channel|spoken}"]
+    explain: >-
+      Getankt, zurück in den Einsatz. Wann und wohin ihr den Tanker verlasst, steht im Briefing (Korea-BEM 6.14.2:
+      „proceed as briefed“). Auf der AWACS-Frequenz folgt wie immer der Check.

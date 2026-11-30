@@ -1,0 +1,49 @@
+# Funksprüche für Modul 4 (Im Verband), Lektion g4-boden: Rollen als Flight – der Lead spricht für alle, die Wingmen hören
+# auf derselben Frequenz mit. Grundlage: AFMAN 11-2F-16 V3, Abs. 3.30.2 (erste Freigabe quittieren alle, spätere nur auf
+# Aufforderung des Leads); FAA JO 7110.65 2-1-13 (Formation als ein Verkehr), 3-7 (Taxi).
+
+- id: g4-flight-taxi
+  title: Rollfreigabe für den ganzen Flight
+  context: >-
+    Der Flight steht angelassen auf dem Vorfeld von {af.name}, alle haben sich auf der Flight-Frequenz gemeldet. Der
+    Lead holt bei Ground die Rollfreigabe für alle. Die Wingmen hören auf der Ground-Frequenz mit.
+  freq: "Ground · {af.gnd} {af.gnd.band}"
+  place: "{af.name}"
+  perspective: [two]
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af }
+    info: { letter: true }
+    twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
+    twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot], distinctFrom: [twA] }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{af.name} Ground", role: addressee, alt: ["{af.alias} Ground", "Ground"] }
+        - text: "{lead|spoken}"
+          role: callsign
+          critical: true
+          note: Der Lead nennt sein eigenes Rufzeichen – es steht für den ganzen Flight.
+        - text: "flight of {flightSize|spoken}"
+          role: info
+          critical: true
+          note: Wie viele Flugzeuge kommen. Ground plant die Rollwege und den Platz am Rollhalt danach.
+        - { text: "information {info}", role: info, optional: true, free: true, alt: ["with {info}", "with information {info}"] }
+        - { text: request taxi, role: request, critical: true, alt: ["ready to taxi"] }
+    - speaker: "{af.name} Ground"
+      segments:
+        - { text: "{lead|spoken}", role: addressee, note: Ground spricht nur den Lead an – gemeint ist trotzdem der ganze Flight. }
+        - { text: "runway {wx.runway|spoken}", role: value }
+        - { text: "taxi via {twA}, {twB}", role: instruction }
+        - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
+        - { text: "via {twA}, {twB}", role: instruction, alt: ["taxi via {twA}, {twB}"] }
+        - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"] }
+        - text: "{lead|spoken}"
+          role: callsign
+          critical: true
+          note: Der Lead liest zurück, die Wingmen hören mit und rollen hinterher. Sie sagen nichts, solange der Lead es nicht verlangt.

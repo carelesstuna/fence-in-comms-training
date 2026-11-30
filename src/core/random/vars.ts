@@ -140,9 +140,14 @@ const NUMBER_DEFAULTS: Record<NumberKind, { range: [number, number]; step: numbe
   distance: { range: [5, 80], step: 1 },
   meters: { range: [300, 3000], step: 100 },
   cardinal: { range: [0, 315], step: 45 },
+  clock: { range: [30, 330], step: 30 },
+  offnose: { range: [-60, 60], step: 10 },
   mgrs: { range: [0, 0], step: 1 },
   initials: { range: [0, 675], step: 1 },
 }
+
+/** Uhrzeiten als Wort, wie man sie mit „o'clock“ spricht („nine o'clock“ ist eine Ausnahme der Aussprache-Regel). */
+const CLOCK_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 
 function freqVal(mhz: number): Value {
   return value(formatFrequency(mhz), spokenFrequency(mhz))
@@ -169,6 +174,8 @@ export function formatNumber(kind: NumberKind, n: number): Value {
         return value(formatThousands(t), spokenThousands(t), {
           angels: { ...value(String(angels), spokenAngels(angels)), num: angels },
           feet: { ...value(ft.toLocaleString('de-DE'), spokenAltitude(ft)), num: ft },
+          // englische Schreibweise (16,900) – für Kneeboards und Comm Cards
+          ft: { ...value(formatAltitude(ft), spokenAltitude(ft)), num: ft },
         })
       }
       case 'uhf':
@@ -225,6 +232,25 @@ export function formatNumber(kind: NumberKind, n: number): Value {
       case 'cardinal': {
         const dir = cardinal(n)
         return value(dir, dir, { opposite: value(cardinal(n + 180)) })
+      }
+      case 'clock': {
+        // Winkel von der Nase im Uhrzeigersinn → Stunde 1–12; rechts 1–5, links 7–11, 12 und 6 ohne Seite.
+        // Kurzform nach dem Korea-BEM (2005): Zahl ohne „o'clock“ („right 3“); Feld `oclock` für das Intercom.
+        const deg = (((Math.round(n / 30) * 30) % 360) + 360) % 360
+        const hour = deg === 0 ? 12 : deg / 30
+        const side = hour >= 1 && hour <= 5 ? 'right' : hour >= 7 ? 'left' : ''
+        const spokenHour = spokenWholeNumber(hour)
+        return value(side ? `${side} ${hour}` : String(hour), side ? `${side} ${spokenHour}` : spokenHour, {
+          hour: { ...value(String(hour), spokenHour), num: hour },
+          side: value(side),
+          oclock: value(`${hour} o'clock`, `${CLOCK_WORDS[hour]} o'clock`),
+        })
+      }
+      case 'offnose': {
+        const d = Math.round(n)
+        if (d === 0) return value('nose', 'on the nose', { side: value('') })
+        const side = d < 0 ? 'left' : 'right'
+        return value(`${Math.abs(d)} ${side}`, `${spokenWholeNumber(Math.abs(d))} ${side}`, { side: value(side) })
       }
       case 'initials': {
         // n = erster Buchstabe · 26 + zweiter
@@ -734,11 +760,19 @@ export function numOf(v: Value | undefined): number | undefined {
   return Number.isFinite(n) ? n : undefined
 }
 
+/** Variable oder Unterfeld davon: „hdg“ oder „apc.course“ (Felder einer Karte, eines Flugplatzes …). */
+function lookupVar(vars: Record<string, Value>, path: string): Value | undefined {
+  const [head, ...rest] = path.split('.')
+  let v: Value | undefined = vars[head]
+  for (const key of rest) v = v?.fields?.[key]
+  return v
+}
+
 function deriveValue(spec: Extract<VarSpec, { derive: string }>, vars: Record<string, Value>): Value {
-  const from = spec.from ? vars[spec.from] : undefined
-  const kind = (spec.kind ?? from?.kind ?? (spec.of ? vars[spec.of[0]]?.kind : undefined)) as NumberKind | undefined
+  const from = spec.from ? lookupVar(vars, spec.from) : undefined
+  const kind = (spec.kind ?? from?.kind ?? (spec.of ? lookupVar(vars, spec.of[0])?.kind : undefined)) as NumberKind | undefined
   const fmt = (n: number) => (kind ? formatNumber(kind, n) : { ...value(String(n), spellDigits(String(n))), num: n })
-  const nums = (spec.of ?? []).map((k) => numOf(vars[k])).filter((n): n is number => n !== undefined)
+  const nums = (spec.of ?? []).map((k) => numOf(lookupVar(vars, k))).filter((n): n is number => n !== undefined)
   switch (spec.derive) {
     case 'offset':
       return fmt((numOf(from) ?? 0) + (spec.add ?? 0))
@@ -779,7 +813,8 @@ export function resolveSpec(
         (a) =>
           matchesWhere(a as Record<string, unknown>, spec.where) &&
           (spec.require ?? []).every((k) => fieldAt(a, k) !== undefined) &&
-          (!spec.sameMap || !raws[spec.sameMap] || (a as Record<string, unknown>).map === raws[spec.sameMap].map),
+          (!spec.sameMap || !raws[spec.sameMap] || (a as Record<string, unknown>).map === raws[spec.sameMap].map) &&
+          (!spec.neighbor || content.airfields.some((b) => b !== a && b.map === (a as Record<string, unknown>).map)),
       )
       return c.length ? c : items
     }

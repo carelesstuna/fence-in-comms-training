@@ -40,11 +40,11 @@ Das hat drei Vorteile:
 
 Der Comm Plan steht auf einer **:term[Comm Card]**, die du auf dem Kneeboard trägst (mehr auf der Seite
 [Comm Plan, Comm Card und Missionsunterlagen](/wissen/comm-plan-und-missionsunterlagen)). Typisch sind diese
-Spalten:
+Spalten – auf der Karte englisch, wie auf echten Comm Cards:
 
-| Kanal | Netz | Frequenz |
+| Chan | Net | Freq |
 |---|---|---|
-| Nummer des Presets | Stelle oder Netzname | die Frequenz dahinter |
+| Kanal: die Nummer des Presets | Netz: Stelle oder Netzname | Frequenz: die Frequenz dahinter |
 
 Die Netze haben oft Namen statt Stellen: **Strike** (das Einsatznetz des Pakets, also des Verbands aus
 mehreren Flights mit gemeinsamer Mission), **Package**, **Tanker**, **AWACS**. So kann der Lead einfach
@@ -66,14 +66,14 @@ Ausdrucken fürs Kneeboard.
 :::era{era=ww2}
 Im Warbird mit festen Kanälen ist die Comm Card kurz: **vier Zeilen**, eine je Kanal (A–D, beim FuG 16ZY die Stellungen
 I, II, Δ und □). Die Frequenzen dahinter legt die Mission fest. Für dich zählt, **welche Stelle** auf
-welchem Kanal liegt. Ein Beispiel nach der Belegung im DCS-Handbuch von P-51D und P-47D:
+welchem Kanal liegt. Ein Beispiel nach der Belegung im DCS-Handbuch von P-51D und P-47D, rechts die Erklärung:
 
-| Kanal | Stelle |
-|---|---|
-| A | Leitstelle und andere Flugzeuge |
-| B | Tower |
-| C | Funkfeuer (Homing) |
-| D | Peilstation |
+| Chan | Station | Erklärung |
+|---|---|---|
+| A | Control, air-to-air | Leitstelle und andere Flugzeuge |
+| B | Tower | Start und Landung |
+| C | Homing | Funkfeuer zum Anpeilen |
+| D | D/F | Peilstation am Boden (direction finding) |
 
 Was in deiner Mission gilt, steht im Briefing.
 :::

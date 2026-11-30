@@ -73,7 +73,8 @@ Werte, zu erklären zu Beginn des Instrumentenendanflugs: minimum fuel bei 800 l
 
 Fällt das Funkgerät aus, heißt das **NORDO**. Du stellst **7600** ein. In der Formation verständigt ihr euch mit Sicht-
 und Lichtzeichen, siehe [Wenn etwas schiefgeht](/lesson/m4-l7). Nach der AIM fliegst du bei Sichtflug weiter und landest
-„so bald wie praktikabel“. Im Instrumentenflug hängt es von der letzten Freigabe ab (14 CFR 91.185).
+„so bald wie praktikabel“. Im Instrumentenflug hängt es von der letzten Freigabe ab (14 CFR 91.185), siehe
+[Durchstarten und Funkausfall unter IFR](/lesson/g5-lost-comms).
 
 ## Nach dem Absturz: SAR und ELT
 
@@ -86,4 +87,9 @@ dass ein Kamerad aussteigt, meldet es nach einer inoffiziellen Sim-Aufbereitung 
 
 - [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): der Guard-Empfänger im Kasten (GRCV).
 - [Guard – die Frequenz, die alle hören](/lesson/m2-l3) (Modul 3): Guard, Mayday und Pan Pan, Abfangen.
-- [Wenn etwas schiefgeht](/lesson/m4-l7) (Modul 4): lost wingman, beide blind, NORDO mit 7600.
+- [Mayday, Pan-Pan und der Treibstoff](/lesson/g3-notruf) (Modul 3): der vollständige Notruf, 7700, Entwarnung,
+  minimum fuel, mayday fuel und emergency fuel.
+- [Verirrt – um Hilfe bitten](/lesson/g3-verirrt) (Modul 3): Pan-Pan, wenn du dich verflogen hast, Vektoren und Guard.
+- [Funkausfall unter VFR](/lesson/g3-funkausfall) (Modul 3): erst prüfen, 7600, blind senden, Lichtzeichen des Towers.
+- [Wenn etwas schiefgeht](/lesson/m4-l7) (Modul 4): beide blind, NORDO mit 7600.
+- [Durchstarten und Funkausfall unter IFR](/lesson/g5-lost-comms) (Modul 5): Funkausfall in den Wolken nach 14 CFR 91.185.

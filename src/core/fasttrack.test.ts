@@ -7,7 +7,7 @@ import { parse, stringify } from 'yaml'
 import { contentResult } from '../content'
 import { compactSteps } from './content/compact'
 import { hasJet, meetsRequirement } from './content/aircraft'
-import { buildContentIndex, type LessonStep } from './content/index'
+import { buildContentIndex, type ContentIndex, type LessonStep } from './content/index'
 import { resolveDrill } from './drills/resolve'
 import { drillSolution } from './drills/solution'
 import { createRng } from './random/rng'
@@ -42,7 +42,7 @@ import {
 
 const index = contentResult.index!
 const mod = (id: string) => index.modules.get(id)!
-/** Spielbare Module der Grundausbildung (Modul 5 ist noch in Vorbereitung). */
+/** Module 1–4 der Grundausbildung (die Freischalt-Tests rechnen mit ihnen; Modul 5 kommt danach). */
 const CORE = ['g1', 'g2', 'g3', 'g4']
 
 const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
@@ -77,6 +77,15 @@ const withLessonIds = (p: ProgressState, ids: readonly string[]): ProgressState 
 })
 
 const states = (p: ProgressState) => CORE.map((id) => moduleState(index, p, id))
+
+/**
+ * Derselbe Lehrplan, nur steht ein Modul noch „in Vorbereitung“ (status: planned, ohne Lektionen). Seit Modul GM fertig ist,
+ * ist keins mehr geplant – so bleibt der Mechanismus geprüft.
+ */
+function asPlanned(moduleId: string): ContentIndex {
+  const modules = index.curriculum.modules.map((m) => (m.id === moduleId ? { ...m, status: 'planned' as const, lessons: [] } : m))
+  return { ...index, curriculum: { ...index.curriculum, modules }, modules: new Map(modules.map((m) => [m.id, m])) }
+}
 
 describe('Freie Lektionswahl', () => {
   it('in offenen Modulen ist jede Lektion wählbar, in gesperrten keine', () => {
@@ -202,7 +211,7 @@ describe('Module überspringen', () => {
 
   it('nur gesperrte Module lassen sich freischalten', () => {
     expect(unlockModule(index, EMPTY_PROGRESS, 'g1')).toBe(EMPTY_PROGRESS)
-    expect(unlockModule(index, EMPTY_PROGRESS, 'z-crew')).toBe(EMPTY_PROGRESS) // in Vorbereitung
+    expect(unlockModule(asPlanned('gm'), EMPTY_PROGRESS, 'gm')).toBe(EMPTY_PROGRESS) // in Vorbereitung
     expect(unlockModule(index, EMPTY_PROGRESS, 'gibt-es-nicht')).toBe(EMPTY_PROGRESS)
     const p = unlockModule(index, EMPTY_PROGRESS, 'g3')
     // g2 ist jetzt offen – nochmal freischalten ändert nichts
@@ -268,7 +277,7 @@ describe('Module überspringen', () => {
     expect(moduleState(index, p, 'z-warbirds')).toBe('available')
     for (const l of mod('z-warbirds').lessons) expect(lessonState(index, p, l)).toBe('available')
     // Geplante Module stehen in Vorbereitung, egal was erledigt ist
-    expect(moduleState(index, p, 'z-tanker')).toBe('planned')
+    expect(moduleState(asPlanned('gm'), p, 'gm')).toBe('planned')
   })
 
   it('ohne opensAfter: nach der ganzen Grundausbildung; Validator prüft die IDs', () => {
@@ -276,10 +285,13 @@ describe('Module überspringen', () => {
       delete cur.modules.find((m) => m.id === 'e1')!.opensAfter
     })
     expect(errors).toEqual([])
-    expect(modulePrerequisites(idx!, 'e1').map((m) => m.id)).toEqual(CORE)
+    // Modul 5 (IFR) gehört zur Grundausbildung, auch wenn die Tests oben mit Modul 1–4 rechnen
+    expect(modulePrerequisites(idx!, 'e1').map((m) => m.id)).toEqual([...CORE, 'g5'])
     const three = withLessons(EMPTY_PROGRESS, 'g1', 'g2', 'g3')
     expect(moduleState(idx!, three, 'e1')).toBe('locked')
-    expect(moduleState(idx!, applyPlacementResult(idx!, three, 'g4', 1).progress, 'e1')).toBe('available')
+    const four = applyPlacementResult(idx!, three, 'g4', 1).progress
+    expect(moduleState(idx!, four, 'e1')).toBe('locked')
+    expect(moduleState(idx!, withLessons(four, 'g5'), 'e1')).toBe('available')
 
     const msgs = withCurriculum((cur) => {
       cur.modules.find((m) => m.id === 'e3')!.opensAfter = ['e1', 'gibt-es-nicht', 'e3']
@@ -358,7 +370,7 @@ describe('Checkride-Voraussetzungen', () => {
     let p: ProgressState = { ...EMPTY_PROGRESS, xp: wingman.xp + 100 }
     for (const id of reqModules) p = applyPlacementResult(index, p, id, 1).progress
     if (reqLessons.length) {
-      // fence in/out (m4-l3) liegt jetzt in E1: der Checkride verlangt die Lektion selbst
+      // Einzeln verlangte Lektionen (bis Etappe 3 fence in/out, m4-l3) zählen nicht über die Einstufung des Moduls
       expect(checkrideStatus(index, p, wingman.id)!.missing.join(' ')).toContain('Lektion')
       p = withLessonIds(p, reqLessons)
     }

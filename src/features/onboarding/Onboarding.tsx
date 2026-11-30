@@ -45,8 +45,8 @@ export function Onboarding() {
             <h1 className="text-2xl font-semibold text-white">Funken wie ein echter Kampfpilot.</h1>
             <p>
               Fence In Comms Training bringt dir militärischen Flugfunk bei – von der ersten Platzrunde über Tower und Überlandflug bis zu
-              Formationsfunk und AWACS, dazu eigene Module für Luftnahunterstützung mit JTAC und für Warbirds und den Kalten Krieg. Träger und
-              Tanker sind in Vorbereitung. Erklärt auf Deutsch, gefunkt im englischen Original.
+              Formationsfunk und AWACS, dazu eigene Module für Luftkampf, Luftnahunterstützung mit JTAC, Träger, Tanker, Mehrsitzer und
+              Warbirds – und zum Schluss ganze Missionen. Erklärt auf Deutsch, gefunkt im englischen Original.
             </p>
             <ul className="space-y-1.5 text-[0.95rem]">
               <li>

@@ -585,8 +585,8 @@
   title: blind – Sichtkontakt verloren
   # VISUAL und BLIND sind core. Das Verfahren (volles Rufzeichen, Höhe auf hundert Fuß, z. B. „blind 16.9“)
   # steht in AFMAN 11-2F-16 V3, Abs. 3.12.2. Die Höhe nutzt das Zahlenformat `thousands` (16.9 = 16.900 ft);
-  # „angels“ in ganzen Tausend zählt beim Tippen weiter als Alternative (im Checkride m4-s1 nicht). Die Antwort des
-  # Leads (Uhr, Entfernung, high/low) ist Staffelpraxis; er beginnt sie mit vollem Rufzeichen (AFMAN 3.30).
+  # „angels“ in ganzen Tausend zählt beim Tippen weiter als Alternative (im Checkride g4-s1 und im Einsatz m4-s1 nicht).
+  # Die Antwort des Leads (Uhr, Entfernung, high/low) ist Staffelpraxis; er beginnt sie mit vollem Rufzeichen (AFMAN 3.30).
   layer: community
   context: >-
     Beim Kurswechsel hat Two den Lead aus den Augen verloren. Das muss der Lead sofort wissen.
@@ -721,85 +721,8 @@
           critical: true
           note: Die Höhe gehört immer dazu.
 
-# ------------------------------------------------------------ m4-l7 (Modul 4): Lost Wingman und NORDO
-- id: m4-lost-wingman
-  title: Lost Wingman – Two ist getrennt
-  # Verfahren: AFMAN 11-2F-16 V3, Abs. 7.9 (PDF-S. 42–43): Wingman informiert den Lead, der Lead bestätigt und
-  # gibt Fluglage, Kurs, Höhe und Geschwindigkeit, Wiederanschluss nur mit Freigabe des Leads (core).
-  # Den Wortlaut der Rufe legt die Quelle nicht fest – er ist community, ebenso das Wort „rejoin“.
-  layer: community
-  context: >-
-    Der Flight fliegt in Wolken, und Two verliert den Anschluss zum Lead. Two geht auf Instrumente,
-    dreht weg und informiert den Lead. Der Lead antwortet mit vier Angaben, damit Two weiß, wo er
-    hin muss. Erst mit Freigabe schließt Two wieder an.
-  freq: Flight · UHF
-  place: In den Wolken
-  perspective: [two, lead]
-  vars:
-    # Gesprochen die volle Form, geschrieben die kurze – beide zählen beim Tippen
-    att:
-      oneOf:
-        - { text: level, spoken: wings level }
-        - { text: left turn, spoken: in a left turn }
-        - { text: right turn, spoken: in a right turn }
-    hdg: { number: heading }
-    # Als `thousands`, damit die Fuß-Angabe deutsch geschrieben erscheint ({alt.feet} = „24.500“)
-    alt: { number: thousands, range: [8, 25], step: 0.5 }
-    spd: { number: speed }
-  transmissions:
-    - speaker: "{two}"
-      station: two
-      segments:
-        - { text: "{two|spoken}", role: callsign, critical: true, weak: [Two], weakNote: "Vorschrift: volles Flight-Rufzeichen „{two}“ bei selbst begonnenen Meldungen (AFMAN 11-2F-16 V3, Abs. 3.30)", note: "Selbst begonnene Meldung – volles Flight-Rufzeichen." }
-        - text: lost wingman
-          role: info
-          critical: true
-          note: >-
-            „Ich habe den Anschluss verloren.“ Parallel dazu geht Two auf Instrumente und dreht nach dem
-            Verfahren weg. Der Funkspruch ist kurz – Fliegen geht vor.
-    - speaker: "{lead}"
-      station: lead
-      segments:
-        - { text: Two, role: addressee, note: "Der Lead bestätigt, indem er Two direkt anspricht." }
-        - text: "{att|spoken}"
-          role: info
-          critical: true
-          alt: ["{att}"]
-          note: Seine Fluglage – Two braucht sie, um auf Instrumenten sicher zu bleiben.
-        - text: "heading {hdg|spoken}"
-          role: value
-          critical: true
-          alt: ["{hdg|spoken}"]
-          note: Sein Steuerkurs.
-        - text: "altitude {alt.feet|spoken}"
-          role: value
-          critical: true
-          alt: ["{alt.feet|spoken}"]
-          note: Seine Höhe in Fuß ({alt.feet} ft).
-        - text: "airspeed {spd|spoken}"
-          role: value
-          critical: true
-          alt: ["{spd|spoken} knots", "{spd|spoken}"]
-          note: >-
-            Seine Geschwindigkeit in Knoten. Fluglage, Steuerkurs, Höhe, Geschwindigkeit – das sind die vier Angaben der
-            Vorschrift. Die Einleitungswörter („heading“, „altitude“, „airspeed“) machen die Zahlen eindeutig.
-    - speaker: "{two}"
-      station: two
-      note: Später, wenn Two wieder Sicht oder eine sichere Lage hat.
-      segments:
-        - { text: "{two|spoken}", role: callsign, critical: true, weak: [Two], weakNote: "Vorschrift: volles Flight-Rufzeichen „{two}“ bei selbst begonnenen Meldungen (AFMAN 11-2F-16 V3, Abs. 3.30)" }
-        - text: request rejoin
-          role: request
-          critical: true
-          note: >-
-            Two bittet um Erlaubnis. Anschließen ohne Freigabe ist nicht erlaubt. ⚠ „rejoin“ ist
-            verbreitete Praxis, kein Eintrag der ATP 1-02.1.
-    - speaker: "{lead}"
-      station: lead
-      segments:
-        - { text: Two, role: addressee }
-        - { text: cleared to rejoin, role: instruction, note: Erst jetzt darf Two wieder an den Lead heran. }
-
+# ------------------------------------------------------------ m4-l7 (Modul 4): beide blind und NORDO
+# (m4-lost-wingman steht seit Etappe 4 in calls/g5.yaml, Lektion g5-lost-wingman)
 - id: m4-blind-both
   title: Beide blind – der Lead ordnet die Höhen
   # Verfahren: AFMAN 11-2F-16 V3, Abs. 3.12.2.2 (PDF-S. 20): beide rufen blind mit Höhe, der Lead ist

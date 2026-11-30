@@ -46,7 +46,7 @@ Warum so knapp? Auf derselben Frequenz hören oft noch andere Flights mit. Vier 
 wilco“ blockiert die Frequenz zehn Sekunden lang. Vier Nummern dauern eine.
 
 Die Nummer ist aber nur die **Antwort auf einen Ruf des Leads**. Wer von sich aus funkt – oder erst
-verspätet antwortet –, beginnt mit dem **vollen Flight-Rufzeichen**, z. B. „{two|spoken}, joker“ (der gebriefte Treibstoffstand ist erreicht, mehr in Lektion 7). So
+verspätet antwortet –, beginnt mit dem **vollen Flight-Rufzeichen**, z. B. „{two|spoken}, joker“ (der gebriefte Treibstoffstand ist erreicht, mehr in Lektion 8). So
 wissen auch andere Flights auf der Frequenz, dass sie nicht gemeint sind. Taktische oder persönliche
 Rufzeichen und „man erkennt mich an der Stimme“ gelten dabei nicht.
 
@@ -97,12 +97,12 @@ dreht im selben Moment am Funkgerät.
 ## Wenn der Wingman von sich aus funkt
 
 Ungefragt spricht ein Wingman nur, wenn der Lead etwas wissen **muss**. Typische Fälle lernst du in
-diesem Modul: Treibstoff (**:term[joker]**, **:term[bingo]**; Lektion 7) und Sichtkontakt (**:term[blind]**, den Freund nicht mehr sehen; Lektion 6). Dafür gilt das **volle
+diesem Modul: Treibstoff (**:term[joker]**, **:term[bingo]**; Lektion 8) und Sichtkontakt (**:term[blind]**, den Freund nicht mehr sehen; Lektion 7). Dafür gilt das **volle
 Flight-Rufzeichen**, denn niemand hat dich gerufen. So klingt das:
 
 ::call{id=m4-joker}
 
-Der Lead antwortet knapp mit „copy“ und beendet das laufende Ereignis (mehr in Lektion 7). ⚠ „copy“ ist
+Der Lead antwortet knapp mit „copy“ und beendet das laufende Ereignis (mehr in Lektion 8). ⚠ „copy“ ist
 informell, aber weit verbreitet. Manche Verbände antworten nur mit „One“. Das ist keine belegte Vorgabe,
 sondern Praxis nach SOP.
 

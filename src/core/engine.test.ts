@@ -167,6 +167,52 @@ describe('derive', () => {
     const v = resolveVars({ h: { number: 'heading', range: [350, 350] }, h2: { derive: 'offset', from: 'h', add: 30 } }, env('wrap'))
     expect(v.h2.text).toBe('020')
   })
+
+  it('Quelle darf ein Unterfeld sein: Abfangkurs aus dem Endanflugkurs der Anflugkarte', () => {
+    const v = resolveVars(
+      {
+        af: { pool: 'airfields' },
+        apc: { chart: 'approach', airfield: 'af', freqs: 'sim' },
+        ihdg: { derive: 'offset', from: 'apc.course', add: 30, kind: 'heading' },
+      },
+      env('sub'),
+    )
+    const course = v.apc.fields!.course.num!
+    expect(v.ihdg.text).toBe(String((course + 30) % 360 || 360).padStart(3, '0'))
+    expect(v.ihdg.spoken).toMatch(/^(zero|one|two|three) /)
+  })
+
+  it('Uhrzeit und Ablage von der Nase – mit dem eigenen Kurs zur Himmelsrichtung bzw. zum BRAA-Kurs (Modul E2)', () => {
+    const v = resolveVars(
+      {
+        hdg: { number: 'heading', range: [90, 90] },
+        clk: { number: 'clock', range: [90, 90] },
+        dir: { derive: 'sum', of: ['hdg', 'clk'], kind: 'cardinal' },
+        left: { number: 'clock', range: [270, 270] },
+        six: { number: 'clock', range: [180, 180] },
+        off: { number: 'offnose', range: [-30, -30] },
+        brg: { derive: 'sum', of: ['hdg', 'off'], kind: 'bearing' },
+      },
+      env('clock'),
+    )
+    expect(v.clk.text).toBe('right 3')
+    expect(v.clk.spoken).toBe('right three')
+    expect(v.clk.fields!.oclock.spoken).toBe("three o'clock")
+    expect(v.dir.text).toBe('south')
+    expect(v.left.text).toBe('left 9')
+    expect(v.left.spoken).toBe('left niner')
+    expect(v.left.fields!.oclock.spoken).toBe("nine o'clock")
+    expect(v.six.text).toBe('6')
+    expect(v.six.fields!.side.text).toBe('')
+    expect(v.off.text).toBe('30 left')
+    expect(v.off.spoken).toBe('thirty left')
+    expect(v.brg.text).toBe('060')
+    // Ohne Bereich 1 bis 11 Uhr: 12 Uhr nie, 6 Uhr ohne Seite
+    for (let i = 0; i < 30; i++) {
+      const r = resolveVars({ c: { number: 'clock' } }, env(`c${i}`))
+      expect(r.c.text).toMatch(/^(right [1-5]|left ([7-9]|1[01])|6)$/)
+    }
+  })
 })
 
 const seg = (text: string, role = 'info', extra: Partial<ScoreSegment> = {}): ScoreSegment => ({ text, role, ...extra })

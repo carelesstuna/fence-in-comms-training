@@ -1,0 +1,368 @@
+# Modul Z4, Checkride (z-traeger-checkride), Variante Case III mit der F/A-18C – einsitzig: Du funkst, fliegst und
+# schreibst mit. Gewürfelt gegen z-traeger-s1-case1 und z-traeger-s3-case3-tomcat (::scenario{pick=…}).
+#
+# Ablauf: Marshal einstellen → Check-in (einzeln) → Zuweisung mitschreiben → Readback (kritisch) → established → zur EAT
+# commencing → switch approach → Approach einstellen, checking in → platform → fly bullseye → say needles → call the ball →
+# Ball Call → Bolter (schweigen) → Treibstoff querab → zweiter Anflug, Ball Call.
+# Quellen: NAVEDTRA 14342A (Case-III-Zuweisung, CV-1-Marshal, Platform, PALS), CNATRA P-1211 (Ball Call, Bolter), DCS
+# Supercarrier Guide S. 75–87 (Wortlaute im DCS-Funkmenü), DCS F/A-18C Guide (ICLS).
+id: z-traeger-s2-case3-hornet
+title: "Case III an der {carrier.short} – Hornet"
+summary: Nachts allein zurück an Bord – Zuweisung mitschreiben und zurücklesen, auf die Minute commencing, platform, Needles, der Ball Call, ein Bolter und der zweite Anflug.
+layer: community
+aircraft: [fa18]
+self: "{modex}"
+sources:
+  - title: "NAVEDTRA 14342A Air Traffic Controller, Kap. 11 – Aircraft Recovery Information, CV-1-Marshal, PALS"
+    url: https://navyaviation.tpub.com/14342A/Aircraft-Recovery-Information-388.html
+  - title: "CNATRA P-1211 Carrier Qualification – Ball Call, Touch and Go/Bolter"
+    url: http://navyflightmanuals.tpub.com/P-1211/index.htm
+  - title: "DCS Supercarrier Operations Guide – Case III Recovery, S. 75–87 (liegt DCS bei)"
+  - title: "DCS F/A-18C Early Access Guide – ICLS, Bingo am IFEI (liegt DCS bei)"
+vars:
+  carrier: { pool: carriers }
+  modex: { number: modex }
+  rad: { number: bearing }
+  dme: { number: distance, range: [35, 48] }
+  ang: { int: [18, 26] }
+  fb: { derive: offset, from: carrier.brc, add: -10, kind: heading }
+  mrad: { derive: reciprocal, from: fb }
+  mang: { int: [6, 10] }
+  mdme: { derive: offset, from: mang, add: 15, kind: distance }
+  eat: { int: [10, 55] }
+  btn: { number: channel }
+  mch: { number: channel, distinctFrom: [btn] }
+  mf: { number: uhf }
+  apf: { number: uhf, distinctFrom: [mf] }
+  altim: { number: altimeter }
+  st0: { number: fuel, range: [6.5, 7.5] }
+  st1: { derive: offset, from: st0, add: -0.4 }
+  st2: { derive: offset, from: st0, add: -1.1 }
+  st3: { derive: offset, from: st0, add: -1.4 }
+  st4: { derive: offset, from: st0, add: -2.0 }
+  st5: { derive: offset, from: st0, add: -2.5 }
+  dist: { derive: offset, from: mdme, add: -1 }
+  d: { int: [5, 7] }
+  gs: { oneOf: [{ text: "über dem Gleitpfad", spoken: down }, { text: "auf dem Gleitpfad", spoken: "on" }, { text: "unter dem Gleitpfad", spoken: up }] }
+  crs: { oneOf: [{ text: "links der Mittellinie", spoken: right }, { text: "auf der Mittellinie", spoken: "on" }, { text: "rechts der Mittellinie", spoken: left }] }
+  wod: { number: distance, range: [20, 30] }
+place: "Rückkehr zur {carrier.short}"
+kneeboard:
+  title: "Comm Card {modex} – Return to {carrier.short}"
+  rows:
+    - { label: Carrier, value: "{carrier.name} ({carrier.hull}), callsign Mother" }
+    - { label: Side number, value: "{modex} (F/A-18C, single ship)" }
+    - { label: Marshal, value: "{mf} · Ch {mch}" }
+    - { label: Approach, value: "{apf} · Ch {btn}" }
+    - { label: TACAN, value: "{carrier.tacan}" }
+    - { label: ICLS, value: "Ch {carrier.icls}" }
+    - { label: Recovery, value: "Case III, night" }
+  where:
+    dcs: "Missionsbriefing bzw. Kneeboard: Frequenz, TACAN und ICLS des Trägers. Die KI-Flugsicherung von DCS nutzt für Marshal, Approach und LSO eine einzige Frequenz – mit menschlichen Lotsen über SRS sind es oft getrennte, so wie hier."
+    bms: "Briefing bzw. Comm Ladder: Mother auf der Anflugfrequenz, Paddles auf der Tower-Frequenz."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Frequenzen kommen aus dem Briefing."
+steps:
+  # ------------------------------------------------------------ Marshal
+  - stage: Marshal
+    tune: { name: Marshal, freq: "{mf}", channel: "{mch}" }
+    situation: >-
+      Nacht, du kommst allein zurück und bist innerhalb von 50 NM. Dein TACAN zeigt dich auf dem Radial **{rad}** in
+      **{dme} NM**, du fliegst in **{ang}.000 ft**. Treibstoff: **{st0}** (Tausend Pfund).
+    task: Stell Marshal ein und melde dich an.
+    you:
+      mode: type
+      hint: Marshal – Side Number – Position vom Schiff – angels – Treibstoff
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Marshal, role: addressee, critical: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - text: "mother's {rad|spoken} for {dme|spoken}"
+            role: position
+            critical: true
+            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+          - { text: "angels {ang|spoken}", role: value, critical: true }
+          - { text: "state {st0|spoken}", role: value, critical: true, alt: ["low state {st0|spoken}"] }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "Case III recovery, CV-1 approach", role: info }
+          - { text: "expected final bearing {fb|spoken}", role: value }
+          - { text: "altimeter {altim|spoken}", role: value }
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "marshal mother's {mrad|spoken} radial", role: instruction }
+          - { text: "{mdme|spoken} DME", role: instruction }
+          - { text: "angels {mang|spoken}", role: instruction }
+          - { text: "expected approach time {eat|spoken}", role: value }
+          - { text: "approach button {btn|spoken}", role: value }
+    explain: >-
+      Im Case III fliegst du einzeln – eine Anzahl gibt es nicht. Allein im Cockpit schreibst du die Zuweisung gleich mit.
+
+  - stage: Marshal
+    situation: Marshal hat dir deine Zuweisung gegeben.
+    task: Schreib die Zuweisung auf dein Kneeboard.
+    form:
+      prompt: Was hat Marshal dir zugewiesen?
+      fields:
+        - { label: Radial, accept: ["{mrad}", "{mrad|spoken}"], placeholder: z. B. 175 }
+        - { label: "Entfernung (DME)", accept: ["{mdme}", "{mdme|spoken}", "{mdme.digits|spoken}"], placeholder: z. B. 24 }
+        - { label: "Höhe (angels)", accept: ["{mang}", "{mang|spoken}"], placeholder: z. B. 9 }
+        - { label: "Anflugzeit (Minute)", accept: ["{eat}", "{eat|spoken}"], placeholder: z. B. 35 }
+    explain: Radial {mrad}, {mdme} DME, angels {mang}, Anflugzeit xx:{eat}. Die DME passt zur Höhe – angels plus 15.
+
+  - stage: Marshal
+    critical: true
+    situation: Die Zuweisung steht auf deinem Kneeboard.
+    task: Lies sie zurück.
+    you:
+      mode: type
+      hint: Side Number – Radial – DME – angels – Anflugzeit – (Kanal)
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - text: "marshal on the {mrad|spoken} radial"
+            role: instruction
+            critical: true
+            alt: ["marshal on the {mrad|spoken}", "{mrad|spoken} radial", "marshal mother's {mrad|spoken} radial"]
+          - { text: "{mdme|spoken} DME", role: instruction, critical: true, alt: ["for {mdme|spoken} DME", "{mdme.digits|spoken} DME"] }
+          - { text: "angels {mang|spoken}", role: instruction, critical: true }
+          - { text: "expected approach time {eat|spoken}", role: value, critical: true, alt: ["approach time {eat|spoken}", "EAT {eat|spoken}"] }
+          - { text: "approach button {btn|spoken}", role: value, optional: true, alt: ["approach button is {btn|spoken}", "button {btn|spoken}"] }
+          - { text: "final bearing {fb|spoken}", role: value, optional: true, free: true, alt: ["expected final bearing {fb|spoken}"] }
+          - { text: "altimeter {altim|spoken}", role: value, optional: true, free: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: readback correct, role: info }
+    explain: >-
+      Pflicht sind Radial, DME, angels und Anflugzeit, dazu der Approach-Kanal (DCS Supercarrier Guide S. 76). Ein falscher
+      Wert hier wäre eine falsche Höhe im Stack über anderen Flugzeugen – darum ist dieser Schritt kritisch.
+
+  # ------------------------------------------------------------ Stack
+  - stage: Stack
+    place: Im Marshal-Stack
+    situation: >-
+      Du bist auf dem Radial {mrad} in {mdme} NM angekommen und kreist in {mang}.000 ft. Treibstoff: **{st1}** (Tausend Pfund).
+    task: Melde Marshal, dass du angekommen bist.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "established angels {mang|spoken}", role: position, critical: true, alt: ["established, angels {mang|spoken}"] }
+          - { text: "state {st1|spoken}", role: value, critical: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: roger, role: proword }
+          - { text: "state {st1|spoken}", role: value }
+
+  - stage: Commencing
+    situation: >-
+      Es ist xx:{eat} – deine Anflugzeit. Du verlässt die Warteschleife. Höhenmesser {altim}, Treibstoff **{st2}** (Tausend
+      Pfund).
+    task: Melde den Beginn des Anflugs.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: commencing, role: intent, critical: true }
+          - { text: "altimeter {altim|spoken}", role: value, critical: true, alt: ["{altim|spoken}"] }
+          - { text: "state {st2|spoken}", role: value, critical: true }
+    reply:
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "radar contact {mdme|spoken} miles", role: info }
+          - { text: "expected final bearing {fb|spoken}", role: value }
+      - speaker: Marshal
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: switch approach, role: instruction }
+    explain: Auf die Minute raus – ohne weitere Anweisung (NAVEDTRA 14342A, EAT). Dann 4.000 ft pro Minute und 250 kt.
+
+  - stage: Commencing
+    place: Im Sinkflug zum Schiff
+    situation: Marshal schickt dich zu Approach.
+    task: Quittiere.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+
+  # ------------------------------------------------------------ Approach
+  - stage: Approach
+    tune: { name: Approach, freq: "{apf}", channel: "{btn}" }
+    situation: Im Sinkflug, {dist} NM vor dem Schiff. Treibstoff **{st2}** (Tausend Pfund).
+    task: Stell Approach ein und melde dich.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Approach, role: addressee, optional: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: checking in, role: info, critical: true }
+          - { text: "{dist|spoken} miles", role: position, critical: true, alt: ["{dist.digits|spoken} miles"] }
+          - { text: "state {st2|spoken}", role: value, critical: true, alt: ["{st2|spoken}"] }
+    reply:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "final bearing {fb|spoken}", role: value }
+    explain: Den Kanal hattest du aus der Zuweisung („approach button {btn}“).
+
+  - stage: Approach
+    situation: Du gehst durch 5.000 ft und nimmst die Sinkrate zurück.
+    task: Melde es Approach.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: platform, role: position, critical: true }
+    reply:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: roger, role: proword }
+    explain: Ab Platform höchstens 2.000 ft pro Minute bis 1.200 ft (NAVEDTRA 14342A).
+
+  - stage: Approach
+    place: Endanflug
+    situation: Du bist auf dem Final Bearing und sinkst auf 1.200 ft. Den ICLS-Kanal hast du am UFC eingestellt.
+    task: Reagiere auf Approach.
+    hear:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: fly bullseye, role: instruction }
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+    explain: „fly bullseye“ – nach den ICLS-Nadeln fliegen. Quittung mit der Side Number.
+
+  - stage: Needles
+    situation: >-
+      {d} NM vor dem Schiff, waagerecht in 1.200 ft, in Landekonfiguration. Laut deinen Instrumenten liegst du **{gs}** und
+      **{crs}**.
+    task: Antworte Approach.
+    hear:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "ACLS lock on, {d|spoken} miles", role: info }
+          - { text: say needles, role: request }
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: "{gs|spoken} and {crs|spoken}", role: info, critical: true, alt: ["needles {gs|spoken} and {crs|spoken}"] }
+    reply:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: concur, role: info }
+    explain: Erst Gleitpfad, dann Kurs – wohin die Nadeln dich schicken (DCS Supercarrier Guide S. 80; NAVEDTRA 14342A).
+
+  - stage: Ball
+    place: Im Groove
+    situation: Auf dem Gleitpfad, ¾ NM vor dem Heck. Jetzt siehst du den Ball. Treibstoff **{st3}** (Tausend Pfund).
+    task: Antworte Approach.
+    hear:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "on glidepath, on course", role: info }
+          - { text: "three-quarter mile, call the ball", role: instruction }
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: Hornet, role: info, critical: true }
+          - { text: ball, role: info, critical: true }
+          - { text: "{st3|spoken}", role: value, critical: true, alt: ["state {st3|spoken}"] }
+          - { text: auto, role: info, optional: true, alt: [manual] }
+    reply:
+      - speaker: Paddles
+        segments:
+          - { text: roger ball, role: proword }
+          - { text: "{wod|spoken} knots, axial", role: info }
+
+  - stage: Bolter
+    situation: Du setzt auf, volle Leistung – aber der Haken springt über die Seile.
+    task: Reagiere.
+    hear:
+      - speaker: Paddles
+        segments:
+          - { text: "bolter, bolter, bolter", role: instruction }
+    silence: true
+    explain: >-
+      Weiterfliegen, steigen – und nichts sagen. Im Case III auf 1.200 ft und 150 kt, Fahrwerk ein, Klappen unten, dann auf
+      Anweisung von Approach in den Gegenanflug (DCS Supercarrier Guide S. 87).
+
+  - stage: Bolter
+    place: Gegenanflug neben dem Schiff
+    situation: In 1.200 ft im Gegenanflug, jetzt querab vom Schiff. Treibstoff **{st4}** (Tausend Pfund).
+    task: Melde Approach deinen Stand.
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: abeam, role: position, optional: true }
+          - { text: "state {st4|spoken}", role: value, critical: true }
+    reply:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: roger, role: proword }
+    explain: Querab den Treibstoff melden – danach entscheidet das Schiff über den nächsten Anflug (DCS Supercarrier Guide S. 87).
+
+  - stage: Ball
+    place: Im Groove
+    situation: Zweiter Anflug, wieder ¾ NM vor dem Heck, den Ball in Sicht. Treibstoff **{st5}** (Tausend Pfund).
+    task: Antworte Approach.
+    hear:
+      - speaker: Approach
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: "on glidepath, on course", role: info }
+          - { text: "three-quarter mile, call the ball", role: instruction }
+    you:
+      mode: type
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - { text: Hornet, role: info, critical: true }
+          - { text: ball, role: info, critical: true }
+          - { text: "{st5|spoken}", role: value, critical: true, alt: ["state {st5|spoken}"] }
+          - { text: auto, role: info, optional: true, alt: [manual] }
+    reply:
+      - speaker: Paddles
+        segments:
+          - { text: roger ball, role: proword }
+    explain: >-
+      Derselbe Ball Call mit dem neuen Stand. Diesmal fängt der Haken – willkommen an Bord. Wäre der Treibstoff auf Bingo
+      gefallen, hättest du es sofort selbst gemeldet (Modul Z4, Lektion 5).

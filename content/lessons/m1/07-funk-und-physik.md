@@ -3,7 +3,7 @@ id: m1-l7
 module: g1
 order: 8
 title: Funk und Physik
-summary: "Warum du mehr hörst als deinen Platz – und warum dich manchmal niemand hört: Sichtlinie, Funkhorizont, Berge, Bänder, AM und FM, Rauschen."
+summary: "Warum du mehr hörst als deinen Platz – und warum dich manchmal niemand hört: Sichtlinie, Funkhorizont, Bänder, Rauschen und Lesbarkeit."
 minutes: 10
 xp: 90
 sources:
@@ -31,8 +31,7 @@ Lichtstrahl. Die Wellenlänge in Metern ist ungefähr 300 geteilt durch die Freq
 Die MHz-Bereiche, wer wo funkt und welche Brevity-Wörter dazugehören (uniform, victor, fox mike), stehen auf der
 Seite [Frequenzbänder, Modulation und Reichweite](/wissen/frequenzbaender-und-reichweite) und in Modul 4, Lektion 3. Hier zählt:
 **Das, was du auf der Platzfrequenz sprichst, läuft fast immer über VHF oder UHF – also geradeaus.** Die Grenze, bis zu der sich zwei Antennen „sehen“, heißt
-**Funkhorizont**. Wie weit er reicht, steht gleich in einer kleinen Merktabelle. Dazu kommt die **Modulation**: wie die Stimme auf die Welle
-gelegt wird (AM oder FM). Mehr dazu im letzten Abschnitt der Lektion.
+**Funkhorizont**. Wie weit er reicht, steht gleich in einer kleinen Merktabelle.
 
 ---
 
@@ -64,6 +63,9 @@ Dazu zwei Merksätze:
 Fliegst du über einem Hochplateau, reicht dein Funk deshalb weniger weit, als die Anzeige vermuten lässt. Und mehr
 Sendeleistung hilft nicht: Sie verschiebt den Horizont nicht.
 
+Was zwischen den Antennen steht, zählt genauso: Ein Bergrücken schattet den Funk ab wie die Erdkrümmung. Wie man
+damit auf der Strecke umgeht, kommt in Modul 2, Lektion 16.
+
 **Und das heißt für die Platzrunde:** Schon auf 1.000 ft über dem Platz reicht dein Funk rund 40 NM weit – und du hörst
 umgekehrt jeden, der auf derselben Frequenz sendet, auch an Plätzen 30 Meilen weiter. Genau deshalb gehört der
 Platzname an den Anfang und ans Ende jeder Selbstansage (Modul 1, Lektion 1).
@@ -79,29 +81,7 @@ Für Neugierige: Die Tabelle stammt aus der Faustformel **Reichweite (NM) ≈ 1,
 
 ---
 
-## Berge schatten ab
-
-Der Funkhorizont gilt nicht nur für die gekrümmte Erde, sondern für **alles**, was zwischen den Antennen liegt.
-Ein Bergrücken schattet VHF und UHF weitgehend ab. Dahinter entsteht ein **Funkschatten**, und dort kommt kaum etwas
-an, auch wenn die Frequenz stimmt, die Modulation passt und die Station nur 20 NM entfernt ist. Ein wenig wird über
-den Grat gebeugt, auf FM mehr als auf UHF. Verlassen kannst du dich darauf nicht. Wer im Tal fliegt, hört die
-Ansagen vom Platz hinter dem Berg meist nicht, und dort hört ihn ebenso wenig jemand. Am Boden genauso: Wer am Rollhalt
-hinter einem Hügel steht, hört den Anflieger nicht.
-
-Was dann hilft:
-
-- **Höher steigen**, bis du über dem Berg wieder in der Sichtlinie bist,
-- **dich bewegen**, um aus dem Schatten herauszukommen,
-- oder jemanden nutzen, der beide Seiten hört: eine **Relaisstation** oder ein Flugzeug, das hoch genug fliegt.
-
-:::sim{sim=srs}
-SRS kann den Funkschatten nachbilden: Ist auf dem Server **Line of Sight** aktiv, prüft SRS, ob zwischen Sender und
-Empfänger Gelände liegt. Wer im Tal funkt, wird dann nicht gehört. Mehr dazu in Modul 1, Lektion 2.
-:::
-
----
-
-## Rauschen, Lesbarkeit, AM und FM
+## Rauschen und Lesbarkeit
 
 Jeder Empfänger rauscht ein wenig, und die Luft selbst auch. Mit der Entfernung wird das Signal schwächer, das Rauschen
 bleibt gleich. Erst knistert es hinter den Worten, dann gehen Silben verloren, am Ende hörst du nur noch Rauschen.
@@ -112,18 +92,12 @@ beim Radio Check die **Lesbarkeitsskala von 1 bis 5** (Modul 2, Lektion 8), und 
 zu hoch eingestellt, schneidet sie aber auch schwache Stationen weg. Hörst du eine schwache Station nicht, öffne den
 Squelch kurz.
 
-Dazu kommt die **Modulation**, also die Art, wie die Stimme auf die Welle kommt. **AM** legt sie in die Stärke der Welle,
-**FM** in kleine Verschiebungen der Frequenz. Ein Empfänger versteht nur seine Art: Gleiche Frequenz mit falscher
-Modulation heißt **kein Kontakt**, auch bei bestem Empfang. Der Flugfunk läuft weltweit in AM, der Heeresfunk in FM;
-warum Flugfunk bei AM geblieben ist, steht auf der Hangar-Karte „Warum Flugfunk immer noch AM ist“ (Modul 2, Lektion 12).
+Wie die Stimme überhaupt auf die Welle kommt (AM oder FM) und was passiert, wenn zwei gleichzeitig senden, kommt im
+Verband: Modul 4, Lektion 3 und 10.
 
 ---
 
 ::drill{id=m1-l7-horizon-match}
-
----
-
-::drill{id=m1-l7-mountain}
 
 ---
 
@@ -144,7 +118,6 @@ warum Flugfunk bei AM geblieben ist, steht auf der Hangar-Karte „Warum Flugfun
 :::example
 **VHF und UHF laufen geradeaus.** 1.000 ft ≈ 40 NM, 10.000 ft ≈ 120 NM; vierfache Höhe, doppelte Reichweite; zwei
 Flugzeuge addieren ihre Reichweiten – darum hörst du in der Runde auch andere Plätze. Gezählt wird die Höhe über dem
-Gelände. Berge schatten ab, gegen den Funkschatten
-hilft Höhe. Rauschen heißt meist: Das Signal ist zu schwach. Prüf erst
-Entfernung, Höhe und Gelände, dann das Gerät. Gleiche Frequenz, aber AM gegen FM, heißt kein Kontakt.
+Gelände, und Berge schatten ab. Rauschen heißt meist: Das Signal ist zu schwach. Prüf erst
+Entfernung, Höhe und Gelände, dann das Gerät.
 :::

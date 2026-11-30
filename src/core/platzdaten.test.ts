@@ -202,7 +202,8 @@ describe('Höhen über der Platzhöhe (E3-01)', () => {
         }
       }
     }
-  })
+    // Allein ~10 s; im vollen Lauf unter Last über den 20 s des Standards
+  }, 60_000)
 
   it('Departure: freigegebene Höhe liegt immer über der verlassenen, Creech nie „leaving two thousand“', () => {
     for (const a of index.airfields) {

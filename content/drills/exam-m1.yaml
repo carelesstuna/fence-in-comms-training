@@ -111,24 +111,6 @@
     VHF und UHF laufen fast geradeaus und enden am Funkhorizont. Nur Kurzwelle trägt weiter, weil die Ionosphäre sie
     zurückwirft. Deshalb nutzt man sie über Ozeanen und in abgelegenen Gebieten.
 
-- id: m1-l7-x-am-fm
-  type: choice
-  exam: true
-  vars:
-    f: { number: vhf-fm }
-  prompt: >-
-    Ein Soldat am Boden sendet mit seinem Heeresfunkgerät auf FM. Du hast dein Gerät auf dieselbe Frequenz
-    {f|spoken} gestellt, aber auf AM. Was hörst du?
-  options:
-    - Nichts Verständliches, egal wie nah er ist.
-    - Seine Stimme, etwas leiser, aber gut verständlich.
-    - Seine Stimme mit einem Pfeifton darunter.
-    - Erst schlecht lesbar, bei Annäherung immer besser.
-  answer: 0
-  explain: >-
-    Gleiche Frequenz mit falscher Modulation heißt kein Kontakt. Ein Empfänger versteht nur die Modulation, auf die er
-    eingestellt ist. Die Frequenz allein genügt nicht, und die Entfernung ändert daran nichts.
-
 - id: m1-l7-x-squelch
   type: choice
   exam: true

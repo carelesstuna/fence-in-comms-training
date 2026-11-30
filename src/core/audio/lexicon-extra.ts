@@ -19,8 +19,14 @@ export const LEXICON_EXTRA: Readonly<Record<string, { us: string; gb?: string }>
   jtac: { us: 'ʤˈAtˌæk', gb: 'ʤˈAtak' },
   atis: { us: 'ˈAtɪs' },
   tacan: { us: 'tˈækˌæn', gb: 'tˈakan' },
+  // Instrumentenanflug (Modul 5): Leitstrahl des ILS
+  localizer: { us: 'lˈOkəlˌIzəɹ', gb: 'lˈQkəlˌIzə' },
+  // PAR (Precision Approach Radar) wird buchstabiert, nicht wie das Wort „par“ (FAA JO 7110.65: „P-A-R APPROACH“)
+  par: { us: 'pˈi ˈA ˈɑɹ', gb: 'pˈiː ˈA ˈɑː' },
   // „Willie Pete“: Markierungsrakete mit weißem Phosphor
   willie: { us: 'wˈɪli' },
+  // Flugzeugtyp in Verkehrshinweisen (Modul 2)
+  cessna: { us: 'sˈɛsnə' },
   // Flugplätze (Kaukasus, Persischer Golf, NTTR, Marianen, Korea)
   al: { us: 'ˈæl', gb: 'ˈal' },
   andersen: { us: 'ˈændəɹsən', gb: 'ˈandəsən' },
@@ -38,4 +44,18 @@ export const LEXICON_EXTRA: Readonly<Record<string, { us: string; gb?: string }>
   osan: { us: 'ˈOsˌɑn', gb: 'ˈQsan' },
   senaki: { us: 'sənˈɑki', gb: 'sənˈɑːki' },
   seosan: { us: 'sˈʌsˌɑn', gb: 'sˈʌsan' },
+  // Luftbetankung (Modul Z3): Tanker-Rufzeichen; ARIP und ARCP werden buchstabiert (FAA JO 7110.65, 9-2-13: „A-R-I-P“)
+  texaco: { us: 'tˈɛksəkˌO', gb: 'tˈɛksəkˌQ' },
+  arip: { us: 'ˈA ˈɑɹ ˈI pˈi', gb: 'ˈA ˈɑː ˈI pˈiː' },
+  arcp: { us: 'ˈA ˈɑɹ sˈi pˈi', gb: 'ˈA ˈɑː sˈiː pˈiː' },
+  // Mehrsitzer (Modul Z1): „your comm“ – die Bedienung des Funkgeräts in der F-4E (COMM CMD)
+  comm: { us: 'kˈɑm', gb: 'kˈɒm' },
+  // „I've got ATC“ – die Flugsicherung, buchstabiert
+  atc: { us: 'ˈA tˈi sˈi', gb: 'ˈA tˈiː sˈiː' },
+  // Trägerbetrieb (Modul Z4): BRC wird buchstabiert („B-R-C“, Base Recovery Course)
+  brc: { us: 'bˈi ˈɑɹ sˈi', gb: 'bˈiː ˈɑː sˈiː' },
+  // ACLS (Automatic Carrier Landing System) wird buchstabiert
+  acls: { us: 'ˈA sˈi ˈɛl ˈɛs', gb: 'ˈA sˈiː ˈɛl ˈɛs' },
+  // „Clara“: kein Ball in Sicht (Ball Call am Träger)
+  clara: { us: 'klˈɛɹə', gb: 'klˈeəɹə' },
 }

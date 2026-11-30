@@ -240,7 +240,7 @@ BRAA (einstellbar).
 
 Die Reihenfolge ist fest: **bullseye – Peilung – Entfernung**. Danach kommt, was der andere sonst noch braucht,
 meist die Höhe. So klingt das im eigenen Flight: Der Lead fragt mit :term[POSIT] nach deiner Position (mehr dazu
-in Modul 4, Lektion 6), du antwortest mit dem Bullseye.
+in Modul 4, Lektion 7), du antwortest mit dem Bullseye.
 
 ::call{id=m2-posit-bullseye}
 

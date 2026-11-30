@@ -1,0 +1,561 @@
+# Funksprüche für Modul 3 (Guard & Notfälle): Mayday, Pan-Pan und der Treibstoff (g3-notruf) und Verirrt – um Hilfe
+# bitten (g3-verirrt).
+#
+# Grundlage (am Original geprüft, in eigenen Worten):
+# - Notruf und Dringlichkeit: ICAO Annex 10 Bd. II 5.3.1–5.3.3 (Reihenfolge: Stelle, Kennung, Art, Absicht, Position,
+#   Höhe, Kurs; Funkstille, STOP TRANSMITTING – MAYDAY, Aufheben, DISTRESS TRAFFIC ENDED; „pan“ wie franz. „panne“),
+#   FAA AIM 6-3-1/6-3-2 (Frequenz in Gebrauch, „any station“, Typ, Treibstoff in Minuten, wenn verirrt: letzte bekannte
+#   Position, Zeit und Kurs seither), AIM 6-2-2 (7700 ohne Kontakt), AIM 6-1-2 (Zweifel an Position = mindestens
+#   Dringlichkeit).
+# - Lotse: FAA JO 7110.65 5-2-3 (SQUAWK MAYDAY ON 7700; RADAR CONTACT (position)), 10-1-1, 10-1-7, 10-2-1; ICAO Doc 4444
+#   12.4.3.9 (SQUAWK MAYDAY [CODE SEVEN-SEVEN-ZERO-ZERO]). Einen festen Wortlaut für die Bestätigung nennen FAA und
+#   ICAO nicht; „roger mayday“ steht so im britischen Funkhandbuch (UK CAA CAP 413, Kap. 8).
+# - Aufheben: Annex 10 5.3.2.5 (Pflicht, ohne Wortlaut); „cancel mayday“ nach CAP 413, 8.33.
+# - Treibstoff: AIM 5-5-15 und JO 7110.65 2-1-8 (minimum fuel: kein Notfall, kein Vorrang; Notfall erklären, Rest in
+#   Minuten), Pilot/Controller Glossary (FUEL REMAINING), ICAO Doc 4444 12.3.1.3 (ROGER [NO DELAY EXPECTED …]) und
+#   15.5.4 (MAYDAY FUEL), AFMAN 11-202V3 3.20.2 und Anhang 1 (minimum/emergency fuel erklären), AFMAN 11-2F-16 V3 3.33.4.
+#   Den genauen Funkwortlaut für „emergency fuel“ nennt die Air Force nicht.
+# - Verirrt: JO 7110.65 5-3-3 (SQUAWK … AND IDENT), 5-3-6/5-3-7 (Position bei „radar contact“), 5-6-2 (TURN LEFT/RIGHT
+#   HEADING, VECTOR TO …), ICAO Doc 4444 15.4.1; DF: FAA PHAK Kap. 16 „Lost Procedures“, CAP 413 6.39 („transmit for
+#   DF“).
+# - Höhen VFR in Fuß über dem Meer, über der Platzhöhe gewürfelt (above).
+
+# ------------------------------------------------------------ Mayday, Pan-Pan und der Treibstoff (g3-notruf)
+- id: g3-mayday-approach
+  title: Mayday bei Approach – der vollständige Notruf
+  context: >-
+    Du fliegst nach Sicht und sprichst schon mit Approach, als es ernst wird. Der Notruf geht auf genau diese Frequenz:
+    Der Lotse kennt dich, sieht dich auf dem Radar und hat die Plätze in der Nähe vor sich.
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "In der Nähe von {af.name}"
+  vars:
+    af: { pool: airfields }
+    wx: { weather: true, airfield: af, sky: vmc }
+    # text = Lage auf Deutsch (Übung), spoken = was du funkst
+    emerg:
+      oneOf:
+        - { text: "Dein Triebwerk ist ausgefallen", spoken: engine failure }
+        - { text: "Die Feuerwarnleuchte brennt", spoken: fire light }
+        - { text: "Im Cockpit ist Rauch", spoken: smoke in the cockpit }
+        - { text: "Beide Hydrauliksysteme sind ausgefallen", spoken: dual hydraulic failure }
+    dist: { int: [10, 30] }
+    dir: { number: cardinal }
+    alt: { number: altitude, range: [3500, 8500], step: 500, above: { airfield: af, add: 2000 } }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: mayday, mayday, mayday
+          role: proword
+          critical: true
+          alt: ["mayday mayday mayday"]
+          note: >-
+            Das Notsignal, möglichst dreimal. Es verlangt Funkstille auf der Frequenz: Ab jetzt hat dein Funkverkehr
+            Vorrang vor allem anderen.
+        - text: "{af.name} Approach"
+          role: addressee
+          alt: ["Approach", "{af.alias} Approach"]
+          note: >-
+            Die Stelle, mit der du ohnehin sprichst – wenn Zeit dafür ist. Guard nimmst du erst, wenn hier niemand
+            antwortet.
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+          note: >-
+            Wer in Not ist. Die FAA setzt hier noch den Flugzeugtyp dahinter, die ICAO verlangt ihn nicht – kennt der
+            Lotse dich schon, weiß er ihn ohnehin.
+        - text: "{emerg|spoken}"
+          role: info
+          critical: true
+          note: Was los ist – so knapp wie möglich. Einzelheiten kommen später, wenn Zeit ist.
+        - text: "landing {af.name}"
+          role: intent
+          critical: true
+          alt: ["landing at {af.name}", "diverting to {af.name}", "returning to {af.name}", "request landing {af.name}"]
+          note: Was du vorhast. Danach richtet der Lotse alles aus, was er für dich tut.
+        - text: "{dist|spoken} miles {dir} of {af.name}"
+          role: position
+          critical: true
+          note: Wo du bist – Entfernung und Himmelsrichtung von einem Punkt, den der Lotse kennt.
+        - text: "{alt|spoken}"
+          role: value
+          note: Deine Höhe ({alt} ft).
+        - text: "heading {hdg|spoken}"
+          role: value
+          optional: true
+          note: Dein Kurs. Zusammen mit Position und Höhe weiß der Lotse, wo du in einer Minute bist.
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: roger mayday
+          role: proword
+          note: >-
+            Die Bestätigung: Er hat deinen Notruf und kümmert sich. Einen festen Wortlaut dafür schreiben FAA und ICAO
+            nicht vor – wichtig ist, dass sie sofort kommt.
+        - text: "make straight-in runway {wx.runway|spoken}"
+          role: instruction
+          note: Ohne Platzrunde direkt in den Endanflug – du hast Vorrang vor allen anderen.
+        - text: "wind {wx.wind|spoken}"
+          role: value
+          note: Der Wind am Platz – nicht zurücklesen.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "straight-in runway {wx.runway|spoken}"
+          role: value
+          critical: true
+          alt: ["make straight-in runway {wx.runway|spoken}", "runway {wx.runway|spoken} straight-in", "straight-in runway {wx.runway|spoken}, wilco"]
+          note: Anflugart und Piste liest du zurück – auch im Notfall. Eine falsche Piste fällt so sofort auf.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g3-squawk-mayday
+  title: Squawk Mayday – der Notfallcode auf Anweisung
+  context: >-
+    Du hattest mit niemandem Kontakt und hast Approach direkt mit einem Mayday gerufen. Den Transponder hast du in der
+    Eile nicht umgestellt. Der Lotse bestätigt und will dich auf dem Radar finden.
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "In der Nähe von {af.name}"
+  vars:
+    af: { pool: airfields }
+    dist: { int: [10, 30] }
+    dir: { number: cardinal }
+  transmissions:
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: roger mayday, role: proword, note: Er hat deinen Notruf. }
+        - text: squawk mayday on seven seven zero zero
+          role: instruction
+          note: >-
+            Den Notfallcode 7700 einstellen. So steht es in der FAA-Vorschrift für Lotsen (JO 7110.65, 5-2-3). Nach ICAO
+            heißt es „squawk mayday code seven seven zero zero“ oder nur „squawk mayday“.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: squawk mayday on seven seven zero zero
+          role: value
+          critical: true
+          alt: ["squawk seven seven zero zero", "squawking seven seven zero zero", "seven seven zero zero", "squawking mayday on seven seven zero zero"]
+          note: >-
+            Code zurücklesen und einstellen. Auf jedem Radarschirm in Reichweite schlägt 7700 Alarm – dein Punkt ist
+            jetzt nicht mehr zu übersehen.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{af.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "radar contact, {dist|spoken} miles {dir} of {af.name}"
+          role: info
+          note: >-
+            Er hat dich gefunden und sagt dir, wo du bist. Eine Position nennt der Lotse immer, wenn er dich über den
+            Transponder erkannt hat.
+
+- id: g3-cancel-mayday
+  title: Entwarnung – den Notruf aufheben
+  context: >-
+    Das Problem ist behoben, du brauchst keinen Vorrang mehr. Dann hebst du den Notruf ausdrücklich auf. Erst danach gibt
+    der Lotse die Frequenz wieder für alle frei.
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields }
+    fixed:
+      oneOf:
+        - { text: "Die Feuerwarnleuchte ist erloschen, kein Rauch zu sehen", spoken: fire light out }
+        - { text: "Das Triebwerk läuft nach dem Neustart wieder normal", spoken: engine restarted }
+        - { text: "Der Rauch im Cockpit hat sich verzogen", spoken: smoke cleared }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{af.name} Approach", role: addressee, alt: ["Approach", "{af.alias} Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: cancel mayday
+          role: proword
+          critical: true
+          alt: ["cancelling mayday", "cancel the mayday", "cancel distress", "cancel emergency"]
+          note: >-
+            Der Notfall ist vorbei. Die ICAO verlangt, dass du ihn aufhebst, schreibt aber keinen Wortlaut vor. „cancel
+            mayday“ ist die Form des britischen Funkhandbuchs (CAP 413).
+        - text: "{fixed|spoken}"
+          role: info
+          note: Kurz, warum – damit der Lotse weiß, dass es wirklich vorbei ist.
+        - text: "landing {af.name}"
+          role: intent
+          optional: true
+          alt: ["continuing to {af.name}", "request landing {af.name}"]
+          note: Was du jetzt vorhast.
+    - speaker: "{af.name} Approach"
+      segments:
+        - text: all stations
+          role: addressee
+          note: An alle, die auf der Frequenz mithören und geschwiegen haben.
+        - { text: "{af.name} Approach", role: callsign }
+        - text: distress traffic ended
+          role: info
+          note: >-
+            Der Notverkehr ist beendet, die Funkstille aufgehoben. Das sagt nur die Stelle, die den Notverkehr geführt
+            hat – nicht du (ICAO Annex 10, 5.3.2.5).
+
+- id: g3-pan-pan
+  title: Pan-Pan – Dringlichkeit bei Approach
+  context: >-
+    Ein ernstes Problem, aber noch keine unmittelbare Gefahr. Du willst vorsorglich landen und brauchst die volle
+    Aufmerksamkeit des Lotsen. Dafür gibt es die Stufe unter Mayday – aufgebaut wie der Notruf.
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "In der Nähe von {af.name}"
+  vars:
+    af: { pool: airfields }
+    urgent:
+      oneOf:
+        - { text: "Nach einem Vogelschlag vibriert das Triebwerk leicht, alle Anzeigen sind normal", spoken: bird strike }
+        - { text: "Der Generator ist ausgefallen, die Batterie versorgt das Nötigste", spoken: generator failure }
+        - { text: "Ein Hydrauliksystem ist ausgefallen, das zweite arbeitet normal", spoken: single hydraulic failure }
+        - { text: "Der Öldruck schwankt, das Triebwerk läuft noch normal", spoken: oil pressure fluctuating }
+    dist: { int: [10, 30] }
+    dir: { number: cardinal }
+    alt: { number: altitude, range: [3500, 8500], step: 500, above: { airfield: af, add: 2000 } }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: pan pan, pan pan, pan pan
+          role: proword
+          critical: true
+          alt: ["pan pan pan pan pan pan", "pan-pan, pan-pan, pan-pan"]
+          note: >-
+            Das Dringlichkeitssignal, möglichst dreimal. Es hat Vorrang vor allem außer Mayday. „pan“ klingt wie das
+            französische Wort „panne“.
+        - text: "{af.name} Approach"
+          role: addressee
+          alt: ["Approach", "{af.alias} Approach"]
+          note: Die Stelle, mit der du sprichst.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{urgent|spoken}"
+          role: info
+          critical: true
+          note: Was los ist – knapp.
+        - text: "landing {af.name}"
+          role: intent
+          critical: true
+          alt: ["landing at {af.name}", "diverting to {af.name}", "returning to {af.name}", "request landing {af.name}"]
+          note: Was du vorhast – hier vorsorglich landen.
+        - text: "{dist|spoken} miles {dir} of {af.name}"
+          role: position
+          critical: true
+          note: Wo du bist.
+        - { text: "{alt|spoken}", role: value, note: "Deine Höhe ({alt} ft)." }
+        - { text: "heading {hdg|spoken}", role: value, optional: true, note: Dein Kurs. }
+
+- id: g3-minimum-fuel
+  title: minimum fuel – ein Hinweis, kein Notruf
+  context: >-
+    Der Treibstoff reicht bis zur Landung, aber nicht mehr für Warteschleifen und Umwege. Das sagst du beim ersten Kontakt
+    direkt hinter deinem Rufzeichen – damit dich niemand unnötig aufhält. Vorrang bekommst du dadurch nicht.
+  freq: "Approach · {dest.app} {dest.app.band}"
+  place: "Im Anflug auf {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    alt: { number: altitude, range: [3500, 7500], step: 500, above: { airfield: dest, add: 2000 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{dest.name} Approach", role: addressee, alt: ["Approach", "{dest.alias} Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: minimum fuel
+          role: info
+          critical: true
+          note: >-
+            Du kannst keine unnötige Verzögerung mehr hinnehmen. Das ist ausdrücklich kein Notfall – aber ein
+            Notfall wird es, wenn man dich lange warten lässt.
+        - { text: "{alt|spoken}", role: value, optional: true, note: Deine Höhe – wie bei jedem Erstanruf. }
+    - speaker: "{dest.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: roger, role: proword }
+        - text: no delay expected
+          role: info
+          note: >-
+            Nach ICAO sagt dir der Lotse, ob du mit Verzögerung rechnen musst. Die FAA schreibt keinen Wortlaut vor; der
+            Lotse gibt „minimum fuel“ aber an jede nächste Stelle weiter.
+
+- id: g3-mayday-fuel
+  title: Mayday Fuel – der Treibstoff wird zum Notfall
+  context: >-
+    Statt der erwarteten Landung musstest du warten. Jetzt reicht der Treibstoff nur noch, wenn du sofort landest. Das ist
+    ein Notfall – und den erklärst du ausdrücklich, sonst bekommst du keinen Vorrang.
+  freq: "Approach · {dest.app} {dest.app.band}"
+  place: "Im Anflug auf {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    wx: { weather: true, airfield: dest, sky: vmc }
+    min: { int: [8, 15] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: mayday, mayday, mayday fuel
+          role: proword
+          critical: true
+          alt: ["mayday mayday mayday fuel", "mayday, mayday, mayday, fuel"]
+          note: >-
+            Der Notruf mit dem Grund gleich dahinter. „mayday fuel“ beschreibt nach ICAO die Art der Notlage – jeder
+            weiß sofort, worum es geht.
+        - text: "{dest.name} Approach"
+          role: addressee
+          alt: ["Approach", "{dest.alias} Approach"]
+          note: Die Stelle, mit der du sprichst.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{min|spoken} minutes of fuel remaining"
+          role: value
+          critical: true
+          alt: ["{min|spoken} minutes of fuel", "{min|spoken} minutes fuel remaining", "fuel remaining {min|spoken} minutes"]
+          note: >-
+            Der Rest in Minuten, nicht in Pfund: wie lange du noch fliegen kannst, die Reserve eingerechnet. Mit Minuten
+            kann der Lotse sofort planen.
+        - text: "request straight-in runway {wx.runway|spoken}"
+          role: request
+          alt: ["request straight-in", "request straight-in approach runway {wx.runway|spoken}"]
+          note: Was du brauchst – den kürzesten Weg auf die Piste.
+    - speaker: "{dest.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: roger mayday, role: proword }
+        - text: number one
+          role: info
+          note: Du landest als Erster – alle anderen warten jetzt auf dich.
+        - text: "make straight-in runway {wx.runway|spoken}"
+          role: instruction
+          note: Direkt in den Endanflug.
+
+- id: g3-emergency-fuel
+  title: Emergency Fuel – die Form der US Air Force
+  context: >-
+    Kurz vor dem Platz liegt der Treibstoff unter dem Wert, den die Vorschrift für emergency fuel nennt. Die US Air Force
+    hat dafür einen festen Begriff: Wer ihn erklärt, braucht Vorrang und erwartet ihn.
+  freq: "Approach · {dest.app} {dest.app.band}"
+  place: "Im Anflug auf {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    wx: { weather: true, airfield: dest, sky: vmc }
+    min: { int: [5, 12] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{dest.name} Approach"
+          role: addressee
+          alt: ["Approach", "{dest.alias} Approach"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: emergency fuel
+          role: info
+          critical: true
+          alt: ["declaring emergency fuel", "declare emergency fuel"]
+          note: >-
+            Ein Notfall: Du musst direkt zum Platz. Die Air Force schreibt vor, dass du ihn erklärst („declare“); einen
+            festen Funkwortlaut nennt sie nicht.
+        - text: "{min|spoken} minutes of fuel"
+          role: value
+          alt: ["{min|spoken} minutes of fuel remaining", "{min|spoken} minutes fuel remaining"]
+          note: Der Rest in Minuten – so rechnet die Flugsicherung.
+        - text: "request straight-in runway {wx.runway|spoken}"
+          role: request
+          alt: ["request straight-in", "request straight-in approach runway {wx.runway|spoken}"]
+          note: Was du brauchst.
+
+# ------------------------------------------------------------ Verirrt – um Hilfe bitten (g3-verirrt)
+- id: g3-lost-pan
+  title: Verirrt – Pan-Pan an die Radarstelle
+  context: >-
+    Unterwegs nach Sicht passt seit einer Weile nichts mehr zur Karte. Du weißt nicht mehr sicher, wo du bist – damit
+    bist du mindestens in einer Dringlichkeit. Du rufst die Radarstelle der Gegend und sagst klar, was los ist.
+  freq: "Approach · {dest.app} {dest.app.band}"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    lkd: { int: [10, 25] }
+    lkdir: { number: cardinal }
+    t: { number: time }
+    hdg: { number: heading }
+    alt: { number: altitude, range: [3500, 7500], step: 500, above: { airfield: af, add: 2000 } }
+    sq: { number: squawk }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: pan pan, pan pan, pan pan
+          role: proword
+          critical: true
+          alt: ["pan pan pan pan pan pan", "pan-pan, pan-pan, pan-pan"]
+          note: Dringlichkeit – nach der FAA schon, sobald du an deiner Position zweifelst.
+        - text: "{dest.name} Approach"
+          role: addressee
+          alt: ["Approach", "{dest.alias} Approach"]
+          note: Die Radarstelle, in deren Gebiet du vermutlich bist. Ihre Frequenz steht auf deiner Comm Card.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: lost
+          role: info
+          critical: true
+          alt: ["unsure of position", "uncertain of position", "uncertain of my position"]
+          note: >-
+            Sag es klar. Das britische Funkhandbuch warnt: Wer nur um eine „Bestätigung der Position“ bittet, bekommt
+            weniger Vorrang als jemand, der sagt, dass er sich verflogen hat.
+        - text: "last known position {lkd|spoken} miles {lkdir} of {af.name} at {t|spoken}"
+          role: position
+          critical: true
+          alt: ["last known position {lkd|spoken} miles {lkdir} of {af.name}"]
+          note: >-
+            Statt der Position, die du nicht kennst: wo du zuletzt sicher warst und wann. Daraus und aus Kurs und Zeit
+            kann der Lotse abschätzen, wo er suchen muss.
+        - text: "heading {hdg|spoken}"
+          role: value
+          critical: true
+          note: Der Kurs, den du seitdem geflogen bist.
+        - text: "maintaining {alt|spoken}"
+          role: value
+          alt: ["{alt|spoken}", "at {alt|spoken}", "level {alt|spoken}"]
+          note: Deine Höhe ({alt} ft), die du gerade hältst.
+        - text: "request vectors to {dest.name}"
+          role: request
+          critical: true
+          alt: ["request radar vectors to {dest.name}", "request vectors {dest.name}", "request navigation assistance"]
+          note: >-
+            Was du brauchst: Kurse vom Radar zu deinem Ziel. Die FAA nennt das „radar assistance and navigation service“.
+    - speaker: "{dest.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "squawk {sq|spoken} and ident"
+          role: instruction
+          note: >-
+            Ein eigener Code und die Ident-Taste: Dein Punkt leuchtet auf dem Schirm auf, und der Lotse weiß, welcher du
+            bist.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "squawk {sq|spoken} and ident"
+          role: value
+          critical: true
+          alt: ["{sq|spoken} and ident", "squawk {sq|spoken}, ident", "{sq|spoken}, ident", "squawking {sq|spoken} and ident"]
+          note: Code zurücklesen, einstellen, Ident drücken.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g3-lost-vector
+  title: Radar contact – und dann Kurse
+  context: >-
+    Der Lotse hat dich am Aufleuchten deines Transponders erkannt. Jetzt sagt er dir, wo du bist, und gibt dir Kurse zu
+    deinem Ziel. Jeden Kurs liest du zurück – und fliegst ihn.
+  freq: "Approach · {dest.app} {dest.app.band}"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    pd: { int: [10, 30] }
+    pdir: { number: cardinal }
+    turn: { oneOf: [left, right] }
+    vec: { number: heading }
+  transmissions:
+    - speaker: "{dest.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "radar contact, {pd|spoken} miles {pdir} of {af.name}"
+          role: info
+          note: Er hat dich gefunden und sagt dir, wo du bist – jetzt kannst du dich auf der Karte wiederfinden.
+        - text: "turn {turn} heading {vec|spoken}"
+          role: instruction
+          note: >-
+            Ein Vektor: in diese Richtung drehen, bis die Kursanzeige {vec} zeigt. Bei „fly heading“ ohne Richtung drehst
+            du den kürzeren Weg.
+        - text: "vector to {dest.name}"
+          role: info
+          note: Wozu der Kurs gut ist. Den Zweck sagt der Lotse dazu, wenn er mit Vektoren beginnt.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{turn} heading {vec|spoken}"
+          role: value
+          critical: true
+          alt: ["turn {turn} heading {vec|spoken}", "turning {turn} heading {vec|spoken}", "heading {vec|spoken}"]
+          note: >-
+            Den Kurs liest du immer zurück. Mit der Drehrichtung fällt auch eine Kurve in die falsche Richtung sofort
+            auf.
+        - text: "vector to {dest.name}"
+          role: info
+          optional: true
+          free: true
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g3-lost-guard
+  title: Niemand antwortet – Pan-Pan auf Guard
+  context: >-
+    Auf der Frequenz der Radarstelle bleibt es still – vielleicht bist du zu tief oder zu weit weg. Du steigst, stellst
+    7700 ein und rufst auf Guard. Dort hören Radarstellen, Türme, Peilstationen und andere Flugzeuge mit.
+  freq: Guard · 243.0 UHF
+  place: Position unsicher
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    lkd: { int: [10, 25] }
+    lkdir: { number: cardinal }
+    t: { number: time }
+    hdg: { number: heading }
+    alt: { number: altitude, range: [5500, 9500], step: 500, above: { airfield: af, add: 3000 } }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: pan pan, pan pan, pan pan
+          role: proword
+          critical: true
+          alt: ["pan pan pan pan pan pan", "pan-pan, pan-pan, pan-pan"]
+          note: Dringlichkeit. Wird der Treibstoff knapp oder das Wetter schlecht, wird daraus mayday.
+        - text: any station
+          role: addressee
+          alt: ["all stations"]
+          note: >-
+            Du weißt nicht, wer dich hört – also rufst du jeden. Die FAA nennt dafür „any station“, wenn die gerufene
+            Stelle nicht antwortet.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: lost
+          role: info
+          critical: true
+          alt: ["unsure of position", "uncertain of position", "uncertain of my position"]
+          note: Klar sagen, was los ist.
+        - text: "last known position {lkd|spoken} miles {lkdir} of {af.name} at {t|spoken}"
+          role: position
+          critical: true
+          alt: ["last known position {lkd|spoken} miles {lkdir} of {af.name}"]
+          note: Wo du zuletzt sicher warst und wann.
+        - { text: "heading {hdg|spoken}", role: value, critical: true, note: Der Kurs seitdem. }
+        - text: "maintaining {alt|spoken}"
+          role: value
+          alt: ["{alt|spoken}", "at {alt|spoken}", "level {alt|spoken}"]
+          note: Deine Höhe ({alt} ft) – nach dem Steigen.
+        - text: request assistance
+          role: request
+          alt: ["request position", "request vectors", "request navigation assistance"]
+          note: Was du brauchst – wer antwortet, bietet dir an, was er hat.
+    - speaker: "{dest.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "{dest.name} Approach"
+          role: callsign
+          note: Auf Guard nennt sich die Station immer – dort hören viele mit.
+        - text: transmit for DF
+          role: instruction
+          note: >-
+            Eine Peilstation will dich anpeilen: Sprich und halte die Taste ein paar Sekunden gedrückt. Der Wortlaut
+            stammt aus dem britischen Funkhandbuch (CAP 413).
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: transmitting for DF
+          role: info
+          critical: true
+          alt: ["transmit for DF"]
+          note: >-
+            Während du das sagst, hältst du die Sprechtaste ein paar Sekunden gedrückt. Aus der Richtung deines Signals
+            bestimmt die Station, wo du bist.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }

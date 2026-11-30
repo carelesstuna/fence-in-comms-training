@@ -502,7 +502,7 @@
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
-          note: Bestätigung. Was du dann tust – abdrehen, angreifen –, gehört zum später geplanten Modul E2 (Luftkampf im Verband).
+          note: Bestätigung. Was du dann tust – übernehmen oder ausweichen –, steht in Modul E2, Lektion 2 und 4.
 
 - id: m5-threat-bullseye
   title: THREAT mit Bullseye

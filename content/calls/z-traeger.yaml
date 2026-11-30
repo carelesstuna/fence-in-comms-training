@@ -1,0 +1,1027 @@
+# Funksprüche für Modul Z4 (Trägerbetrieb, Lektionen z-traeger-…).
+#
+# Grundlage (zusammengefasst, eigene Worte; Wortlaute, die keine öffentliche Vorschrift so vorgibt, sind als Praxis oder
+# als DCS-Wortlaut markiert):
+# - CNATRA P-1211, Carrier Qualification (T-45, Ausgabe 7-01), online bei navyflightmanuals.tpub.com: Deck und Katapult,
+#   „SUSPEND, SUSPEND, SUSPEND“ auf UHF, Case-I-Abflug und Wechsel zu Departure, Marshal-Check-in (Rufzeichen, Zahl im Flight,
+#   Position, Höhe, low state, lineup), Zuweisung (Höhe, Wetter, Altimeter, BRC, Bingo-Daten, EAT, „see me“), „see you at
+#   ten“, „Signal Charlie“, Ball Call (Side Number, Typ, Ball, Treibstoff), „Clara“, LSO-Calls, Waveoff, Bolter, Bingo.
+# - NAVEDTRA 14342A, Air Traffic Controller, Kap. 11 (Shipboard Operations), online bei navyaviation.tpub.com: CATCC und
+#   seine Stellen, Check-in und Zuweisung im Case III (Case, Anflugart, erwartetes Final Bearing, Altimeter, Marshal-
+#   Anweisung, EAT, Approach-Button), CV-1-Marshal auf dem Gegenkurs zum Final Bearing, DME = angels + 15, Platform, 8- und
+#   6-NM-Fix in 1.200 ft, PALS-Modi mit Beispielen („201 lock-on, 5 miles, … say needles“, „201 needles up and right“,
+#   „201 concur“, „201 Hornet ball, five point three …“), Delta.
+# - DCS Supercarrier Operations Guide (liegt DCS bei): Funkmenü-Wortlaute für Marshal, Tower, Approach und LSO (`sim`).
+# - ATP 1-02.1 (Mai 2020, Change 1 April 2021): MOTHER, CHARLIE, DELTA, HOLDING HANDS, BINGO, PIGEONS.
+# Side Numbers werden Ziffer für Ziffer gesprochen, Treibstoff in Tausend Pfund mit einer Nachkommastelle.
+
+# ------------------------------------------------------------ z-traeger-deck: Deck, Katapult, Abflug
+- id: z-traeger-suspend
+  title: Suspend – den Katapultstart abbrechen
+  # P-1211 (Departures): Will der Pilot den Start abbrechen, schüttelt er den Kopf und sendet „SUSPEND, SUSPEND, SUSPEND“
+  # auf UHF. Rufzeichen nennt die Quelle nicht – das Wort, dreimal, ist der ganze Ruf.
+  layer: core
+  context: >-
+    Du hängst unter Spannung am Katapult, die Triebwerke auf voller Leistung. Bis zum Salut kann noch jeder den Start
+    anhalten – auch du, wenn etwas nicht stimmt.
+  freq: "Tower · UHF"
+  place: Am Katapult
+  vars:
+    modex: { number: modex }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: suspend, suspend, suspend
+          role: instruction
+          critical: true
+          alt: ["suspend suspend suspend"]
+          weak: ["suspend", "suspend, suspend"]
+          weakNote: "Vorschrift: dreimal „suspend“ – und dazu den Kopf schütteln (CNATRA P-1211)"
+          note: >-
+            „Start anhalten.“ Dazu schüttelst du deutlich den Kopf, damit der Katapultoffizier es auch sieht. Das Gas nimmst
+            du erst zurück, wenn er vor deinem Flugzeug steht und dir das Zeichen dafür gibt (CNATRA P-1211).
+
+- id: z-traeger-departure-checkin
+  title: Nach dem Katapult bei Departure
+  # P-1211 (Departures): Nach dem Case-I-Abflug wechselt der Pilot auf Anweisung vom Tower zu Departure und meldet sich;
+  # Departure gibt einen Squawk. Den Wortlaut der Meldung nennt die Quelle nicht. „airborne“ nennt das BMS-Handbuch Naval
+  # Ops (4.3.1) als Abflugmeldung an Mother; „radar contact“ ist die übliche Antwort der Radarstelle. Darum Praxis.
+  layer: community
+  context: >-
+    Du bist vom Katapult weg, im Steigflug auf dem Abflugweg. Der Tower hat dich zu Departure geschickt – auf der Frequenz
+    meldest du dich mit deiner Side Number.
+  freq: "Departure · UHF"
+  place: Nach dem Katapult
+  vars:
+    modex: { number: modex }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: Departure
+          role: addressee
+          optional: true
+          note: Die Abflugkontrolle des Schiffs (CATCC). Nach dem Wechsel weiß jeder auf der Frequenz, wer gemeint ist.
+        - text: "{modex|spoken}"
+          role: callsign
+          critical: true
+          note: Rund ums Schiff meldest du dich mit der Side Number – Ziffer für Ziffer.
+        - text: airborne
+          role: position
+          critical: true
+          alt: ["airborne, climbing"]
+          note: >-
+            Du bist in der Luft und auf dem Abflugweg. ⚠ Den genauen Wortlaut legt die Vorschrift nicht fest – so meldet man
+            sich etwa im Handbuch von Falcon BMS (Naval Ops 4.3.1).
+    - speaker: Departure
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: radar contact
+          role: info
+          note: Departure hat dich auf dem Radar. Ab hier führt sie dich – oft mit einem Squawk für die weitere Strecke.
+
+# ------------------------------------------------------------ z-traeger-marshal: Check-in und Zuweisung
+- id: z-traeger-marshal-checkin
+  title: Check-in bei Marshal (Case I, als Lead)
+  # Inhalt und Reihenfolge: CNATRA P-1211 (Marshal Procedures Case I: callsign, number in flight, position, altitude, low
+  # state, lineup) und NAVEDTRA 14342A (Aircraft Recovery Information: dieselben Teile, „line-up“ = Zahl im Flight).
+  # Positionsform „mother's … for …“ und „holding hands with“ nach dem DCS-Funkmenü (Supercarrier Guide S. 64); HOLDING
+  # HANDS ist ATP-Brevity. Antwort im Case I: DCS-Wortlaut (SC S. 64) mit den Teilen aus P-1211.
+  layer: core
+  context: >-
+    Ihr kommt zu zweit vom Einsatz zurück und seid innerhalb von 50 NM um das Schiff. Laut Missionsbriefing ist Case I. Der
+    Lead meldet den Flight bei Marshal an.
+  freq: "Marshal · UHF"
+  place: "Rückkehr zur {carrier.short}"
+  vars:
+    carrier: { pool: carriers }
+    ac: { pool: aircraft, where: { service: usn } }
+    modex: { number: modex }
+    modex2: { derive: offset, from: modex, add: 1 }
+    rad: { number: bearing }
+    back: { derive: reciprocal, from: rad }
+    dme: { number: distance, range: [25, 45] }
+    ang: { int: [12, 22] }
+    low: { number: fuel, range: [5.0, 7.0] }
+    d: { oneOf: ["0.3", "0.5", "0.8"] }
+    hi: { derive: sum, of: [low, d], kind: fuel }
+    altim: { number: altimeter }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: Marshal
+          role: addressee
+          critical: true
+          note: Die Anmeldestelle des Schiffs im CATCC. Hier meldet sich jeder Flight, der zurückkommt.
+        - text: "{modex|spoken}"
+          role: callsign
+          critical: true
+          note: >-
+            Der Lead meldet den Flight mit seiner Side Number. Manche Verbände nehmen dafür das taktische Rufzeichen – das
+            sagt dann das Briefing.
+        - text: flight of two
+          role: info
+          critical: true
+          alt: ["two {ac.radio}s", "flight of two {ac.radio}s"]
+          note: Wie viele ihr seid – Marshal plant danach den Platz im Stack (CNATRA P-1211).
+        - text: "mother's {rad|spoken} for {dme|spoken}"
+          role: position
+          critical: true
+          alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}"]
+          note: >-
+            Wo du bist – **vom Schiff aus**: das Radial des TACAN auf dem Schiff und die Entfernung in NM. Zeigt dein TACAN
+            die Peilung zum Schiff, ist das Radial der Gegenkurs. DCS sagt dazu „marking mom's …“.
+        - text: "angels {ang|spoken}"
+          role: value
+          critical: true
+          note: Deine Höhe in Tausend Fuß. Marshal ist eine taktische Navy-Stelle – hier ist „angels“ richtig.
+        - text: "low state {low|spoken}"
+          role: value
+          critical: true
+          alt: ["state {low|spoken}"]
+          note: >-
+            Der **niedrigste** Treibstoff im Flight, in Tausend Pfund. Nach ihm richtet sich, wer zuerst landen muss.
+        - text: "holding hands with {modex2|spoken}"
+          role: info
+          optional: true
+          free: true
+          note: >-
+            Wer mit dir in Formation fliegt (HOLDING HANDS, ATP 1-02.1) – die Navy-Ausbildung nennt das „lineup“. Im
+            DCS-Funkmenü steht es immer dabei.
+    - speaker: Marshal
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: Case I recovery
+          role: info
+          note: Das Verfahren für gutes Wetter am Tag – Stack über dem Schiff und Break.
+        - text: "expected BRC {carrier.brc|spoken}"
+          role: value
+          note: Der Kurs, den das Schiff beim Landen fahren wird (Base Recovery Course).
+        - text: "altimeter {altim|spoken}"
+          role: value
+          note: Der Höhenmesser am Schiff.
+        - text: report see me at ten
+          role: instruction
+          note: >-
+            Melde dich, wenn du das Schiff siehst – spätestens bei 10 NM. In der Navy-Ausbildung gibt Marshal außerdem die
+            Höhe im Stack, Bingo-Daten und die erwartete Zeit mit (CNATRA P-1211); DCS lässt sie weg.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{modex|spoken}"
+          role: callsign
+          critical: true
+          note: >-
+            Kurz quittiert – nur die Side Number. So antwortet das DCS-Funkmenü im Case I (Supercarrier Guide S. 64).
+            Hat Marshal dir eine Höhe genannt, liest du sie zurück.
+        - text: "altimeter {altim|spoken}"
+          role: value
+          optional: true
+          free: true
+          note: Den Höhenmesser darfst du zurücklesen, verlangt ist es nicht.
+
+- id: z-traeger-marshal-case3
+  title: Die Marshal-Zuweisung im Case III
+  # Inhalt: NAVEDTRA 14342A (Aircraft Recovery Information: Case, Anflugart, erwartetes Final Bearing, Altimeter, Marshal-
+  # Anweisung, EAT, erwarteter Approach-Button; Tab. 11-11: Marshal auf dem 180er relativ zum erwarteten FB, DME = angels +
+  # 15, ab 6.000 ft). Wortlaut nach dem DCS-Funkmenü (Supercarrier Guide S. 76; dort „expected BRC“ statt des Final
+  # Bearing). Readback nach SC S. 76: Radial, DME, angels, EAT und Approach-Button, nicht BRC/FB und Altimeter.
+  layer: core
+  context: >-
+    Nacht, Case III. Du kommst allein zurück – im Case III fliegt jedes Flugzeug einzeln – und hast dich bei Marshal
+    angemeldet. Jetzt kommt deine Zuweisung.
+  freq: "Marshal · UHF"
+  place: "Rückkehr zur {carrier.short}"
+  vars:
+    carrier: { pool: carriers }
+    modex: { number: modex }
+    fb: { derive: offset, from: carrier.brc, add: -10, kind: heading }
+    mrad: { derive: reciprocal, from: fb }
+    mang: { int: [6, 12] }
+    mdme: { derive: offset, from: mang, add: 15, kind: distance }
+    eat: { int: [10, 55] }
+    btn: { number: channel }
+    altim: { number: altimeter }
+  transmissions:
+    - speaker: Marshal
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: Case III recovery, CV-1 approach
+          role: info
+          note: Das Verfahren für Nacht und schlechtes Wetter und die Anflugart – CV-1 ist der gerade TACAN-Anflug von hinten.
+        - text: "expected final bearing {fb|spoken}"
+          role: value
+          note: >-
+            Der Kurs des Endanflugs: die Mittellinie der schrägen Landebahn, etwa BRC minus 10 Grad. Das DCS-Handbuch lässt
+            hier den BRC nennen.
+        - text: "altimeter {altim|spoken}"
+          role: value
+          note: Der Höhenmesser am Schiff.
+    - speaker: Marshal
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: "marshal mother's {mrad|spoken} radial"
+          role: instruction
+          note: Dein Warteplatz liegt auf diesem Radial – auf dem Gegenkurs zum Final Bearing, also hinter dem Schiff.
+        - text: "{mdme|spoken} DME"
+          role: instruction
+          note: "Die Entfernung vom Schiff. Faustregel: Höhe in Tausend Fuß plus 15."
+        - text: "angels {mang|spoken}"
+          role: instruction
+          note: Deine Höhe in der Warteschleife. Jede Etage hat im Case III ein Flugzeug, 1.000 ft Abstand.
+        - text: "expected approach time {eat|spoken}"
+          role: value
+          note: >-
+            Die Minute, zu der du die Schleife verlässt (EAT) – Minuten nach der vollen Stunde, hier also xx:{eat}.
+        - text: "approach button {btn|spoken}"
+          role: value
+          note: Der Kanal, auf dem dich später Approach führt.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{modex|spoken}"
+          role: callsign
+          critical: true
+          note: Deine Side Number zuerst – auf der Frequenz hören viele Flugzeuge ihre Zuweisung.
+        - text: "marshal on the {mrad|spoken} radial"
+          role: instruction
+          critical: true
+          alt: ["marshal on the {mrad|spoken}", "{mrad|spoken} radial", "marshal mother's {mrad|spoken} radial"]
+          note: Pflichtteil – das Radial.
+        - text: "{mdme|spoken} DME"
+          role: instruction
+          critical: true
+          alt: ["for {mdme|spoken} DME", "{mdme.digits|spoken} DME"]
+          note: Pflichtteil – die Entfernung.
+        - text: "angels {mang|spoken}"
+          role: instruction
+          critical: true
+          note: Pflichtteil – die Höhe.
+        - text: "expected approach time {eat|spoken}"
+          role: value
+          critical: true
+          alt: ["approach time {eat|spoken}", "EAT {eat|spoken}"]
+          note: Pflichtteil – die Minute, zu der du die Schleife verlässt.
+        - text: "approach button {btn|spoken}"
+          role: value
+          optional: true
+          alt: ["approach button is {btn|spoken}", "button {btn|spoken}"]
+          note: Der Kanal für Approach – im DCS-Funkmenü gehört er zum Readback.
+        - text: "final bearing {fb|spoken}"
+          role: value
+          optional: true
+          free: true
+          alt: ["expected final bearing {fb|spoken}"]
+          note: Darfst du zurücklesen, verlangt ist es nicht.
+        - text: "altimeter {altim|spoken}"
+          role: value
+          optional: true
+          free: true
+          note: Darfst du zurücklesen, verlangt ist es nicht.
+    - speaker: Marshal
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: readback correct
+          role: info
+          note: Alles richtig angekommen. Ohne diesen Satz hat Marshal deinen Readback noch nicht bestätigt.
+
+- id: z-traeger-f14-marshal-ics
+  title: "F-14: Die Zuweisung im Cockpit weitergeben"
+  # Crew-Praxis: Laut Absprache führt hier der RIO den Funk mit Marshal und gibt die Zahlen über das Intercom nach vorn.
+  # Die Aufteilung ist nicht vorgeschrieben (Heatblur F-14 Manual: beide können auf beiden Geräten senden).
+  layer: community
+  aircraft: [f14]
+  context: >-
+    F-14, Case III. Laut Briefing führt in eurer Crew der RIO den Funk mit Marshal. Die Zuweisung ist zurückgelesen und
+    bestätigt. Jetzt muss der Pilot die Zahlen kennen – er fliegt hin.
+  freq: "Pilot · Intercom"
+  place: "Rückkehr zur {carrier.short}"
+  vars:
+    carrier: { pool: carriers }
+    fb: { derive: offset, from: carrier.brc, add: -10, kind: heading }
+    mrad: { derive: reciprocal, from: fb }
+    mang: { int: [6, 12] }
+    mdme: { derive: offset, from: mang, add: 15, kind: distance }
+    eat: { int: [10, 55] }
+  transmissions:
+    - speaker: RIO
+      you: true
+      channel: intercom
+      segments:
+        - text: Pilot
+          role: addressee
+          optional: true
+          note: Im Zweisitzer reicht die Position. Auf dem Intercom gibt es kein Rufzeichen.
+        - text: "marshal {mrad|spoken} radial, {mdme|spoken} DME"
+          role: instruction
+          critical: true
+          alt: ["{mrad|spoken} radial, {mdme|spoken} DME", "{mrad|spoken} for {mdme|spoken}", "marshal on the {mrad|spoken} radial, {mdme|spoken} DME"]
+          note: Wohin – Radial und Entfernung, wie im Readback.
+        - text: "angels {mang|spoken}"
+          role: instruction
+          critical: true
+          note: Wie hoch.
+        - text: "approach time {eat|spoken}"
+          role: value
+          critical: true
+          alt: ["expected approach time {eat|spoken}", "EAT {eat|spoken}"]
+          note: Wann es losgeht. Die Minute behaltet ihr beide im Blick.
+    - speaker: Pilot
+      channel: intercom
+      segments:
+        - text: copy
+          role: proword
+          note: Angekommen. Auf dem Intercom genügt das – der Readback nach draußen ist schon gemacht.
+
+# ------------------------------------------------------------ z-traeger-case1: see you at ten, Charlie, Ball Call
+- id: z-traeger-see-you
+  title: See you at ten
+  # „See you at ten [or as shown on DME]“ meldet der Flight Lead, sobald er das Schiff sieht (CNATRA P-1211, Marshal
+  # Procedures Case I); Marshal schickt den Flight dann zum Tower oder lässt ihn über dem Schiff warten. Die Antwort „update
+  # state, go tower“ und die Treibstoffmeldung sind DCS-Wortlaut (Supercarrier Guide S. 64).
+  layer: core
+  context: >-
+    Case I. Ihr seid auf eurer Höhe im Anflug auf das Schiff, etwa 10 NM davor – und jetzt siehst du es.
+  freq: "Marshal · UHF"
+  place: "Anflug auf die {carrier.short}"
+  vars:
+    carrier: { pool: carriers }
+    modex: { number: modex }
+    low: { number: fuel, range: [5.0, 7.0] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{modex|spoken}"
+          role: callsign
+          critical: true
+          note: Der Lead meldet für den Flight.
+        - text: see you at ten
+          role: info
+          critical: true
+          note: >-
+            „Ich sehe das Schiff, 10 NM.“ Siehst du es woanders, sagst du die Entfernung, die das TACAN zeigt (CNATRA
+            P-1211). Spätestens bei 10 NM sollst du auf deiner Höhe im Stack sein.
+    - speaker: Marshal
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: update state, go tower
+          role: instruction
+          note: >-
+            Sag deinen Treibstoff und wechsle zum Tower – so im DCS-Funkmenü. Laut Navy-Ausbildung schickt Marshal den Flight
+            zum Tower oder lässt ihn über dem Schiff warten (CNATRA P-1211).
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{modex|spoken}"
+          role: callsign
+          critical: true
+        - text: "state {low|spoken}"
+          role: value
+          critical: true
+          alt: ["{low|spoken}", "low state {low|spoken}"]
+          note: Der niedrigste Stand im Flight, in Tausend Pfund. DCS sagt nur die Zahl.
+
+- id: z-traeger-overhead
+  title: "Overhead und „your signal is Charlie“"
+  # DCS-Wortlaut (Supercarrier Guide S. 66): Innerhalb 3 NM meldet der Lead sich beim Tower mit Höhe, Anzahl und low state;
+  # der Tower antwortet mit BRC und „your signal is Charlie“. CHARLIE ist ATP-Brevity (Anweisung zu landen); in der
+  # Navy-Ausbildung gibt der Tower „Signal Charlie“, danach führt der Lead den Flight zum Initial (CNATRA P-1211).
+  layer: sim
+  context: >-
+    Case I. Dein Flight kreist auf seiner Höhe im Stack über dem Schiff, keine 3 NM entfernt. Die Tower-Frequenz ist
+    eingestellt.
+  freq: "Tower · UHF"
+  place: Im Stack
+  vars:
+    carrier: { pool: carriers }
+    modex: { number: modex }
+    hold: { int: [2, 4] }
+    low: { number: fuel, range: [4.5, 6.5] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: Tower, role: addressee, critical: true, note: Der Tower des Schiffs (Pri-Fly) – im Case I hat er den Luftraum um das Schiff. }
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: overhead
+          role: position
+          critical: true
+          note: Ihr seid über dem Schiff im Stack.
+        - { text: "angels {hold|spoken}", role: value, critical: true, note: Eure Etage im Stack. }
+        - text: flight of two
+          role: info
+          optional: true
+          note: Wie viele ihr seid. DCS hängt stattdessen die Wingmen mit „holding hands with …“ an.
+        - { text: "low state {low|spoken}", role: value, critical: true }
+    - speaker: Tower
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - { text: Tower, role: callsign }
+        - { text: roger, role: proword }
+        - text: "BRC is {carrier.brc|spoken}"
+          role: value
+          note: Der aktuelle Kurs des Schiffs – er kann sich seit der Anmeldung geändert haben.
+        - text: your signal is Charlie
+          role: instruction
+          note: >-
+            CHARLIE: Ihr dürft landen – raus aus dem Stack und ins Landemuster (ATP 1-02.1). Den Abstieg beginnt der Flight so,
+            dass er zur richtigen Zeit am Initial ist.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true, note: Quittung mit der Side Number. }
+
+- id: z-traeger-ball
+  title: Der Ball Call
+  # CNATRA P-1211 (Ball Call): Side Number, Flugzeugtyp, Ball in Sicht, Treibstoff (in der Ausbildung noch die
+  # Qual-Nummer); NAVEDTRA 14342A (PALS) mit dem Beispiel „201 Hornet ball, five point three …“ und „manual/auto“ am Ende.
+  # „Roger ball“: LSO (SC-Glossar: Freigabe zur Landung, der LSO führt). Typwort nach dem DCS-Funkmenü („Hornet ball“,
+  # „Tomcat ball“), Treibstoff in Tausend Pfund mit einer Nachkommastelle.
+  layer: core
+  context: >-
+    Du rollst hinter dem Schiff in den Endanflug aus, die Flügel gerade, und siehst den Ball – den Lichtpunkt der optischen
+    Landehilfe links neben der Landebahn.
+  freq: "Paddles · UHF"
+  place: Im Groove
+  vars:
+    ac: { pool: aircraft, where: { service: usn } }
+    modex: { number: modex }
+    fuel: { number: fuel, range: [4.0, 6.5] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: "{modex|spoken}"
+          role: callsign
+          critical: true
+          note: Die Side Number – der LSO sieht sie auf dem Flugzeug und weiß, wer kommt.
+        - text: "{ac.radio}"
+          role: info
+          critical: true
+          note: >-
+            Der Typ: Hornet oder Tomcat. Mit Typ und Treibstoff kennt das Deck dein Gewicht – danach werden die Fangseile
+            eingestellt.
+        - text: ball
+          role: info
+          critical: true
+          note: Ich sehe den Ball. Ab jetzt fliegst du nach ihm.
+        - text: "{fuel|spoken}"
+          role: value
+          critical: true
+          alt: ["state {fuel|spoken}"]
+          note: Treibstoff in Tausend Pfund, mit einer Nachkommastelle – „five point three“.
+        - text: auto
+          role: info
+          optional: true
+          alt: [manual]
+          note: >-
+            In den Beispielen des Navy-Lotsenhandbuchs steht am Ende „manual“ oder „auto“ – vermutlich, ob die Leistung von Hand
+            oder von der Autothrottle geregelt wird. ⚠ Die Quelle erklärt es nicht; DCS sendet es nicht.
+    - speaker: Paddles
+      radio: uhf
+      segments:
+        - text: roger ball
+          role: proword
+          note: >-
+            Der LSO hat dich: Du darfst landen, und ab jetzt führt er (DCS Supercarrier Guide, Glossar). In der
+            Navy-Ausbildung startet durch, wer bis zur Mitte des Groove weder „roger ball“ noch die Cut Lights bekommt
+            (CNATRA P-1211).
+
+# ------------------------------------------------------------ z-traeger-case3: Stack, Commencing, Platform, Needles
+- id: z-traeger-established
+  title: Established im Marshal-Stack
+  # DCS-Wortlaut (Supercarrier Guide S. 76–77): „[SIDE], established angels [ALT]. State [FUEL]“ – Marshal: „roger, state …“.
+  # Dass man das Erreichen der Warteschleife meldet, kennt auch die Navy (NAVEDTRA 14342A, Delta: „report when established“).
+  layer: sim
+  context: >-
+    Case III. Du hast deine Zuweisung zurückgelesen und bist auf deinem Radial in der Warteschleife angekommen – auf der
+    richtigen Höhe und Entfernung.
+  freq: "Marshal · UHF"
+  place: Im Marshal-Stack
+  vars:
+    modex: { number: modex }
+    mang: { int: [6, 12] }
+    st: { number: fuel, range: [5.0, 7.5] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: "established angels {mang|spoken}"
+          role: position
+          critical: true
+          alt: ["established, angels {mang|spoken}"]
+          note: Du bist in der Warteschleife angekommen, auf deiner Höhe.
+        - text: "state {st|spoken}"
+          role: value
+          critical: true
+          note: Dein Treibstoff. Marshal plant danach, ob die Zeit bis zur Landung reicht.
+    - speaker: Marshal
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - { text: roger, role: proword }
+        - { text: "state {st|spoken}", role: value, note: Marshal wiederholt deinen Stand – er hat ihn notiert. }
+
+- id: z-traeger-commencing
+  title: Commencing zur Anflugzeit
+  # Auf die Minute zur EAT verlassen (NAVEDTRA 14342A, Tab. 11-1: EAT; auch ohne weitere Anweisung). Wortlaut nach dem
+  # DCS-Funkmenü (Supercarrier Guide S. 77): „[SIDE] commencing, [ALTIMETER], state [FUEL]“ – Marshal: „radar contact …
+  # miles, expected final bearing …“. Danach „switch approach“ und „checking in, … miles, …“ (SC S. 78).
+  layer: core
+  context: >-
+    Case III. Es ist die Minute deiner Anflugzeit. Du verlässt die Warteschleife und beginnst den Sinkflug zum Schiff.
+  freq: "Marshal · UHF"
+  place: Im Marshal-Stack
+  vars:
+    carrier: { pool: carriers }
+    modex: { number: modex }
+    fb: { derive: offset, from: carrier.brc, add: -10, kind: heading }
+    mang: { int: [6, 12] }
+    mdme: { derive: offset, from: mang, add: 15, kind: distance }
+    st: { number: fuel, range: [4.5, 7.0] }
+    altim: { number: altimeter }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: commencing
+          role: intent
+          critical: true
+          note: Ich verlasse jetzt die Warteschleife und beginne den Anflug – auf die Minute der Anflugzeit.
+        - text: "altimeter {altim|spoken}"
+          role: value
+          critical: true
+          alt: ["{altim|spoken}"]
+          note: Der Höhenmesser, den du eingestellt hast – Marshal kann so prüfen, dass er stimmt.
+        - text: "state {st|spoken}"
+          role: value
+          critical: true
+          note: Dein Treibstoff beim Verlassen der Schleife.
+    - speaker: Marshal
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: "radar contact {mdme|spoken} miles"
+          role: info
+          note: Marshal hat dich auf dem Radar, so weit vom Schiff entfernt.
+        - text: "expected final bearing {fb|spoken}"
+          role: value
+          note: Der Kurs des Endanflugs – auf ihm fliegst du hinein.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true, note: Quittung mit der Side Number. }
+
+- id: z-traeger-switch-approach
+  title: Switch approach – checking in
+  # DCS-Wortlaut (Supercarrier Guide S. 78): Marshal „switch approach“, Pilot quittiert; bei Approach „checking in, [DME]
+  # miles, [FUEL]“, Antwort „final bearing …“. Der Kanal steht in der Zuweisung („approach button“, NAVEDTRA 14342A).
+  layer: sim
+  context: >-
+    Case III, kurz nach dem Commencing. Marshal gibt dich an Approach ab – den Kanal hast du aus der Zuweisung.
+  freq: "Approach · Kanal {btn}"
+  place: Im Sinkflug zum Schiff
+  vars:
+    carrier: { pool: carriers }
+    modex: { number: modex }
+    btn: { number: channel }
+    fb: { derive: offset, from: carrier.brc, add: -10, kind: heading }
+    dist: { number: distance, range: [19, 26] }
+    st: { number: fuel, range: [4.5, 7.0] }
+  transmissions:
+    - speaker: Marshal
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: switch approach
+          role: instruction
+          note: Wechsle zu Approach – auf den Kanal aus deiner Zuweisung („approach button“).
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true, note: Quittung – dann wechseln. }
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - text: Approach
+          role: addressee
+          optional: true
+          note: Die neue Stelle. DCS lässt den Adressaten weg.
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: checking in
+          role: info
+          critical: true
+          note: Ich bin jetzt auf deiner Frequenz.
+        - text: "{dist|spoken} miles"
+          role: position
+          critical: true
+          alt: ["{dist.digits|spoken} miles"]
+          note: Deine Entfernung zum Schiff (DME).
+        - text: "state {st|spoken}"
+          role: value
+          critical: true
+          alt: ["{st|spoken}"]
+          note: Dein Treibstoff.
+    - speaker: Approach
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: "final bearing {fb|spoken}"
+          role: value
+          note: Bestätigt den Kurs des Endanflugs.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+
+- id: z-traeger-platform
+  title: Platform
+  # PLATFORM: 5.000-ft-Punkt im Anflug, ab dem Jets höchstens 2.000 ft/min sinken (NAVEDTRA 14342A, Tab. 11-1); gemeldet
+  # wird er (CNATRA P-1211, Briefing Guide: „platform“; DCS Supercarrier Guide S. 78: „[SIDE], platform“ – „[SIDE], roger“).
+  layer: core
+  context: >-
+    Case III, Sinkflug zum Schiff mit 4.000 ft pro Minute. Gerade gehst du durch 5.000 ft und nimmst die Sinkrate zurück.
+  freq: "Approach · UHF"
+  place: Im Sinkflug zum Schiff
+  vars:
+    modex: { number: modex }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: platform
+          role: position
+          critical: true
+          note: >-
+            Ich bin durch 5.000 ft und sinke ab jetzt höchstens 2.000 ft pro Minute – normalerweise etwa 20 NM vor dem Schiff
+            (NAVEDTRA 14342A).
+    - speaker: Approach
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - { text: roger, role: proword }
+
+- id: z-traeger-bullseye
+  title: Fly bullseye
+  # „fly bullseye“ = nach ICLS fliegen (DCS Supercarrier Guide S. 78: sobald das Flugzeug das Final Bearing einfängt;
+  # NAVEDTRA 14342A: Bullseye = Bezeichnung für den ILM, „downgrade fly bullseye“).
+  layer: core
+  context: >-
+    Case III. Du bist auf dem Final Bearing und sinkst auf 1.200 ft. Approach meldet sich.
+  freq: "Approach · UHF"
+  place: Endanflug, etwa 10 NM
+  vars:
+    modex: { number: modex }
+  transmissions:
+    - speaker: Approach
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: fly bullseye
+          role: instruction
+          note: >-
+            Flieg nach den ICLS-Nadeln – „bullseye“ ist am Träger der Name für das Instrumentenlandesystem des Schiffs (DCS
+            Supercarrier Guide; NAVEDTRA 14342A). Mit BULLSEYE, dem Bezugspunkt im Luftkampf, hat das nichts zu tun.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true, note: Quittung mit der Side Number. }
+
+- id: z-traeger-needles
+  title: Say needles
+  # NAVEDTRA 14342A (PALS Mode I/II): „201 lock-on, 5 miles, right ten, say needles“ – Pilot „201 needles up and right“ –
+  # „201 concur“ oder „disregard needles, downgrade fly bullseye or Mode III“. DCS (Supercarrier Guide S. 80): „ACLS lock on
+  # … miles, say needles“, Antwort erst Gleitpfad, dann Kurs, wohin man fliegen muss; „Concur, fly Mode 2“.
+  layer: core
+  context: >-
+    Case III, etwa 6 NM vor dem Schiff in 1.200 ft und Landekonfiguration. Das Anflugradar des Schiffs hat dich erfasst und
+    schickt dir Nadeln ins Cockpit. Approach will wissen, was sie dir zeigen.
+  freq: "Approach · UHF"
+  place: Endanflug, etwa 6 NM
+  vars:
+    modex: { number: modex }
+    d: { int: [4, 7] }
+    gs: { oneOf: [{ text: "über dem Gleitpfad", spoken: down }, { text: "auf dem Gleitpfad", spoken: "on" }, { text: "unter dem Gleitpfad", spoken: up }] }
+    crs: { oneOf: [{ text: "links der Mittellinie", spoken: right }, { text: "auf der Mittellinie", spoken: "on" }, { text: "rechts der Mittellinie", spoken: left }] }
+  transmissions:
+    - speaker: Approach
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: "ACLS lock on, {d|spoken} miles"
+          role: info
+          note: Das Anflugradar des Schiffs (ACLS) hat dich erfasst, so weit vor dem Schiff.
+        - text: say needles
+          role: request
+          note: Was zeigen deine Nadeln? So prüft Approach, ob Radar und Cockpit dasselbe sehen.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: "{gs|spoken} and {crs|spoken}"
+          role: info
+          critical: true
+          alt: ["needles {gs|spoken} and {crs|spoken}"]
+          note: >-
+            Erst der Gleitpfad, dann der Kurs – und zwar, **wohin du fliegen musst**: Bist du {gs} und {crs}, zeigen die
+            Nadeln „{gs|spoken} and {crs|spoken}“ (DCS Supercarrier Guide S. 80).
+    - speaker: Approach
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: concur
+          role: info
+          note: >-
+            Radar und Nadeln stimmen überein – du fliegst weiter nach den Nadeln. DCS hängt „fly Mode 2“ an: Nadeln von Hand
+            fliegen. Stimmen sie nicht, heißt es „disregard needles“ (NAVEDTRA 14342A).
+
+- id: z-traeger-case3-ball
+  title: Call the ball im Case III
+  # DCS-Wortlaut (Supercarrier Guide S. 81): „[SIDE], [Gleitpfad], [Kurs], ¾ mile, call the ball“ – Ball Call mit Typ – „Roger
+  # ball, [Wind über Deck], [Richtung]“. Ball Call nach CNATRA P-1211; Wind-Hinweis des LSO auch dort („winds are …“).
+  layer: core
+  context: >-
+    Case III, kurz vor dem Schiff auf dem Gleitpfad. Bei Dreiviertel Meilen fordert Approach dich auf, den Ball zu melden.
+  freq: "Approach · UHF"
+  place: Im Groove
+  vars:
+    ac: { pool: aircraft, where: { service: usn } }
+    modex: { number: modex }
+    fuel: { number: fuel, range: [3.8, 6.0] }
+    gp: { oneOf: [on glidepath, above glidepath, below glidepath] }
+    cl: { oneOf: [on course, left of course, right of course] }
+    wod: { number: distance, range: [20, 32] }
+    wdir: { oneOf: [axial, starboard, port] }
+  transmissions:
+    - speaker: Approach
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: "{gp}, {cl}"
+          role: info
+          note: Wo du gerade bist – ein letzter Hinweis, bevor du nach dem Ball fliegst.
+        - text: three-quarter mile, call the ball
+          role: instruction
+          note: Dreiviertel Meilen vor dem Heck – melde den Ball.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - { text: "{ac.radio}", role: info, critical: true, note: Dein Typ – im Case III nennt ihn auch das DCS-Funkmenü. }
+        - { text: ball, role: info, critical: true }
+        - { text: "{fuel|spoken}", role: value, critical: true, alt: ["state {fuel|spoken}"] }
+    - speaker: Paddles
+      radio: uhf
+      segments:
+        - { text: roger ball, role: proword, note: Der LSO hat dich – ab jetzt führt er. }
+        - text: "{wod|spoken} knots, {wdir}"
+          role: info
+          note: >-
+            Der Wind über Deck und woher er kommt: „axial“ längs, „starboard“ von rechts, „port“ von links (DCS Supercarrier
+            Guide S. 81). Die Navy-Ausbildung kennt dafür „winds are slightly starboard“ (CNATRA P-1211).
+
+# ------------------------------------------------------------ z-traeger-lso: LSO, Clara, Wave-off, Bolter, Bingo
+- id: z-traeger-lso-groove
+  title: Was der LSO im Groove sagt
+  # CNATRA P-1211 (Landing Signal Officer): informative Calls („you're a little high/low“, „you're lined up left“,
+  # „you're drifting right“, „you're fast/slow“), advisory („don't settle“, „easy with the power“) und imperative, die sofort
+  # zu befolgen sind („power“, „right for lineup“, „come left“, „attitude“). DCS nutzt dieselben Wörter (Supercarrier Guide
+  # S. 69–70). Der Pilot antwortet mit dem Flugzeug, nicht im Funk.
+  layer: core
+  context: >-
+    Du hast „roger ball“ bekommen und fliegst im Groove nach dem Ball. Der LSO beobachtet jede Abweichung und sagt sie an.
+  freq: "Paddles · UHF"
+  place: Im Groove
+  vars:
+    inf:
+      oneOf:
+        - { text: "Du liegst etwas über dem Gleitpfad – Sinkrate etwas erhöhen, bis der Ball wieder mittig steht.", spoken: "you're a little high" }
+        - { text: "Du liegst etwas unter dem Gleitpfad – sofort korrigieren.", spoken: "you're a little low" }
+        - { text: "Du liegst links der Mittellinie – zurück auf die Linie.", spoken: "you're lined up left" }
+        - { text: "Du driftest nach rechts – die Drift stoppen und zurück auf die Linie.", spoken: "you're drifting right" }
+        - { text: "Dein Anstellwinkel ist zu klein – Nase und Leistung so ändern, dass er wieder stimmt.", spoken: "you're fast" }
+    imp:
+      oneOf:
+        - { text: "Mehr Leistung – sofort.", spoken: power }
+        - { text: "Zurück nach rechts auf die Mittellinie, dann Flügel gerade.", spoken: right for lineup }
+        - { text: "Nach links auf die Mittellinie, dann Flügel gerade.", spoken: come left }
+        - { text: "Etwas mehr Leistung.", spoken: a little power }
+  transmissions:
+    - speaker: Paddles
+      radio: uhf
+      segments:
+        - text: "{inf|spoken}"
+          role: info
+          note: "Ein Hinweis – er sagt dir, was er sieht. {inf} (CNATRA P-1211)"
+    - speaker: Paddles
+      radio: uhf
+      segments:
+        - text: "{imp|spoken}"
+          role: instruction
+          note: >-
+            Ein Befehl – sofort befolgen, ohne zu antworten. {imp} Wer zu spät oder gar nicht reagiert, kann in der
+            Navy-Ausbildung an der Trägerqualifikation scheitern (CNATRA P-1211).
+
+- id: z-traeger-clara
+  title: Clara – kein Ball in Sicht
+  # „Clara“: Meldung, dass der Pilot den Ball nicht sieht (NAVEDTRA 14342A, Tab. 11-1; CNATRA P-1211: sofort „Clara“, den
+  # LSO-Calls folgen, sobald der Ball da ist „ball“). Antworten des LSO nach P-1211/DCS („you're high“, „you're low, power“).
+  # Typ und Treibstoff dazu: wie im Ball Call, ⚠ nicht vorgeschrieben.
+  layer: core
+  context: >-
+    Du rollst in den Groove aus – aber den Ball siehst du nicht, etwa wegen Dunst oder weil du ihn verloren hast.
+  freq: "Paddles · UHF"
+  place: Im Groove
+  vars:
+    ac: { pool: aircraft, where: { service: usn } }
+    modex: { number: modex }
+    fuel: { number: fuel, range: [4.0, 6.0] }
+    lso: { oneOf: [{ text: "Du bist zu hoch.", spoken: "you're high" }, { text: "Du bist zu tief – mehr Leistung.", spoken: "you're low, power" }] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: "{ac.radio}"
+          role: info
+          optional: true
+          note: Den Typ darfst du wie im Ball Call nennen – dann weiß das Deck, was kommt.
+        - text: Clara
+          role: info
+          critical: true
+          note: >-
+            „Ich sehe den Ball nicht.“ Sofort sagen – dann führt dich der LSO mit Worten, bis du ihn siehst (CNATRA P-1211).
+            Ohne Ball nie unter 300 ft (CNATRA P-1211).
+        - text: "{fuel|spoken}"
+          role: value
+          optional: true
+          note: Den Treibstoff darfst du anhängen wie im Ball Call.
+    - speaker: Paddles
+      radio: uhf
+      segments:
+        - text: "{lso|spoken}"
+          role: instruction
+          note: "{lso} Der LSO sagt dir, wo du bist – du korrigierst."
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: ball
+          role: info
+          critical: true
+          note: Jetzt siehst du ihn – das meldest du sofort.
+    - speaker: Paddles
+      radio: uhf
+      segments:
+        - { text: roger ball, role: proword }
+
+- id: z-traeger-wave-off
+  title: Wave off
+  # CNATRA P-1211: Waveoff-Calls sind Pflicht; „wave off“ bzw. „wave off, foul deck“; Ablauf: volle Leistung, Bremsklappen
+  # ein, Lage halten, die schräge Landebahn hinauf steigen. DCS: dreimal (Supercarrier Guide S. 70), dazu blinken die roten
+  # Wave-off-Lichter.
+  layer: core
+  context: >-
+    Du bist im Groove, kurz vor dem Heck. Plötzlich ruft der LSO – und neben dem Ball blinken rote Lichter.
+  freq: "Paddles · UHF"
+  place: Im Groove
+  vars:
+    fd: { oneOf: ["yes", "no"] }
+  transmissions:
+    - speaker: Paddles
+      radio: uhf
+      segments:
+        - text: wave off, wave off, wave off
+          role: instruction
+          note: >-
+            Durchstarten – Pflicht, sofort: volle Leistung, Bremsklappen ein, Lage halten, Flügel gerade, die schräge Landebahn
+            hinauf steigen. Nicht antworten, nicht diskutieren (CNATRA P-1211).
+        - text: foul deck
+          role: info
+          when: fd
+          note: >-
+            Der Grund: Die Landebahn ist nicht frei – ein Flugzeug oder Menschen stehen im Landebereich. Das ist kein Fehler
+            von dir und wird nicht benotet.
+
+- id: z-traeger-bolter-state
+  title: Nach dem Bolter – Treibstoff melden
+  # DCS Supercarrier Guide S. 87 (Case III nach Bolter oder Wave-off): auf 1.200 ft und 150 kt steigen, Fahrwerk ein,
+  # Klappen unten lassen, auf Anweisung von Approach in den Gegenanflug, querab vom Schiff den Treibstoff melden. Wortlaut
+  # der Meldung: Praxis.
+  layer: community
+  context: >-
+    Case III, nachts. Dein Haken hat kein Seil erwischt – Bolter. Du bist auf 1.200 ft gestiegen und auf Anweisung von
+    Approach in den Gegenanflug gedreht. Jetzt bist du querab vom Schiff.
+  freq: "Approach · UHF"
+  place: Gegenanflug neben dem Schiff
+  vars:
+    modex: { number: modex }
+    st: { number: fuel, range: [3.0, 5.0] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: abeam
+          role: position
+          optional: true
+          note: Wo du bist – querab vom Schiff.
+        - text: "state {st|spoken}"
+          role: value
+          critical: true
+          note: >-
+            Dein Treibstoff. Danach entscheidet das Schiff: noch ein Anflug, erst zum Tanker – oder zum Ausweichflugplatz.
+            ⚠ Den Wortlaut der Meldung gibt keine öffentliche Vorschrift vor.
+    - speaker: Approach
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - { text: roger, role: proword }
+
+- id: z-traeger-bingo
+  title: Bingo – ab zum Ausweichflugplatz
+  # BINGO: vorab festgelegter Treibstoff für die Rückkehr (ATP 1-02.1); am Träger meldet der Pilot es selbst, ohne zu warten
+  # (CNATRA P-1211, Bingo Procedures); Bingo als Anweisung, einen bestimmten Platz anzufliegen (NAVEDTRA 14342A, Tab. 11-1).
+  # PIGEONS: Peilung und Entfernung (ATP 1-02.1). Form der Antwort mit Platz und Pigeons: Praxis.
+  layer: community
+  context: >-
+    Nach zwei Anflügen ohne Fangseil ist dein Treibstoff auf den gebrieften Bingo-Wert gefallen. Er reicht für den Flug zum
+    Ausweichflugplatz – mehr nicht.
+  freq: "Approach · UHF"
+  place: Am Schiff
+  vars:
+    modex: { number: modex }
+    div: { pool: airfields }
+    pb: { number: bearing }
+    pr: { oneOf: [{ text: "60", spoken: sixty }, { text: "75", spoken: seventy-five }, { text: "90", spoken: ninety }, { text: "110", spoken: one hundred ten }] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: bingo
+          role: brevity
+          critical: true
+          note: >-
+            Mein Treibstoff ist auf Bingo. Das meldest du selbst und sofort – nicht warten, bis jemand fragt (CNATRA P-1211).
+    - speaker: Approach
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - text: "bingo {div.name}"
+          role: instruction
+          note: Die Anweisung, den genannten Ausweichflugplatz anzufliegen (NAVEDTRA 14342A, Tab. 11-1).
+        - text: "pigeons {pb|spoken}, {pr|spoken}"
+          role: brevity
+          note: PIGEONS – Peilung und Entfernung zu diesem Platz, {pb} und {pr} NM. Die Peilung ist dein Kurs.
+    - speaker: "{modex}"
+      you: true
+      radio: uhf
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: "bingo {div.name}"
+          role: intent
+          critical: true
+          alt: ["bingo to {div.name}", "{div.name}"]
+          note: Du bestätigst, wohin du fliegst. ⚠ Die Form ist Praxis.
+        - text: "{pb|spoken}, {pr|spoken}"
+          role: value
+          optional: true
+          note: Peilung und Entfernung darfst du zurücklesen.

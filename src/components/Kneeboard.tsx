@@ -41,9 +41,9 @@ export function Kneeboard({ kb, compact = false }: { kb: ResolvedKneeboard; comp
         <table className="w-full">
           <thead>
             <tr className="text-left text-[11px] text-[#6b6657]">
-              <th className="py-0.5 font-normal">Stelle</th>
-              <th className="py-0.5 font-normal">Kanal</th>
-              <th className="py-0.5 text-right font-normal">Frequenz</th>
+              <th className="py-0.5 font-normal">Station</th>
+              <th className="py-0.5 font-normal">Chan</th>
+              <th className="py-0.5 text-right font-normal">Freq</th>
             </tr>
           </thead>
           <tbody>

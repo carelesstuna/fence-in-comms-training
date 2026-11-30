@@ -1,0 +1,125 @@
+# Übungen zur Lektion gm-mission (Modul GM, Gesamtmissionen): Frag lesen, Phasen ordnen, Nahtstellen.
+# Unterlagen in den Übungen (Frag, SPINS) sind englisch wie echte Unterlagen, Erklärungen deutsch.
+
+- id: gm-mission-match-frag
+  type: match
+  prompt: Was sagt dir welche Zeile deiner Frag? Ordne jeder Zeile die Stelle der Mission zu, an der du sie brauchst.
+  pairs:
+    - ["Mission: 4711", Beim Check-in beim AWACS nennen]
+    - ["Base: (Startplatz)", "Ground, Tower, Departure – und bei der Rückkehr wieder dort"]
+    - ["Control: (AWACS), Ch 6", "Nach dem Abflug: push aufs Netz und anmelden"]
+    - ["Tasking: CAS", "Im Einsatzraum: beim JTAC auf FM anmelden"]
+    - ["Tanker: (Rufzeichen), FL 220", "Rendezvous 1.000 ft unter dem Tanker"]
+    - ["IFF: Mode 3 (Code)", Transponder vor dem Start einstellen]
+  explain: >-
+    Die Frag ist der Fahrplan der Mission: Base sagt, wo es los- und zurückgeht, Control, bei wem du dich anmeldest, Tasking,
+    was in der Mitte passiert. Missionsnummer und IFF-Code brauchst du für die Anmeldung und den Transponder.
+
+- id: gm-mission-phases
+  type: sequence
+  prompt: Bring die Phasen einer Mission ab Land in die richtige Reihenfolge.
+  items:
+    - Frag, SPINS und Comm Card lesen
+    - "Flight-Check, ATIS, Ground"
+    - "Tower, Start, Departure"
+    - "push aufs AWACS-Netz, Check-in „as fragged“"
+    - fence in
+    - "Der Auftrag: CAP, CAS oder Escort"
+    - "bingo, RTB, fence out"
+    - "Beim AWACS abmelden, push Approach"
+    - "Approach, Tower, Landung"
+  explain: >-
+    Hinweg und Rückweg sind Spiegelbilder: Flugsicherung – Einsatz – Flugsicherung. Fence in und fence out rahmen den
+    Einsatzraum ein, An- und Abmelden beim AWACS rahmen den Teil ohne Lotsen ein.
+
+- id: gm-mission-call-push
+  type: call
+  call: gm-naht-awacs
+  transmission: 2
+  show: 2
+  situation: >-
+    Dein Flight hat **2** Flugzeuge und steigt vom Platz weg. Departure hat euch eben entlassen, du hast zurückgelesen. Laut
+    Frag meldet sich der Flight jetzt beim AWACS – sein Netz liegt laut Comm Card auf Kanal **{cp.awacs.channel}**.
+  prompt: Schick deinen Flight auf das Netz des AWACS.
+  hint: Adressat – Brevity – Netz (Name oder Kanal)
+  explain: >-
+    „{flightName}, push {cp.awacs.name}“ – noch auf der alten Frequenz, damit Two es hört. Auf dem neuen Netz folgt der
+    Check, erst dann der Check-in beim AWACS.
+
+- id: gm-mission-seam-choice
+  type: choice
+  prompt: >-
+    Du führst einen Flight auf dem Heimweg. Der AWACS hat dir eben „pigeons home plate …“ gegeben, du hast mit deinem
+    Rufzeichen bestätigt. Laut Frag geht es über Approach nach Hause. Was kommt als Nächstes?
+  options:
+    - "„[Flight], push Approach“ – und auf der neuen Frequenz „[Flight], check“"
+    - Selbst zu Approach wechseln und Two auf Guard Bescheid sagen
+    - Auf der AWACS-Frequenz warten, bis Approach euch ruft
+    - "„fence out“ rufen – damit wechseln alle von selbst"
+  answer: 0
+  explain: >-
+    Abgemeldet ist abgemeldet – jetzt schickst du den Flight wie an jeder Nahtstelle mit push weiter und prüfst mit check.
+    Guard ist für Notfälle, und fence out betrifft die Schalter im Cockpit, nicht die Frequenz.
+
+- id: gm-mission-frag-form
+  type: form
+  vars:
+    cp: { commplan: true }
+    awacs: { pool: callsigns.awacs }
+    tanker: { pool: callsigns.tanker }
+    mn: { int: [1000, 9999] }
+    to: { number: time }
+    cb: { number: bearing }
+    cd: { int: [25, 60] }
+    bingo: { number: fuel, range: [2.5, 3.5] }
+    jadd: { oneOf: ["1.0", "1.5"] }
+    joker: { derive: sum, of: [bingo, jadd], kind: fuel }
+  prompt: >-
+    Vor dem Start einer DCA-Mission liest du deine Zeile aus der ATO. Trag ein, was du für den Weg in den Einsatz und
+    zurück brauchst.
+  context: |
+    **Frag – ATO line**
+
+    | Item | Entry |
+    |---|---|
+    | Mission | {mn} |
+    | Callsign | {flight} |
+    | Tasking | DCA – CAP bullseye {cb}/{cd} |
+    | Takeoff | {to}Z |
+    | Control | {awacs}, Ch {cp.awacs.channel} |
+    | Tanker | {tanker}, Ch {cp.tanker.channel} |
+    | Joker / Bingo | {joker} / {bingo} |
+  fields:
+    - { label: Missionsnummer für den Check-in, accept: ["{mn}", "{mn|spoken}"], placeholder: z. B. 4711 }
+    - { label: Bei wem meldest du dich an?, accept: ["{awacs}"], placeholder: Rufzeichen eintippen … }
+    - { label: Auf welchem Kanal?, accept: ["{cp.awacs.channel}", "{cp.awacs.channel|spoken}"], placeholder: z. B. 6 }
+    - { label: Ab welchem Treibstoff geht es nach Hause?, accept: ["{bingo}", "{bingo|spoken}"], placeholder: z. B. 3.0 }
+  explain: >-
+    Control nennt den AWACS mit Kanal ({awacs}, Kanal {cp.awacs.channel}), die Missionsnummer {mn} gehört in den Check-in.
+    Nach Hause geht es bei Bingo ({bingo}) – Joker ({joker}) heißt nur: nichts Neues mehr anfangen.
+
+- id: gm-mission-spins
+  type: choice
+  vars:
+    line: { oneOf: [PHASE LINE RED, PHASE LINE AXE, LINE ALPHA] }
+    code: { oneOf: [BLUEBIRD, CHAMPAGNE, DIAMOND, SNOWFALL] }
+  prompt: |
+    Auszug aus den SPINS deiner Mission:
+
+    | Item | Entry |
+    |---|---|
+    | Fence in | {line} – FENCE check |
+    | Abort | Code word {code} – all flights abort |
+    | Guard | 243.0 – emergencies only |
+
+    Dein Flight ist hinter der Fence-in-Linie auf dem Weg zum Auftrag. Auf dem Netz ruft jemand „{code}, {code}, {code}“. Was
+    tust du?
+  options:
+    - Den Auftrag abbrechen und den Flight aus dem Einsatz führen
+    - Weiterfliegen – das Codewort gilt nur für den AWACS selbst
+    - Auf Guard nachfragen, was gemeint ist
+    - An der nächsten Linie noch einmal fence in rufen
+  answer: 0
+  explain: >-
+    Das Codewort aus den SPINS heißt für alle Flights: abbrechen. Wer nachfragt, verliert Zeit – und Guard ist nur für
+    Notfälle. Welche Linie und welches Wort gelten, steht in jeder Mission neu in den SPINS.

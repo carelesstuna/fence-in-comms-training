@@ -1,7 +1,7 @@
 ---
 id: m4-l5
 module: g4
-order: 6
+order: 7
 title: Formationsfunk – visual, blind, posit, check
 summary: Sofort „blind“ mit Höhe melden, Positionen nach der Uhr verstehen, mit CHECK drehen und auf POSIT antworten.
 minutes: 9
@@ -57,8 +57,9 @@ Sicht). Wer „no joy“ meint und „blind“ sagt – oder umgekehrt –, schi
 
 ## Und wenn beide blind sind?
 
-Dann ist der **Lead direktiv** und ordnet die Höhen. Das Verfahren dazu – zusammen mit :term[Lost Wingman] (ein
-Wingman verliert den Anschluss) und Funkausfall – lernst du in Lektion 8, direkt vor dem Checkride.
+Dann ist der **Lead direktiv** und ordnet die Höhen. Das Verfahren dazu – zusammen mit dem Funkausfall im Verband –
+lernst du in Lektion 9. :term[Lost Wingman] (ein Wingman verliert in den Wolken den Anschluss) kommt beim
+Instrumentenflug in Modul 5, Lektion 8.
 
 ---
 

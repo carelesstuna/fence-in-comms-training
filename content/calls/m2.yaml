@@ -456,7 +456,7 @@
         - { text: Two, role: addressee, note: Der Lead spricht Two direkt an. }
         - text: posit
           role: brevity
-          note: Bitte um die Position eines Freundes (mehr in Modul 4, Lektion 6).
+          note: Bitte um die Position eines Freundes (mehr in Modul 4, Lektion 7).
     - speaker: "{two}"
       station: two
       segments:

@@ -1,0 +1,488 @@
+# Funksprüche für Modul 2 (Überlandflug mit ATC): Flight Following unterwegs und die Ankunft am Zielplatz.
+#
+# Grundlage:
+# - Flight Following: FAA AIM 4-1-15 (Radar Traffic Information Service), AIM 4-1-20 (Transponder: SQUAWK, IDENT,
+#   SQUAWK VFR = 1200), JO 7110.65 2-1-21 (Traffic Advisories: Uhrzeit, Entfernung, Richtung, Typ, Höhe), 5-1-9 (Radar
+#   Service Termination), Pilot/Controller Glossary (FLIGHT FOLLOWING → TRAFFIC ADVISORIES, RADAR CONTACT, TRAFFIC IN
+#   SIGHT, NEGATIVE CONTACT, TRAFFIC NO FACTOR). „request flight following“ ist die übliche Form der Anfrage; die
+#   Vorschrift nennt den Dienst „traffic advisories“ bzw. „VFR radar advisory service“.
+# - Ankunft: AIM 4-3-2 (Erstanruf etwa 15 NM vorher), AIM 3-2-5 (Class D: Position, Höhe, Ziel; Zwei-Wege-Funk erst,
+#   wenn der Lotse dein Rufzeichen nennt), JO 7110.65 3-10-1 (Landeinformation, Meldepunkte in der Runde), 3-8-1
+#   (NUMBER …, FOLLOW …, GO AROUND), 3-10-5 (RUNWAY … CLEARED TO LAND), 3-10-9 (Abrollen: TURN LEFT/RIGHT …, CONTACT
+#   GROUND …). Readback von Pistenzuweisungen: AIM 4-4-7.
+# - Höhen VFR in Fuß über dem Meer, über der Platzhöhe gewürfelt (above).
+
+# ------------------------------------------------------------ Flight Following (g2-flight-following)
+- id: g2-ff-request
+  title: Flight Following anfragen
+  context: >-
+    Du hast {af.name} nach Sicht verlassen und fliegst Richtung {dest.name}. Damit dich unterwegs ein Lotse auf dem
+    Radar begleitet und vor anderem Verkehr warnt, fragst du bei Departure nach Flight Following.
+  freq: "Departure · {af.dep} {af.dep.band}"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    alt: { number: altitude, range: [3500, 7500], step: 1000, above: { airfield: af, add: 2000 } }
+    sq: { number: squawk }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{af.name} Departure"
+          role: addressee
+          alt: ["Departure", "{af.alias} Departure"]
+          note: Die Radarstelle, die den Luftraum um {af.name} betreut. Unterwegs kann es auch ein Approach oder Center sein.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{alt|spoken}"
+          role: value
+          critical: true
+          note: >-
+            Deine Höhe ({alt} ft). Der Lotse vergleicht sie mit der Höhe, die dein Transponder meldet – erst dann taugt
+            die Anzeige auf seinem Schirm.
+        - text: "VFR to {dest.name}"
+          role: intent
+          alt: ["VFR {dest.name}", "VFR to {dest.alias}"]
+          note: Wie du fliegst (nach Sicht) und wohin. So weiß der Lotse, an wen er dich unterwegs weitergibt.
+        - text: request flight following
+          role: request
+          critical: true
+          alt: ["request traffic advisories", "request radar advisories"]
+          note: >-
+            Die Bitte um Radar-Begleitung. In der Vorschrift heißt der Dienst „traffic advisories“; „flight following“
+            ist die Form, die man im Funk hört.
+    - speaker: "{af.name} Departure"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "squawk {sq|spoken}"
+          role: instruction
+          note: Ein eigener Code für dich. Er macht aus einem Punkt auf dem Schirm dein Flugzeug.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "squawk {sq|spoken}"
+          role: value
+          critical: true
+          alt: ["{sq|spoken}"]
+          note: Den Code liest du zurück und stellst ihn ein – Ziffer für Ziffer, jede nur von 0 bis 7.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{af.name} Departure"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: radar contact
+          role: info
+          note: >-
+            Der Lotse hat dich auf dem Schirm erkannt. Ab jetzt bekommst du Verkehrshinweise – solange er Zeit dafür
+            hat. Ausweichen, Wolkenabstand und Gelände bleiben deine Sache.
+
+- id: g2-squawk-ident
+  title: squawk ident – der Knopf statt vieler Worte
+  context: >-
+    Der Lotse sieht mehrere Punkte in der Gegend und will wissen, welcher du bist. Statt nach deiner Position zu fragen,
+    lässt er dich die Ident-Taste drücken: Dein Punkt leuchtet auf seinem Schirm kurz auf.
+  freq: "Departure · {af.dep} {af.dep.band}"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    sq: { number: squawk }
+  transmissions:
+    - speaker: "{af.name} Departure"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "squawk {sq|spoken} and ident"
+          role: instruction
+          note: >-
+            Zwei Dinge: den Code {sq} einstellen und die Ident-Taste drücken (im Militärflugzeug heißt sie oft I/P).
+            Ohne Aufforderung drückst du sie nie.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "squawk {sq|spoken} and ident"
+          role: value
+          critical: true
+          alt: ["{sq|spoken} and ident", "squawk {sq|spoken}, ident", "{sq|spoken}, ident"]
+          note: Code zurücklesen, dann Taste drücken. Das Aufleuchten sieht der Lotse – du musst nichts weiter sagen.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g2-traffic-advisory
+  title: Ein Verkehrshinweis
+  context: >-
+    Unterwegs mit Flight Following. Der Lotse sieht auf dem Radar ein anderes Flugzeug, das deinem Weg nahekommt, und
+    sagt dir, wo du hinschauen sollst – nach der Uhr, von deiner Flugrichtung aus.
+  freq: "Approach · {dest.app} {dest.app.band}"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    clock: { oneOf: [{ text: "1", spoken: one }, { text: "2", spoken: two }, { text: "10", spoken: ten }, { text: "11", spoken: eleven }, { text: "12", spoken: twelve }] }
+    nm: { oneOf: [{ text: "4", spoken: four }, { text: "5", spoken: five }, { text: "6", spoken: six }, { text: "8", spoken: eight }] }
+    tdir: { number: cardinal }
+    type: { oneOf: [Cessna, C-130, helicopter, two-ship of Hornets, Learjet] }
+    talt: { number: altitude, range: [3500, 7500], step: 1000, above: { airfield: af, add: 2000 } }
+  transmissions:
+    - speaker: "{dest.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: traffic
+          role: info
+          note: Ein Verkehrshinweis – keine Anweisung. Was du daraus machst, entscheidest du.
+        - text: "{clock|spoken} o'clock"
+          role: position
+          note: >-
+            Die Richtung nach der Uhr: 12 Uhr ist vorn, 3 Uhr rechts, 9 Uhr links. Der Lotse rechnet mit deinem Weg
+            über Grund – fliegst du mit Vorhaltewinkel gegen den Wind, steht der andere ein Stück daneben.
+        - { text: "{nm|spoken} miles", role: value, note: Entfernung in Seemeilen. }
+        - text: "{tdir}-bound"
+          role: info
+          note: In welche Richtung der andere fliegt.
+        - { text: "{type}", role: info, note: "Der Typ, wenn der Lotse ihn kennt – so weißt du, wie groß und schnell er ist." }
+        - text: "altitude indicates {talt|spoken}"
+          role: value
+          note: >-
+            Die Höhe, die sein Transponder meldet. „indicates“ heißt: nicht vom Piloten bestätigt – könnte also
+            danebenliegen.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: looking
+          role: proword
+          alt: ["looking for traffic"]
+          note: >-
+            Noch nicht in Sicht, du suchst. Hast du ihn, meldest du „traffic in sight“; findest du ihn nicht, „negative
+            contact“. „looking“ ist gängige Praxis, die beiden anderen stehen so im FAA-Glossar.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g2-ff-handoff
+  title: Übergabe unterwegs
+  context: >-
+    Du verlässt den Bereich von {af.name} Departure. Der Lotse gibt dich an den nächsten weiter, {dest.name} Approach.
+    Auf der neuen Frequenz meldest du dich mit Rufzeichen und Höhe – mehr nicht, der neue Lotse kennt dich schon.
+  freq: "Departure · {af.dep} {af.dep.band}"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    alt: { number: altitude, range: [3500, 7500], step: 1000, above: { airfield: af, add: 2000 } }
+    p: { number: pressure, airfield: dest }
+  transmissions:
+    - speaker: "{af.name} Departure"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "contact {dest.name} Approach {dest.app|spoken}"
+          role: instruction
+          note: „contact“ heißt wechseln und melden. Die Frequenz kommt Ziffer für Ziffer.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{dest.name} Approach {dest.app|spoken}"
+          role: value
+          critical: true
+          alt: ["Approach {dest.app|spoken}", "{dest.app|spoken}", "contact {dest.name} Approach {dest.app|spoken}"]
+          note: Stelle und Frequenz zurücklesen – ein Zahlendreher fällt so sofort auf.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{dest.name} Approach", role: addressee, alt: ["Approach", "{dest.alias} Approach"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{alt|spoken}"
+          role: value
+          critical: true
+          note: Deine Höhe. Daran prüft auch der neue Lotse die Anzeige deines Transponders.
+    - speaker: "{dest.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{dest.name} Approach", role: callsign, note: Der neue Lotse bestätigt mit seinem Namen – du bist angekommen. }
+        - text: "{p.word} {p|spoken}"
+          role: value
+          note: Den Luftdruck gibt es oft dazu – ein neuer Bereich, ein neuer Wert für den Höhenmesser.
+
+- id: g2-ff-terminate
+  title: Ende des Radar-Service
+  context: >-
+    Du brauchst keine Begleitung mehr, etwa weil du dein Ziel ohne Tower anfliegst. Der Lotse beendet den Dienst. Ab
+    jetzt bist du wieder allein für den Verkehr um dich herum zuständig.
+  freq: "Approach · {dest.app} {dest.app.band}"
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+  transmissions:
+    - speaker: "{dest.name} Approach"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: radar service terminated
+          role: info
+          note: Der Dienst ist zu Ende – keine Verkehrshinweise mehr.
+        - text: squawk VFR
+          role: instruction
+          note: Zurück auf den Code für Sichtflug ohne Zuweisung, in den USA 1200, in Europa meist 7000.
+        - text: frequency change approved
+          role: instruction
+          note: Du darfst die Frequenz verlassen.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: squawk VFR
+          role: value
+          critical: true
+          alt: ["squawking VFR"]
+          note: Die Anweisung für den Transponder liest du zurück.
+        - text: frequency change approved
+          role: instruction
+          optional: true
+          alt: ["frequency change"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+# ------------------------------------------------------------ Ankunft am Zielplatz (g2-ankunft)
+- id: g2-arrival-initial
+  title: Erstanruf beim Tower am Zielplatz
+  context: >-
+    Etwa 15 NM vor {dest.name}: Die ATIS des Platzes hast du schon gehört. Jetzt meldest du dich beim Tower – rechtzeitig,
+    bevor du in seinen Luftraum einfliegst.
+  freq: "Tower · {dest.twr} {dest.twr.band}"
+  place: "Im Anflug auf {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    wx: { weather: true, airfield: dest, sky: vmc }
+    info: { letter: true }
+    nm: { oneOf: [{ text: "12", spoken: one two }, { text: "15", spoken: one five }, { text: "10", spoken: one zero }] }
+    dir: { number: cardinal }
+    alt: { number: altitude, range: [2500, 4500], step: 500, above: { airfield: dest, add: 1500 } }
+    side: { oneOf: [left, right] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{nm|spoken} miles {dir}"
+          role: position
+          critical: true
+          alt: ["{nm|spoken} miles {dir} of the field"]
+          note: Wo du bist – Entfernung und Himmelsrichtung vom Platz aus. „{dir}“ heißt, du kommst aus dieser Richtung.
+        - text: "{alt|spoken}"
+          role: value
+          note: Deine Höhe, wie der Höhenmesser sie zeigt.
+        - text: inbound for landing
+          role: intent
+          critical: true
+          alt: ["landing", "inbound full stop", "full stop"]
+          note: Was du vorhast. Landen heißt hier eine ganze Landung.
+        - text: "with information {info}"
+          role: info
+          alt: ["information {info}", "with {info}"]
+          note: Die ATIS-Kennung. Damit weiß der Tower, dass du Wind, Piste und Luftdruck schon hast.
+    - speaker: "{dest.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee, note: Er nennt dein Rufzeichen – erst damit steht die Verbindung. }
+        - { text: "{dest.name} Tower", role: callsign, optional: true }
+        - text: "report midfield {side} downwind runway {wx.runway|spoken}"
+          role: instruction
+          note: >-
+            Die Piste ({wx.runway}), die Seite der Runde ({side}) und wo du dich wieder melden sollst: in der Mitte des
+            Gegenanflugs.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{side} downwind runway {wx.runway|spoken}"
+          role: value
+          critical: true
+          alt: ["report midfield {side} downwind runway {wx.runway|spoken}", "midfield {side} downwind runway {wx.runway|spoken}", "wilco, {side} downwind runway {wx.runway|spoken}"]
+          note: >-
+            Piste und Seite liest du zurück: Eine falsche Piste oder Seite fällt so sofort auf. Die Meldung später
+            ist nur ein „wilco“ wert – sie steckt in der Pistennummer mit drin.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g2-standby
+  title: Zwei Antworten auf denselben Erstanruf
+  context: >-
+    Der Tower ist beschäftigt und antwortet auf deinen Erstanruf nur kurz. Auf das eine Wort kommt es an: Nennt er dein
+    Rufzeichen, steht die Verbindung, und du darfst in seinen Luftraum. Ohne Rufzeichen nicht.
+  freq: "Tower · {dest.twr} {dest.twr.band}"
+  place: "Im Anflug auf {dest.name}"
+  vars:
+    dest: { pool: airfields }
+  transmissions:
+    - speaker: "{dest.name} Tower"
+      segments:
+        - text: "{callsign|spoken}"
+          role: addressee
+          note: Mit deinem Rufzeichen – die Verbindung steht, auch wenn er dich warten lässt.
+        - { text: standby, role: proword, note: Warten. Du darfst aber weiterfliegen und in den Luftraum einfliegen. }
+    - speaker: "{dest.name} Tower"
+      segments:
+        - text: "aircraft calling {dest.name} Tower"
+          role: addressee
+          note: Ohne Rufzeichen – er weiß noch nicht, wer gerufen hat. Damit steht keine Verbindung.
+        - { text: standby, role: proword, note: "Warten – und draußen bleiben, bis er dich mit Rufzeichen anspricht." }
+
+- id: g2-number-two
+  title: Reihenfolge in der Runde
+  context: >-
+    Du meldest dich in der Mitte des Gegenanflugs. Vor dir ist schon jemand in der Runde; der Tower gibt dir deinen
+    Platz in der Landereihenfolge und sagt dir, wem du folgst.
+  freq: "Tower · {dest.twr} {dest.twr.band}"
+  place: "Platzrunde {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    wx: { weather: true, airfield: dest, sky: vmc }
+    side: { oneOf: [left, right] }
+    other: { oneOf: [C-130, Cessna, Hornet, two-ship of Vipers] }
+    leg: { oneOf: [base, final] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "midfield {side} downwind runway {wx.runway|spoken}"
+          role: position
+          critical: true
+          alt: ["midfield {side} downwind", "{side} downwind runway {wx.runway|spoken}"]
+          note: Die Meldung, um die er dich gebeten hat.
+    - speaker: "{dest.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: number two
+          role: instruction
+          note: Du bist der Zweite, der landet.
+        - text: "follow the {other} on {leg}"
+          role: instruction
+          note: >-
+            Wem du folgst und wo er gerade ist. Folgen kannst du nur, wenn du ihn siehst – suchen, dann melden.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: traffic in sight
+          role: proword
+          critical: true
+          alt: ["in sight", "have the traffic", "{other} in sight"]
+          note: Du siehst ihn. Siehst du ihn nicht, sagst du es („negative contact“) – dann hilft dir der Tower weiter.
+        - { text: number two, role: instruction, optional: true, note: Deine Nummer – darfst du mitlesen. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g2-cleared-to-land
+  title: Die Landefreigabe
+  context: >-
+    Im Queranflug oder Endanflug kommt die Freigabe. Erst mit ihr darfst du landen. Die Piste steht vorn – sie liest du
+    mit zurück.
+  freq: "Tower · {dest.twr} {dest.twr.band}"
+  place: "Platzrunde {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    wx: { weather: true, airfield: dest, sky: vmc }
+  transmissions:
+    - speaker: "{dest.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "wind {wx.wind|spoken}", role: value, note: Der aktuelle Wind – nicht zurücklesen. }
+        - text: "runway {wx.runway|spoken}"
+          role: value
+          note: Die Piste kommt vor der Freigabe – so hörst du sofort, für welche Piste sie gilt.
+        - { text: cleared to land, role: instruction, note: "Jetzt, und nur jetzt, darfst du landen." }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
+        - { text: cleared to land, role: instruction, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g2-go-around
+  title: Der Tower schickt dich durchstarten
+  context: >-
+    Kurzer Endanflug, doch auf der Piste steht noch jemand. Der Tower bricht deinen Anflug ab. Durchstarten ist keine
+    Schande – es ist die richtige Antwort auf eine besetzte Piste.
+  freq: "Tower · {dest.twr} {dest.twr.band}"
+  place: "Endanflug {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    wx: { weather: true, airfield: dest, sky: vmc }
+  transmissions:
+    - speaker: "{dest.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: go around, role: instruction, note: "Sofort durchstarten – Gas, steigen, geradeaus über der Piste." }
+        - text: traffic on the runway
+          role: info
+          note: Ein Grund, wenn Zeit dafür ist. Weitere Anweisungen folgen, wenn du stabil steigst.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: going around, role: instruction, critical: true, note: Bestätigen – und vor allem tun. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g2-vacate
+  title: Abrollen und zu Ground
+  context: >-
+    Gelandet und am Ausrollen. Der Tower sagt dir, wo du die Piste verlässt, und schickt dich zu Ground. Die
+    Ground-Frequenz von {dest.name} steht auch auf deiner Comm Card – hier hörst du sie.
+  freq: "Tower · {dest.twr} {dest.twr.band}"
+  place: "{dest.name}"
+  vars:
+    dest: { pool: airfields }
+    exit: { oneOf: [left, right] }
+  transmissions:
+    - speaker: "{dest.name} Tower"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "turn {exit} next taxiway"
+          role: instruction
+          note: Wo du abrollst. Erst hinter der Haltelinie dieses Rollwegs bist du von der Piste herunter.
+        - text: "contact ground {dest.gnd|spoken}"
+          role: instruction
+          note: Wechsel zu Ground – aber erst, wenn du von der Piste bist.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{exit} next taxiway"
+          role: instruction
+          optional: true
+          alt: ["turn {exit} next taxiway", "turning {exit} next taxiway"]
+        - text: "ground {dest.gnd|spoken}"
+          role: value
+          critical: true
+          alt: ["contact ground {dest.gnd|spoken}", "{dest.gnd|spoken}"]
+          note: Die Frequenz liest du zurück.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+- id: g2-taxi-parking
+  title: Zum Abstellplatz
+  context: >-
+    Du bist von der Piste herunter und hast Ground eingestellt. Jetzt fehlt nur noch der Weg zum Abstellplatz.
+  freq: "Ground · {dest.gnd} {dest.gnd.band}"
+  place: "{dest.name}"
+  vars:
+    dest: { pool: airfields }
+    wx: { weather: true, airfield: dest, sky: vmc }
+    twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{dest.name} Ground", role: addressee, alt: ["{dest.alias} Ground", "Ground"] }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "clear of runway {wx.runway|spoken}"
+          role: position
+          critical: true
+          alt: ["clear runway {wx.runway|spoken}", "clear of the runway"]
+          note: Du bist hinter der Haltelinie. Für Ground heißt das, die Piste ist frei.
+        - text: request taxi to parking
+          role: request
+          critical: true
+          alt: ["taxi to parking", "request taxi to the ramp", "request taxi to transient parking"]
+    - speaker: "{dest.name} Ground"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: "taxi to parking via {twA}"
+          role: instruction
+          note: Ziel und Weg. Kreuzt der Weg eine Piste, kommt ein „hold short“ dazu – das liest du immer zurück.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "taxi to parking via {twA}"
+          role: instruction
+          critical: true
+          alt: ["parking via {twA}", "via {twA}", "to parking via {twA}"]
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
