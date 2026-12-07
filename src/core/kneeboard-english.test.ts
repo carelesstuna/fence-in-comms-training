@@ -19,6 +19,7 @@ import { PATTERN_VARIANTS, patternCaption, patternLabel, patternLayout, VARIANT_
 import { buildSampleDoc, SAMPLE_DOCS } from './docs/sample'
 import { resolveScenario } from './drills/resolve'
 import { createRng } from './random/rng'
+import { stripTags } from './test-html'
 
 const index = contentResult.index!
 const env = (seed: string) => ({
@@ -68,8 +69,7 @@ function stripNames(text: string): string {
 
 /** Text eines Elements aus statischem HTML: Tags weg, Entitäten zurück. */
 const plain = (html: string) =>
-  html
-    .replace(/<[^>]+>/g, '')
+  stripTags(html)
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, '<')

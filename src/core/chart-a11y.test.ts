@@ -10,6 +10,7 @@ import { contentResult } from '../content'
 import { Chart } from '../components/Chart'
 import { buildChart } from './charts/chart'
 import { createRng } from './random/rng'
+import { stripTags } from './test-html'
 
 const index = contentResult.index!
 
@@ -22,7 +23,7 @@ function targets(html: string) {
       tabIndex: attr('tabindex'),
       label: attr('aria-label'),
       hidden: attr('aria-hidden') === 'true',
-      text: inner.replace(/<[^>]+>/g, '').trim(),
+      text: stripTags(inner).trim(),
     }
   })
 }
