@@ -66,9 +66,9 @@ Wo ein Wort anders gebraucht wird, steht es im Briefing oder in den SOPs.
 
 ## Wo dir das begegnet
 
-- [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): die ersten Standardwörter – affirm, negative, say again,
+- [Mit anderem Verkehr sprechen](/lesson/g1-verkehr) (Modul 1): die ersten Standardwörter – affirm, negative, say again,
   standby.
 - [Roger ist nicht Wilco](/lesson/m1-l5) (Modul 2): die festen Standardwörter.
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): uniform, victor und fox mike.
+- [Funkgeräte – Bänder und Modulation](/lesson/m2-l1) (Modul 4): uniform, victor und fox mike.
 - [Kommen alle mit?](/lesson/m4-l2) (Modul 4): push, check, pushing, ROLEX.
 - [Anmelden beim AWACS](/lesson/m5-l1) (Modul E1): „contact“ im Check-in und „cherubs“ für sehr niedrige Höhen.

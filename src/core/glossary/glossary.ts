@@ -3,6 +3,7 @@
  * Funksprüchen erkennen. Reine Funktionen ohne React.
  */
 import type { BasicTerm, BrevityCategory, BrevityTerm, Layer, Proword } from '../content/schema'
+import { catalogLabels } from '../i18n/labels'
 
 export type GlossaryKind = 'brevity' | 'proword' | 'basic'
 
@@ -24,19 +25,19 @@ export interface GlossaryEntry {
   topic?: string
 }
 
-export const CATEGORY_LABELS: Record<BrevityCategory, string> = {
-  identitaet: 'Identität & ROE',
-  anfragen: 'Anfragen & Formate',
-  sicht: 'Sicht & Kontakt',
-  sensoren: 'Sensoren & Störung',
-  waffen: 'Waffen',
-  treibstoff: 'Treibstoff & Waffenstand',
-  manoever: 'Manöver & Tempo',
-  aspekt: 'Aspekt',
-  ablauf: 'Navigation & Ablauf',
-  lagebild: 'Lagebild & Gruppen',
-  kontrolle: 'Kontrolle & Systeme',
-}
+export const CATEGORY_LABELS = catalogLabels<BrevityCategory>({
+  identitaet: 'feedback.brevity.identity',
+  anfragen: 'feedback.brevity.requests',
+  sicht: 'feedback.brevity.visual',
+  sensoren: 'feedback.brevity.sensors',
+  waffen: 'feedback.brevity.weapons',
+  treibstoff: 'feedback.brevity.fuel',
+  manoever: 'feedback.brevity.maneuver',
+  aspekt: 'feedback.brevity.aspect',
+  ablauf: 'feedback.brevity.flow',
+  lagebild: 'feedback.brevity.picture',
+  kontrolle: 'feedback.brevity.control',
+})
 
 /** Kleinbuchstaben, ohne Akzente und Satzzeichen, einfache Leerzeichen. */
 export function norm(s: string): string {
@@ -50,21 +51,81 @@ export function norm(s: string): string {
 
 const slug = (s: string) => norm(s).replace(/ /g, '-')
 
-export function buildGlossary(brevity: readonly BrevityTerm[], prowords: readonly Proword[], basics: readonly BasicTerm[] = []): GlossaryEntry[] {
-  const b: GlossaryEntry[] = brevity.map((t) => ({ ...t, key: `brevity:${slug(t.word)}`, kind: 'brevity' }))
-  const p: GlossaryEntry[] = prowords.map((t) => ({ ...t, key: `proword:${slug(t.word)}`, kind: 'proword', see: [], aliases: [], check: false }))
-  const g: GlossaryEntry[] = basics.map((t) => ({ ...t, key: `basic:${slug(t.word)}`, kind: 'basic', check: false }))
-  return [...b, ...p, ...g].sort((x, y) => x.word.localeCompare(y.word, 'de', { sensitivity: 'base' }))
+export function buildGlossary(
+  brevity: readonly BrevityTerm[],
+  prowords: readonly Proword[],
+  basics: readonly BasicTerm[] = [],
+): GlossaryEntry[] {
+  const b: GlossaryEntry[] = brevity.map((t) => ({
+    ...t,
+    key: `brevity:${slug(t.word)}`,
+    kind: 'brevity',
+  }))
+  const p: GlossaryEntry[] = prowords.map((t) => ({
+    ...t,
+    key: `proword:${slug(t.word)}`,
+    kind: 'proword',
+    see: [],
+    aliases: [],
+    check: false,
+  }))
+  const g: GlossaryEntry[] = basics.map((t) => ({
+    ...t,
+    key: `basic:${slug(t.word)}`,
+    kind: 'basic',
+    check: false,
+  }))
+  return [...b, ...p, ...g].sort((x, y) =>
+    x.word.localeCompare(y.word, 'de', { sensitivity: 'base' }),
+  )
 }
 
-const names = (e: GlossaryEntry) => [e.word, ...e.aliases].map(norm)
+/** Normalisierte Schreibweisen je Eintrag, einmal berechnet (Einträge ändern sich nach dem Aufbau nicht mehr). */
+const namesCache = new WeakMap<GlossaryEntry, string[]>()
+const names = (e: GlossaryEntry): string[] => {
+  let n = namesCache.get(e)
+  if (!n) {
+    n = [e.word, ...e.aliases].map(norm)
+    namesCache.set(e, n)
+  }
+  return n
+}
 const PRIORITY: GlossaryKind[] = ['brevity', 'proword', 'basic']
+
+/** Nachschlage-Index: normalisierte Schreibweise → Einträge, Brevity vor Standardwort vor Grundbegriff. */
+type TermIndex = Map<string, GlossaryEntry[]>
+const indexCache = new WeakMap<readonly GlossaryEntry[], { size: number; index: TermIndex }>()
+
+/**
+ * Index zu einer Eintragsliste, einmal je Liste gebaut. Wächst die Liste nachträglich, wird er neu gebaut; Listen werden
+ * sonst nicht verändert (buildGlossary liefert jedes Mal eine neue).
+ */
+export function termIndex(entries: readonly GlossaryEntry[]): TermIndex {
+  const cached = indexCache.get(entries)
+  if (cached && cached.size === entries.length) return cached.index
+  const index: TermIndex = new Map()
+  for (const e of entries) {
+    for (const n of new Set(names(e))) {
+      const list = index.get(n)
+      if (list) list.push(e)
+      else index.set(n, [e])
+    }
+  }
+  // Stabil sortieren: bei gleicher Art bleibt die Reihenfolge der Liste
+  for (const list of index.values())
+    list.sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind))
+  indexCache.set(entries, { size: entries.length, index })
+  return index
+}
 
 /**
  * Die Themenseite zu einem Glossar-Eintrag („Ausführlich lesen“): das `topic` des Eintrags, sonst die erste
  * Seite, die den Begriff in `terms` nennt. Ohne Treffer undefined.
  */
-export function topicForEntry(entry: GlossaryEntry, topics: Iterable<{ id: string; terms: readonly string[] }>): string | undefined {
+export function topicForEntry(
+  entry: GlossaryEntry,
+  topics: Iterable<{ id: string; terms: readonly string[] }>,
+): string | undefined {
   if (entry.topic) return entry.topic
   const mine = names(entry)
   for (const t of topics) if (t.terms.some((term) => mine.includes(norm(term)))) return t.id
@@ -72,16 +133,30 @@ export function topicForEntry(entry: GlossaryEntry, topics: Iterable<{ id: strin
 }
 
 /** Einen Begriff nachschlagen (Wort oder Schreibweise). Brevity vor Standardwort vor Grundbegriff, außer `kind` sagt etwas anderes. */
-export function lookupTerm(entries: readonly GlossaryEntry[], text: string, kind?: GlossaryKind): GlossaryEntry | undefined {
-  const t = norm(text)
-  const hits = entries.filter((e) => (!kind || e.kind === kind) && names(e).includes(t))
-  return hits.sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind))[0]
+export function lookupTerm(
+  entries: readonly GlossaryEntry[],
+  text: string,
+  kind?: GlossaryKind,
+): GlossaryEntry | undefined {
+  const hits = termIndex(entries).get(norm(text))
+  return kind ? hits?.find((e) => e.kind === kind) : hits?.[0]
 }
 
 /**
  * Suche: jedes Suchwort muss irgendwo vorkommen. Treffer im Begriff selbst stehen vorn
  * (genau > Anfang > enthalten), Treffer nur in der Erklärung dahinter.
  */
+/** Alle Wörter eines Eintrags (Begriff, Schreibweisen, Erklärung, Hinweis, Beispiel) für die Suche, einmal berechnet. */
+const wordsCache = new WeakMap<GlossaryEntry, string[]>()
+const searchWords = (e: GlossaryEntry): string[] => {
+  let w = wordsCache.get(e)
+  if (!w) {
+    w = norm([e.word, ...e.aliases, e.meaning, e.note ?? '', e.example ?? ''].join(' ')).split(' ')
+    wordsCache.set(e, w)
+  }
+  return w
+}
+
 export function searchGlossary(entries: readonly GlossaryEntry[], query: string): GlossaryEntry[] {
   const q = norm(query)
   if (!q) return [...entries]
@@ -90,7 +165,7 @@ export function searchGlossary(entries: readonly GlossaryEntry[], query: string)
   for (const e of entries) {
     const n = names(e)
     // Suchwörter müssen am Wortanfang stehen – „over“ findet nicht „Manöver“, „treibstoff“ aber „Treibstoffstand“
-    const words = norm([e.word, ...e.aliases, e.meaning, e.note ?? '', e.example ?? ''].join(' ')).split(' ')
+    const words = searchWords(e)
     if (!tokens.every((tok) => words.some((w) => w.startsWith(tok)))) continue
     let score = 10
     if (n.includes(q)) score = 100
@@ -100,7 +175,9 @@ export function searchGlossary(entries: readonly GlossaryEntry[], query: string)
     if (e.kind === 'brevity') score += 1
     scored.push({ e, score })
   }
-  return scored.sort((a, b) => b.score - a.score || a.e.word.localeCompare(b.e.word, 'de')).map((x) => x.e)
+  return scored
+    .sort((a, b) => b.score - a.score || a.e.word.localeCompare(b.e.word, 'de'))
+    .map((x) => x.e)
 }
 
 /**
@@ -125,9 +202,21 @@ export function termsInText(entries: readonly GlossaryEntry[], text: string): Gl
 }
 
 /** Glossar-Einträge zu einem Segment eines Funkspruchs. */
-export function termsForSegment(entries: readonly GlossaryEntry[], text: string, role: string): GlossaryEntry[] {
-  if (role === 'brevity') return termsInText(entries.filter((e) => e.kind === 'brevity'), text)
-  if (role === 'proword') return termsInText(entries.filter((e) => e.kind === 'proword'), text)
+export function termsForSegment(
+  entries: readonly GlossaryEntry[],
+  text: string,
+  role: string,
+): GlossaryEntry[] {
+  if (role === 'brevity')
+    return termsInText(
+      entries.filter((e) => e.kind === 'brevity'),
+      text,
+    )
+  if (role === 'proword')
+    return termsInText(
+      entries.filter((e) => e.kind === 'proword'),
+      text,
+    )
   // Andere Rollen: nur, wenn das ganze Segment ein Begriff ist (z. B. „fence in“ als Anweisung)
   const hit = lookupTerm(entries, text)
   return hit ? [hit] : []

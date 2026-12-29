@@ -3,6 +3,8 @@ dist
 *.local
 .vite
 coverage
+playwright-report
+test-results
 .DS_Store
 
 # Worktrees paralleler Sessions

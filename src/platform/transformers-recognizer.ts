@@ -2,6 +2,7 @@
  * Spracherkennung mit transformers.js in einem Web Worker – die Oberfläche bleibt flüssig.
  * transformers.js kennt (noch) keinen Prompt; die Hinweise nutzt erst whisper-cli.
  */
+import { t } from '../core/i18n'
 import type { RecognitionHints } from '../core/speech/hints'
 import { RecognizerError, type RawTranscript, type Recognizer } from './recognizer'
 import type { WorkerRequest, WorkerResponse } from './asr-worker'
@@ -12,7 +13,10 @@ export class TransformersRecognizer implements Recognizer {
   private worker: Worker | null = null
   private loading: Promise<void> | null = null
   private nextId = 1
-  private readonly pending = new Map<number, { resolve: (t: RawTranscript) => void; reject: (e: Error) => void }>()
+  private readonly pending = new Map<
+    number,
+    { resolve: (t: RawTranscript) => void; reject: (e: Error) => void }
+  >()
   private progress: ((f: number) => void) | undefined
   /** Tatsächlich genutzt (fällt WebGPU aus, ist es wasm). */
   device: TransformersDevice
@@ -25,9 +29,12 @@ export class TransformersRecognizer implements Recognizer {
   }
 
   private start(): Worker {
-    const w = new Worker(new URL('./asr-worker.ts', import.meta.url), { type: 'module', name: 'fence-in-comms-training-asr' })
+    const w = new Worker(new URL('./asr-worker.ts', import.meta.url), {
+      type: 'module',
+      name: 'fence-in-comms-training-asr',
+    })
     w.onmessage = (e: MessageEvent<WorkerResponse>) => this.onMessage(e.data)
-    w.onerror = (e) => this.failAll(new RecognizerError(`Spracherkennung abgestürzt: ${e.message}`))
+    w.onerror = (e) => this.failAll(new RecognizerError(t('app.speech.crashed', e.message)))
     this.worker = w
     return w
   }
@@ -64,14 +71,20 @@ export class TransformersRecognizer implements Recognizer {
           this.loading = null
           reject(
             new RecognizerError(
-              m.missingModel ? `Modell „${this.model}“ fehlt – im Projekt „npm run fetch-asr“ ausführen. (${m.message})` : `Modell lässt sich nicht laden: ${m.message}`,
+              m.missingModel
+                ? t('app.speech.modelMissingDev', this.model, m.message)
+                : t('app.speech.modelFailed', m.message),
               !!m.missingModel,
             ),
           )
         }
       }
       w.addEventListener('message', onLoad)
-      w.postMessage({ type: 'load', model: this.model, device: this.device } satisfies WorkerRequest)
+      w.postMessage({
+        type: 'load',
+        model: this.model,
+        device: this.device,
+      } satisfies WorkerRequest)
     })
     return this.loading
   }
@@ -83,12 +96,14 @@ export class TransformersRecognizer implements Recognizer {
     const copy = pcm16k.slice()
     return new Promise<RawTranscript>((resolve, reject) => {
       this.pending.set(id, { resolve, reject })
-      this.worker!.postMessage({ type: 'transcribe', id, pcm: copy } satisfies WorkerRequest, [copy.buffer])
+      this.worker!.postMessage({ type: 'transcribe', id, pcm: copy } satisfies WorkerRequest, [
+        copy.buffer,
+      ])
     })
   }
 
   dispose(): void {
-    this.failAll(new RecognizerError('Spracherkennung beendet.'))
+    this.failAll(new RecognizerError(t('app.speech.stopped')))
     this.worker?.terminate()
     this.worker = null
     this.loading = null

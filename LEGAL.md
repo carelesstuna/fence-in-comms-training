@@ -41,9 +41,12 @@ negligence and under mandatory statutory provisions remains unaffected.
 ## Privacy
 
 The app does not collect or send any usage data. Progress, settings and voice recordings stay on your computer.
-It only connects to the internet when you click to download something: speech models from huggingface.co and
-pronunciation lexicons from raw.githubusercontent.com. These providers (based in the USA) receive your IP address
-and the usual connection data for technical reasons; their privacy policies apply.
+It only connects to the internet when you click to download something: speech models and voices from
+huggingface.co (delivered through Hugging Face's content delivery network). If WebView2 is missing, the installer
+downloads it from Microsoft; WebView2 is a Microsoft component and follows your Windows diagnostic data settings.
+These providers (based in the USA) receive your IP address and the usual connection data for technical reasons;
+their privacy policies apply. Paths and some error messages shown in the app contain your Windows user name; check
+them before you share a screenshot or an error message.
 
 ## Reporting infringements
 

@@ -7,6 +7,11 @@ summary: Eine ganze Mission am Stück, gewürfelt passend zu deinem Profil – D
 minutes: 25
 xp: 250
 layer: community
+goals:
+  - text: "Du fliegst eine ganze Mission von der Vorbereitung bis zur Landung."
+    steps: [gm-s1-dca]
+  - text: "Du übergibst an jeder Nahtstelle sauber an die nächste Stelle."
+    steps: [gm-s1-dca]
 sources:
   - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), S. 8 (Check-in), S. 15 (Force Package), Kap. V (Commit, Fox-Call)"
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021)"
@@ -25,7 +30,7 @@ Jetzt kommt alles zusammen: eine ganze Mission als Lead eines 2-ship, von der Vo
 du fliegst, wird gewürfelt – bevorzugt eine, die zu den Flugzeugen in deinem Profil passt:
 
 - **DCA ab Land:** Check auf dem Vorfeld, Ground, Tower und Departure für den Flight, dann AWACS, fence in, Picture, Commit,
-  Zielaufteilung und Schuss (Modul E2, Lektion 1 bis 3), Bingo, Abmelden und zurück über den Overhead (Modul 1, Lektion 10).
+  Zielaufteilung und Schuss (Modul E2, Lektion 1 bis 3), Bingo, Abmelden und zurück über den Overhead (Modul 1, Lektion 11).
 - **CAS mit JTAC (A-10C):** Check-in beim AWACS, Übergabe an den JTAC, 9-Line mit Readback, Laser und Angriff, Schweigen,
   während Two dran ist, Check-out (Modul E3) – und bei tiefen Wolken nach Hause mit RAPCON und PAR (Modul 5, Lektion 6).
 - **BARCAP vom Träger (Hornet, Tomcat):** Katapult ohne Funk, Departure mit Side Number, E-2, ein Declare, das nicht zum

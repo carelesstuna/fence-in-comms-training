@@ -85,6 +85,42 @@
   example: "Picture clean."
   note: Bedeutung hängt vom Zusammenhang ab. „Picture clean“ heißt, es gibt keine Kontakte. Als Antwort auf DECLARE wiederholt die Leitstelle die erfragte Position mit „clean“.
   see: [DECLARE, FADED]
+- word: ID
+  meaning: >-
+    Als Auftrag: Stell fest, was das für ein Kontakt ist. Als Meldung: Identifizierung fertig, der Typ folgt.
+  category: identitaet
+  example: "Lighthouse, Viper 1-1, ID Bear."
+  note: >-
+    Nach dem Typ folgen in der Praxis Nationalität (FLAVOR), Bewaffnung und Verhalten. Ein amtliches Schema für die ganze
+    Meldung ist nicht öffentlich. ATP 1-02.1 (2020/21), S. 38.
+  see: [FLAVOR, VID, BOGEY, INSPECT]
+- word: FLAVOR
+  meaning: Die Nationalität, die du am Flugzeug erkennst.
+  category: identitaet
+  example: "Lighthouse, Viper 1-1, ID Bear, flavor Russian."
+  note: ATP 1-02.1 (2020/21), S. 32.
+  see: [ID, VID]
+- word: RIDER
+  meaning: Ein BOGEY, der sich an die Luftraumregeln oder die Verfahren für sicheren Durchflug hält.
+  category: identitaet
+  note: Weiter unbekannt, aber unauffällig. ATP 1-02.1 (2020/21), S. 52.
+  see: [BOGEY, STRANGER]
+- word: RENEGADE
+  meaning: Ein ziviles Flugzeug, das unter Verdacht steht, als Waffe benutzt zu werden.
+  category: identitaet
+  note: >-
+    In Deutschland geht die Führung dann von der NATO an die nationale Stelle über. ATP 1-02.1 (2020/21), S. 51.
+  see: [COMLOSS, QRA]
+- word: INSPECT
+  meaning: >-
+    Geh so nah an das Flugzeug, dass du die Besatzung siehst, versuch Kontakt aufzunehmen und melde alles, was du
+    beobachtest.
+  category: identitaet
+  note: >-
+    In ATP 1-02.1 (2020/21), S. 39, als Wort ohne NATO-Bedeutung markiert – bei einer europäischen Alarmrotte ist es
+    womöglich nicht üblich.
+  check: true
+  see: [ID, SHADOW, HEADBUTT]
 
 # ------------------------------------------------------------------ Anfragen & Formate
 - word: PICTURE
@@ -828,6 +864,49 @@
   category: ablauf
   note: Stammt aus der RAF-Jägerleitung des Zweiten Weltkriegs. ATP 1-02.1 (2020/21), S. 54.
   see: [VECTOR]
+- word: SHADOW
+  meaning: Folge dem genannten Ziel und bleib dran.
+  category: ablauf
+  example: "Viper 1-1, Lighthouse, shadow."
+  note: >-
+    Begleiten, nicht angreifen. ESCORT ist kein Brevity-Wort: Als Klartext geht es, im Katalog steht SHADOW. ATP 1-02.1
+    (2020/21), S. 55.
+  see: [ID, INSPECT, HEADBUTT]
+- word: HEADBUTT
+  meaning: Dräng das Ziel sofort von einem gesperrten Luftraum weg.
+  category: ablauf
+  note: >-
+    In ATP 1-02.1 (2020/21), S. 36, als Wort ohne NATO-Bedeutung markiert. DIVERT heißt etwas anderes: Es schickt
+    eigene Flugzeuge zu einem Ausweichplatz.
+  check: true
+  see: [SHADOW, INSPECT]
+- word: EYEBALL
+  meaning: Der Jäger, der das Ziel auf Sicht identifiziert.
+  category: ablauf
+  note: ATP 1-02.1 (2020/21), S. 30. Der andere deckt ihn als SHOOTER.
+  see: [SHOOTER, VID, TALLY]
+- word: SHOOTER
+  meaning: Das Flugzeug, das die Waffe einsetzen soll, wenn es so weit kommt.
+  category: ablauf
+  note: Beim Identifizieren bleibt er hinter dem Ziel und deckt den EYEBALL. ATP 1-02.1 (2020/21), S. 56.
+  see: [EYEBALL, VID]
+- word: SKIP IT
+  meaning: Dieses Ziel nicht angreifen; meist folgt eine neue Anweisung.
+  category: ablauf
+  note: ATP 1-02.1 (2020/21), S. 57.
+  see: [ABORT, COMMIT]
+- word: HOTDOG
+  meaning: Achtung, eigenes Flugzeug nähert sich einer festgelegten Grenz- oder Abstandslinie.
+  category: ablauf
+  note: >-
+    Die Farbe dahinter nennt die Linie laut Briefing. In ATP 1-02.1 (2020/21), S. 37, als Wort ohne NATO-Bedeutung
+    markiert.
+  check: true
+  see: [HEADS UP]
+- word: HEADS UP
+  meaning: Achtung, gleich folgt etwas Wichtiges.
+  category: ablauf
+  note: ATP 1-02.1 (2020/21), S. 36.
 - word: PANCAKE
   meaning: Landen bzw. um Landung bitten. Ein Grund darf folgen, z. B. PANCAKE FUEL oder PANCAKE AMMO.
   category: ablauf
@@ -958,7 +1037,7 @@
   note: ATP 1-02.1 (2020/21), S. 69; ATP 3-52.4 (2021), S. 31.
   see: [VIC, CHAMPAGNE, WALL, LADDER, OPENING]
 - word: TRACK
-  meaning: Flugrichtung einer Gruppe oder eines Kontakts, angesagt als Himmelsrichtung der 8er-Rose (north, northeast, east …).
+  meaning: Flugrichtung einer Gruppe oder eines Kontakts, angesagt als Himmelsrichtung der 8er-Rose („north“, „northeast“, „east“ …).
   category: lagebild
   example: "Group bullseye 045/60, 25 thousand, track west, hostile."
   note: >-

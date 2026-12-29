@@ -1,5 +1,5 @@
 /**
- * Tests für die Lagegeometrie aus dem Persona-Review (E2-01, E2-02/E2-03, E2-04, E2-12):
+ * Tests für die Lagegeometrie:
  * Track im gelabelten Picture nach ATP 3-52.4 IV-6.b und IV-13.d, Threat-Gruppe, Check-in-Punkt, Abfangkurs.
  */
 import { describe, expect, it } from 'vitest'
@@ -21,7 +21,15 @@ import {
 const own = { x: 0, y: 0, heading: 360 }
 
 /** Gruppe nördlich vom eigenen Flugzeug (x seitlich, y voraus). */
-const grp = (name: string, x: number, y: number, heading: number, altFt = 20000): GeoGroup => ({ name, x, y, heading, altFt, size: 2, id: 'hostile' })
+const grp = (name: string, x: number, y: number, heading: number, altFt = 20000): GeoGroup => ({
+  name,
+  x,
+  y,
+  heading,
+  altFt,
+  size: 2,
+  id: 'hostile',
+})
 
 /** Two groups range 10: lead 30 NM voraus, trail 40 NM voraus. */
 function range(headingLead: number, headingTrail: number): GeoPicture {
@@ -61,7 +69,9 @@ describe('Track im Picture (ATP 3-52.4 IV-6.b, IV-13.d)', () => {
     expect(v.fields!.track.text).toBe('track east')
     expect(v.fields!.g1.text).toBe('lead group bullseye 360/30, 20 thousand, hostile')
     expect(v.fields!.g2.text).toBe('trail group 30 thousand, hostile')
-    expect(v.text).toBe('two groups range 10, track east, lead group bullseye 360/30, 20 thousand, hostile; trail group 30 thousand, hostile')
+    expect(v.text).toBe(
+      'two groups range 10, track east, lead group bullseye 360/30, 20 thousand, hostile; trail group 30 thousand, hostile',
+    )
     expect(v.text.match(/track/g)).toHaveLength(1)
   })
 
@@ -86,8 +96,14 @@ describe('Track im Picture (ATP 3-52.4 IV-6.b, IV-13.d)', () => {
     const v = pictureValue(core)
     expect(v.fields!.g1.text).toBe('group bullseye 360/30, 20 thousand, track south, hostile')
     expect(v.fields!.g2.text).toBe('group bullseye 360/40, 30 thousand, track south, hostile')
-    const single: GeoPicture = { ...range(180, 185), label: 'single', groups: [grp('single group', 0, 30, 180)] }
-    expect(pictureValue(single).text).toBe('single group bullseye 360/30, 20 thousand, track south, hostile')
+    const single: GeoPicture = {
+      ...range(180, 185),
+      label: 'single',
+      groups: [grp('single group', 0, 30, 180)],
+    }
+    expect(pictureValue(single).text).toBe(
+      'single group bullseye 360/30, 20 thousand, track south, hostile',
+    )
   })
 
   it('gewürfelte Pictures folgen der Regel – und alle drei Fälle kommen vor', () => {
@@ -114,7 +130,7 @@ describe('Track im Picture (ATP 3-52.4 IV-6.b, IV-13.d)', () => {
   })
 })
 
-describe('Threat-Gruppe aus derselben eigenen Position (E2-02, E2-03)', () => {
+describe('Threat-Gruppe aus derselben eigenen Position', () => {
   it('liegt 20–35 NM vor dem Jäger, hot oder flank, hostile, auf der Karte', () => {
     for (let i = 0; i < 200; i++) {
       const p = buildPicture(createRng(`thr${i}`), { groups: 1 + (i % 3) })
@@ -129,7 +145,9 @@ describe('Threat-Gruppe aus derselben eigenen Position (E2-02, E2-03)', () => {
       const v = pictureValue(p).fields!.threat
       expect(v.fields!.braa.fields!.range.num).toBeLessThanOrEqual(35)
       expect(v.fields!.braa.fields!.range.num).toBeGreaterThanOrEqual(20)
-      expect(v.fields!.braaCall.text).toMatch(/^BRAA \d{3}\/\d+, \d+ thousand, (hot|flank [a-z]+), hostile$/)
+      expect(v.fields!.braaCall.text).toMatch(
+        /^BRAA \d{3}\/\d+, \d+ thousand, (hot|flank [a-z]+), hostile$/,
+      )
     }
   })
 
@@ -140,7 +158,7 @@ describe('Threat-Gruppe aus derselben eigenen Position (E2-02, E2-03)', () => {
   })
 })
 
-describe('Check-in-Punkt (E2-04, P1-06)', () => {
+describe('Check-in-Punkt', () => {
   it('liegt 15–25 NM vor der Station, auf der Seite weg von der Bedrohung', () => {
     for (let i = 0; i < 100; i++) {
       const p = buildPicture(createRng(`ing${i}`), { groups: 2, labelled: false })
@@ -156,7 +174,7 @@ describe('Check-in-Punkt (E2-04, P1-06)', () => {
   })
 })
 
-describe('Abfangkurs (E2-12)', () => {
+describe('Abfangkurs', () => {
   it('hot: direkt auf die Gruppe; quer: mit Vorhalt in Flugrichtung der Gruppe', () => {
     // Gruppe 30 NM nördlich
     expect(cutoffHeading(own, grp('g', 0, 30, 180))).toBe(360)

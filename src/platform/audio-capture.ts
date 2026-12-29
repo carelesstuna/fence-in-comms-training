@@ -1,21 +1,31 @@
 /**
  * Mikrofon-Aufnahme im Browser (und im WebView2 von Tauri):
- * getUserMedia → AudioWorklet → Ringpuffer mit Vorlauf → beim Loslassen auf 16 kHz mono.
+ * getUserMedia → AudioContext mit 16 kHz (der Browser rechnet um) → AudioWorklet → Ringpuffer mit Vorlauf.
+ * Kann der Browser keine 16 kHz, nimmt er mit der Rate des Geräts auf, umgerechnet wird dann beim Loslassen.
  *
  * Das Mikrofon ist nur offen, solange ein Funkspruch erwartet wird: `acquireMicrophone()` öffnet es
  * (oder nutzt das offene mit), `release()` gibt es frei. Nach dem letzten Freigeben bleibt es noch
  * kurz offen, damit zwischen zwei Übungsschritten nicht jedes Mal die Mikrofon-Anzeige flackert.
  */
 import workletUrl from './capture-worklet.ts?worker&url'
-import { ASR_RATE, concat, levelStats, PreRoll, resample, type LevelStats } from '../core/speech/pcm'
-import { micList, type MicList } from '../core/speech/mics'
+import { t } from '../core/i18n'
+import {
+  ASR_RATE,
+  atAsrRate,
+  concat,
+  levelStats,
+  PreRoll,
+  resample,
+  type LevelStats,
+} from '../core/speech/pcm'
+import { micConstraints, micList, type MicList } from '../core/speech/mics'
 
 export type { MicList } from '../core/speech/mics'
 
 export interface CaptureOptions {
   /** Gerät (`MediaDeviceInfo.deviceId`); leer = Standardmikrofon. */
   deviceId?: string
-  /** Echo- und Rauschunterdrückung sowie automatische Lautstärke des Browsers. */
+  /** Rauschunterdrückung und automatische Lautstärke des Browsers (die Echounterdrückung ist immer an). */
   filters?: boolean
 }
 
@@ -46,10 +56,12 @@ export class MicError extends Error {
 
 function micError(e: unknown): MicError {
   const name = e instanceof DOMException ? e.name : ''
-  if (name === 'NotAllowedError' || name === 'SecurityError') return new MicError('denied', 'Der Zugriff aufs Mikrofon wurde verweigert. Bitte im Browser erlauben.')
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return new MicError('not-found', 'Kein Mikrofon gefunden. Ist eines angeschlossen und eingeschaltet?')
-  if (name === 'NotReadableError') return new MicError('busy', 'Das Mikrofon ist belegt oder lässt sich nicht öffnen.')
-  return new MicError('other', `Mikrofon-Fehler: ${e instanceof Error ? e.message : String(e)}`)
+  if (name === 'NotAllowedError' || name === 'SecurityError')
+    return new MicError('denied', t('app.mic.denied'))
+  if (name === 'NotFoundError' || name === 'OverconstrainedError')
+    return new MicError('not-found', t('app.mic.notFound'))
+  if (name === 'NotReadableError') return new MicError('busy', t('app.mic.busy'))
+  return new MicError('other', t('app.mic.other', e instanceof Error ? e.message : String(e)))
 }
 
 export class AudioCapture {
@@ -72,36 +84,50 @@ export class AudioCapture {
 
   static async open(options: CaptureOptions = {}): Promise<AudioCapture> {
     if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') {
-      throw new MicError('unsupported', 'Dieser Browser kann nicht aufnehmen (getUserMedia/AudioWorklet fehlt).')
+      throw new MicError('unsupported', t('app.mic.unsupportedWorklet'))
     }
-    const filters = options.filters ?? false
-    const audio: MediaTrackConstraints = { channelCount: 1, echoCancellation: filters, noiseSuppression: filters, autoGainControl: filters }
+    const audio = micConstraints(options.filters ?? false)
     let stream: MediaStream
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: options.deviceId ? { ...audio, deviceId: { exact: options.deviceId } } : audio })
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: options.deviceId ? { ...audio, deviceId: { exact: options.deviceId } } : audio,
+      })
     } catch (e) {
       // Gewähltes Gerät nicht mehr da: dann das Standardmikrofon
-      if (options.deviceId && e instanceof DOMException && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) {
+      if (
+        options.deviceId &&
+        e instanceof DOMException &&
+        (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')
+      ) {
         return AudioCapture.open({ ...options, deviceId: undefined })
       }
       throw micError(e)
     }
-    const ctx = new AudioContext({ latencyHint: 'interactive' })
     try {
-      await ctx.audioWorklet.addModule(workletUrl)
-      const source = ctx.createMediaStreamSource(stream)
-      const node = new AudioWorkletNode(ctx, 'rt-capture', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' })
-      // Stumm an den Ausgang hängen, damit der Graph sicher verarbeitet wird
-      const mute = ctx.createGain()
-      mute.gain.value = 0
-      source.connect(node).connect(mute).connect(ctx.destination)
-      const cap = new AudioCapture(ctx, stream, [source, node, mute], options)
-      node.port.onmessage = (e: MessageEvent<Float32Array>) => cap.onChunk(e.data)
-      if (ctx.state === 'suspended') await ctx.resume()
-      return cap
+      return await atAsrRate(
+        (rate) =>
+          new AudioContext({ latencyHint: 'interactive', ...(rate ? { sampleRate: rate } : {}) }),
+        async (ctx) => {
+          await ctx.audioWorklet.addModule(workletUrl)
+          const source = ctx.createMediaStreamSource(stream)
+          const node = new AudioWorkletNode(ctx, 'rt-capture', {
+            numberOfInputs: 1,
+            numberOfOutputs: 1,
+            channelCount: 1,
+            channelCountMode: 'explicit',
+          })
+          // Stumm an den Ausgang hängen, damit der Graph sicher verarbeitet wird
+          const mute = ctx.createGain()
+          mute.gain.value = 0
+          source.connect(node).connect(mute).connect(ctx.destination)
+          const cap = new AudioCapture(ctx, stream, [source, node, mute], options)
+          node.port.onmessage = (e: MessageEvent<Float32Array>) => cap.onChunk(e.data)
+          if (ctx.state === 'suspended') await ctx.resume()
+          return cap
+        },
+      )
     } catch (e) {
       stream.getTracks().forEach((t) => t.stop())
-      void ctx.close()
       throw micError(e)
     }
   }
@@ -142,18 +168,20 @@ export class AudioCapture {
     this.chunks = [this.preRoll.drain()]
   }
 
-  /** Sendung beenden: nach dem Nachlauf die Aufnahme auf 16 kHz umgerechnet. */
+  /** Sendung beenden: nach dem Nachlauf die Aufnahme mit 16 kHz (nur ohne 16-kHz-Kontext hier umgerechnet). */
   stop(): Promise<Recording> {
     if (this.stopping) return this.stopping
-    if (!this.chunks) return Promise.reject(new Error('Es läuft keine Aufnahme.'))
+    if (!this.chunks) return Promise.reject(new Error(t('app.mic.notRecording')))
     const heldMs = performance.now() - this.startedAt
     this.stopping = new Promise<Recording>((resolve) => {
       setTimeout(() => {
         const raw = concat(this.chunks ?? [])
         this.chunks = null
         this.stopping = null
-        const pcm = resample(raw, this.ctx.sampleRate, ASR_RATE)
-        resolve({ pcm, stats: { ...levelStats(pcm, ASR_RATE), durationMs: heldMs }, nativeRate: this.ctx.sampleRate })
+        const rate = this.ctx.sampleRate
+        const pcm = rate === ASR_RATE ? raw : resample(raw, rate, ASR_RATE)
+        const nativeRate = this.stream.getAudioTracks()[0]?.getSettings().sampleRate ?? rate
+        resolve({ pcm, stats: { ...levelStats(pcm, ASR_RATE), durationMs: heldMs }, nativeRate })
       }, TAIL_MS)
     })
     return this.stopping
@@ -180,12 +208,19 @@ export class AudioCapture {
 /** So lange bleibt das Mikrofon nach dem letzten Freigeben offen. */
 const LINGER_MS = 2500
 
-let shared: { key: string; capture: Promise<AudioCapture>; users: number; timer?: ReturnType<typeof setTimeout> } | null = null
+let shared: {
+  key: string
+  capture: Promise<AudioCapture>
+  users: number
+  timer?: ReturnType<typeof setTimeout>
+} | null = null
 
 const keyOf = (o: CaptureOptions) => `${o.deviceId ?? ''}|${o.filters ? 1 : 0}`
 
 /** Mikrofon öffnen oder das offene mitnutzen. `release` gibt es wieder frei. */
-export async function acquireMicrophone(options: CaptureOptions): Promise<{ capture: AudioCapture; release: () => void }> {
+export async function acquireMicrophone(
+  options: CaptureOptions,
+): Promise<{ capture: AudioCapture; release: () => void }> {
   const key = keyOf(options)
   if (shared && shared.key !== key) {
     const old = shared
@@ -241,7 +276,8 @@ export async function listMicrophones(): Promise<MicList> {
  * Im Browser fragt er nach; die Desktop-App gibt ihr eigenes Fenster ohne Rückfrage frei (`lib.rs`).
  */
 export async function revealMicrophones(): Promise<MicList> {
-  if (!navigator.mediaDevices?.getUserMedia) throw new MicError('unsupported', 'Dieser Browser kann nicht aufnehmen (getUserMedia fehlt).')
+  if (!navigator.mediaDevices?.getUserMedia)
+    throw new MicError('unsupported', t('app.mic.unsupported'))
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     stream.getTracks().forEach((t) => t.stop())

@@ -84,7 +84,7 @@ steps:
           - text: "mother's {rad|spoken} for {dme|spoken}"
             role: position
             critical: true
-            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
           - { text: "angels {ang|spoken}", role: value, critical: true }
           - { text: "state {st0|spoken}", role: value, critical: true, alt: ["low state {st0|spoken}"] }
     reply:
@@ -122,7 +122,7 @@ steps:
             alt: ["marshal on the {mrad|spoken}", "{mrad|spoken} radial", "marshal mother's {mrad|spoken} radial"]
           - { text: "{mdme|spoken} DME", role: instruction, critical: true, alt: ["for {mdme|spoken} DME", "{mdme.digits|spoken} DME"] }
           - { text: "angels {mang|spoken}", role: instruction, critical: true }
-          - { text: "expected approach time {eat|spoken}", role: value, critical: true, alt: ["approach time {eat|spoken}", "EAT {eat|spoken}"] }
+          - { text: "expected approach time {eat|spoken}", role: value, critical: true, alt: ["approach time {eat|spoken}", "EAT {eat|spoken}", "push time {eat|spoken}"] }
           - { text: "approach button {btn|spoken}", role: value, optional: true, alt: ["approach button is {btn|spoken}", "button {btn|spoken}"] }
           - { text: "final bearing {fb|spoken}", role: value, optional: true, free: true, alt: ["expected final bearing {fb|spoken}"] }
           - { text: "altimeter {altim|spoken}", role: value, optional: true, free: true }
@@ -150,7 +150,7 @@ steps:
             critical: true
             alt: ["{mrad|spoken} radial, {mdme|spoken} DME", "{mrad|spoken} for {mdme|spoken}", "marshal on the {mrad|spoken} radial, {mdme|spoken} DME"]
           - { text: "angels {mang|spoken}", role: instruction, critical: true }
-          - { text: "approach time {eat|spoken}", role: value, critical: true, alt: ["expected approach time {eat|spoken}", "EAT {eat|spoken}"] }
+          - { text: "approach time {eat|spoken}", role: value, critical: true, alt: ["expected approach time {eat|spoken}", "EAT {eat|spoken}", "push time {eat|spoken}"] }
     reply:
       - speaker: Pilot
         channel: intercom
@@ -259,7 +259,7 @@ steps:
     situation: >-
       Ihr seid auf dem Final Bearing und sinkt auf 1.200 ft. Der Pilot hat den ICLS-Kanal vorn eingestellt, du hast die Bake
       APN-154 auf ACLS geschaltet.
-    task: Reagiere auf Approach.
+    task: Was tust du jetzt?
     hear:
       - speaker: Approach
         segments:
@@ -275,7 +275,7 @@ steps:
 
   - stage: Needles
     situation: "{d} NM vor dem Schiff, in 1.200 ft. Die Nadeln sieht der Pilot im HUD und VDI."
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: Approach
         segments:
@@ -298,7 +298,7 @@ steps:
   - stage: Ball
     place: Im Groove
     situation: Auf dem Gleitpfad, ¾ NM vor dem Heck. Treibstoff **{st3}**.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: Approach
         segments:
@@ -320,7 +320,7 @@ steps:
 
   - stage: Bolter
     situation: Aufgesetzt, volle Leistung – aber der Haken springt über die Seile.
-    task: Reagiere.
+    task: Was tust du jetzt?
     hear:
       - speaker: Paddles
         segments:
@@ -352,7 +352,7 @@ steps:
   - stage: Ball
     place: Im Groove
     situation: Zweiter Anflug, ¾ NM vor dem Heck. Treibstoff **{st5}**.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: Approach
         segments:

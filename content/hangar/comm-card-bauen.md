@@ -27,7 +27,7 @@ Funkgerät (Radio) und wann du sie brauchst (When):
 - **Kanal zuerst.** Im Flug denkst du in Kanälen, nicht in Frequenzen.
 - **Gerät dazuschreiben**, wenn du zwei oder drei Funkgeräte hast.
 - **Flight-Frequenz hervorheben** – sie brauchst du immer.
-- **Guard** (243.0 / 121.5) und die **Ausweichplatz-Frequenzen** gehören ans Ende. Du brauchst sie
+- **Guard** (243,0 / 121,5) und die **Ausweichplatz-Frequenzen** gehören ans Ende. Du brauchst sie
   selten, aber dann schnell.
 - **Platz für Notizen** lassen: ATIS-Buchstabe, Bahn, Altimeter, :term[Joker] und :term[Bingo].
 

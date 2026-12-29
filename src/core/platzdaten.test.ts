@@ -1,10 +1,10 @@
 /**
- * Platzdaten im Würfel (Persona-Review 22.11.2026, WP C1):
- * - Platzfelder {af.twr}/{af.gnd}/{af.app}/{af.dep} mit Band (E3-10, P2-03, E3-19/P1-05: Plätze ohne UHF)
- * - fester BMS-Comm-Plan an KTO-Plätzen, Approach = Departure (E3-03, P2-01, P2-02)
- * - Höhen über der Platzhöhe (E3-01) – geprüft über alle Plätze und alle Variablen mit `above`
- * - Flugzeug aus dem Profil bevorzugt (P2-08, P1-17)
- * - Funknamen ohne „AB“ (E3-02, P2-05)
+ * Platzdaten im Würfel:
+ * - Platzfelder {af.twr}/{af.gnd}/{af.app}/{af.dep} mit Band (auch Plätze ohne UHF)
+ * - fester BMS-Comm-Plan an KTO-Plätzen, Approach = Departure
+ * - Höhen über der Platzhöhe – geprüft über alle Plätze und alle Variablen mit `above`
+ * - Flugzeug aus dem Profil bevorzugt
+ * - Funknamen ohne „AB“
  */
 import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
@@ -18,7 +18,11 @@ import { resolveScenario } from './drills/resolve'
 const index = contentResult.index!
 const self = { name: 'Colt', flight: 4, position: 1 }
 const only = (a: Airfield): ContentIndex => ({ ...index, airfields: [a] })
-const env = (seed: string, content: ContentIndex = index, extra: Partial<ResolveEnv> = {}): ResolveEnv => ({
+const env = (
+  seed: string,
+  content: ContentIndex = index,
+  extra: Partial<ResolveEnv> = {},
+): ResolveEnv => ({
   rng: createRng(seed),
   content,
   self,
@@ -31,7 +35,8 @@ describe('Platzfelder twr, gnd, app, dep', () => {
   it('kommen aus den Platzdaten, sonst gewürfelt – mit Band und für jeden Platz', () => {
     for (const a of index.airfields) {
       for (let i = 0; i < 10; i++) {
-        const f = resolveVars({ af: { pool: 'airfields' } }, env(`pf${a.id}${i}`, only(a))).af.fields!
+        const f = resolveVars({ af: { pool: 'airfields' } }, env(`pf${a.id}${i}`, only(a))).af
+          .fields!
         const twr = a.atc.uhf ?? a.atc.vhf!
         expect(f.twr.num, a.id).toBe(twr)
         expect(f.twr.fields!.band.text).toBe(a.atc.uhf !== undefined ? 'UHF' : 'VHF')
@@ -56,7 +61,10 @@ describe('Platzfelder twr, gnd, app, dep', () => {
 
   it('derselbe Platz bekommt im selben Durchlauf dieselben gewürfelten Frequenzen', () => {
     const nellis = index.airfields.find((a) => a.id === 'nellis')!
-    const v = resolveVars({ a: { pool: 'airfields' }, b: { pool: 'airfields' } }, env('gleich', only(nellis)))
+    const v = resolveVars(
+      { a: { pool: 'airfields' }, b: { pool: 'airfields' } },
+      env('gleich', only(nellis)),
+    )
     expect(v.a.fields!.app.text).toBe(v.b.fields!.app.text)
     expect(v.a.fields!.dep.text).toBe(v.b.fields!.dep.text)
   })
@@ -79,17 +87,29 @@ describe('Platzfelder twr, gnd, app, dep', () => {
     const f = resolveVars({ af: { pool: 'airfields' } }, env('alias', only(gunsan))).af.fields!
     expect(f.alias.text).toBe('Kunsan')
     const osan = index.airfields.find((a) => a.id === 'osan')!
-    expect(resolveVars({ af: { pool: 'airfields' } }, env('alias', only(osan))).af.fields!.alias.text).toBe('Osan')
+    expect(
+      resolveVars({ af: { pool: 'airfields' } }, env('alias', only(osan))).af.fields!.alias.text,
+    ).toBe('Osan')
   })
 
   it('Schema lehnt „AB“ im Funknamen und Plätze ohne ATC-Frequenz ab', () => {
-    const base = { id: 'x', map: 'kto', runways: ['18/36'], verified: 'community' }
-    expect(airfieldSchema.safeParse({ ...base, name: 'Osan AB', atc: { uhf: 300 } }).success).toBe(false)
+    const base = {
+      id: 'x',
+      map: 'kto',
+      runways: ['18/36'],
+      verified: 'community',
+      taxiwaysOpen: 'Testplatz ohne Platzkarte',
+    }
+    expect(airfieldSchema.safeParse({ ...base, name: 'Osan AB', atc: { uhf: 300 } }).success).toBe(
+      false,
+    )
     expect(airfieldSchema.safeParse({ ...base, name: 'Osan', atc: {} }).success).toBe(false)
-    expect(airfieldSchema.safeParse({ ...base, name: 'Osan', atc: { vhf: 126.2 } }).success).toBe(true)
+    expect(airfieldSchema.safeParse({ ...base, name: 'Osan', atc: { vhf: 126.2 } }).success).toBe(
+      true,
+    )
   })
 
-  it('Kurzwelle und tiefes VHF der Kaukasus-Plätze wie im DCS-Flugplatzfenster (P1-07)', () => {
+  it('Kurzwelle und tiefes VHF der Kaukasus-Plätze wie im DCS-Flugplatzfenster', () => {
     const kutaisi = index.airfields.find((a) => a.id === 'kutaisi')!
     const f = resolveVars({ af: { pool: 'airfields' } }, env('hf', only(kutaisi))).af.fields!
     expect(f.hf.text).toBe('4.400')
@@ -103,7 +123,10 @@ describe('Platzfelder twr, gnd, app, dep', () => {
 
 describe('Comm Plan', () => {
   const cpOf = (a: Airfield, seed: string) =>
-    resolveVars({ af: { pool: 'airfields' }, cp: { commplan: true, airfield: 'af' } }, env(seed, only(a)))
+    resolveVars(
+      { af: { pool: 'airfields' }, cp: { commplan: true, airfield: 'af' } },
+      env(seed, only(a)),
+    )
 
   it('BMS-Plätze: feste Presets UHF 2/3/4, Approach = Departure, ATIS und Flight auf VHF', () => {
     expect(kto.length).toBeGreaterThan(0)
@@ -131,7 +154,8 @@ describe('Comm Plan', () => {
         expect(st('flight').band.text).toBe('VHF')
         expect(Number(st('strike').channel.text)).toBeGreaterThanOrEqual(16)
         expect(Number(st('strike').channel.text)).toBeLessThanOrEqual(19)
-        for (const k of ['ground', 'tower', 'departure', 'approach', 'awacs', 'tanker', 'strike']) expect(st(k).band.text).toBe('UHF')
+        for (const k of ['ground', 'tower', 'departure', 'approach', 'awacs', 'tanker', 'strike'])
+          expect(st(k).band.text).toBe('UHF')
         // Gewürfelte Frequenzen weichen den festen aus; geteilt sind nur Approach/Departure und AWACS/JTAC
         const keys = Object.keys(cp).filter((k) => !['guard', 'approach', 'jtac'].includes(k))
         expect(new Set(keys.map((k) => cp[k].fields!.freq.text)).size).toBe(keys.length)
@@ -157,26 +181,39 @@ describe('Comm Plan', () => {
   })
 })
 
-describe('Höhen über der Platzhöhe (E3-01)', () => {
+describe('Höhen über der Platzhöhe', () => {
   it('rangeAbove schiebt den Bereich um volle Schritte, die Spanne bleibt', () => {
     const raws = { af: { elevationFt: 3126 } as Airfield, low: { elevationFt: 33 } as Airfield }
-    expect(rangeAbove([3000, 9000], 1000, { airfield: 'af', add: 2000 }, raws)).toEqual([6000, 12000])
-    expect(rangeAbove([3000, 9000], 1000, { airfield: 'low', add: 2000 }, raws)).toEqual([3000, 9000])
+    expect(rangeAbove([3000, 9000], 1000, { airfield: 'af', add: 2000 }, raws)).toEqual([
+      6000, 12000,
+    ])
+    expect(rangeAbove([3000, 9000], 1000, { airfield: 'low', add: 2000 }, raws)).toEqual([
+      3000, 9000,
+    ])
     expect(rangeAbove([2, 4], 1, { airfield: 'af', add: 1000, unit: 1000 }, raws)).toEqual([5, 7])
     expect(rangeAbove([6, 9], 1, { airfield: 'af', add: 4000, unit: 1000 }, raws)).toEqual([8, 11])
     expect(rangeAbove([2, 4], 1, undefined, raws)).toEqual([2, 4])
-    expect(rangeAbove([2, 4], 1, { airfield: 'fehlt', add: 1000, unit: 1000 }, raws)).toEqual([2, 4])
+    expect(rangeAbove([2, 4], 1, { airfield: 'fehlt', add: 1000, unit: 1000 }, raws)).toEqual([
+      2, 4,
+    ])
   })
 
   /** Alle Variablen-Sätze mit `above` aus Funksprüchen, Übungen und Szenarien. */
   const withAbove: { where: string; vars: Record<string, VarSpec> }[] = []
-  for (const x of index.exchanges.values()) if (x.vars) withAbove.push({ where: x.id, vars: x.vars })
+  for (const x of index.exchanges.values())
+    if (x.vars) withAbove.push({ where: x.id, vars: x.vars })
   for (const d of index.drills.values()) if (d.vars) withAbove.push({ where: d.id, vars: d.vars })
-  for (const sc of index.scenarios.values()) if (sc.vars) withAbove.push({ where: sc.id, vars: sc.vars })
+  for (const sc of index.scenarios.values())
+    if (sc.vars) withAbove.push({ where: sc.id, vars: sc.vars })
   const aboveVars = withAbove.flatMap(({ where, vars }) =>
     Object.entries(vars)
       .filter(([, s]) => ('int' in s || 'number' in s) && s.above)
-      .map(([name, s]) => ({ where, vars, name, above: (s as { above: { airfield: string; add: number; unit: number } }).above })),
+      .map(([name, s]) => ({
+        where,
+        vars,
+        name,
+        above: (s as { above: { airfield: string; add: number; unit: number } }).above,
+      })),
   )
 
   it('die bekannten Höhen-Würfe haben eine Untergrenze über dem Platz', () => {
@@ -198,7 +235,9 @@ describe('Höhen über der Platzhöhe (E3-01)', () => {
         for (let i = 0; i < 8; i++) {
           const r = resolveVars(v.vars, env(`hoehe${a.id}${v.where}${i}`, only(a)))
           const ft = numOf(r[v.name])! * v.above.unit
-          expect(ft, `${v.where}.${v.name} an ${a.id}`).toBeGreaterThanOrEqual(a.elevationFt! + v.above.add)
+          expect(ft, `${v.where}.${v.name} an ${a.id}`).toBeGreaterThanOrEqual(
+            a.elevationFt! + v.above.add,
+          )
         }
       }
     }
@@ -216,18 +255,23 @@ describe('Höhen über der Platzhöhe (E3-01)', () => {
       }
     }
     const creech = index.airfields.find((a) => a.id === 'creech')!
-    const r = resolveVars(index.exchanges.get('m1-approach-numbers')!.vars!, env('creech', only(creech)))
+    const r = resolveVars(
+      index.exchanges.get('m1-approach-numbers')!.vars!,
+      env('creech', only(creech)),
+    )
     expect(numOf(r.alt)).toBeGreaterThanOrEqual(6000)
   })
 })
 
-describe('Funksprüche nutzen die richtige Platzfrequenz (E3-10, P2-03)', () => {
+describe('Funksprüche nutzen die richtige Platzfrequenz', () => {
   it('Ground-Funksprüche zeigen die Ground-Frequenz, nicht die Tower-Frequenz', () => {
     const falsch: string[] = []
     for (const x of index.exchanges.values()) {
       if (!x.freq) continue
       const ground = x.transmissions.some(
-        (t) => /\.name\} Ground$/.test(t.speaker) || t.segments.some((s) => s.role === 'addressee' && /\.name\} Ground$/.test(s.text)),
+        (t) =>
+          /\.name\} Ground$/.test(t.speaker) ||
+          t.segments.some((s) => s.role === 'addressee' && /\.name\} Ground$/.test(s.text)),
       )
       const tower = x.transmissions.some((t) => /\.name\} Tower$/.test(t.speaker))
       if (ground && !tower && /\.(uhf|vhf|twr)\}/.test(x.freq)) falsch.push(`${x.id}: ${x.freq}`)
@@ -240,10 +284,16 @@ describe('Funksprüche nutzen die richtige Platzfrequenz (E3-10, P2-03)', () => 
     for (const id of ['khasab', 'al-dhafra']) {
       const a = index.airfields.find((x) => x.id === id)!
       for (const x of index.exchanges.values()) {
-        if (!x.freq || !x.vars || !Object.values(x.vars).some((s) => 'pool' in s && s.pool === 'airfields')) continue
+        if (
+          !x.freq ||
+          !x.vars ||
+          !Object.values(x.vars).some((s) => 'pool' in s && s.pool === 'airfields')
+        )
+          continue
         const vars = resolveVars(x.vars, env(`leer${x.id}`, only(a)))
         const freq = fillTemplate(x.freq, vars)
-        if (/—|not available/.test(freq) || findPlaceholders(freq).length) leer.push(`${x.id} an ${id}: ${freq}`)
+        if (/—|not available/.test(freq) || findPlaceholders(freq).length)
+          leer.push(`${x.id} an ${id}: ${freq}`)
         // Band passt zur Zahl: keine VHF-Frequenz mit dem Etikett „UHF“
         for (const m of freq.matchAll(/(\d+(?:\.\d+)?) (UHF|VHF)\b/g)) {
           if (bandOf(Number(m[1])) !== m[2]) leer.push(`${x.id} an ${id}: ${freq} (falsches Band)`)
@@ -261,9 +311,11 @@ describe('Funksprüche nutzen die richtige Platzfrequenz (E3-10, P2-03)', () => 
   })
 })
 
-describe('Flugzeug aus dem Profil (P2-08, P1-17)', () => {
+describe('Flugzeug aus dem Profil', () => {
   it('kommt meist dran, wenn es zum Filter passt – sonst wie bisher', () => {
-    const spec: Record<string, VarSpec> = { ac: { pool: 'aircraft', where: { role: 'multirole', era: 'modern' } } }
+    const spec: Record<string, VarSpec> = {
+      ac: { pool: 'aircraft', where: { role: 'multirole', era: 'modern' } },
+    }
     let f16 = 0
     for (let i = 0; i < 200; i++) {
       const v = resolveVars(spec, env(`ac${i}`, index, { aircraft: ['f16'] }))
@@ -272,7 +324,8 @@ describe('Flugzeug aus dem Profil (P2-08, P1-17)', () => {
     expect(f16).toBeGreaterThan(150)
     // A-10 passt nicht zu „multirole“: dann bleibt der Pool unverändert
     const ids = new Set<string>()
-    for (let i = 0; i < 60; i++) ids.add(resolveVars(spec, env(`ac10${i}`, index, { aircraft: ['a10'] })).ac.fields!.id.text)
+    for (let i = 0; i < 60; i++)
+      ids.add(resolveVars(spec, env(`ac10${i}`, index, { aircraft: ['a10'] })).ac.fields!.id.text)
     expect(ids.has('a10')).toBe(false)
     expect(ids.size).toBeGreaterThan(1)
   })

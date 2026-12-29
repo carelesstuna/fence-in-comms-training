@@ -10,15 +10,15 @@
     Unterwegs nach {dest.name}: Seit Minuten ist es still auf der Frequenz, und dein letzter Ruf blieb ohne Antwort. Was tust
     du zuerst?
   options:
-    - Lautstärke, Frequenz, Sendegerät, Sprechtaste und Headset prüfen – und auf der letzten Frequenz rufen, auf der dich noch jemand gehört hat.
+    - Lautstärke, Frequenz, Sendegerät, Taste und Headset prüfen.
     - Sofort den Code für Funkausfall einstellen und den nächsten Platz anfliegen.
     - Auf Guard einen Radio Check rufen, damit dir jemand sagt, ob du zu hören bist.
     - Mayday rufen – ohne Funk ist jeder Flug ein Notfall.
   answer: 0
   explain: >-
-    Meist ist es kein Ausfall, sondern ein Handgriff: leise gedreht, Zahlendreher, falsches Gerät, hängende Taste (FAA AIM
-    4-2-2). Danach die letzte Frequenz, auf der es noch ging (AIM 6-4-3). Guard ist für Notfälle, nicht für Radio Checks, und
-    ob ein Funkausfall ein Notfall ist, entscheidest du nach Lage (AIM 6-4-1).
+    Meist ist es kein Ausfall, sondern ein Handgriff: leise gedreht, Zahlendreher, falsches Gerät, hängende Taste (FAA
+    AIM 4-2-2). Danach rufst du auf der letzten Frequenz, auf der dich noch jemand gehört hat (AIM 6-4-3). Guard ist für
+    Notfälle, nicht für Radio Checks, und ob ein Funkausfall ein Notfall ist, entscheidest du nach Lage (AIM 6-4-1).
 
 - id: g3-funkausfall-code
   type: choice
@@ -39,7 +39,7 @@
   call: g3-blind-receiver
   transmission: 0
   situation: >-
-    Du bist rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft** und willst dort landen. Seit dem Wechsel auf den Tower
+    Du bist rund **{nm} NM {dir.lich}** von {dest.name} auf **{alt} ft** und willst dort landen. Seit dem Wechsel auf den Tower
     hörst du nichts mehr, auch auf dem zweiten Gerät nicht. Lautstärke, Frequenz und Sendegerät hast du geprüft – der
     Empfänger scheint tot. Ob dein Sender noch geht, weißt du nicht. Den Code für Funkausfall hast du eingestellt.
   prompt: Ruf den Tower so, dass er weiß, dass du ihn nicht hörst – und was er für dich tun soll.
@@ -101,14 +101,15 @@
   prompt: >-
     Ohne Funk im Endanflug auf {dest.name}. Vom Tower kommt ein **rotes Dauerlicht**, auf dich gerichtet. Was tust du?
   options:
-    - Durchstarten, den anderen Verkehr vorlassen und in der Runde weiter auf ein Signal warten.
+    - Durchstarten, Verkehr vorlassen, weiter kreisen.
     - Landen und auf der Piste anhalten – rot heißt „halt“.
     - Den Platz verlassen – rot heißt, er ist gesperrt.
-    - Weiter anfliegen – ein Dauerlicht gilt nur für Flugzeuge am Boden.
+    - Weiter anfliegen – Dauerlicht gilt nur am Boden.
   answer: 0
   explain: >-
-    Rotes Dauerlicht in der Luft: anderen Verkehr vorlassen und weiter kreisen (FAA AIM 4-3-13). „Halt“ bedeutet es nur am
-    Boden. Nicht landen, Platz unsicher hieße **rot blinkend**. Grünes Dauerlicht wäre deine Landefreigabe.
+    Rotes Dauerlicht in der Luft: anderen Verkehr vorlassen und weiter kreisen, bis ein neues Signal kommt (FAA AIM
+    4-3-13). „Halt“ bedeutet es nur am Boden. Nicht landen, Platz unsicher hieße **rot blinkend**. Grünes Dauerlicht
+    wäre deine Landefreigabe.
 
 - id: g3-funkausfall-order
   type: sequence

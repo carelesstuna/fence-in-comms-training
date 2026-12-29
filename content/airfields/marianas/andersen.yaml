@@ -7,6 +7,15 @@ runways: ["06L/24R", "06R/24L"]
 atc: { uhf: 250.1, vhf: 126.2, hf: 3.85, vhfLow: 38.6 }
 tacan: 54X
 ils: "ILS 06R: 110.10 (IUAM)"
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 13.59123, lon: 144.9466, source: "DCS Mods/terrains/MarianaIslands/Beacons.lua, TACAN des Platzes (positionGeo)" }
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "06L": [Charlie, Foxtrot]
+  "06R": [Charlie, Foxtrot]
+  "24R": [Charlie, Kilo]
+  "24L": [Charlie, Kilo]
+taxiwaySource: "FAA Airport Diagram Andersen AFB (PGUA), d-TPP Pacific, gültig 29.10.–24.12.2026 – https://aeronav.faa.gov/d-tpp/2612/02147ad.pdf"
 verified: dcs-data
 notes:
   - Bomber-Stützpunkt auf Guam, Klippen an beiden Pistenenden.
@@ -16,3 +25,4 @@ notes:
   - Laut Community funktioniert der Gleitpfad von 06L in DCS nicht richtig – im Spiel prüfen.
   - "⚠ Platzhöhe geschätzt: Die Bahnen steigen nach Nordosten an, die Sender liegen zwischen 530 und 591 ft. DCS liefert keine Platzkarte mit – im F10-Fenster (ELEVATION) prüfen."
   - "HF und tiefes VHF (Flugplatzfenster der F10-Karte) laut DCS-Funkdaten (radio.lua der Karte)."
+  - "Rollwege laut FAA Airport Diagram (Stand Oktober 2026): C ist der Rollweg zwischen den Bahnen (Center Ramp), F verbindet am Westende die Bahnanfänge 06L und 06R, K am Ostende die Bahnenden 24R und 24L. DCS liefert keine Platzkarte mit – ob das DCS-Modell dem heutigen Stand entspricht, im Spiel prüfen."

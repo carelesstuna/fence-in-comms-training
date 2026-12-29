@@ -24,4 +24,4 @@ dem Bereich einer Antenne in den der nächsten. Und darum kann es passieren, das
 niemanden sonst auf der Frequenz – die anderen Piloten hängen an einer anderen Antenne.
 
 Eine Einschränkung steht ausdrücklich im FAA-Glossar: Nicht jede dieser Außenstellen hat auch die Notfrequenzen
-121.5 und 243.0. Guard ist deshalb nicht überall dort, wo der Lotse ist.
+121,5 und 243,0. Guard ist deshalb nicht überall dort, wo der Lotse ist.

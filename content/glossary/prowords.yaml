@@ -71,7 +71,7 @@
     Check (Systemprüfung im Flight).
 - word: mayday
   meaning: Notruf – unmittelbare Gefahr, sofortige Hilfe nötig. Wird dreimal gesprochen und hat Vorrang vor allem anderen Funk.
-  note: Auf der aktuellen Frequenz oder auf Guard (243.0 / 121.5).
+  note: Auf der aktuellen Frequenz oder auf Guard (243,0 / 121,5).
 - word: pan pan
   meaning: Dringlichkeitsmeldung – ernstes Problem, aber keine unmittelbare Gefahr. Wird dreimal gesprochen.
 - word: over

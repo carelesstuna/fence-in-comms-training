@@ -14,6 +14,38 @@ charts:
   - { sim: bms, name: "Airport Ground Chart (AGC)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Gunsan AB (RKJK)/Gunsan AB (RKJK)_AGC.pdf" }
   - { sim: bms, name: "Umgebungskarte mit Frequenztabelle (LOC)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Gunsan AB (RKJK)/Gunsan AB (RKJK)_LOC.pdf" }
   - { sim: bms, name: "EOR-Karte (Arm-/De-Arm-Flächen)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Gunsan AB (RKJK)/Gunsan AB (RKJK)_EOR.png" }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 35.90495, lon: 126.61773, source: "BMS KTO AIP 4.38.2, AD 3.1, S. 24 (BMS Lat/Lon)" }
+# Veröffentlichte Anflüge aus den BMS-KTO-Karten (Docs/03 KTO Charts/…): Kategorie D, Höhen in ft MSL, faf.nm und
+# iaf.nm = Entfernung in NM (FAF bis zur Schwelle). Die Anflugkarte der App übernimmt diese Werte.
+approaches:
+  - runway: "18"
+    type: ILS
+    navaid: "ILS 18 110.3"
+    course: 176
+    iaf: { fix: "JEWEL", nm: 20, alt: 4000 }
+    faf: { fix: "LUKKI KUZ D5.1", nm: 4.8, alt: 1600 }
+    minimum: 218
+    visibility: "1/2"
+    msa: 3700
+    missed: { alt: 5000, text: "Climb to 5,000, intercept KUZ R-176 to JULOP and hold." }
+    source: "BMS-KTO-Karte Gunsan AB (RKJK) - ILS.pdf, S. 1 (RKJK AD CHART 2-5)"
+  - runway: "36"
+    type: ILS
+    navaid: "ILS 36 110.3"
+    course: 356
+    iaf: { fix: "JULOP", nm: 20, alt: 4000 }
+    faf: { fix: "ROCEE KUZ D5.6", nm: 4.4, alt: 1500 }
+    minimum: 229
+    visibility: "1/2"
+    msa: 3700
+    missed: { alt: 5000, text: "Climb to 5,000, intercept KUZ R-357 to JEWEL and hold." }
+    source: "BMS-KTO-Karte Gunsan AB (RKJK) - ILS.pdf, S. 3 (RKJK AD CHART 2-6)"
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "18": [Foxtrot, Papa, Echo]
+  "36": [Foxtrot, Papa, Alfa]
+taxiwaySource: "BMS-KTO-Karte Airport Ground Chart (AGC) – Docs/03 KTO Charts/01 South Korea (ROK-US)/Gunsan AB (RKJK)/Gunsan AB (RKJK)_AGC.png (Falcon BMS 4.38)"
 verified: community
 notes:
   - "Die BMS-ATC spricht „Gunsan“; im Alltag und in echten Quellen heißt der Platz „Kunsan“."
@@ -22,3 +54,4 @@ notes:
   - "Platzhöhe 22 ft laut BMS-AGC; die EOR-Karte nennt 10 ft, das Comms & Nav Book ebenfalls 10 ft. Echte Frequenzen (AIP) liegen nicht eindeutig vor, daher kein realFreqs."
   - "Pattern in BMS immer über See. Sechs EOR-Parkplätze je Bahnende (EOR-Karte, Stand 2022)."
   - "Funkname ohne „AB“, wie ihn die BMS-ATC spricht („Gunsan Ground“, vgl. Comms & Nav Book 4.38.2: „Gunsan Approach, Falcon 1 …“). Die BMS-Karten führen den Platz als „Gunsan AB“."
+  - "Rollwege laut AGC (passt zur Ground Chart ADC): P ist der Parallelrollweg östlich der Bahn, F verbindet das Hauptvorfeld mit P, E führt zum Bahnende 18, A zum Bahnende 36."

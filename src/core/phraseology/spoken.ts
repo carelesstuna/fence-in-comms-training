@@ -3,7 +3,18 @@
  * Die ICAO-Varianten (tree, fife, fower …) erkennt der Normalisierer trotzdem.
  */
 
-export const DIGIT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'niner'] as const
+export const DIGIT_WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'niner',
+] as const
 
 /** Jede Ziffer einzeln, "." wird zu "point": "260.0" → "two six zero point zero". */
 export function spellDigits(text: string): string {
@@ -29,8 +40,10 @@ export function formatAltitude(ft: number): string {
 
 /** Höhe: Tausender Ziffer für Ziffer + "thousand", Hunderter als "hundred": 15500 → "one five thousand five hundred". */
 export function spokenAltitude(ft: number): string {
-  const thousands = Math.floor(ft / 1000)
-  const hundreds = Math.round((ft % 1000) / 100)
+  // Erst auf Hunderter runden: 950 ft sind „one thousand“, nicht zehn Hunderter
+  const rounded = Math.round(ft / 100) * 100
+  const thousands = Math.floor(rounded / 1000)
+  const hundreds = (rounded % 1000) / 100
   const parts: string[] = []
   if (thousands > 0) parts.push(`${spellDigits(String(thousands))} thousand`)
   if (hundreds > 0) parts.push(`${DIGIT_WORDS[hundreds]} hundred`)
@@ -103,8 +116,26 @@ export function spokenCallsign(name: string, flight: number, position?: number):
 }
 
 const ONES = [
-  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
 ]
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
 
@@ -125,7 +156,16 @@ export function spokenWholeNumber(n: number): string {
   return `${spokenWholeNumber(Math.floor(v / 1000))} thousand${v % 1000 ? ` ${spokenWholeNumber(v % 1000)}` : ''}`
 }
 
-export const CARDINAL8 = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'] as const
+export const CARDINAL8 = [
+  'north',
+  'northeast',
+  'east',
+  'southeast',
+  'south',
+  'southwest',
+  'west',
+  'northwest',
+] as const
 const CARDINAL4 = ['north', 'east', 'south', 'west']
 
 /** Himmelsrichtung eines Kurses: 8 Richtungen (Track) oder 4 (Flank/Beam). */
@@ -133,6 +173,37 @@ export function cardinal(deg: number, points: 4 | 8 = 8): string {
   const list = points === 8 ? CARDINAL8 : CARDINAL4
   const sector = 360 / points
   return list[Math.round((((deg % 360) + 360) % 360) / sector) % points]
+}
+
+/** Himmelsrichtungen auf Deutsch in der Reihenfolge von CARDINAL8: als Hauptwort und als Lageangabe. */
+const CARDINAL8_DE = [
+  'Norden',
+  'Nordosten',
+  'Osten',
+  'Südosten',
+  'Süden',
+  'Südwesten',
+  'Westen',
+  'Nordwesten',
+]
+const CARDINAL8_DE_LICH = [
+  'nördlich',
+  'nordöstlich',
+  'östlich',
+  'südöstlich',
+  'südlich',
+  'südwestlich',
+  'westlich',
+  'nordwestlich',
+]
+
+/**
+ * Deutsche Formen einer Himmelsrichtung (8er-Rose) für Lage- und Erklärtexte: `de` als Hauptwort („aus Richtung
+ * Norden“, „im Nordosten“), `lich` als Lageangabe („10 NM nördlich von Batumi“, „südlich der Basis“).
+ */
+export function cardinalGerman(deg: number): { de: string; lich: string } {
+  const i = Math.round((((deg % 360) + 360) % 360) / 45) % 8
+  return { de: CARDINAL8_DE[i], lich: CARDINAL8_DE_LICH[i] }
 }
 
 /** Kurs (0–315) zu einer Himmelsrichtung der 8er-Rose, z. B. "southwest" → 225. */
@@ -143,8 +214,32 @@ export function cardinalDeg(name: string): number | undefined {
 
 /** ICAO/NATO-Buchstabierwörter in der Schreibweise von content/glossary/phonetic.yaml. */
 export const PHONETIC_WORDS = [
-  'Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett', 'Kilo', 'Lima', 'Mike',
-  'November', 'Oscar', 'Papa', 'Quebec', 'Romeo', 'Sierra', 'Tango', 'Uniform', 'Victor', 'Whiskey', 'X-ray', 'Yankee', 'Zulu',
+  'Alfa',
+  'Bravo',
+  'Charlie',
+  'Delta',
+  'Echo',
+  'Foxtrot',
+  'Golf',
+  'Hotel',
+  'India',
+  'Juliett',
+  'Kilo',
+  'Lima',
+  'Mike',
+  'November',
+  'Oscar',
+  'Papa',
+  'Quebec',
+  'Romeo',
+  'Sierra',
+  'Tango',
+  'Uniform',
+  'Victor',
+  'Whiskey',
+  'X-ray',
+  'Yankee',
+  'Zulu',
 ] as const
 
 /** Buchstaben einzeln im Alphabet: "NK" → "November Kilo". */

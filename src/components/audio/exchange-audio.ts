@@ -3,9 +3,10 @@
  *
  * Eine Zeile (`TransmissionLine`) bekommt ▶ nur, wenn ihre Übertragung zum Funkspruch des umgebenden
  * `ExchangeAudio` gehört (gleiches Objekt) – so spielt nie etwas, das nicht ohnehin sichtbar ist (etwa
- * die Lösung einer Übung). Im Hörmodus (`listen`) steht der Text erst nach dem Hören da.
+ * die Lösung einer Übung). In Übungen (`listen`) gilt die Schwierigkeit aus dem Profil (`core/audio/reveal.ts`).
  */
 import { createContext, useCallback, useContext, useEffect } from 'react'
+import type { ListenDifficulty } from '../../core/audio/reveal'
 import type { ResolvedTransmission } from '../../core/drills/types'
 import { useRadioAudio, type PlayRequest } from '../../platform/audio-context'
 
@@ -13,13 +14,14 @@ export interface ExchangeAudioValue {
   id: string
   transmissions: readonly ResolvedTransmission[]
   cast: string
-  /** Hörmodus aktiv (eingeschaltet, Ton verfügbar, „Text immer zeigen“ aus). */
-  listening: boolean
-  revealed: ReadonlySet<number>
+  /** Schwierigkeit hier: in Übungen die aus dem Profil, sonst (und ohne Ton) „easy“. */
+  mode: ListenDifficulty
+  /** Text der Zeile frei, egal wie schwer: Aufgabe beantwortet. */
+  isOpen: (index: number) => boolean
+  /** „Mittel“: Zeilen kurz nach dem Abspielen – ihr Text steht noch da. */
+  glow: ReadonlySet<number>
   register: (index: number) => () => void
-  reveal: (index: number) => void
-  /** Eine Zeile abspielen; danach erscheint ihr Text. */
-  /** `tempo`: Faktor aufs Tempo aus dem Profil (z. B. 0,8 zum Mitschreiben). */
+  /** Eine Zeile abspielen. `tempo`: Faktor aufs Tempo aus dem Profil (z. B. 0,8 zum Mitschreiben). */
   playLine: (index: number, tempo?: number) => Promise<boolean>
   request: (index: number, tempo?: number) => PlayRequest
   /** Angemeldete (sichtbare) Zeilen. */
@@ -33,20 +35,24 @@ export const ExchangeAudioContext = createContext<ExchangeAudioValue | null>(nul
 export interface LineAudio {
   index: number
   key: string
-  /** Text noch verborgen (Hörübung). */
+  /** Text verborgen (Platzhalter mit ▶). */
   hidden: boolean
+  /** „Mittel“ während des Abspielens: Der Text erscheint Wort für Wort. */
+  live: boolean
+  /** Schwierigkeit, die hier gilt (für den Hinweis im Platzhalter). */
+  mode: ListenDifficulty
   state: 'idle' | 'preparing' | 'playing'
   play: () => void
   stop: () => void
-  reveal: () => void
   /** Vorab rechnen (geschieht ohnehin, sobald die Zeile zu sehen ist); beim Zeigen auf ▶ noch einmal. */
   warm: () => void
   /** Ton grundsätzlich möglich (sonst führt ▶ zum Laden). */
   available: boolean
-  speaker: string
+  /** Wer funkt; fehlt bei eigenen Funksprüchen. */
+  speaker?: string
 }
 
-/** Abspielen und Hörmodus für eine Zeile – null, wenn sie zu keinem Funkspruch mit Ton gehört. */
+/** Abspielen und Schwierigkeit für eine Zeile – null, wenn sie zu keinem Funkspruch mit Ton gehört. */
 export function useLineAudio(t: ResolvedTransmission): LineAudio | null {
   const ctx = useContext(ExchangeAudioContext)
   const audio = useRadioAudio()
@@ -57,17 +63,25 @@ export function useLineAudio(t: ResolvedTransmission): LineAudio | null {
   if (!ctx || index < 0 || t.skip || !audio.enabled) return null
   const key = `${ctx.id}:${index}`
   const cur = audio.current?.key === key ? audio.current.phase : 'idle'
+  // Eigene Funksprüche stehen immer da; sonst je nach Schwierigkeit (Mittel: beim Abspielen und kurz danach)
+  const open =
+    t.you ||
+    ctx.mode === 'easy' ||
+    ctx.isOpen(index) ||
+    (ctx.mode === 'medium' && ctx.glow.has(index))
+  const live = !open && ctx.mode === 'medium' && cur === 'playing'
   return {
     index,
     key,
-    hidden: ctx.listening && !t.you && !ctx.revealed.has(index),
+    hidden: !open && !live,
+    live,
+    mode: ctx.mode,
     state: cur,
     play,
     stop: audio.stop,
-    reveal: () => ctx.reveal(index),
     warm: () => audio.prefetch([ctx.request(index)], ctx.id),
     available: audio.available,
-    speaker: t.you ? 'dir' : t.speaker,
+    speaker: t.you ? undefined : t.speaker,
   }
 }
 
@@ -129,7 +143,10 @@ export function castKeyFor(x: object): string {
 export const GAP_SECONDS: readonly [number, number] = [1.0, 1.8]
 
 /** Wartet die Pause ab; bricht früher ab (false), sobald `stopped()` wahr wird. */
-export async function waitGap(stopped: () => boolean, seconds = GAP_SECONDS[0] + Math.random() * (GAP_SECONDS[1] - GAP_SECONDS[0])): Promise<boolean> {
+export async function waitGap(
+  stopped: () => boolean,
+  seconds = GAP_SECONDS[0] + Math.random() * (GAP_SECONDS[1] - GAP_SECONDS[0]),
+): Promise<boolean> {
   const end = Date.now() + seconds * 1000
   while (Date.now() < end) {
     if (stopped()) return false

@@ -17,7 +17,7 @@ vars:
   wx: { weather: true, airfield: af, sky: vmc, wind: light }
   oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
   othNum: { int: [1, 9] }
-  dirIn: { oneOf: [north, east, south, west] }
+  dirIn: { number: cardinal, range: [0, 270], step: 90 }
   altO: { number: altitude, range: [2500, 3500], step: 500, above: { airfield: af, add: 2000 } }
 place: "{af.name}"
 sketch: { airfield: af, weather: wx, kind: pattern, side: left, variant: rect }
@@ -48,14 +48,14 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{af.name} Traffic", role: addressee, critical: true, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: on the ramp, role: position, optional: true, alt: ["at the ramp", "on the apron", "at the apron", "at parking"] }
           - text: "taxiing to runway {wx.runway|spoken}"
             role: intent
             critical: true
             note: Die Piste wählst du selbst – gegen den Wind ({wx.wind}).
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: >-
       Wind {wx.wind} – dagegen liegt Piste {wx.runway}. Niemand antwortet, und das ist richtig so: Eine Selbstansage ist
       eine Information, keine Anfrage.
@@ -63,7 +63,7 @@ steps:
   - stage: Rollen
     pos: taxi
     situation: Du rollst zur Piste **{wx.runway}**.
-    task: Reagiere auf den Funkspruch.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{oth} {othNum}-1"
         segments:
@@ -77,7 +77,7 @@ steps:
     silence: true
     explain: >-
       Nichts sagen ist richtig – {oth} {othNum}-1 informiert nur. Für dich heißt das: Da kommt jemand aus Richtung
-      {dirIn} in die Runde. In ein paar Minuten ist er im Gegenanflug.
+      {dirIn.de} in die Runde. In ein paar Minuten ist er im Gegenanflug.
 
   - stage: Start
     pos: holdshort
@@ -91,11 +91,11 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{af.name} Traffic", role: addressee, critical: true, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: "departing runway {wx.runway|spoken}", role: intent, critical: true }
           - { text: remaining in the pattern, role: intent, critical: true }
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: >-
       „departing runway {wx.runway|spoken}, remaining in the pattern“ – so steht es im FAA AIM. {oth} {othNum}-1 weiß
       jetzt, dass er dich gleich in der Runde vor sich hat.
@@ -113,12 +113,12 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{af.name} Traffic", role: addressee, critical: true, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: left downwind, role: position, critical: true, alt: ["downwind", "on left downwind", "on the left downwind"] }
           - { text: "runway {wx.runway|spoken}", role: value, critical: true }
           - { text: touch-and-go, role: intent }
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     reply:
       - speaker: "{oth} {othNum}-1"
         segments:
@@ -136,7 +136,7 @@ steps:
     pos: base
     situation: >-
       Du drehst in den Queranflug. {oth} {othNum}-1 ist hinter dir in den Gegenanflug eingeflogen und sucht dich.
-    task: Antworte ihm.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{oth} {othNum}-1"
         segments:
@@ -153,6 +153,7 @@ steps:
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: left base, role: position, critical: true, alt: ["base", "on left base", "turning left base"] }
           - { text: "runway {wx.runway|spoken}", role: value, optional: true }
+          - { text: touch-and-go, role: intent, optional: true }
     reply:
       - speaker: "{oth} {othNum}-1"
         segments:
@@ -173,12 +174,12 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{af.name} Traffic", role: addressee, critical: true, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: final, role: position, critical: true, alt: ["on final"] }
           - { text: "runway {wx.runway|spoken}", role: value, critical: true }
           - { text: touch-and-go, role: intent }
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: Nach dem touch-and-go bist du wieder im Abflug der Runde – geradeaus bis hinter das Pistenende.
 
   - stage: Runde 2
@@ -186,7 +187,7 @@ steps:
     situation: >-
       Nach dem touch-and-go bist du wieder im Gegenanflug. {oth} {othNum}-1 ist vor dir. Diesmal willst du landen und
       abrollen.
-    task: Reagiere auf den Funkspruch und sag dich im Gegenanflug an.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{oth} {othNum}-1"
         segments:
@@ -202,12 +203,12 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{af.name} Traffic", role: addressee, critical: true, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: left downwind, role: position, critical: true, alt: ["downwind", "on left downwind", "on the left downwind"] }
           - { text: "runway {wx.runway|spoken}", role: value, critical: true }
           - { text: full stop, role: intent }
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: >-
       Auf seine Ansage antwortest du nicht – du sagst nur deine eigene. Er landet vor dir; bis du im Endanflug bist,
       muss er die Piste verlassen haben.
@@ -215,13 +216,13 @@ steps:
   - stage: Runde 2
     pos: base
     situation: Du drehst in den Queranflug.
-    task: Reagiere auf den Funkspruch und sag dich im Queranflug an.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{oth} {othNum}-1"
         segments:
           - { text: "{af.name} Traffic", role: addressee }
           - { text: "{oth} {othNum|spoken} one", role: callsign }
-          - { text: "clear of runway {wx.runway|spoken}", role: info }
+          - { text: "clear of runway {wx.runway|spoken}", role: info, weak: ["runway {wx.runway|spoken} vacated"], weakNote: "„vacated“ ist die ICAO-Form – hier gilt die FAA-Form „clear of runway …“" }
           - { text: "{af.name}", role: info }
     you:
       mode: type
@@ -229,11 +230,13 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{af.name} Traffic", role: addressee, critical: true, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: left base, role: position, critical: true, alt: ["base", "on left base"] }
           - { text: "runway {wx.runway|spoken}", role: value, critical: true }
-          - { text: "{af.name}", role: info }
+          # Die Absicht darf im Queranflug stehen; Teil der Musterlösung ist sie im Gegen- und im Endanflug
+          - { text: full stop, role: intent, optional: true }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: Die Piste ist frei – {oth} {othNum}-1 hat es gesagt. Jetzt kannst du landen.
 
   - stage: Runde 2
@@ -246,12 +249,12 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{af.name} Traffic", role: addressee, critical: true, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: final, role: position, critical: true, alt: ["on final"] }
           - { text: "runway {wx.runway|spoken}", role: value, critical: true }
           - { text: full stop, role: intent }
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: Kein „for the option“ und keine Landereihenfolge – nur, was du tust.
 
   - stage: Landung
@@ -265,9 +268,9 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee, critical: true }
+          - { text: "{af.name} Traffic", role: addressee, critical: true, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "clear of runway {wx.runway|spoken}", role: info, critical: true, alt: ["clear runway {wx.runway|spoken}"] }
-          - { text: "{af.name}", role: info }
+          - { text: "clear of runway {wx.runway|spoken}", role: info, critical: true, alt: ["clear runway {wx.runway|spoken}"], weak: ["runway {wx.runway|spoken} vacated"], weakNote: "„vacated“ ist die ICAO-Form – hier gilt die FAA-Form „clear of runway …“" }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: >-
       Damit weiß jeder am Rollhalt und im Anflug: Die Piste ist frei. Das war eine ganze Platzrunde ohne Tower – zweimal.

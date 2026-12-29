@@ -2,10 +2,11 @@
  * Aussprache für die Sprachausgabe (Kokoro): Text → Phoneme → Token-IDs.
  *
  * Kokoro wurde mit den Phonemen von misaki trainiert (hexgrad/misaki, Apache-2.0). Statt espeak-ng
- * (GPL) zur Laufzeit nutzt die App die misaki-Lexika (auf Klick nachgeladen, `lexicon.ts`) – das
- * Vokabular der Inhalte ist geschlossen, alle gewürfelten Werte stammen aus den Pools. Was in den
- * Lexika fehlt, steht von Hand in `lexicon-extra.ts`.
- * Wortformen (-s, -ed, -ing), zusammengesetzte Wörter und Buchstabieren fangen den Rest auf.
+ * (GPL) zur Laufzeit nutzt die App Einträge der misaki-Lexika (`lexicon.ts`; mitgeliefert als Teil-Lexikon,
+ * `lexicon-builtin.ts`) – das Vokabular der Inhalte ist geschlossen, alle gewürfelten Werte stammen aus den
+ * Pools. Was in den Lexika fehlt, steht von Hand in `lexicon-extra.ts`.
+ * Wortformen (-s, -ed, -ing), zusammengesetzte Wörter, die Schreibung (eigenes Rufzeichen) und bei
+ * Abkürzungen das Buchstabieren fangen den Rest auf.
  */
 import { DIGIT_WORDS } from '../phraseology/spoken'
 
@@ -128,6 +129,125 @@ function compound(word: string, lookup: Lookup): string | undefined {
   return undefined
 }
 
+const VOWEL_LETTER = /[aeiouy]/
+// prettier-ignore
+const LONG: Record<Dialect, Record<string, string>> = {
+  us: { a: 'A', e: 'i', i: 'I', o: 'O', u: 'u', y: 'I' },
+  gb: { a: 'A', e: 'iː', i: 'I', o: 'Q', u: 'uː', y: 'I' },
+}
+// prettier-ignore
+const SHORT: Record<Dialect, Record<string, string>> = {
+  us: { a: 'æ', e: 'ɛ', i: 'ɪ', o: 'ɑ', u: 'ʌ', y: 'ɪ' },
+  gb: { a: 'a', e: 'ɛ', i: 'ɪ', o: 'ɒ', u: 'ʌ', y: 'ɪ' },
+}
+/** Vokalgruppen: [Schreibung, US, GB]; „r“ zählt nur mit, wenn danach kein Vokal folgt. */
+// prettier-ignore
+const VOWEL_GROUPS: readonly [string, string, string][] = [
+  ['igh', 'I', 'I'], ['ar', 'ɑɹ', 'ɑː'], ['or', 'ɔɹ', 'ɔː'], ['er', 'ɜɹ', 'ɜː'], ['ir', 'ɜɹ', 'ɜː'], ['ur', 'ɜɹ', 'ɜː'],
+  ['ee', 'i', 'iː'], ['ea', 'i', 'iː'], ['ie', 'i', 'iː'], ['oo', 'u', 'uː'], ['ai', 'A', 'A'], ['ay', 'A', 'A'],
+  ['ey', 'A', 'A'], ['oa', 'O', 'Q'], ['ou', 'W', 'W'], ['ow', 'W', 'W'], ['oi', 'Y', 'Y'], ['oy', 'Y', 'Y'],
+  ['au', 'ɔ', 'ɔː'], ['aw', 'ɔ', 'ɔː'],
+]
+// prettier-ignore
+const CONSONANT_GROUPS: readonly [string, string][] = [
+  ['tch', 'ʧ'], ['sch', 'sk'], ['ch', 'ʧ'], ['sh', 'ʃ'], ['th', 'θ'], ['ph', 'f'], ['wh', 'w'], ['ck', 'k'], ['ng', 'ŋ'], ['qu', 'kw'],
+]
+const CONSONANT: Record<string, string> = {
+  c: 'k',
+  g: 'ɡ',
+  j: 'ʤ',
+  q: 'k',
+  r: 'ɹ',
+  x: 'ks',
+  y: 'j',
+}
+
+/**
+ * Aussprache nach der Schreibung für Wörter ohne Eintrag, etwa ein selbst gewähltes Rufzeichen („Rage“, „Blade“):
+ * einfache Regeln für englische Buchstabenfolgen (stummes e am Ende, langer Vokal vor Konsonant und Vokal), Betonung
+ * auf der ersten Silbe, spätere kurze Vokale abgeschwächt. Ein Notbehelf, der besser klingt als Buchstabieren – die
+ * Wörter der Inhalte stehen im Lexikon (der Aussprache-Test prüft das).
+ */
+export function graphemePhonemes(word: string, dialect: Dialect): string {
+  const w = word.toLowerCase().replace(/[^a-z]/g, '')
+  const out: { ph: string; vowel: boolean }[] = []
+  const vowelAt = (i: number) =>
+    i < w.length && VOWEL_LETTER.test(w[i]) && !(w[i] === 'y' && i === 0)
+  let i = 0
+  while (i < w.length) {
+    const rest = w.slice(i)
+    // Am Anfang stumm: kn, wr, gh („Knight“, „Wraith“, „Ghost“)
+    if (i === 0 && /^(kn|wr|gh)/.test(rest)) {
+      out.push({ ph: rest[0] === 'k' ? 'n' : rest[0] === 'w' ? 'ɹ' : 'ɡ', vowel: false })
+      i += 2
+      continue
+    }
+    // Stummes e am Ende („Rage“, „Blade“)
+    if (rest === 'e' && out.some((p) => p.vowel)) break
+    if (vowelAt(i)) {
+      const first = !out.some((p) => p.vowel)
+      // „ow“ am Wortende nach einer Silbe wie in „Shadow“, sonst wie in „Cowboy“
+      if (rest === 'ow' && !first) {
+        out.push({ ph: LONG[dialect].o, vowel: true })
+        break
+      }
+      const group = VOWEL_GROUPS.find(
+        ([g]) => rest.startsWith(g) && !(g.endsWith('r') && vowelAt(i + g.length)),
+      )
+      if (group) {
+        out.push({ ph: dialect === 'us' ? group[1] : group[2], vowel: true })
+        i += group[0].length
+        continue
+      }
+      const v = w[i]
+      // y am Ende: „Sky“, aber „Sandy“
+      if (v === 'y' && i === w.length - 1) {
+        out.push({ ph: first ? 'I' : 'i', vowel: true })
+        i++
+        continue
+      }
+      // Betonte Silbe lang vor einem Konsonanten mit Vokal danach („Viper“, „Rage“), sonst kurz („Hammer“, „Storm“)
+      const open = first && i + 2 < w.length && !vowelAt(i + 1) && vowelAt(i + 2)
+      out.push({ ph: (open ? LONG : SHORT)[dialect][v], vowel: true })
+      i++
+      continue
+    }
+    const cg = CONSONANT_GROUPS.find(([g]) => rest.startsWith(g))
+    if (cg) {
+      out.push({ ph: cg[1], vowel: false })
+      i += cg[0].length
+      continue
+    }
+    const c = w[i]
+    // Doppelte Konsonanten einmal sprechen
+    if (c === w[i + 1]) {
+      i++
+      continue
+    }
+    let ph = CONSONANT[c] ?? c
+    // Weiches c und g vor e, i, y („Vice“, „Rage“)
+    if ((c === 'c' || c === 'g') && /[eiy]/.test(w[i + 1] ?? '')) ph = c === 'c' ? 's' : 'ʤ'
+    // Britisch: r nur vor einem Vokal
+    if (c === 'r' && dialect === 'gb' && !vowelAt(i + 1)) ph = ''
+    if (ph) out.push({ ph, vowel: false })
+    i++
+  }
+  let stressed = false
+  return out
+    .map(({ ph, vowel }) => {
+      if (!vowel) return ph
+      if (!stressed) {
+        stressed = true
+        return `ˈ${ph}`
+      }
+      // Unbetont: kurze Vokale und „er“ werden zum Schwa
+      if (ph === 'ɜɹ' || ph === 'ɜː') return dialect === 'us' ? 'əɹ' : 'ə'
+      if (/^[æaɛɑɒʌ]$/.test(ph)) return 'ə'
+      return ph
+    })
+    .join('')
+}
+
 export function spellLetters(word: string, dialect: Dialect): string {
   return [...word.toLowerCase()]
     .map((c) => LETTERS[dialect][c])
@@ -139,10 +259,13 @@ export interface WordPhonemes {
   word: string
   phonemes: string
   /** Woher die Aussprache kommt – für Tests und die Fehlersuche. */
-  via: 'lexicon' | 'morph' | 'compound' | 'spelled'
+  via: 'lexicon' | 'morph' | 'compound' | 'graphemes' | 'spelled'
 }
 
-/** Aussprache eines Worts. Abkürzungen in Großbuchstaben ohne Eintrag werden buchstabiert. */
+/**
+ * Aussprache eines Worts. Abkürzungen in Großbuchstaben ohne Eintrag werden buchstabiert, andere unbekannte Wörter
+ * nach der Schreibung gesprochen (`graphemePhonemes`).
+ */
 export function wordPhonemes(word: string, lookup: Lookup, dialect: Dialect): WordPhonemes {
   const d = direct(word, lookup)
   if (d) return { word, phonemes: d, via: 'lexicon' }
@@ -152,6 +275,8 @@ export function wordPhonemes(word: string, lookup: Lookup, dialect: Dialect): Wo
     if (m) return { word, phonemes: m, via: 'morph' }
     const c = compound(word, lookup)
     if (c) return { word, phonemes: c, via: 'compound' }
+    const g = graphemePhonemes(word, dialect)
+    if (g) return { word, phonemes: g, via: 'graphemes' }
   }
   return { word, phonemes: spellLetters(word, dialect), via: 'spelled' }
 }

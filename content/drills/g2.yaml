@@ -40,7 +40,7 @@
   prompt: >-
     Du fliegst mit Flight Following. Der Lotse sagt: „{callsign|spoken}, squawk ident.“ Was tust du?
   options:
-    - Die Ident-Taste (im Militärflugzeug oft I/P) drücken – der Code bleibt, wie er ist.
+    - Die Ident-Taste (oft I/P) drücken, Code unverändert.
     - Den Notfallcode 7700 einstellen, bis der Lotse dich gefunden hat.
     - „ident“ ins Mikrofon sagen und dazu deine Position und Höhe melden.
     - Den Transponder kurz auf standby und wieder zurück schalten.
@@ -71,7 +71,7 @@
     - Etwas links von der Nase – 12 Uhr meint deinen Weg über Grund.
     - Etwas rechts von der Nase – der Wind schiebt ihn dorthin.
     - Genau vor der Nase – 12 Uhr ist immer die Nase.
-    - Gar nicht, 12-Uhr-Meldungen sind ohne Kurs nicht zu gebrauchen.
+    - Gar nicht – ohne Kurs ist die Uhrzeit nicht zu gebrauchen.
   answer: 0
   explain: >-
     Das Radar sieht, wohin du dich über Grund bewegst, nicht, wohin die Nase zeigt. Mit Vorhaltewinkel nach rechts liegt
@@ -82,15 +82,15 @@
   prompt: >-
     Ein Lotse hat dir eben Verkehr gemeldet. Jetzt siehst du das Flugzeug. Was sagst du ihm?
   options:
-    - "„traffic in sight“ mit deinem Rufzeichen"
-    - "„tally“ mit deinem Rufzeichen"
-    - "„contact“ mit deinem Rufzeichen"
-    - "„roger“ mit deinem Rufzeichen"
+    - „traffic in sight“ mit deinem Rufzeichen
+    - „tally“ mit deinem Rufzeichen
+    - „negative contact“ mit deinem Rufzeichen
+    - „roger“ mit deinem Rufzeichen
   answer: 0
   explain: >-
-    Bei der Flugsicherung heißt es „traffic in sight“, siehst du ihn nicht, „negative contact“ (FAA Pilot/Controller
-    Glossary). „tally“ ist Brevity im Einsatz: ein Gegner oder ein Ziel in Sicht. „contact“ meint ein Radarziel, und
-    „roger“ sagt nur, dass du die Meldung gehört hast – nicht, ob du ihn siehst.
+    Bei der Flugsicherung heißt es „traffic in sight“; „negative contact“ sagst du, wenn du ihn **nicht** siehst (FAA
+    Pilot/Controller Glossary). „tally“ ist Brevity im Einsatz: ein Gegner oder ein Ziel in Sicht. „roger“ sagt nur,
+    dass du die Meldung gehört hast – nicht, ob du ihn siehst.
 
 - id: g2-flight-following-negative
   type: input
@@ -143,12 +143,26 @@
     Weiter rausschauen (FAA Pilot/Controller Glossary).
 
 # ------------------------------------------------------------ g2-ankunft
+- id: g2-ankunft-atis-form
+  type: form
+  call: g2-arrival-atis
+  prompt: Du hörst die ATIS des Zielplatzes. Schreib die vier Werte mit, die du für die Ankunft aufs Kneeboard notierst.
+  fields:
+    - { label: Kennbuchstabe, accept: ["{info}", "{info.letter}"], placeholder: Buchstabe oder Wort }
+    - { label: Landebahn, accept: ["{wx.runway}"], placeholder: Bahn eintippen … }
+    - { label: Wind, accept: ["{wx.wind}", "{wx.wind|spoken}", "{wx.windShort}"], placeholder: "Richtung at Stärke oder Richtung/Stärke" }
+    - { label: "Luftdruck ({wx.pressure.unit})", accept: ["{wx.pressure}", "{wx.pressure|spoken}"], placeholder: Zahl eintippen … }
+  explain: >-
+    Kennung {info}, Landebahn {wx.runway}, Wind {wx.wind}, {wx.pressure.word} {wx.pressure} ({wx.pressure.unit}). Den
+    Buchstaben nennst du beim Tower, den Luftdruck stellst du vor dem Sinkflug ein. Die Landebahn passt zum Wind –
+    gelandet wird gegen den Wind.
+
 - id: g2-ankunft-build-initial
   type: build
   call: g2-arrival-initial
   transmission: 0
   situation: >-
-    Du bist rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft** und willst dort landen. Die ATIS-Ausgabe **{info}**
+    Du bist rund **{nm} NM {dir.lich}** von {dest.name} auf **{alt} ft** und willst dort landen. Die ATIS-Ausgabe **{info}**
     hast du gehört. Den Tower hast du eingestellt.
   prompt: Melde dich beim Tower.
   distractors:
@@ -224,7 +238,7 @@
     Kurzer Endanflug in {dest.name}: Du hast dich gemeldet, aber noch keine Landefreigabe bekommen. Die Frequenz ist
     gerade frei. Was tust du?
   options:
-    - Kurz beim Tower nachfragen – und durchstarten, wenn die Freigabe nicht rechtzeitig kommt.
+    - Kurz nachfragen – ohne Freigabe durchstarten.
     - Landen – die Piste ist frei, die Freigabe kommt sicher gleich.
     - Landen und danach melden, dass die Freigabe gefehlt hat.
     - Auf die Ground-Frequenz wechseln und dort um die Landefreigabe bitten.
@@ -307,10 +321,10 @@
     Du fliegst auf 1.000 ft über flachem Land, der Zielplatz liegt noch 60 NM vor dir. Die ATIS-Frequenz stimmt, du
     hörst aber nur Rauschen. Was ist los?
   options:
-    - Du bist noch hinter ihrem Funkhorizont – auf 1.000 ft kommt sie erst rund 40 NM vorher herein.
+    - Du bist noch hinter ihrem Funkhorizont – erst rund 40 NM vorher.
     - Die ATIS sendet erst, wenn sich jemand beim Tower gemeldet hat.
     - Dein Funkgerät ist defekt – auf 60 NM muss jede Station zu hören sein.
-    - UHF und VHF tragen grundsätzlich nur 15 NM weit, darum ruft man den Tower erst dort.
+    - UHF und VHF tragen grundsätzlich nur 15 NM weit.
   answer: 0
   explain: >-
     Auf 1.000 ft reicht der Funk rund 40 NM. Warte ein paar Meilen oder steig – dann kommt die ATIS herein. Die 15 NM
@@ -337,7 +351,7 @@
     der Lotse noch gut zu lesen, jetzt rauscht es nur noch, und auf deine Rufe kommt nichts. Was tust du zuerst?
   options:
     - Etwas steigen oder zurück, wo du ihn gut gehört hast, und dort erneut rufen.
-    - Sofort den Code für Funkausfall einstellen und ohne Funk zum Zielplatz fliegen.
+    - Sofort 7600 einstellen und ohne Funk zum Zielplatz fliegen.
     - Lauter ins Mikrofon sprechen und alle paar Sekunden wieder rufen.
     - Reihum alle Frequenzen der Comm Card durchprobieren, bis jemand antwortet.
   answer: 0
@@ -351,11 +365,12 @@
     Hinter einem Bergrücken erreichst du den Tower deines Zielplatzes nicht. Ein anderes Flugzeug fliegt deutlich
     höher über dem Kamm, du hörst es klar auf der Frequenz. Was kann helfen?
   options:
-    - Es bitten, deine Meldung an den Tower weiterzugeben und die Antwort zurückzureichen.
+    - Es bitten, deine Meldung an den Tower weiterzugeben.
     - Den Tower auf der Notfrequenz Guard rufen, weil sie weiter trägt.
     - Den Notfallcode 7700 einstellen, damit der Tower dich auf dem Radar sieht.
     - Ohne Meldung in den Luftraum des Towers einfliegen, weil du es versucht hast.
   answer: 0
   explain: >-
-    Ein Relais: Wer höher fliegt, hört beide Seiten. Guard trägt nicht weiter als jede andere UHF- oder VHF-Frequenz,
-    und ein Notfallcode ist für Notfälle. In den Luftraum eines Towers fliegst du erst mit Zwei-Wege-Funk.
+    Ein Relais: Wer höher fliegt, hört beide Seiten – er gibt deine Meldung weiter und reicht die Antwort zurück. Guard
+    trägt nicht weiter als jede andere UHF- oder VHF-Frequenz, und ein Notfallcode ist für Notfälle. In den Luftraum
+    eines Towers fliegst du erst mit Zwei-Wege-Funk.

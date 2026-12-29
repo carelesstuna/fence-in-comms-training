@@ -1,5 +1,5 @@
 /**
- * Platzrunden-Schema (PatternSketch): Abschnitte der Platzrunde, ihre Lage zur aktiven Piste und die Erklärtexte.
+ * Platzrunden-Schema (PatternSketch): Abschnitte der Platzrunde, ihre Lage zur aktiven Piste und ihre Namen.
  *
  * - Zivile Rechteckrunde (`rect`): upwind, crosswind, downwind, base, final; Einflug unter 45° in die Mitte des
  *   Gegenanflugs (`entry`) und der Anflug von außen (`inbound`). Standard ist die Linksrunde, die Rechtsrunde ist
@@ -7,9 +7,10 @@
  * - Militärische Runde (`overhead`): initial, break, downwind, base (durchgehende Kurve), final; dazu `closed`.
  * - Bodenpositionen in beiden: parking, taxi, holdshort, runway, landed, clear.
  *
- * Alle Texte (Begriffe, Erklärungen, Beispiel-Ansagen, Höhen) stehen gesammelt in PATTERN_TEXT, OVERHEAD_TEXT
- * und PATTERN_ALTITUDE – dort anpassen, nicht in der Komponente. Erklärung und Beispiel gibt es je Stelle zweimal:
- * ohne Tower (`none`, Selbstansagen auf der Platzfrequenz, Standard) und mit Tower (`tower`).
+ * Texte: Erklärungen, Beispiel-Ansagen und Rundenhöhen sind Inhalt (content/sketches/pattern.yaml, im Index unter
+ * `sketches.pattern`); Erklärung und Beispiel gibt es je Stelle zweimal: ohne Tower (`none`, Selbstansagen auf der
+ * Platzfrequenz, Standard) und mit Tower (`tower`). Hier stehen nur die Namen der Stellen (Katalog, Bereich `sketch`)
+ * und die englischen Beschriftungen der Zeichnung.
  *
  * Geometrie: zuerst in einem pistenbezogenen System (u = Startrichtung, s = quer zur Piste, positiv zur Runde
  * hin), dann nach dem Kurs der aktiven Piste gedreht (Norden oben) und in die viewBox eingepasst. Schematisch,
@@ -31,6 +32,8 @@ import {
   type HoldRunway,
 } from './hold-bars'
 import { NOT_FOR_NAVIGATION } from './chart'
+import type { PatternRadio, PatternTexts } from '../content/schema'
+import { t } from '../i18n'
 
 // ---------------------------------------------------------------------------
 // Positionen und Varianten
@@ -111,55 +114,61 @@ export const VARIANT_POSITIONS: Record<PatternVariant, readonly PatternPos[]> = 
 }
 
 // ---------------------------------------------------------------------------
-// Texte – an dieser einen Stelle anpassen
+// Texte: Namen und Beschriftungen hier, Erklärungen, Beispiel-Ansagen und Höhen in content/sketches/pattern.yaml
 // ---------------------------------------------------------------------------
 
 /** Funk am Platz: ohne Tower (Selbstansagen auf der Platzfrequenz, Modul 1) oder mit Tower (Modul 2). */
 export type PatternAtc = 'none' | 'tower'
 export const PATTERN_ATC: readonly PatternAtc[] = ['none', 'tower']
 
-/** Funk an einer Stelle: Erklärung und Beispiel – oder ausdrücklich keins. */
-export interface PatternRadio {
-  /** Erklärung im Kärtchen. */
-  body: string
-  /** Englische Beispiel-Ansage mit Platzhaltern (siehe PATTERN_PLACEHOLDERS). */
-  call?: string
-  /** Wer die Beispiel-Ansage spricht. */
-  by?: 'pilot' | 'atc'
-  /**
-   * Derselbe Funkspruch in den Inhalten (content/calls): Das Kärtchen zeigt ihn mit farbigen, antippbaren Teilen und
-   * ▶, aufgelöst mit Platz, Piste und Seite der Zeichnung (pattern-example.ts). Sein Wortlaut muss zu `call` passen.
-   */
-  exchange?: string
-  /**
-   * Ausdrücklich ohne Funkspruch in den Inhalten (meist Tower und Lotse): Das Kärtchen zeigt `call` als ein Stück mit ▶.
-   * Jedes Beispiel hat entweder `exchange` oder `plain`.
-   */
-  plain?: true
-  /** Ohne Beispiel: Hier funkt niemand – das Kärtchen sagt das statt eines Funkspruchs. */
-  silent?: string
-  /** Kein festgeschriebener Wortlaut, sondern Praxis (Hinweis im Kärtchen). */
-  practice?: boolean
-}
+export type { PatternRadio, PatternTexts }
 
-export interface PatternText {
+/** Name und Lage einer Stelle – für Kärtchen, Lösungstexte und Bildschirmleser. */
+export interface PatternName {
   /** Deutscher Fachbegriff (ICAO). */
   de: string
   /** Englischer Begriff, wie er im Funk fällt. */
   en: string
-  /** Beschriftung im Schema (Großbuchstaben); ohne Angabe en in Großbuchstaben. */
-  label?: string
   /**
    * Neutrale Lagebeschreibung ohne Fachbegriff. Bildschirmleser bekommen sie statt des Namens, wenn die
    * Beschriftung ausgeblendet ist (Übung „Tippe auf …“).
    */
   where: string
-  /** Im Kärtchen die Höhe der Runde (PATTERN_ALTITUDE bzw. Prop altitude) nennen. */
-  alt?: boolean
-  /** Ohne Tower: Selbstansagen auf der Platzfrequenz. */
-  none: PatternRadio
-  /** Mit Tower: Freigaben und Meldungen. */
-  tower: PatternRadio
+}
+
+/**
+ * Englischer Begriff je Stelle und Beschriftung im Schema (Großbuchstaben wie auf einer echten Karte; ohne label der
+ * Begriff in Großbuchstaben). Die Beschriftungen gehen ins Einpassen der Zeichnung ein und stehen deshalb hier.
+ */
+const PATTERN_TERMS: Record<PatternPos, { en: string; label?: string }> = {
+  parking: { en: 'parking', label: 'APRON' },
+  taxi: { en: 'taxi' },
+  holdshort: { en: 'holding short' },
+  runway: { en: 'lined up' },
+  upwind: { en: 'upwind' },
+  crosswind: { en: 'crosswind' },
+  downwind: { en: 'downwind' },
+  base: { en: 'base' },
+  final: { en: 'final' },
+  landed: { en: 'rollout' },
+  clear: { en: 'clear of the runway' },
+  entry: { en: '45° entry', label: 'ENTRY 45°' },
+  inbound: { en: 'inbound' },
+  initial: { en: 'initial' },
+  break: { en: 'break' },
+  closed: { en: 'closed' },
+}
+
+/** Name und Lage einer Stelle in einer Variante (in der Overhead-Runde ist der Queranflug ein Halbkreis). */
+export function patternText(pos: PatternPos, variant: PatternVariant = 'rect'): PatternName {
+  return {
+    de: t(`sketch.pattern.name.${pos}`),
+    en: PATTERN_TERMS[pos].en,
+    where:
+      variant === 'overhead' && pos === 'base'
+        ? t('sketch.pattern.where.baseOverhead')
+        : t(`sketch.pattern.where.${pos}`),
+  }
 }
 
 /**
@@ -181,7 +190,7 @@ export const PATTERN_PLACEHOLDERS = [
 
 /**
  * Zeile unter dem Schema: Art der Runde, Piste und Hinweis „schematisch“ – englisch wie auf einer echten Karte
- * („LEFT TRAFFIC · RWY 25 · SCHEMATIC · NOT FOR NAVIGATION“). Die Erklärzeilen (PATTERN_ALTITUDE, Kärtchen) bleiben
+ * („LEFT TRAFFIC · RWY 25 · SCHEMATIC · NOT FOR NAVIGATION“). Die Erklärzeilen (Rundenhöhe, Kärtchen) bleiben
  * deutsch.
  */
 export function patternCaption(variant: PatternVariant, side: PatternSide, runway: string): string {
@@ -190,359 +199,29 @@ export function patternCaption(variant: PatternVariant, side: PatternSide, runwa
   return `${kind} · RWY ${runway} · ${NOT_FOR_NAVIGATION}`
 }
 
-/** Höhe der Runde je Variante (Text im Schema und im Kärtchen). */
-export const PATTERN_ALTITUDE: Record<PatternVariant, string> = {
-  // FAA AIM 4-3-3: Propeller 1.000 ft, Jets/Turbinen mindestens 1.500 ft; Overhead mindestens 500 ft darüber
-  rect: 'Rundenhöhe 1.000 ft über Grund, Jets mind. 1.500 ft',
-  overhead: 'Rundenhöhe mind. 2.000 ft über Grund',
-}
-
 /**
- * Selbstansagen ohne Tower: Aufbau der Funksprüche in content/calls/g1.yaml und m3-ohne-atc.yaml – Platz und
- * „Traffic“, Rufzeichen, Position und Absicht, Platz; Pisten mit Nummer, kein Komma vor „runway“ hinter der Position.
- * Für die Overhead-Runde ohne Tower gibt es keinen festgeschriebenen Wortlaut (practice).
+ * Erklärung und Beispiel einer Stelle je nach Funk am Platz (ohne oder mit Tower) aus content/sketches/pattern.yaml;
+ * in der Overhead-Runde gilt deren Abweichung, wo es eine gibt.
  */
-export const PATTERN_TEXT: Record<PatternPos, PatternText> = {
-  parking: {
-    de: 'Abstellplatz',
-    en: 'parking',
-    label: 'APRON',
-    where: 'Abstellfläche neben der Piste',
-    none: {
-      body: 'Auf dem Vorfeld: Platzfrequenz einstellen und erst einmal mithören, wer schon in der Runde ist. Bevor du losrollst, sagst du an, wo du stehst und zu welcher Piste du rollst – du fragst nicht, du informierst.',
-      call: '{af} Traffic, {callsign}, on the ramp, taxiing to runway {runway}, {af}',
-      by: 'pilot',
-      exchange: 'm3-traffic-taxi',
-    },
-    tower: {
-      body: 'Auf dem Vorfeld beginnt die Funkkette: erst die ATIS hören, dann bei Ground die Rollfreigabe holen – mit der ATIS-Kennung und dem, was du vorhast.',
-      call: '{af} Ground, {callsign}, at the ramp, ready to taxi, closed traffic, with information {atis}.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  taxi: {
-    de: 'Rollen',
-    en: 'taxi',
-    where: 'Rollweg parallel zur Piste',
-    none: {
-      body: 'Auf dem Rollweg zur Piste. Die Piste wählst du selbst: die, die am besten gegen den Wind liegt, und dieselbe wie der Verkehr, der schon da ist.',
-      silent:
-        'Keine Ansage – „taxiing to runway …“ kam schon vor dem Losrollen. Jetzt hörst du mit, wer im Anflug ist.',
-    },
-    tower: {
-      body: 'Auf dem Rollweg zur Piste – genau den Weg, den Ground vorgegeben hat. Die Rollfreigabe liest du zurück, vor allem jede Anweisung, vor einer Piste zu halten.',
-      call: 'Taxi to runway {runway}, {callsign}.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  holdshort: {
-    de: 'Rollhalt vor der Piste',
-    en: 'holding short',
-    where: 'Haltelinie vor dem Pistenanfang',
-    none: {
-      body: 'Am Rollhalt schaust du in den Endanflug, auch aus der Gegenrichtung – nicht jeder funkt. Ist alles frei, sagst du den Start an und rollst auf.',
-      call: '{af} Traffic, {callsign}, departing runway {runway}, remaining in the pattern, {af}',
-      by: 'pilot',
-      exchange: 'g1-traffic-remain',
-    },
-    tower: {
-      body: 'An der Haltelinie ist Schluss – auf die Piste nur mit Freigabe. Hier wechselst du zum Tower und meldest dich abflugbereit.',
-      call: '{af} Tower, {callsign}, holding short runway {runway}, ready for departure.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  runway: {
-    de: 'Startposition',
-    en: 'lined up',
-    where: 'Pistenanfang, auf der Mittellinie',
-    none: {
-      body: 'Aufgerollt am Pistenanfang. Eine Startfreigabe gibt es ohne Tower nicht: Frei ist die Piste, wenn du dich selbst davon überzeugt hast. Halte dich nicht lange auf ihr auf.',
-      silent: 'Keine Ansage – den Start hast du schon am Rollhalt angesagt.',
-    },
-    tower: {
-      body: 'Aufgerollt am Pistenanfang. Die Startfreigabe liest du immer mit der Pistennummer zurück – so fällt eine verwechselte Piste sofort auf.',
-      call: 'Runway {runway}, cleared for takeoff, {callsign}.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  upwind: {
-    de: 'Abflug',
-    en: 'upwind',
-    where: 'hinter dem Pistenende, in Startrichtung',
-    none: {
-      body: 'Nach dem Start geradeaus in Pistenrichtung weitersteigen. Gedreht wird erst hinter dem Pistenende, kurz bevor du die Rundenhöhe erreichst. Nach dem Durchstarten bist du ebenfalls hier – das Durchstarten sagst du an („going around“).',
-      silent:
-        'Keine Ansage – wer mithört, weiß aus deiner Startansage, dass du in der Runde bleibst.',
-    },
-    tower: {
-      body: 'Nach dem Start geradeaus in Pistenrichtung weitersteigen. Gedreht wird erst hinter dem Pistenende, kurz bevor du die Rundenhöhe erreichst. Nach dem Durchstarten bist du ebenfalls hier.',
-      call: '{callsign}, make {side} closed traffic, report midfield downwind.',
-      by: 'atc',
-      plain: true,
-    },
-  },
-  crosswind: {
-    de: 'Querabflug',
-    en: 'crosswind',
-    where: 'quer zur Piste, hinter dem Pistenende',
-    alt: true,
-    none: {
-      body: 'Die erste Kurve – bei der Linksrunde nach links, bei der Rechtsrunde nach rechts – führt quer zur Piste. Du steigst auf Rundenhöhe und schaust nach Verkehr, der von außen in den Gegenanflug einfliegt.',
-      silent: 'Keine Ansage – die nächste kommt im Gegenanflug.',
-    },
-    tower: {
-      body: 'Die erste Kurve – bei der Linksrunde nach links, bei der Rechtsrunde nach rechts – führt quer zur Piste. Du steigst auf Rundenhöhe. Melden musst du dich hier meist nicht, außer der Tower fragt nach.',
-      call: '{af} Tower, {callsign}, {side} crosswind, runway {runway}.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  downwind: {
-    de: 'Gegenanflug',
-    en: 'downwind',
-    where: 'parallel zur Piste, entgegen der Landerichtung',
-    alt: true,
-    none: {
-      body: 'Parallel zur Piste, entgegen der Landerichtung, in Rundenhöhe. Hier sagst du an, wo du bist und was du am Ende der Runde vorhast: touch-and-go oder full stop. Dann die Landecheckliste.',
-      call: '{af} Traffic, {callsign}, {side} downwind runway {runway}, touch-and-go, {af}',
-      by: 'pilot',
-      exchange: 'g1-traffic-downwind',
-    },
-    tower: {
-      body: 'Parallel zur Piste, entgegen der Landerichtung, in Rundenhöhe. Der übliche Meldepunkt ist die Mitte des Gegenanflugs („midfield downwind“). Hier gehst du die Landecheckliste durch.',
-      call: '{af} Tower, {callsign}, midfield {side} downwind, runway {runway}, full stop.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  base: {
-    de: 'Queranflug',
-    en: 'base',
-    where: 'quer zur Piste, vor dem Pistenanfang',
-    none: {
-      body: 'Quer zur Piste, zurück zur verlängerten Pistenachse; du sinkst bereits. Wer am Rollhalt wartet, hört jetzt: Gleich kommt jemand in den Endanflug. Faustregel: in den Queranflug drehen, wenn die Pistenschwelle etwa 45° hinter dir liegt.',
-      call: '{af} Traffic, {callsign}, {side} base runway {runway}, {af}',
-      by: 'pilot',
-      exchange: 'g1-traffic-base',
-    },
-    tower: {
-      body: 'Quer zur Piste, zurück zur verlängerten Pistenachse; du sinkst bereits. Faustregel: in den Queranflug drehen, wenn die Pistenschwelle etwa 45° hinter dir liegt.',
-      call: '{af} Tower, {callsign}, {side} base, runway {runway}.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  final: {
-    de: 'Endanflug',
-    en: 'final',
-    where: 'verlängerte Pistenachse vor der Schwelle',
-    none: {
-      body: 'Auf der verlängerten Pistenachse bis zur Landung. Ob gelandet wird, entscheidest du selbst: Ist die Piste nicht frei, startest du durch und sagst es an.',
-      call: '{af} Traffic, {callsign}, final runway {runway}, full stop, {af}',
-      by: 'pilot',
-      exchange: 'g1-traffic-final',
-    },
-    tower: {
-      body: 'Auf der verlängerten Pistenachse bis zur Landung. Ohne Landefreigabe wird nicht gelandet – kommt sie nicht rechtzeitig, startest du durch.',
-      call: '{callsign}, runway {runway}, cleared to land.',
-      by: 'atc',
-      plain: true,
-    },
-  },
-  landed: {
-    de: 'Ausrollen',
-    en: 'rollout',
-    where: 'auf der Piste, hinter der Schwelle',
-    none: {
-      body: 'Gelandet und am Ausrollen. Verlass die Piste zügig – hinter dir kann schon jemand im Endanflug sein.',
-      silent:
-        'Keine Ansage, solange du auf der Piste bist – die nächste kommt, wenn du sie verlassen hast.',
-    },
-    tower: {
-      body: 'Gelandet und am Ausrollen. Der Tower sagt dir, wo du die Piste verlässt und wann du zu Ground wechselst.',
-      call: '{callsign}, turn {apronSide} next taxiway, contact Ground.',
-      by: 'atc',
-      plain: true,
-    },
-  },
-  clear: {
-    de: 'Piste verlassen',
-    en: 'clear of the runway',
-    where: 'Abrollweg neben der Piste',
-    none: {
-      body: 'Erst hinter der Haltelinie des Rollwegs ist die Piste frei – dann sagst du es an. Wer am Rollhalt wartet, weiß jetzt, dass er aufrollen kann.',
-      call: '{af} Traffic, {callsign}, clear of runway {runway}, {af}',
-      by: 'pilot',
-      exchange: 'g1-traffic-clear',
-    },
-    tower: {
-      body: 'Erst hinter der Haltelinie des Abrollwegs bist du von der Piste herunter. Dann meldest du dich bei Ground und rollst zum Abstellplatz.',
-      call: '{af} Ground, {callsign}, clear of runway {runway}, request taxi to parking.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  entry: {
-    de: 'Einflug in die Platzrunde',
-    en: '45° entry',
-    label: 'ENTRY 45°',
-    where: 'schräger Pfeil von außen auf die Runde zu',
-    alt: true,
-    none: {
-      body: 'Von außen unter 45° auf die Mitte des Gegenanflugs zu, schon in Rundenhöhe. So siehst du den Verkehr in der Runde, bevor du dich einreihst. Beim Einflug sagst du dich an.',
-      call: '{af} Traffic, {callsign}, entering {side} downwind runway {runway}, full stop, {af}',
-      by: 'pilot',
-      exchange: 'g1-traffic-entering',
-    },
-    tower: {
-      body: 'Von außen unter 45° auf die Mitte des Gegenanflugs zu, schon in Rundenhöhe. So siehst du den Verkehr in der Runde, bevor du dich einreihst.',
-      call: '{af} Tower, {callsign}, entering {side} downwind, runway {runway}.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  inbound: {
-    de: 'Anflug zum Platz',
-    en: 'inbound',
-    where: 'langer Pfeil vom Rand',
-    none: {
-      body: 'Rund 10 NM vor dem Platz hörst du die Platzfrequenz und sagst dich an: wo du bist, wie hoch und was du vorhast. Auf Rundenhöhe sinkst du weit außerhalb der Runde.',
-      call: '{af} Traffic, {callsign}, ten miles {from}, {alt}, descending, landing {af}',
-      by: 'pilot',
-      exchange: 'g1-traffic-inbound',
-    },
-    tower: {
-      body: 'Rund 10 NM vor dem Platz meldest du dich beim Tower: wer du bist, wo du bist, was du vorhast und welche ATIS du gehört hast.',
-      call: '{af} Tower, {callsign}, ten miles {from}, inbound for landing with information {atis}.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  initial: {
-    de: 'Initial',
-    en: 'initial',
-    where: 'verlängerte Pistenachse weit vor der Schwelle',
-    alt: true,
-    none: {
-      body: 'Militärische Runde: Anflug auf der verlängerten Pistenachse in Landerichtung, mehrere NM vor dem Platz, schneller und höher als ein normaler Endanflug. Zehn Meilen vorher hast du dich mit „overhead runway …, full stop“ angesagt, jetzt folgt das Initial.',
-      call: '{af} Traffic, {callsign}, initial runway {runway}, {af}',
-      by: 'pilot',
-      exchange: 'g1-overhead-initial',
-      practice: true,
-    },
-    tower: {
-      body: 'Militärische Runde: Anflug auf der verlängerten Pistenachse in Landerichtung, mehrere NM vor dem Platz, schneller und höher als ein normaler Endanflug. Hier meldest du dich beim Tower.',
-      call: '{af} Tower, {callsign}, initial, runway {runway}, full stop.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  break: {
-    de: 'Break',
-    en: 'break',
-    where: 'Halbkreis über der Piste',
-    alt: true,
-    none: {
-      body: 'Über der Piste drehst du in einer engen Kurve in den Gegenanflug und baust dabei Geschwindigkeit ab. Ein Schwarm bricht nacheinander mit ein paar Sekunden Abstand.',
-      silent:
-        'Allein keine Ansage – das Initial hat schon gesagt, was kommt. Im Flight sagt man den Break oft auf der eigenen Frequenz an („Lead, in the break“, „Two, in the break“) – Praxis, kein fester Wortlaut.',
-    },
-    tower: {
-      body: 'Über der Piste drehst du in einer engen Kurve in den Gegenanflug und baust dabei Geschwindigkeit ab. Ein Schwarm bricht nacheinander mit ein paar Sekunden Abstand – so entsteht der Abstand für die Landung.',
-      call: '{callsign}, break at midfield.',
-      by: 'atc',
-      plain: true,
-    },
-  },
-  closed: {
-    de: 'Closed',
-    en: 'closed',
-    where: 'Halbkreis hinter dem Pistenende',
-    alt: true,
-    none: {
-      body: 'Statt nach dem Aufsetzen oder Durchstarten geradeaus weiterzufliegen, ziehst du hoch und drehst direkt in den Gegenanflug. Wer in der Runde ist, soll wissen, dass du gleich wieder im Gegenanflug bist.',
-      call: '{af} Traffic, {callsign}, closed runway {runway}, {af}',
-      by: 'pilot',
-      plain: true,
-      practice: true,
-    },
-    tower: {
-      body: 'Statt nach dem Durchstarten oder Aufsetzen geradeaus weiterzufliegen, ziehst du hoch und drehst direkt in den Gegenanflug – nur mit Freigabe des Towers.',
-      call: '{af} Tower, {callsign}, request closed.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-}
-
-/** Abweichungen der militärischen Runde (overhead) von PATTERN_TEXT; none/tower ersetzen den ganzen Eintrag. */
-export const OVERHEAD_TEXT: Partial<Record<PatternPos, Partial<PatternText>>> = {
-  downwind: {
-    none: {
-      body: 'Nach dem Break im Gegenanflug: Fahrwerk und Klappen raus, Geschwindigkeit für die Landung.',
-      silent: 'Keine Ansage – die nächste kommt beim Eindrehen in die Base („gear down“).',
-    },
-    tower: {
-      body: 'Nach dem Break im Gegenanflug: Fahrwerk und Klappen raus, Geschwindigkeit für die Landung. Gemeldet wird hier meist nichts – der Tower gibt dir die Reihenfolge.',
-      call: '{callsign}, number two, follow traffic on base.',
-      by: 'atc',
-      plain: true,
-    },
-  },
-  base: {
-    where: 'Halbkreis vor dem Pistenanfang',
-    none: {
-      body: 'Keine gerade Strecke: Aus dem Gegenanflug drehst du in einer durchgehenden Kurve auf den Endanflug und sinkst dabei. Beim Eindrehen sagst du dich an – jedes Flugzeug einzeln, mit „gear down“.',
-      call: '{af} Traffic, {callsign}, base, gear down, full stop, {af}',
-      by: 'pilot',
-      exchange: 'g1-overhead-base',
-      practice: true,
-    },
-    tower: {
-      body: 'Keine gerade Strecke: Aus dem Gegenanflug drehst du in einer durchgehenden Kurve auf den Endanflug und sinkst dabei. Vor der Kurve meldest du das ausgefahrene Fahrwerk.',
-      call: '{callsign}, base, gear down, full stop.',
-      by: 'pilot',
-      plain: true,
-    },
-  },
-  final: {
-    none: {
-      body: 'Kurzer Endanflug direkt aus der Kurve. Ist die Piste nicht frei, startest du durch und sagst es an.',
-      silent: 'Keine weitere Ansage – „base, gear down, full stop“ hat schon alles gesagt.',
-    },
-    tower: {
-      body: 'Kurzer Endanflug direkt aus der Kurve. Ohne Landefreigabe keine Landung – sonst durchstarten.',
-      call: '{callsign}, runway {runway}, cleared to land.',
-      by: 'atc',
-      plain: true,
-    },
-  },
-}
-
-/** Texte einer Position in einer Variante. */
-export function patternText(pos: PatternPos, variant: PatternVariant = 'rect'): PatternText {
-  return variant === 'overhead'
-    ? { ...PATTERN_TEXT[pos], ...OVERHEAD_TEXT[pos] }
-    : PATTERN_TEXT[pos]
-}
-
-/** Erklärung und Beispiel einer Position je nach Funk am Platz (ohne oder mit Tower). */
 export function patternRadio(
+  texts: PatternTexts,
   pos: PatternPos,
   variant: PatternVariant = 'rect',
   atc: PatternAtc = 'none',
 ): PatternRadio {
-  return patternText(pos, variant)[atc]
+  const overhead = variant === 'overhead' ? texts.overhead[pos]?.[atc] : undefined
+  return overhead ?? texts.positions[pos][atc]
 }
 
-/** Beschriftung im Schema. */
-export function patternLabel(pos: PatternPos, variant: PatternVariant = 'rect'): string {
-  const t = patternText(pos, variant)
-  return t.label ?? t.en.toUpperCase()
+/** Nennt das Kärtchen an dieser Stelle die Höhe der Runde? */
+export function patternShowsAltitude(texts: PatternTexts, pos: PatternPos): boolean {
+  return texts.positions[pos].alt === true
+}
+
+/** Beschriftung im Schema (englisch). */
+export function patternLabel(pos: PatternPos): string {
+  const term = PATTERN_TERMS[pos]
+  return term.label ?? term.en.toUpperCase()
 }
 
 /** Werte für die Platzhalter: Text oder ein aufgelöster Wert mit Textform. */
@@ -795,7 +474,11 @@ function groundSpots(
       dir: l(0, 1),
       label: { at: l(c, -36 - a), n: l(0, -1) },
     },
-    taxi: { pts: [l(c - 4, TAXI_LINE), l(T + 5, TAXI_LINE)], plane: l(g.taxi, TAXI_LINE), dir: l(-1, 0) },
+    taxi: {
+      pts: [l(c - 4, TAXI_LINE), l(T + 5, TAXI_LINE)],
+      plane: l(g.taxi, TAXI_LINE),
+      dir: l(-1, 0),
+    },
     // Vor der Haltelinie: Das Flugzeug steht mit der Nase vor dem Balken (holds, departure)
     holdshort: { pts: [l(T, -14), l(T, -8)], plane: l(T, -11), dir: l(0, 1) },
     runway: { pts: [l(-R, 0), l(-R + 14, 0)], plane: l(-R + 5, 0), dir: l(1, 0) },
@@ -1374,7 +1057,8 @@ function crossesRoute(
 function polylineDistance(pts: readonly Pt[], r: HoldRunway): number {
   if (pts.length === 1) return segmentDistanceToRunway(pts[0], pts[0], r)
   let min = Infinity
-  for (let i = 1; i < pts.length; i++) min = Math.min(min, segmentDistanceToRunway(pts[i - 1], pts[i], r))
+  for (let i = 1; i < pts.length; i++)
+    min = Math.min(min, segmentDistanceToRunway(pts[i - 1], pts[i], r))
   return min
 }
 
@@ -1421,7 +1105,9 @@ function crowding(layout: PatternLayout): number {
       for (const end of [r.a, r.b]) {
         const near = pts
           .slice(1)
-          .some((p, i) => distanceToRunway(end, { a: pts[i], b: p, half: TAXI_HALF }) < RUNWAY_END_GAP)
+          .some(
+            (p, i) => distanceToRunway(end, { a: pts[i], b: p, half: TAXI_HALF }) < RUNWAY_END_GAP,
+          )
         if (near) score += 40
       }
     }
@@ -1527,7 +1213,7 @@ function buildLayout(
       labelSpecs.push({
         at: world(label.at),
         n: unit(label.n),
-        text: patternLabel(pos, variant),
+        text: patternLabel(pos),
         size: pos === 'parking' ? FONT.apron : FONT.leg,
         gap: pos === 'parking' ? GAP.apron : GAP.leg,
         key: pos,

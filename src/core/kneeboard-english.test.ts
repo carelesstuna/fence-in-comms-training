@@ -15,10 +15,17 @@ import { BullseyeSketch } from '../components/BullseyeSketch'
 import { Chart } from '../components/Chart'
 import { PatternSketch } from '../components/PatternSketch'
 import { buildChart, chartFooter, FREQ_LABELS, NOT_FOR_NAVIGATION } from './charts/chart'
-import { PATTERN_VARIANTS, patternCaption, patternLabel, patternLayout, VARIANT_POSITIONS } from './charts/pattern'
+import {
+  PATTERN_VARIANTS,
+  patternCaption,
+  patternLabel,
+  patternLayout,
+  VARIANT_POSITIONS,
+} from './charts/pattern'
 import { buildSampleDoc, SAMPLE_DOCS } from './docs/sample'
 import { resolveScenario } from './drills/resolve'
 import { createRng } from './random/rng'
+import { pickContent as pick } from './content/test-files'
 import { stripTags } from './test-html'
 
 const index = contentResult.index!
@@ -77,8 +84,10 @@ const plain = (html: string) =>
     .replace(/&amp;/g, '&')
 
 /** Alle Texte, die in einer SVG-Zeichnung stehen (<text>), in Reihenfolge. */
-const svgTexts = (html: string) => [...html.matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)].map((m) => plain(m[1]))
-const figcaption = (html: string) => plain(/<figcaption\b[^>]*>(.*?)<\/figcaption>/s.exec(html)?.[1] ?? '')
+const svgTexts = (html: string) =>
+  [...html.matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)].map((m) => plain(m[1]))
+const figcaption = (html: string) =>
+  plain(/<figcaption\b[^>]*>(.*?)<\/figcaption>/s.exec(html)?.[1] ?? '')
 
 /** Deutsch in einem Kartentext? Liefert das verdächtige Wort oder null. */
 function germanIn(text: string): string | null {
@@ -180,14 +189,21 @@ describe('Kneeboard englisch: Szenarien', () => {
 })
 
 describe('Kneeboard englisch: Musterdokumente (::muster)', () => {
-  const sampleEnv = (seed: string, aircraft: string[] = []) => ({ ...env(seed), sims: [], aircraft })
+  const sampleEnv = (seed: string, aircraft: string[] = []) => ({
+    ...env(seed),
+    sims: [],
+    aircraft,
+  })
 
   for (const kind of SAMPLE_DOCS) {
     it(`${kind}: Kopf, Art, Labels und Werte ohne Deutsch (Erklärungen ausgenommen)`, () => {
       // Mit und ohne Flugzeuge im Profil: Auftrag (Frag) und Betankungsart (Tanker) hängen davon ab
       for (const aircraft of [[], ['fa18'], ['f16', 'a10']]) {
         for (let i = 0; i < 20; i++) {
-          const d = buildSampleDoc(kind, sampleEnv(`kb-en-${kind}-${aircraft.join('+')}-${i}`, aircraft))
+          const d = buildSampleDoc(
+            kind,
+            sampleEnv(`kb-en-${kind}-${aircraft.join('+')}-${i}`, aircraft),
+          )
           const texts = [
             d.header,
             d.tag,
@@ -196,7 +212,10 @@ describe('Kneeboard englisch: Musterdokumente (::muster)', () => {
           ]
           for (const t of texts) expect(germanIn(t), `${kind}: „${t}“`).toBeNull()
           // Englisches Zahlenformat: kein Dezimalkomma (4,5) und kein Tausenderpunkt (1.000 ft); 251.725 ist eine Frequenz
-          for (const r of d.rows) expect(r.value, `${kind} ${r.label}`).not.toMatch(/\d,\d(?!\d{2})|\d\.\d{3}\s*(ft|lb)\b/)
+          for (const r of d.rows)
+            expect(r.value, `${kind} ${r.label}`).not.toMatch(
+              /\d,\d(?!\d{2})|\d\.\d{3}\s*(ft|lb)\b/,
+            )
         }
       }
     })
@@ -205,13 +224,16 @@ describe('Kneeboard englisch: Musterdokumente (::muster)', () => {
   it('die Erklärungen je Zeile und der Titel (Bildunterschrift) bleiben deutsch', () => {
     for (const kind of SAMPLE_DOCS) {
       const d = buildSampleDoc(kind, sampleEnv(`kb-en-hint-${kind}`))
-      if (d.rows.length > 0) expect(germanIn(d.rows.map((r) => r.hint ?? '').join(' ')), kind).not.toBeNull()
+      if (d.rows.length > 0)
+        expect(germanIn(d.rows.map((r) => r.hint ?? '').join(' ')), kind).not.toBeNull()
     }
     expect(germanIn(buildSampleDoc('frag', sampleEnv('kb-en-title')).title)).not.toBeNull()
   })
 
   it('Art oben rechts auf der Karte: englischer Kurzname', () => {
-    const tags = Object.fromEntries(SAMPLE_DOCS.map((k) => [k, buildSampleDoc(k, sampleEnv(`kb-en-tag-${k}`)).tag]))
+    const tags = Object.fromEntries(
+      SAMPLE_DOCS.map((k) => [k, buildSampleDoc(k, sampleEnv(`kb-en-tag-${k}`)).tag]),
+    )
     expect(tags).toEqual({
       frag: 'Frag – ATO line',
       commcard: 'Comm Card',
@@ -228,7 +250,10 @@ describe('Karten englisch: Platz- und Anflugkarte', () => {
       for (const kind of ['airport', 'approach'] as const) {
         for (const freqSource of ['sim', 'real'] as const) {
           for (let i = 0; i < 3; i++) {
-            const data = buildChart(kind, a, { rng: createRng(`kb-en-chart-${a.id}-${i}`), freqSource })
+            const data = buildChart(kind, a, {
+              rng: createRng(`kb-en-chart-${a.id}-${i}`),
+              freqSource,
+            })
             const html = renderToStaticMarkup(createElement(Chart, { data }))
             const texts = svgTexts(html)
             const tag = `${a.id} ${kind} ${freqSource}`
@@ -236,7 +261,8 @@ describe('Karten englisch: Platz- und Anflugkarte', () => {
             // Zusammen geprüft: Der Fehlanflugtext steht umbrochen auf mehreren Zeilen, Platznamen darin bleiben ganz
             const all = texts.join(' ')
             expect(germanIn(all), `${tag}: ${all}`).toBeNull()
-            expect(texts, tag).toContain(chartFooter(freqSource))
+            // Anflugkarten nennen in der Fußzeile auch die Herkunft der Anflugwerte
+            expect(texts, tag).toContain(chartFooter(freqSource, data.approach?.origin))
             if (kind === 'approach') {
               expect(germanIn(data.approach!.missedText), tag).toBeNull()
               expect(germanIn(data.approach!.navaid), tag).toBeNull()
@@ -255,7 +281,10 @@ describe('Karten englisch: Platz- und Anflugkarte', () => {
 
   it('der Hinweis „Platzhöhe fehlt“ unter der Karte bleibt deutsch (Erklärung, nicht Teil der Karte)', () => {
     const a = index.airfields[0]
-    const data = { ...buildChart('airport', a, { rng: createRng('kb-en-noelev') }), elevationFt: undefined }
+    const data = {
+      ...buildChart('airport', a, { rng: createRng('kb-en-noelev') }),
+      elevationFt: undefined,
+    }
     const html = renderToStaticMarkup(createElement(Chart, { data }))
     expect(html).toContain('Platzhöhe fehlt')
     expect(svgTexts(html).join(' ')).toContain('ELEV —')
@@ -268,7 +297,9 @@ describe('Skizzen englisch beschriftet, Erklärungen deutsch', () => {
   it('Platzskizze: Beschriftung und Hinweiszeile englisch', () => {
     for (const a of sample) {
       const html = renderToStaticMarkup(
-        createElement(AirfieldSketch, { sketch: { airfield: a, wind: { dir: 310, speed: 6, text: '310 at 6' } } }),
+        createElement(AirfieldSketch, {
+          sketch: { airfield: a, wind: { dir: 310, speed: 6, text: '310 at 6' } },
+        }),
       )
       const all = svgTexts(html).join(' ')
       expect(germanIn(all), `${a.id}: ${all}`).toBeNull()
@@ -283,19 +314,32 @@ describe('Skizzen englisch beschriftet, Erklärungen deutsch', () => {
         expect(germanIn(caption), caption).toBeNull()
         expect(caption).toContain('RWY 25')
         expect(caption).toContain(NOT_FOR_NAVIGATION)
-        for (const pos of VARIANT_POSITIONS[variant]) expect(germanIn(patternLabel(pos, variant)), pos).toBeNull()
+        for (const pos of VARIANT_POSITIONS[variant])
+          expect(germanIn(patternLabel(pos)), pos).toBeNull()
         const a = sample[0]
-        const html = renderToStaticMarkup(createElement(PatternSketch, { airfield: a, variant, side }))
+        const html = renderToStaticMarkup(
+          createElement(PatternSketch, { airfield: a, variant, side }),
+        )
         const { activeEnd } = patternLayout({ runways: a.runways, side, variant })
         expect(figcaption(html)).toBe(patternCaption(variant, side, activeEnd))
       }
     }
-    expect(patternCaption('rect', 'left', '25')).toBe('LEFT TRAFFIC · RWY 25 · SCHEMATIC · NOT FOR NAVIGATION')
-    expect(patternCaption('overhead', 'right', '08')).toBe('OVERHEAD, RIGHT BREAK · RWY 08 · SCHEMATIC · NOT FOR NAVIGATION')
+    expect(patternCaption('rect', 'left', '25')).toBe(
+      'LEFT TRAFFIC · RWY 25 · SCHEMATIC · NOT FOR NAVIGATION',
+    )
+    expect(patternCaption('overhead', 'right', '08')).toBe(
+      'OVERHEAD, RIGHT BREAK · RWY 08 · SCHEMATIC · NOT FOR NAVIGATION',
+    )
   })
 
   it('Tanker und Träger: Beschriftung in der Skizze englisch, Bildunterschrift deutsch', () => {
-    for (const kind of ['tanker-boom', 'tanker-korb', 'traeger-case1', 'traeger-case3'] as const) {
+    for (const kind of [
+      'tanker-boom',
+      'tanker-korb',
+      'traeger-case1',
+      'traeger-case3',
+      'abfangen',
+    ] as const) {
       const html = renderToStaticMarkup(createElement(BullseyeSketch, { kind }))
       const all = svgTexts(html).join(' ')
       expect(all.length, kind).toBeGreaterThan(0)
@@ -307,10 +351,7 @@ describe('Skizzen englisch beschriftet, Erklärungen deutsch', () => {
 })
 
 describe('Comm-Card-Tabellen in Übungen englisch', () => {
-  const raw = import.meta.glob('/content/drills/*.yaml', { query: '?raw', import: 'default', eager: true }) as Record<
-    string,
-    string
-  >
+  const raw = pick((p) => /^\/content\/drills\/[^/]+\.yaml$/.test(p))
 
   it('Spaltenköpfe von Tabellen mit Kanal oder Frequenz ohne Deutsch', () => {
     let found = 0

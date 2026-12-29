@@ -35,7 +35,7 @@ kneeboard:
     - { label: "AWACS (UHF)", value: "{aw}" }
     - { label: "JTAC", value: "{jtac}" }
     - { label: "JTAC (VHF-FM)", value: "{fm}" }
-    - { label: "Flight", value: "{flightSize}× A-10C" }
+    - { label: "Flight", value: "2× A-10C" }
     - { label: "IP", value: "{cas.ip}" }
     - { label: "Ordnance (flight)", value: "{ord}" }
     - { label: "Playtime", value: "{playtime}" }
@@ -47,7 +47,7 @@ steps:
   - stage: Übergabe
     freq: "{awacs} · {aw}"
     situation: >-
-      Dein Flight ({flightSize}× A-10C) hört den AWACS. Laut Missionsbriefing übernimmt dich gleich ein JTAC am
+      Dein Flight (2× A-10C) hört den AWACS. Laut Missionsbriefing übernimmt dich gleich ein JTAC am
       Boden.
     task: Antworte dem AWACS.
     hear:
@@ -65,8 +65,8 @@ steps:
         speaker: "{callsign}"
         radio: uhf
         segments:
-          - { text: fox mike, role: brevity, critical: true, alt: ["contact {jtac} fox mike", "{jtac} fox mike"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: fox mike, role: brevity, critical: true, alt: ["contact {jtac} fox mike", "{jtac} fox mike", "switching {jtac}", "switching to {jtac}", "switching to {jtac} fox mike", "switching fox mike", "switching to fox mike"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Wie bei der Übergabe in Modul 2: Gerät bestätigen, Rufzeichen. Die Frequenz suchst du dir von der Line-up-Card.
 
@@ -74,7 +74,7 @@ steps:
     tune: { name: "{jtac} (JTAC, VHF-FM)", freq: "{fm}" }
     place: Am IP {cas.ip}
     situation: >-
-      Dein Flight ({flightSize}× A-10C) kreist am IP auf **{cas.hold}.000 Fuß**. Bewaffnung und Playtime stehen auf
+      Dein Flight (2× A-10C) kreist am IP auf **{cas.hold}.000 Fuß**. Bewaffnung und Playtime stehen auf
       deiner Line-up-Card.
     task: Melde dich beim JTAC an.
     you:
@@ -85,9 +85,9 @@ steps:
         radio: fm
         segments:
           - { text: "{jtac}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "{flightSize|spoken} A-10C", role: info, alt: ["{flightSize} A-10C", "{flightSize} A-10"] }
-          - { text: "IP {cas.ip}", role: position }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "two A-10C", role: info, alt: ["2 A-10C", "2 A-10", "two A-10"] }
+          - { text: "IP {cas.ip}", role: position, alt: ["at IP {cas.ip}", "at {cas.ip}"] }
           - { text: "angels {cas.hold|spoken}", role: value, alt: ["angels {cas.hold}"] }
           - { text: "{ord|spoken}", role: info, alt: ["{ord}"] }
           - { text: "playtime {playtime|spoken}", role: value, alt: ["playtime {playtime}"] }
@@ -115,8 +115,8 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign }
-          - { text: ready to copy, role: request }
+          - { text: "{callsign|spoken}", role: callsign, alt: ["{flight|spoken}"] }
+          - { text: ready to copy, role: request, alt: ["ready for situation update", "ready to copy situation update"] }
     reply:
       - speaker: "{jtac}"
         radio: fm
@@ -141,7 +141,7 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Im laufenden Gespräch reicht das Rufzeichen. Merk dir die Mindesthöhe: angels {cas.minAlt} wegen {cas.threat}.
 
@@ -164,11 +164,11 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: ready to copy, role: request, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: ready to copy, role: request, critical: true, alt: ["ready for nine-line", "ready for the nine-line", "ready to copy nine-line"] }
 
   - stage: 9-Line
-    situation: Der 9-Line kommt. Mitschreiben kannst du gleich im Anschluss – das Funk-Log bleibt stehen.
+    situation: Der 9-Line kommt. Hör ihn ganz an – mitgeschrieben wird gleich im Anschluss.
     task: Hör dir den 9-Line an und antworte dem JTAC.
     hear:
       - speaker: "{jtac}"
@@ -198,7 +198,7 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: ready to copy remarks, role: request, critical: true, alt: [ready for remarks, ready to copy] }
     reply:
       - speaker: "{jtac}"
@@ -211,7 +211,7 @@ steps:
           - { text: "time on target {cas.tot|spoken}", role: instruction }
 
   - stage: Mitschrift
-    situation: 9-Line und Remarks sind durch. Alles steht im Funk-Log.
+    situation: 9-Line und Remarks sind durch.
     task: Schreib den 9-Line und die Remarks mit.
     decode: { area: cas }
     explain: >-
@@ -229,7 +229,7 @@ steps:
         radio: fm
         segments:
           - { text: "{jtac}", role: addressee, optional: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "{cas.elev|spoken} feet", role: value, critical: true, alt: ["{cas.elev}", "{cas.elev} feet", "{cas.elev} ft", "elevation {cas.elev}"] }
           - { text: "{cas.grid|spoken}", role: position, critical: true, alt: ["{cas.grid}", "grid {cas.grid}"] }
           - text: "final attack heading {cas.fah.from|spoken} to {cas.fah.to|spoken}"
@@ -276,7 +276,7 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "holding {cas.keyhole|spoken}", role: position, critical: true, alt: ["holding {cas.keyhole}"] }
           - { text: "angels {cas.hold|spoken}", role: value, critical: true, alt: ["angels {cas.hold}"] }
     explain: >-

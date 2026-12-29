@@ -12,11 +12,15 @@ sources:
     url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_1.html
   - title: "ICAO Annex 10, Volume II, 5.3 – Distress and urgency radiotelephony procedures"
 vars:
-  dest: { pool: airfields }
+  # Gestartet bist du an einem anderen Platz derselben Karte – der Comm Plan des Zielplatzes hat darum in BMS die Presets
+  # des Zielplatzes (7/8/9)
+  af: { pool: airfields, neighbor: true }
+  dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
   wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
   cpd: { commplan: true, airfield: dest }
   infod: { letter: true }
-  alt: { number: altitude, range: [3500, 6500], step: 1000, above: { airfield: dest, add: 2000 } }
+  # Reiseflughöhe nach der VFR-Halbkreisregel für den Kurs vom Start- zum Zielplatz
+  alt: { number: altitude, range: [3500, 6500], step: 1000, above: { airfield: dest, add: 2000 }, vfr: { from: af, to: dest } }
   hdg: { number: heading }
   min: { int: [8, 12] }
   nm: { oneOf: [{ text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
@@ -29,18 +33,19 @@ kneeboard:
   stations: [atis, approach, tower, ground]
   airfield: dest
   rows:
-    - { label: Route, value: "VFR to {dest.name}, cruise {alt} ft, flight following" }
+    - { label: Route, value: "{af.name} → {dest.name}, VFR, cruise {alt} ft, flight following" }
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte."
-    bms: "Comm Plan im Briefing bzw. Line-up-Card. Am Zielplatz: UHF-Preset 2 Ground, 3 Tower, 4 Approach, ATIS auf VHF 2."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card – so auch die Comm Card hier. Am Zielplatz UHF-Preset 7 Approach, 8 Tower, 9 Ground, die ATIS auf VHF 7 (2/3/4 gelten am Startplatz)."
     srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
 steps:
   - stage: Anflug
     pos: inbound
     tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}", channel: "{cpd.approach.channel}" }
     situation: >-
-      Departure hat dich eben an Approach von {dest.name} übergeben. Du fliegst auf **{alt} ft**. Gegen den Wind hast du
-      mehr verbraucht als geplant: Der Treibstoff reicht bis zur Landung, aber nicht für Warteschleifen oder Umwege.
+      {af.name} Departure hat dich eben an Approach von {dest.name} übergeben. Du fliegst auf **{alt} ft**. Gegen den
+      Wind hast du mehr verbraucht als geplant: Der Treibstoff reicht bis zur Landung, aber nicht für Warteschleifen oder
+      Umwege.
     task: Stell Approach ein und mach deinen Erstanruf – mit allem, was der Lotse jetzt über dich wissen muss.
     you:
       mode: type
@@ -132,7 +137,7 @@ steps:
     pos: final
     tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}", channel: "{cpd.tower.channel}" }
     situation: >-
-      Du bist rund **{nm} NM {dir}** im langen Endanflug auf Runway **{wxd.runway}**. Die ATIS **{infod}** hast du nebenbei
+      Du bist rund **{nm} NM {dir.lich}** im langen Endanflug auf Runway **{wxd.runway}**. Die ATIS **{infod}** hast du nebenbei
       gehört. Approach hat dem Tower deinen Notfall schon gemeldet.
     task: Stell den Tower ein und melde dich.
     you:

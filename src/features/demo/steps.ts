@@ -1,16 +1,23 @@
 /**
  * Ablauf des Demo-Modus: je ein Beispiel jeder Art von Lernmaterial und Übung, mit kurzer Erklärung. Die Beispiele
  * kommen aus den vorhandenen Inhalten (Übungen, Lektionsseiten, Hangar, Themenseiten); welche Übungsarten abgedeckt sein
- * müssen und dass alle Verweise stimmen, prüft steps.test.ts.
+ * müssen und dass alle Verweise stimmen, prüft steps.test.ts. Titel und Erklärungen sind Oberflächentexte und stehen im
+ * Katalog (Bereich `learn.demoStep`); hier stehen nur ihre Schlüssel.
  */
 import type { ContentIndex } from '../../core/content/index'
 import type { SeriesSpec } from '../../core/drills/series'
+import type { MessageArgs, MessageKey } from '../../core/i18n'
+
+/** Schlüssel eines festen Katalogtexts (ohne Werte). */
+export type TextKey = { [K in MessageKey]: MessageArgs<K> extends [] ? K : never }[MessageKey]
 
 export type DemoBody =
   /** Startseite mit Übersicht aller Beispiele. */
   | { kind: 'intro' }
-  /** Lernmaterial als Markdown mit Inhalts-Bausteinen (::call, ::pattern, ::chart …). */
+  /** Lernmaterial als Markdown mit Inhalts-Bausteinen (::call, ::pattern, ::chart …), ohne Fließtext. */
   | { kind: 'markdown'; markdown: string }
+  /** Lernmaterial als Fließtext aus dem Katalog (Markdown; `:term[…]` öffnet das Glossar). */
+  | { kind: 'text'; textKey: TextKey }
   /** Eine Leseseite aus einer Lektion, gefunden über ihre Überschrift (`## …`). */
   | { kind: 'lesson-page'; lesson: string; heading: string }
   | { kind: 'hangar'; card: string }
@@ -28,28 +35,25 @@ export interface DemoStep {
   /** Steht in der Adresse (#/demo/<id>) und dient als Würfel-Label. */
   id: string
   part: DemoPart
-  title: string
+  titleKey: TextKey
   /** Was die Art ist und wofür sie im Kurs dient (Markdown; `:term[…]` öffnet das Glossar). */
-  about: string
+  aboutKey: TextKey
   body: DemoBody
 }
 
-export const PART_LABEL: Record<DemoPart, string> = {
-  start: 'Start',
-  material: 'Lernmaterial',
-  exercise: 'Übung',
-  end: 'Ende',
+export const PART_LABEL: Record<DemoPart, TextKey> = {
+  start: 'learn.demoStep.partStart',
+  material: 'learn.demoStep.partMaterial',
+  exercise: 'learn.demoStep.partExercise',
+  end: 'learn.demoStep.partEnd',
 }
 
 export const DEMO_STEPS: readonly DemoStep[] = [
   {
     id: 'start',
     part: 'start',
-    title: 'Demo-Modus',
-    about:
-      'Ein Rundgang durch alle Arten von Lernmaterial und Übungen – je ein Beispiel aus dem Kurs. Übungen dürfen ' +
-      'beantwortet werden und geben die gewohnte Rückmeldung, aber **nichts wird gespeichert**: kein Fortschritt, keine ' +
-      'XP, keine Wiederholungen, nichts zum Nacharbeiten.',
+    titleKey: 'learn.demoStep.startTitle',
+    aboutKey: 'learn.demoStep.startAbout',
     body: { kind: 'intro' },
   },
 
@@ -57,61 +61,43 @@ export const DEMO_STEPS: readonly DemoStep[] = [
   {
     id: 'lesetext',
     part: 'material',
-    title: 'Lesetext',
-    about:
-      'Jede Lektion erklärt zuerst auf kurzen Leseseiten, worum es geht – mit Funksprüchen zum Anhören, Hinweiskästen ' +
-      'und Begriffen zum Antippen. Das hier ist die erste Seite des Kurses.',
+    titleKey: 'learn.demoStep.lesetextTitle',
+    aboutKey: 'learn.demoStep.lesetextAbout',
     body: { kind: 'lesson-page', lesson: 'm1-l1', heading: 'Funk ist eine Telefonkonferenz' },
   },
   {
     id: 'funkspruch',
     part: 'material',
-    title: 'Funkspruch-Anatomie',
-    about:
-      'Musterfunksprüche stehen farbig in ihre Teile zerlegt da: wer gerufen wird, wer ruft, was er will. Ein Teil zum ' +
-      'Antippen erklärt sich selbst, ▶ spielt den Funkspruch mit Funkklang ab. So wird der Aufbau klar, bevor man selbst funkt.',
+    titleKey: 'learn.demoStep.funkspruchTitle',
+    aboutKey: 'learn.demoStep.funkspruchAbout',
     body: { kind: 'markdown', markdown: '::call{id=m1-taxi-request}' },
   },
   {
     id: 'glossar',
     part: 'material',
-    title: 'Glossar-Begriffe',
-    about:
-      'Fachwörter im Text sind zum Antippen: Ein kleines Fenster zeigt die Bedeutung, mit Link ins Glossar und – wo es ' +
-      'eine gibt – zur ausführlichen Themenseite.',
-    body: {
-      kind: 'markdown',
-      markdown:
-        'Vor dem Anlassen hört man die :term[ATIS], am Rollhalt gilt :term[hold short], und in der Luft meldet der ' +
-        ':term[AWACS] Gruppen als :term[BRAA] – Peilung, Entfernung, Höhe und Aspekt.',
-    },
+    titleKey: 'learn.demoStep.glossarTitle',
+    aboutKey: 'learn.demoStep.glossarAbout',
+    body: { kind: 'text', textKey: 'learn.demoStep.glossarText' },
   },
   {
     id: 'hinweise',
     part: 'material',
-    title: 'Hinweiskästen',
-    about:
-      'Kästen heben hervor, was man sich merken sollte, typische Fehler, Praxis aus Verbänden und Sim-Staffeln sowie ' +
-      'Details für eine bestimmte Sim oder Epoche. Was nicht zum eigenen Flugprofil passt, bleibt eingeklappt. Hier die ' +
-      'Merke-Seite einer Lektion.',
+    titleKey: 'learn.demoStep.hinweiseTitle',
+    aboutKey: 'learn.demoStep.hinweiseAbout',
     body: { kind: 'lesson-page', lesson: 'm3-l1', heading: 'Merke' },
   },
   {
     id: 'platzrunde',
     part: 'material',
-    title: 'Platzrunden-Schema',
-    about:
-      'Die Platzrunde als Schema – mit gewürfeltem Platz, Piste und Wind. Eine Stelle zum Antippen zeigt, was dort passiert ' +
-      'und was man funkt.',
+    titleKey: 'learn.demoStep.platzrundeTitle',
+    aboutKey: 'learn.demoStep.platzrundeAbout',
     body: { kind: 'markdown', markdown: '::pattern{variant=rect side=left annotate}' },
   },
   {
     id: 'karten',
     part: 'material',
-    title: 'Platz- und Anflugkarte',
-    about:
-      'Vereinfachte Karten wie in Briefing und Kneeboard: Frequenzen, Pisten, Anflughöhen. Die Beschriftung erklärt, wo ' +
-      'was steht – in Übungen wird später darauf getippt.',
+    titleKey: 'learn.demoStep.kartenTitle',
+    aboutKey: 'learn.demoStep.kartenAbout',
     body: {
       kind: 'markdown',
       markdown: '::chart{kind=airport annotate}\n\n::chart{kind=approach annotate}',
@@ -120,37 +106,29 @@ export const DEMO_STEPS: readonly DemoStep[] = [
   {
     id: 'skizze',
     part: 'material',
-    title: 'Lageskizze',
-    about:
-      'Skizzen für Begriffe, die man sehen muss, um sie zu verstehen – hier das Bullseye, der gemeinsame Bezugspunkt für ' +
-      'Positionsangaben im Luftkampf.',
+    titleKey: 'learn.demoStep.skizzeTitle',
+    aboutKey: 'learn.demoStep.skizzeAbout',
     body: { kind: 'markdown', markdown: '::sketch{kind=bullseye}' },
   },
   {
     id: 'muster',
     part: 'material',
-    title: 'Musterdokument',
-    about:
-      'Missionsunterlagen zum Nachschlagen, etwa Comm Card, Frag oder SPINS. Frequenzen und Kanäle sucht man dort selbst ' +
-      'heraus – wie vor einem Flug in der Sim.',
+    titleKey: 'learn.demoStep.musterTitle',
+    aboutKey: 'learn.demoStep.musterAbout',
     body: { kind: 'markdown', markdown: '::muster{doc=commcard}' },
   },
   {
     id: 'hangar',
     part: 'material',
-    title: 'Hangar-Karte',
-    about:
-      'Geschichte und Hintergründe rund um den Funk, als Abwechslung zwischen den Übungen einer Lektion. Gesehene Karten ' +
-      'sammeln sich im Hangar.',
+    titleKey: 'learn.demoStep.hangarTitle',
+    aboutKey: 'learn.demoStep.hangarAbout',
     body: { kind: 'hangar', card: 'erster-sprechfunk' },
   },
   {
     id: 'thema',
     part: 'material',
-    title: 'Themenseite',
-    about:
-      'Ausführliche Erklärung eines Grundbegriffs zum Nachlesen – erreichbar aus Lektionen, aus dem Glossar und unter ' +
-      '„Wissen“.',
+    titleKey: 'learn.demoStep.themaTitle',
+    aboutKey: 'learn.demoStep.themaAbout',
     body: { kind: 'topic', topic: 'nato-alphabet' },
   },
 
@@ -158,172 +136,141 @@ export const DEMO_STEPS: readonly DemoStep[] = [
   {
     id: 'auswahl',
     part: 'exercise',
-    title: 'Auswahl',
-    about:
-      'Eine oder – wie hier – mehrere richtige Antworten ankreuzen. Die Antworten stehen bei jedem Durchlauf in anderer ' +
-      'Reihenfolge.',
+    titleKey: 'learn.demoStep.auswahlTitle',
+    aboutKey: 'learn.demoStep.auswahlAbout',
     body: { kind: 'drill', drill: 'beispiel-mehrfachauswahl' },
   },
   {
     id: 'hoerprobe',
     part: 'exercise',
-    title: 'Hörprobe',
-    about:
-      'Über der Frage steht ein Funkspruch zum Anhören, mit Funkklang und Störungen. Erst hören, dann antworten – den Text ' +
-      'gibt es auf Wunsch dazu.',
+    titleKey: 'learn.demoStep.hoerprobeTitle',
+    aboutKey: 'learn.demoStep.hoerprobeAbout',
     body: { kind: 'drill', drill: 'm1-l6-listen-readability' },
   },
   {
     id: 'zuordnen',
     part: 'exercise',
-    title: 'Zuordnen',
-    about: 'Paare bilden, etwa Standardwort und Bedeutung. Gut für Vokabeln des Funks.',
+    titleKey: 'learn.demoStep.zuordnenTitle',
+    aboutKey: 'learn.demoStep.zuordnenAbout',
     body: { kind: 'drill', drill: 'm1-l5-match-core' },
   },
   {
     id: 'reihenfolge',
     part: 'exercise',
-    title: 'Reihenfolge',
-    about:
-      'Schritte oder Funksprüche in die richtige Ordnung bringen – hier die Stellen am Platz bis zum Abflug.',
+    titleKey: 'learn.demoStep.reihenfolgeTitle',
+    aboutKey: 'learn.demoStep.reihenfolgeAbout',
     body: { kind: 'drill', drill: 'beispiel-reihenfolge' },
   },
   {
     id: 'anatomie',
     part: 'exercise',
-    title: 'Funkspruch zerlegen',
-    about:
-      'Im Funkspruch auf den gesuchten Teil tippen. Übt, beim Hören sofort zu erkennen, wer was von wem will.',
+    titleKey: 'learn.demoStep.anatomieTitle',
+    aboutKey: 'learn.demoStep.anatomieAbout',
     body: { kind: 'drill', drill: 'm1-l1-anatomy-intent' },
   },
   {
     id: 'baukasten',
     part: 'exercise',
-    title: 'Baukasten',
-    about:
-      'Den eigenen Funkspruch aus Bausteinen zusammensetzen – zwischen Bausteinen, die nicht hineingehören. Der Schritt ' +
-      'vor dem freien Funken.',
+    titleKey: 'learn.demoStep.baukastenTitle',
+    aboutKey: 'learn.demoStep.baukastenAbout',
     body: { kind: 'drill', drill: 'm1-l1-build-startup' },
   },
   {
     id: 'lueckentext',
     part: 'exercise',
-    title: 'Lückentext',
-    about:
-      'Einzelne Teile eines Funkspruchs fehlen und werden eingetippt – der Rest steht als Gerüst da.',
+    titleKey: 'learn.demoStep.lueckentextTitle',
+    aboutKey: 'learn.demoStep.lueckentextAbout',
     body: { kind: 'drill', drill: 'beispiel-lueckentext' },
   },
   {
     id: 'freitext',
     part: 'exercise',
-    title: 'Freitext',
-    about:
-      'Eine kurze Antwort tippen oder sprechen, etwa eine Frequenz im Funkformat. Die Bewertung lässt gängige Schreibweisen gelten.',
+    titleKey: 'learn.demoStep.freitextTitle',
+    aboutKey: 'learn.demoStep.freitextAbout',
     body: { kind: 'drill', drill: 'm1-l3-input-frequency' },
   },
   {
     id: 'gewuerfelt',
     part: 'exercise',
-    title: 'Gewürfelte Aufgabe',
-    about:
-      'Aufgaben aus einem Generator – Buchstabieralphabet, Zahlen, Laser-Codes, Koordinaten. Jedes Mal mit neuen Werten, ' +
-      'zum Drillen.',
+    titleKey: 'learn.demoStep.gewuerfeltTitle',
+    aboutKey: 'learn.demoStep.gewuerfeltAbout',
     body: { kind: 'drill', drill: 'm1-l2-spell' },
   },
   {
     id: 'serie',
     part: 'exercise',
-    title: 'Serie',
-    about:
-      'Dieselbe Übung mehrmals hintereinander, jede Runde neu gewürfelt. Geschafft ist sie mit drei richtigen Antworten ' +
-      'in Folge, nach höchstens fünf Runden ist Schluss.',
+    titleKey: 'learn.demoStep.serieTitle',
+    aboutKey: 'learn.demoStep.serieAbout',
     body: { kind: 'series', drill: 'm1-l2-letter-to-word', spec: { goal: 3, max: 5 } },
   },
   {
     id: 'funken',
     part: 'exercise',
-    title: 'Selbst funken',
-    about:
-      'Den eigenen Funkspruch frei formulieren – getippt oder gesprochen, mit Sprechtaste und Spracherkennung. Bewertet ' +
-      'wird Teil für Teil gegen die Musterlösung.',
+    titleKey: 'learn.demoStep.funkenTitle',
+    aboutKey: 'learn.demoStep.funkenAbout',
     body: { kind: 'drill', drill: 'm1-l2-call-traffic-taxi' },
   },
   {
     id: 'schweigen',
     part: 'exercise',
-    title: 'Schweigen erkennen',
-    about:
-      'Manchmal ist nichts zu sagen die richtige Antwort, etwa nach „push“. Die Übung prüft, ob man das erkennt, statt ' +
-      'die Frequenz zu belegen.',
+    titleKey: 'learn.demoStep.schweigenTitle',
+    aboutKey: 'learn.demoStep.schweigenAbout',
     body: { kind: 'drill', drill: 'beispiel-push-schweigen' },
   },
   {
     id: 'merken',
     part: 'exercise',
-    title: 'Merken und zurücklesen',
-    about:
-      'Eine Anweisung hören, sich merken und zurücklesen. Acht Stufen: vom Mitlesen bis zum reinen Hören, mit wenigen ' +
-      'oder vielen Angaben.',
+    titleKey: 'learn.demoStep.merkenTitle',
+    aboutKey: 'learn.demoStep.merkenAbout',
     body: { kind: 'drill', drill: 'm1-l6-memory-readback' },
   },
   {
     id: 'formular',
     part: 'exercise',
-    title: 'Mitschreiben',
-    about:
-      'Aus einer Durchsage, einer Karte oder einem Dokument mehrere Werte herausschreiben – hier Kennung, Piste und ' +
-      'Luftdruck aus der ATIS.',
+    titleKey: 'learn.demoStep.formularTitle',
+    aboutKey: 'learn.demoStep.formularAbout',
     body: { kind: 'drill', drill: 'beispiel-atis-decoder' },
   },
   {
     id: 'karte-tippen',
     part: 'exercise',
-    title: 'Auf der Karte tippen',
-    about:
-      'Auf der Platz- oder Anflugkarte die gesuchte Stelle antippen, etwa die Frequenz für die Landefreigabe.',
+    titleKey: 'learn.demoStep.karteTippenTitle',
+    aboutKey: 'learn.demoStep.karteTippenAbout',
     body: { kind: 'drill', drill: 'beispiel-karte-landefrequenz' },
   },
   {
     id: 'platzrunde-tippen',
     part: 'exercise',
-    title: 'Platzrunde tippen',
-    about:
-      'Im Platzrunden-Schema ohne Beschriftung die gesuchte Stelle antippen. Danach erklärt ein Kärtchen die Stelle samt ' +
-      'Funkspruch.',
+    titleKey: 'learn.demoStep.platzrundeTippenTitle',
+    aboutKey: 'learn.demoStep.platzrundeTippenAbout',
     body: { kind: 'drill', drill: 'g1-runde-tap-downwind' },
   },
   {
     id: 'platzrunde-hoeren',
     part: 'exercise',
-    title: 'Hören und tippen',
-    about:
-      'Ein anderer Pilot sagt sich an – wo ist er? Aus Funksprüchen ein Bild vom Verkehr am Platz bekommen, auch ohne Tower.',
+    titleKey: 'learn.demoStep.platzrundeHoerenTitle',
+    aboutKey: 'learn.demoStep.platzrundeHoerenAbout',
     body: { kind: 'drill', drill: 'm3-l7-tap-hear' },
   },
   {
     id: 'lagebild',
     part: 'exercise',
-    title: 'Lagebild',
-    about:
-      'Positionsangaben auf der Bullseye-Karte setzen oder Peilung und Entfernung ablesen – so wie der AWACS sie meldet.',
+    titleKey: 'learn.demoStep.lagebildTitle',
+    aboutKey: 'learn.demoStep.lagebildAbout',
     body: { kind: 'drill', drill: 'beispiel-lagebild-setzen' },
   },
   {
     id: 'nineline',
     part: 'exercise',
-    title: '9-Line mitschreiben',
-    about:
-      'Der Auftrag des JTAC für die Luftnahunterstützung kommt Übertragung für Übertragung. Man schreibt Zeile für Zeile ' +
-      'mit; bewertet wird jede Zeile mit passenden Toleranzen.',
+    titleKey: 'learn.demoStep.ninelineTitle',
+    aboutKey: 'learn.demoStep.ninelineAbout',
     body: { kind: 'drill', drill: 'track-c-l2-decoder' },
   },
   {
     id: 'szenario',
     part: 'exercise',
-    title: 'Szenario',
-    about:
-      'Ein ganzer Flugabschnitt am Stück: Funkgerät einstellen, zuhören, selbst funken – mit Kneeboard, Platzskizze und ' +
-      'Funk-Log. Hier ein Abflug vom Anlassen bis zum Wechsel zu Departure.',
+    titleKey: 'learn.demoStep.szenarioTitle',
+    aboutKey: 'learn.demoStep.szenarioAbout',
     body: { kind: 'scenario', scenario: 'beispiel-abflug' },
   },
 
@@ -331,9 +278,8 @@ export const DEMO_STEPS: readonly DemoStep[] = [
   {
     id: 'ende',
     part: 'end',
-    title: 'Ende der Demo',
-    about:
-      'Das waren alle Arten von Lernmaterial und Übungen. Rund um die Lektionen gibt es außerdem:',
+    titleKey: 'learn.demoStep.endeTitle',
+    aboutKey: 'learn.demoStep.endeAbout',
     body: { kind: 'outro' },
   },
 ]

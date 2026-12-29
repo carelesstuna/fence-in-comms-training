@@ -1,0 +1,172 @@
+# Übungen für Modul E4 (Luftpolizei und Abfangen): Ansprechen auf Guard (e4-guard) und Selbst abgefangen (e4-abgefangen).
+# Funksprüche: content/calls/e4-guard.yaml, Prüfungsfragen: drills/exam-e4-guard.yaml.
+
+# ------------------------------------------------------------ e4-guard
+- id: e4-guard-wer-spricht
+  type: call
+  layer: community
+  call: e4-guard-call-outside
+  as: two
+  expect: silence
+  show: 1
+  place: Hinter dem Flugzeug, als Deckung
+  situation: >-
+    Ihr habt ein unbekanntes Flugzeug abgefangen. Dein Lead fliegt links neben ihm, du deckst von hinten. Du hörst auf beiden
+    Funkgeräten mit. Auf Guard kommt noch keine Antwort.
+  prompt: Was tust du jetzt?
+  explain: >-
+    Nichts sagen. Auf Guard spricht nur einer, und das ist der Lead. Du hältst die Position und siehst zu, was das Flugzeug
+    tut. Siehst du etwas, das der Lead wissen muss, sagst du es ihm auf der taktischen Frequenz – nicht auf Guard.
+
+- id: e4-guard-build-draussen
+  type: build
+  layer: community
+  call: e4-guard-call-outside
+  as: lead
+  transmission: 0
+  situation: >-
+    Links neben einem unbekannten Flugzeug: Es fliegt Kurs **{hdg}** auf **FL {fl}0** und hält auf den {land} Luftraum zu,
+    ist aber noch draußen.
+  prompt: Setz den ersten Anruf auf Guard zusammen.
+  distractors:
+    - "angels {fl|spoken}"
+    - "you are in {land|spoken} airspace without clearance"
+    - turn back immediately
+    - "you will be shot down"
+    - all aircraft on guard
+    - "say angels"
+  pick: 3
+  explain: >-
+    Wen (unidentified aircraft, Kurs, Höhe) – wer ruft (interceptor und Rufzeichen) – Lage (approaching …) – Frage
+    (identify yourself, state your intentions). Draußen fragst du nur: Befehle und Drohungen passen dort nicht. „Angels“
+    versteht ein ziviler Pilot nicht.
+
+- id: e4-guard-call-drinnen
+  type: call
+  layer: community
+  call: e4-guard-call-inside
+  as: lead
+  transmission: 0
+  situation: >-
+    Das unbekannte Flugzeug hat die Grenze überflogen und ist ohne Freigabe im {land} Luftraum, Kurs **{hdg}**, **FL {fl}0**.
+    Du fliegst links neben ihm. Die Leitstelle gibt dir den Auftrag: Es soll sofort rechts herum auf Kurs **{out}** drehen.
+  prompt: Sprich das Flugzeug auf Guard an.
+  hint: Wen (Kurs, Höhe) – wer ruft – wo er ist – Anweisung mit Richtung und Kurs – wann
+  explain: >-
+    Der Anfang bleibt gleich: wen du meinst und wer ruft. Neu ist die Lage – „in … airspace without clearance“ – und statt der
+    Frage eine Anweisung mit Drehrichtung und Kurs. Den Satz gibt keine Vorschrift so vor; er ist ein typischer Aufbau.
+
+- id: e4-guard-reaktion
+  type: call
+  layer: community
+  call: e4-guard-reaktion
+  as: lead
+  situation: |
+    Du hast auf Guard gerufen: „unidentified aircraft, heading {hdg|spoken}, flight level {fl|spoken} zero, … identify
+    yourself“. {still}
+
+    | Station | Freq |
+    |---|---|
+    | Center | {ctrf} |
+  prompt: Was tust du jetzt?
+  hint: Klare Antwort – mit Rufzeichen zu Center schicken. Unklare Antwort – ein ICAO-Wort, zweimal. Keine Antwort – noch einmal rufen.
+  explain: >-
+    Drei Reaktionen, drei Wege: Antwortet er klar, schickst du ihn mit seinem Rufzeichen auf die Frequenz von Center, und Guard
+    ist wieder frei. Kommt nur ein Bruchstück, hilft kein zweiter langer Satz, sondern „call sign, call sign“. Bleibt es still,
+    wiederholst du den Anruf mit Kurs und Höhe; danach kommt 243,0, dazu die Sichtzeichen.
+
+- id: e4-guard-match-zeichen
+  type: match
+  prompt: Du fliegst neben einem abgefangenen Flugzeug und erreichst es nicht mit ganzen Sätzen. Ordne zu, was du tust und sendest.
+  pairs:
+    - [Es soll dir folgen, "Flügel wackeln, flache Kurve – „follow, follow“"]
+    - [Es darf weiterfliegen, "Abrupt wegdrehen und steigen – „proceed, proceed“"]
+    - [Es soll auf dem Platz unter euch landen, "Fahrwerk raus, Landelicht an, über die Bahn – „you land, you land“"]
+    - [Du willst wissen wer es ist, "Kein Sichtzeichen, nur das Wort – „call sign, call sign“"]
+  explain: >-
+    Drei Zeichen des Jägers sind weltweit gleich (ICAO Annex 2, Anhang 2): folgen, weiterfliegen, landen. Die Wörter dazu
+    sendest du immer zweimal. Für die Frage nach dem Rufzeichen gibt es nur das Wort.
+
+- id: e4-guard-call-entlassen
+  type: call
+  layer: community
+  call: e4-guard-icao-words
+  as: lead
+  transmission: 5
+  show: 5
+  situation: >-
+    Das Flugzeug folgt dir. Sein Pilot versteht nur die festen Wörter. Eben hat dich die Leitstelle auf der taktischen
+    Frequenz gerufen. Dein Funkgerät steht wieder auf Guard.
+  prompt: Was tust du jetzt?
+  hint: Ein ICAO-Wort, zweimal
+  explain: >-
+    „Proceed, proceed“ – er darf weiterfliegen. Dazu drehst du abrupt weg und steigst, ohne seine Flugbahn zu kreuzen. Wer
+    folgt, folgt so lange, bis er ausdrücklich entlassen ist. Vergisst du es, fliegt er dir weiter hinterher.
+
+# ------------------------------------------------------------ e4-abgefangen
+- id: e4-abgefangen-reihenfolge
+  type: sequence
+  prompt: >-
+    Links vor dir taucht ein Jäger auf und wackelt mit den Flügeln. In welcher Reihenfolge nennt die ICAO-Regel, was du jetzt
+    tust?
+  items:
+    - "Zurückwackeln und dem Jäger folgen"
+    - "Der Flugsicherung Bescheid geben, wenn du sie erreichst"
+    - "Auf 121,5 rufen"
+    - "Ohne Antwort dasselbe auf 243,0"
+    - "Transponder auf 7700, wenn die Flugsicherung nichts anderes sagt"
+  explain: >-
+    Erst folgen, dann reden. So steht es in Annex 2 der ICAO und in der europäischen Regel SERA.11015. In der Praxis liegen nur
+    Sekunden dazwischen – aber wer zuerst am Funkgerät dreht und dabei geradeaus weiterfliegt, sieht für den Jäger aus wie
+    jemand, der nicht gehorcht.
+
+- id: e4-abgefangen-call-guard
+  type: call
+  call: e4-intercepted-call
+  transmission: 0
+  situation: >-
+    Du überführst einen Militärjet nach {dest.name}. Neben dir fliegt ein Jäger, du folgst ihm schon. Auf deiner Frequenz
+    antwortet niemand. Du bist **{nm} NM {dir.lich}** von {af.name}.
+  prompt: Ruf den Jäger auf 121,5.
+  hint: Rufname des Jägers – (dein Rufname) – Rufzeichen – Position – Art des Fluges mit Ziel
+  explain: >-
+    Kennung, Position, Art des Fluges – mehr will der Jäger nicht wissen. Solange du sein Rufzeichen nicht kennst, heißt er
+    „interceptor“ und du „intercepted aircraft“. Antwortet auf 121,5 niemand, sendest du dasselbe auf 243,0.
+
+- id: e4-abgefangen-call-widerspruch
+  type: call
+  call: e4-intercepted-conflict
+  transmission: 2
+  show: 2
+  situation: >-
+    Du folgst einem Jäger, der dich abgefangen hat, und drehst gerade auf seinen Kurs. Auf Guard hast du eben beide gehört.
+  prompt: Was tust du jetzt?
+  hint: Adressat – Rufzeichen – geht nicht – Grund – Bitte
+  explain: >-
+    Du bleibst beim Jäger und verlangst sofort Klärung – beides gehört zusammen. So steht es in Annex 2 der ICAO, in Europa
+    in SERA.11015 und bei der FAA (AIM 5-6-13). Einen festen Satz gibt es dafür nicht; „unable“ und der Grund machen dem Lotsen
+    klar, warum du nicht drehst.
+
+- id: e4-abgefangen-match-zeichen
+  type: match
+  prompt: Du bist abgefangen und kannst nicht funken. Ordne dein Zeichen der Bedeutung zu.
+  pairs:
+    - ["Alle Lichter gleichmäßig an und aus", "Ich kann nicht folgen"]
+    - ["Alle Lichter unregelmäßig blinken", "Ich bin in Not"]
+    - ["Über der Bahn Fahrwerk einfahren, Landelicht blinken, weiter kreisen", "Dieser Platz reicht für mich nicht"]
+    - ["Flügel wackeln und folgen", "Verstanden, mache ich"]
+  explain: >-
+    Gleichmäßig heißt „cannot comply“, unregelmäßig „in distress“ (ICAO Annex 2, Anhang 2). Merkhilfe: Gleichmäßig ist
+    überlegt, unregelmäßig ist Not. Auf beides antwortet der Jäger mit dem steigenden Wegdrehen: verstanden, du darfst weiter.
+
+- id: e4-abgefangen-call-woerter
+  type: call
+  call: e4-intercepted-words
+  situation: >-
+    Dein Flugzeug fliegt normal, Treibstoff hast du genug. Der Jäger neben dir spricht nur in den festen ICAO-Wörtern. Unter
+    euch liegt ein kleiner Platz – seine Bahn ist für dein Flugzeug zu kurz.
+  prompt: Antworte dem Jäger auf Guard.
+  hint: Ein ICAO-Wort (oder „call sign“ mit Rufzeichen), zweimal
+  explain: >-
+    „Follow“ geht, also „wilco“. „You land“ geht hier nicht, also „can not“. Auf „call sign“ nennst du dein Rufzeichen. Jedes
+    Wort zweimal. Das im Flugfunk sonst übliche „unable“ steht nicht auf der Liste – sie ist bewusst einfach gehalten.

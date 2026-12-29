@@ -64,7 +64,8 @@ Das **Intercom** ist die Verständigung der Besatzung. Nur sie hört es.
 
 ## Wo dir das begegnet
 
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): die Geräte und Kästen je Muster, Geräteauswahl, Intercom.
+- [Funkgeräte – Bänder und Modulation](/lesson/m2-l1) (Modul 4): Bänder, Modulation, uniform, victor und fox mike.
+- [Funkgeräte im Cockpit – mehrere Geräte und Intercom](/lesson/g4-cockpit-funk) (Modul 4): die Geräte und Kästen je Muster, Geräteauswahl, Intercom.
 - [Kanäle, Comm Card und „push“](/lesson/m2-l2) (Modul 4): Presets und Kanäle.
 - [Funkdisziplin auf vollen Frequenzen](/lesson/m2-l4) (Modul 2): Senden oder hören, VOX.
 - [SRS in der Praxis](/lesson/m2-l5) (Modul 1): Sprechtaste und das Funkgerät auf der Platzfrequenz.

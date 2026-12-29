@@ -19,7 +19,7 @@
     d1: { number: meters, range: [300, 1200], step: 100 }
     dir1: { number: cardinal }
     ref2: { oneOf: [tree line, white building, small farm, dirt road] }
-    side: { oneOf: [north, east, south, west] }
+    side: { number: cardinal, range: [0, 270], step: 90 }
   transmissions:
     - speaker: "{jtac}"
       radio: fm
@@ -242,6 +242,15 @@
           role: intent
           critical: true
           note: Du verlässt den IP Richtung Ziel. In DCS und beim BMS-JTAC ist das ein Menüpunkt (Status als Wortlaut ⚠).
+    - speaker: "{jtac}"
+      radio: fm
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - text: continue
+          role: brevity
+          note: >-
+            CONTINUE – weiterfliegen; eine Freigabe zum Auslösen ist das nicht (ATP 1-02.1). So antwortet auch der DCS-JTAC
+            auf „IP inbound“ (A-10C-Handbuch, S. 786).
     - speaker: "{callsign}"
       you: true
       radio: fm
@@ -401,20 +410,20 @@
         - { text: "{callsign|spoken}", role: addressee }
         - text: "{jtac}"
           role: callsign
-          note: "**Line 1 – Observer / Warning Order:** wer spricht, und dass ein Brief folgt."
+          note: "Line 1 – Observer / Warning Order: wer spricht, und dass ein Brief folgt."
         - { text: five-line, role: info }
         - text: "friendlies {cas.friend.grid|spoken}"
           role: position
-          note: "**Line 2 – Friendly Location / Mark:** beim Hubschrauber zuerst die eigenen Leute."
+          note: "Line 2 – Friendly Location / Mark: beim Hubschrauber zuerst die eigenen Leute."
         - text: "target {cas.fromFriend|spoken} meters"
           role: position
-          note: "**Line 3 – Target Location:** von den Freunden aus in Richtung und Metern (oder als Koordinate)."
+          note: "Line 3 – Target Location: von den Freunden aus in Richtung und Metern (oder als Koordinate)."
         - text: "{cas.target}"
           role: info
-          note: "**Line 4 – Target Description / Mark:** was und wie viele."
+          note: "Line 4 – Target Description / Mark: was und wie viele."
         - text: "attack heading {cas.fah.from|spoken} to {cas.fah.to|spoken}"
           role: instruction
-          note: "**Line 5 – Remarks / Restrictions:** hier der erlaubte Angriffssektor."
+          note: "Line 5 – Remarks / Restrictions: hier der erlaubte Angriffssektor."
         - { text: danger close, role: info, when: cas.dc }
     - speaker: "{callsign}"
       you: true

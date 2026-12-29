@@ -40,7 +40,7 @@ describe('Lesbarkeit aus dem Inhalt', () => {
 
   it('Prüfungsfrage: Klang und erwartete Stufe passen zusammen', () => {
     for (let i = 0; i < 20; i++) {
-      const d = resolveDrill(index.drills.get('m1-l6-x-input-readability')!, env(`x${i}`))
+      const d = resolveDrill(index.drills.get('g2-radio-check-x-input-readability')!, env(`x${i}`))
       if (d.kind !== 'input' || !d.hear) throw new Error('Hörprobe fehlt')
       const r = d.hear.exchange.transmissions[0].readability!
       expect(WORDS[/read you (\w+)$/.exec(d.accept[0])![1]]).toBe(r)
@@ -65,20 +65,41 @@ describe('Sprechpausen', () => {
   const seg = (text: string, role = 'info') => ({ text, role })
 
   it('vor „correction“ eine Denkpause, danach eine kurze bis zum richtigen Wert', () => {
-    const parts = speechParts({ segments: [seg('Darkstar', 'addressee'), seg('Colt three one', 'callsign'), seg('angels two five', 'value'), seg('correction', 'proword'), seg('angels two seven', 'value')] })
-    const pauses = parts.filter((p) => p.kind === 'pause').map((p) => (p.kind === 'pause' ? p.seconds : 0))
+    const parts = speechParts({
+      segments: [
+        seg('Darkstar', 'addressee'),
+        seg('Colt three one', 'callsign'),
+        seg('angels two five', 'value'),
+        seg('correction', 'proword'),
+        seg('angels two seven', 'value'),
+      ],
+    })
+    const pauses = parts
+      .filter((p) => p.kind === 'pause')
+      .map((p) => (p.kind === 'pause' ? p.seconds : 0))
     expect(pauses).toContain(PAUSES.beforeCorrection)
     expect(pauses).toContain(PAUSES.afterCorrection)
     // Vor der Pause bleibt die Stimme offen (Komma), statt den Satz abzuschließen
     expect(parts[0]).toMatchObject({ kind: 'speech' })
-    const beforeCorrection = parts[parts.findIndex((p) => p.kind === 'pause' && p.seconds === PAUSES.beforeCorrection) - 1]
+    const beforeCorrection =
+      parts[parts.findIndex((p) => p.kind === 'pause' && p.seconds === PAUSES.beforeCorrection) - 1]
     expect(beforeCorrection.kind === 'speech' && beforeCorrection.text.endsWith(',')).toBe(true)
   })
 
   it('nach der Anrufgruppe eine kurze Pause, bei pace: lines zwischen allen Teilen', () => {
-    const parts = speechParts({ segments: [seg('Colt three one', 'addressee'), seg('Axeman', 'callsign'), seg('IP Alpha'), seg('one two zero')] })
+    const parts = speechParts({
+      segments: [
+        seg('Colt three one', 'addressee'),
+        seg('Axeman', 'callsign'),
+        seg('IP Alpha'),
+        seg('one two zero'),
+      ],
+    })
     expect(parts.some((p) => p.kind === 'pause' && p.seconds === PAUSES.afterCallup)).toBe(true)
-    const lines = speechParts({ pace: 'lines', segments: [seg('IP Alpha'), seg('one two zero'), seg('eight point five')] })
+    const lines = speechParts({
+      pace: 'lines',
+      segments: [seg('IP Alpha'), seg('one two zero'), seg('eight point five')],
+    })
     expect(lines.filter((p) => p.kind === 'pause')).toHaveLength(2)
   })
 

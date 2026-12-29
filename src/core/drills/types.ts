@@ -1,4 +1,4 @@
-import type { Airfield, More, RadioKind, Role } from '../content/schema'
+import type { Airfield, More, RadioKind, Role, Sim } from '../content/schema'
 import type { CasArea } from '../random/cas'
 import type { NineLineField } from '../scoring/nineline'
 import type { GeoPicture } from '../random/geo'
@@ -32,7 +32,7 @@ export interface ResolvedTransmission {
   /** Entfällt in diesem Durchlauf (z. B. Three/Four im 2-ship oder `when` nicht erfüllt). */
   skip?: boolean
   channel: 'radio' | 'intercom'
-  /** Funkgerät (C-F6), z. B. fm beim JTAC. */
+  /** Funkgerät, z. B. fm beim JTAC. */
   radio?: RadioKind
   /** Lesbarkeit 1–5 aus dem Inhalt; ohne Angabe würfelt die Wiedergabe. */
   readability?: number
@@ -257,7 +257,8 @@ export interface NineLineDrill extends Base {
   self: string
 }
 
-export type WhereMap = Partial<Record<'dcs' | 'bms' | 'il2' | 'srs', string>>
+/** Fundort je Sim (Schlüssel aus `SIMS`). */
+export type WhereMap = Partial<Record<Sim, string>>
 
 export interface ResolvedTune {
   name: string

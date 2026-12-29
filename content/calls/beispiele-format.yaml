@@ -41,7 +41,7 @@
     - speaker: "{lead}"
       station: lead
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - { text: "push button {btn|spoken}", role: instruction, note: "„Push“ heißt – sofort wechseln, NICHT bestätigen. Auf der neuen Frequenz folgt der Check-in." }
 
 - id: beispiel-bogey-dope

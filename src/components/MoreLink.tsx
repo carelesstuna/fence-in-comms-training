@@ -5,6 +5,7 @@
  * Rückweg zum Stand der Lektion besteht.
  */
 import { Link } from 'react-router'
+import { t } from '../core/i18n'
 import { isTopicTarget, type MoreLink } from '../core/glossary/more'
 
 const LINK =
@@ -14,7 +15,7 @@ export function MoreLinkLine({ link }: { link: MoreLink }) {
   const sameWindow = isTopicTarget(link.to)
   return (
     <p className="mt-1.5 text-sm text-muted">
-      Mehr dazu:{' '}
+      {t('drills.moreLink.label')}{' '}
       {sameWindow ? (
         <Link to={link.to} className={LINK}>
           {link.label}
@@ -24,7 +25,7 @@ export function MoreLinkLine({ link }: { link: MoreLink }) {
         <Link to={link.to} target="_blank" rel="noopener" className={LINK}>
           {link.label}
           <span aria-hidden="true"> ↗</span>
-          <span className="sr-only"> (öffnet in neuem Tab)</span>
+          <span className="sr-only">{` ${t('drills.moreLink.newTab')}`}</span>
         </Link>
       )}
     </p>

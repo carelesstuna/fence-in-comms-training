@@ -1,5 +1,6 @@
 # Abzeichen (Achievements). Jedes hat genau eine Bedingung (rule). Mögliche Bedingungen:
 #   lessons: n          n Lektionen abgeschlossen
+#   lesson: g1-checkride  diese Lektion selbst gespielt (Einstufung oder Prüfung zählen nicht)
 #   module: g1          Modul erledigt (auch per Einstufung oder Prüfung)
 #   placement: true     einen Einstufungstest bestanden
 #   exams: n            n Modulprüfungen bestanden (nur Module im heutigen Lehrplan)
@@ -22,15 +23,17 @@
   description: Die erste Lektion abgeschlossen.
   icon: 📻
   rule: { lessons: 1 }
-# IDs bleiben, auch wenn das Modul wechselt – Nutzer haben die Abzeichen schon.
+# IDs bleiben, auch wenn das Modul wechselt – Nutzer haben die Abzeichen schon. Ein Modul gilt auch per Einstufung oder
+# Prüfung als erledigt: Modul-Abzeichen nennen darum nur den Stoff. Behauptet ein Text, dass man selbst geflogen ist,
+# hängt er am Checkride (lesson).
 - id: grundausbildung
   title: Erste Platzrunde
-  description: Modul 1 erledigt – selbst angesagt vom Rollen über die Platzrunde bis zur Landung.
+  description: Den Checkride von Modul 1 geflogen – selbst angesagt vom Rollen über die Platzrunde bis zur Landung.
   icon: 🎓
-  rule: { module: g1 }
+  rule: { lesson: g1-checkride }
 - id: bodenpersonal
-  title: Freund der Bodencrew
-  description: Modul 2 erledigt – Überlandflug mit ATC, vom Crew Chief bis zum Departure.
+  title: Überland mit ATC
+  description: Modul 2 erledigt – ATIS, Ground, Tower und Departure, unterwegs mit Radar und am Zielplatz mit Tower.
   icon: 🛫
   rule: { module: g2 }
 - id: comm-plan
@@ -45,7 +48,7 @@
   rule: { module: z-tanker }
 - id: zwei-kanaele
   title: Zwei Kanäle
-  description: Modul Z1 erledigt – Intercom und Funk im Zweisitzer auseinandergehalten, vorn wie hinten.
+  description: Modul Z1 erledigt – Intercom und Funk im Zweisitzer, vorn wie hinten.
   icon: 🎧
   rule: { module: z-crew }
 - id: an-bord
@@ -55,12 +58,17 @@
   rule: { module: z-traeger }
 - id: splash
   title: Splash
-  description: Modul E2 erledigt – Commit, Zielaufteilung, Fox, Spike und Bugout im 2-ship sauber gefunkt.
+  description: Modul E2 erledigt – Commit, Zielaufteilung, Fox, Spike und Bugout im 2-ship.
   icon: 🎯
   rule: { module: e2 }
+- id: alarmrotte
+  title: Alpha Scramble
+  description: Modul E4 erledigt – vom Alarmstart über das Identifizieren bis zum Anruf auf Guard, an Land und auf See.
+  icon: 🚨
+  rule: { module: e4 }
 - id: mission-erfuellt
   title: Mission erfüllt
-  description: Modul GM erledigt – eine ganze Mission von der Frag bis zur Landung, jede Nahtstelle sauber gefunkt.
+  description: Modul GM erledigt – ganze Missionen von der Frag bis zur Landung und die Nahtstellen dazwischen.
   icon: 🗺️
   rule: { module: gm }
 - id: kenne-ich-schon
@@ -73,12 +81,12 @@
   description: Eine Modulprüfung bestanden.
   icon: 📝
   rule: { exams: 1 }
-# exams zählt bestandene Prüfungen der heutigen Module – hier so viele, wie Module eine Prüfung haben (1, 2, 3, 4, 5, Z1, Z3, Z4, E1, E2, GM)
+# exams zählt bestandene Prüfungen der heutigen Module – hier so viele, wie Module eine Prüfung haben (1, 2, 3, 4, 5, Z1, Z3, Z4, E1, E2, E4, GM)
 - id: alle-pruefungen
   title: Alle Prüfungen bestanden
   description: Die Modulprüfung jedes Moduls bestanden, das eine hat.
   icon: 🏅
-  rule: { exams: 11 }
+  rule: { exams: 12 }
 - id: hangar-stammgast
   title: Hangar-Stammgast
   description: Zehn Hangar-Karten entdeckt.

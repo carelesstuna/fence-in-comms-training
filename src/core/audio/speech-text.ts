@@ -40,7 +40,10 @@ function aircraftType(_m: string, prefix: string, num: string, suffix: string): 
 const WRITTEN: [RegExp, string | ((...a: string[]) => string)][] = [
   [/\b([A-Z]{1,3}(?:\/[A-Z])?)-(\d{1,3})([A-Z]?)\b/g, aircraftType],
   // Bomben: „Mk-82“ → „mark eighty two“
-  [/\bMk\s?-?(\d{1,3})\b/g, (_m: string, n: string) => `mark ${spokenWholeNumber(Number(n)).replace(/-/g, ' ')}`],
+  [
+    /\bMk\s?-?(\d{1,3})\b/g,
+    (_m: string, n: string) => `mark ${spokenWholeNumber(Number(n)).replace(/-/g, ' ')}`,
+  ],
   [/\bFL\s?(\d)/g, 'flight level $1'],
   [/(\d)\s?(?:kts?|KTS?)\b/g, '$1 knots'],
   [/(\d)\s?NM\b/g, '$1 miles'],
@@ -48,7 +51,10 @@ const WRITTEN: [RegExp, string | ((...a: string[]) => string)][] = [
   [/\s+AB\b/g, ''],
   [/°/g, ''],
   // Träger (Modul Z4): „Case I“ bis „Case III“ spricht man als Zahl – „case one“, „case three“
-  [/\bCase (III|II|I)\b/g, (_m: string, r: string) => `Case ${r === 'I' ? 'one' : r === 'II' ? 'two' : 'three'}`],
+  [
+    /\bCase (III|II|I)\b/g,
+    (_m: string, r: string) => `Case ${r === 'I' ? 'one' : r === 'II' ? 'two' : 'three'}`,
+  ],
 ]
 
 export function speakable(text: string): string {
@@ -61,7 +67,8 @@ const NOISE = /^\s*\[.*\]\s*$/
 const BLOCKED = /pfeif|wortfetzen|blocked|gleichzeitig|überlager/i
 
 /** Ein Teil der Wiedergabe: gesprochener Text, ein Rauschstoß (Funkloch) oder eine Sprechpause. */
-export type SpeechPart = { kind: 'speech'; text: string } | { kind: 'static' } | { kind: 'pause'; seconds: number }
+export type SpeechPart =
+  { kind: 'speech'; text: string } | { kind: 'static' } | { kind: 'pause'; seconds: number }
 
 /**
  * Sprechpausen zwischen zwei Teilen eines Funkspruchs, in Sekunden. Ein Komma allein gibt der Sprachausgabe kaum
@@ -91,12 +98,17 @@ export function pauseBefore(segs: readonly SpokenSegment[], i: number, pace?: 'l
   if (pace === 'lines') p.push(PAUSES.lines)
   if (/^correction\b/i.test(cur)) p.push(PAUSES.beforeCorrection)
   if (/^correction[,.]?$/i.test(prev)) p.push(PAUSES.afterCorrection)
-  if (/^(mayday|pan[ -]?pan)\b/i.test(prev) || /^break(,? break)?$/i.test(prev) || /^i say again$/i.test(prev)) {
+  if (
+    /^(mayday|pan[ -]?pan)\b/i.test(prev) ||
+    /^break(,? break)?$/i.test(prev) ||
+    /^i say again$/i.test(prev)
+  ) {
     p.push(PAUSES.afterProword)
   }
   if (/^stand ?by$/i.test(prev)) p.push(PAUSES.afterStandby)
   if (/ready to copy\??$/i.test(prev)) p.push(PAUSES.afterProword)
-  if (i === 2 && segs[0].role === 'addressee' && segs[1].role === 'callsign') p.push(PAUSES.afterCallup)
+  if (i === 2 && segs[0].role === 'addressee' && segs[1].role === 'callsign')
+    p.push(PAUSES.afterCallup)
   return Math.max(...p)
 }
 
@@ -128,18 +140,48 @@ export function spokenText(t: { segments: readonly SpokenSegment[] }): string {
   return out
 }
 
+/**
+ * Wo ein Segment in der Wiedergabe steckt: in welchem Teil (`speechParts`) und an welchen Zeichen seines Texts. Ein
+ * Geräusch-Segment („[Rauschen]“) ist der ganze Rauschstoß. Daraus rechnet die Wiedergabe, wann welches Wort zu hören
+ * ist („Mittel“: Text erscheint im Takt der Stimme).
+ */
+export interface SegmentSpan {
+  part: number
+  from: number
+  to: number
+}
+
 /** Was eine Übertragung hörbar macht: Sprache mit Rauschstößen an den „[…]“-Stellen und Sprechpausen. */
-export function speechParts(t: { segments: readonly SpokenSegment[]; pace?: 'lines' }): SpeechPart[] {
+export function speechParts(t: {
+  segments: readonly SpokenSegment[]
+  pace?: 'lines'
+}): SpeechPart[] {
+  return speechLayout(t).parts
+}
+
+/** Wie `speechParts`, dazu je Segment, wo es steckt (null: nichts zu sprechen). */
+export function speechLayout(t: { segments: readonly SpokenSegment[]; pace?: 'lines' }): {
+  parts: SpeechPart[]
+  spans: (SegmentSpan | null)[]
+} {
   const parts: SpeechPart[] = []
+  const spans: (SegmentSpan | null)[] = t.segments.map(() => null)
   let text = ''
+  /** Segmente im noch offenen Text: Index, von, bis. */
+  let open: [number, number, number][] = []
   // Vor einer Pause endet der Text mit Komma: Die Stimme hebt sich wie mitten im Satz, statt abzuschließen
   const flush = (pause: boolean) => {
-    if (text) parts.push({ kind: 'speech', text: pause && !/[,.;:!?]$/.test(text) ? `${text},` : text })
+    if (text) {
+      for (const [i, from, to] of open) spans[i] = { part: parts.length, from, to }
+      parts.push({ kind: 'speech', text: pause && !/[,.;:!?]$/.test(text) ? `${text},` : text })
+    }
     text = ''
+    open = []
   }
   t.segments.forEach((seg, i) => {
     if (NOISE.test(seg.text)) {
       flush(false)
+      spans[i] = { part: parts.length, from: 0, to: 1 }
       parts.push({ kind: 'static' })
       return
     }
@@ -151,9 +193,10 @@ export function speechParts(t: { segments: readonly SpokenSegment[]; pace?: 'lin
       parts.push({ kind: 'pause', seconds: pause })
     }
     text = join(text, part)
+    open.push([i, text.length - part.length, text.length])
   })
   flush(false)
-  return parts
+  return { parts, spans }
 }
 
 /** Was „blocked“ überdeckt: ein zweiter, typischer Anruf auf derselben Frequenz. */

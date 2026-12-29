@@ -4,7 +4,7 @@
  */
 import type { ContentIndex } from '../content/index'
 import type { Achievement, AchievementRule } from '../content/schema'
-import { isModuleDone, rankFor, type ProgressState } from './progress'
+import { isModuleDone, lessonPlayed, rankFor, type ProgressState } from './progress'
 
 /** Zähler, die nicht schon anders im Fortschritt stehen. */
 export interface Stats {
@@ -15,7 +15,13 @@ export interface Stats {
   perfectScenarios: number
 }
 
-export const EMPTY_STATS: Stats = { correctCalls: 0, cleanCalls: 0, silences: 0, tunes: 0, perfectScenarios: 0 }
+export const EMPTY_STATS: Stats = {
+  correctCalls: 0,
+  cleanCalls: 0,
+  silences: 0,
+  tunes: 0,
+  perfectScenarios: 0,
+}
 
 /** Was beim Üben passiert und gezählt wird. */
 export type TrackEvent =
@@ -55,10 +61,20 @@ export interface RuleProgress {
 }
 
 /** Stand einer Regel – erfüllt oder wie weit. */
-export function ruleProgress(index: ContentIndex, p: ProgressState, rule: AchievementRule): RuleProgress {
+export function ruleProgress(
+  index: ContentIndex,
+  p: ProgressState,
+  rule: AchievementRule,
+): RuleProgress {
   const stats = { ...EMPTY_STATS, ...p.stats }
-  const counted = (current: number, target: number): RuleProgress => ({ done: current >= target, current: Math.min(current, target), target })
+  const counted = (current: number, target: number): RuleProgress => ({
+    done: current >= target,
+    current: Math.min(current, target),
+    target,
+  })
   if (rule.lessons) return counted(Object.keys(p.lessons).length, rule.lessons)
+  // Selbst gespielt: Einträge, die die Migration ergänzt hat, und Module per Einstufung oder Prüfung zählen nicht
+  if (rule.lesson) return { done: lessonPlayed(p, rule.lesson) }
   if (rule.module) {
     const m = index.modules.get(rule.module)
     return { done: !!m && isModuleDone(index, m, p) }
@@ -66,7 +82,9 @@ export function ruleProgress(index: ContentIndex, p: ProgressState, rule: Achiev
   if (rule.placement) return { done: Object.values(p.placements ?? {}).some((x) => x.passed) }
   if (rule.exams) {
     // Nur Prüfungen der heutigen Module – alte Einträge (m1 … m5 vor dem Umbau des Lehrplans) zählen nicht doppelt
-    const passed = Object.entries(p.exams ?? {}).filter(([id, x]) => x.passed && !!index.modules.get(id)?.exam).length
+    const passed = Object.entries(p.exams ?? {}).filter(
+      ([id, x]) => x.passed && !!index.modules.get(id)?.exam,
+    ).length
     return counted(passed, rule.exams)
   }
   if (rule.rank) {
@@ -78,7 +96,11 @@ export function ruleProgress(index: ContentIndex, p: ProgressState, rule: Achiev
   if (rule.xp) return counted(p.xp, rule.xp)
   if (rule.streak) return counted(p.daily?.best ?? 0, rule.streak)
   if (rule.dailyDays) return counted(p.daily?.days ?? 0, rule.dailyDays)
-  if (rule.matureCards) return counted(Object.values(p.reviews ?? {}).filter((c) => c.scheduled_days >= MATURE_DAYS).length, rule.matureCards)
+  if (rule.matureCards)
+    return counted(
+      Object.values(p.reviews ?? {}).filter((c) => c.scheduled_days >= MATURE_DAYS).length,
+      rule.matureCards,
+    )
   if (rule.hangar) return counted(p.hangarSeen.length, rule.hangar)
   if (rule.correctCalls) return counted(stats.correctCalls, rule.correctCalls)
   if (rule.cleanCalls) return counted(stats.cleanCalls, rule.cleanCalls)
@@ -89,10 +111,20 @@ export function ruleProgress(index: ContentIndex, p: ProgressState, rule: Achiev
 }
 
 /** Neu erreichte Abzeichen eintragen. Einmal erreicht bleibt erreicht. */
-export function awardAchievements(index: ContentIndex, p: ProgressState, now = new Date()): { progress: ProgressState; newly: Achievement[] } {
+export function awardAchievements(
+  index: ContentIndex,
+  p: ProgressState,
+  now = new Date(),
+): { progress: ProgressState; newly: Achievement[] } {
   const have = p.achievements ?? {}
   const newly = index.achievements.filter((a) => !have[a.id] && ruleProgress(index, p, a.rule).done)
   if (newly.length === 0) return { progress: p, newly }
   const at = now.toISOString()
-  return { progress: { ...p, achievements: { ...have, ...Object.fromEntries(newly.map((a) => [a.id, { at }])) } }, newly }
+  return {
+    progress: {
+      ...p,
+      achievements: { ...have, ...Object.fromEntries(newly.map((a) => [a.id, { at }])) },
+    },
+    newly,
+  }
 }

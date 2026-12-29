@@ -1,5 +1,5 @@
 /**
- * Modul 1, „Funk und Physik“ (S-16): Die Merkwerte zum Funkhorizont passen zur Faustformel (ATIS Telecom Glossary, RHR):
+ * Modul 1, „Funk und Physik“: Die Merkwerte zum Funkhorizont passen zur Faustformel (ATIS Telecom Glossary, RHR):
  * Reichweite in NM = 1,23 · (√Höhe₁ + √Höhe₂), Höhen in Fuß. Gerechnet wird in den Übungen nicht mehr – die Werte
  * sind gerundet zum Merken, dürfen aber nicht mehr als 15 % von der Formel abweichen.
  */
@@ -35,7 +35,10 @@ describe('Funk und Physik: Funkhorizont zum Merken', () => {
     for (const [h, r] of d.pairs) {
       // „gut 10 NM“ bei 100 ft: 12,3 NM
       const memo = num(r)
-      expect(close(memo, horizon(num(h))) || (memo === 10 && r.startsWith('gut')), `${h} → ${r}`).toBe(true)
+      expect(
+        close(memo, horizon(num(h))) || (memo === 10 && r.startsWith('gut')),
+        `${h} → ${r}`,
+      ).toBe(true)
     }
   })
 
@@ -43,7 +46,13 @@ describe('Funk und Physik: Funkhorizont zum Merken', () => {
     const d = index.drills.get('m1-l7-horizon-order')!
     if (d.type !== 'sequence') throw new Error('falscher Typ')
     // Reichweite je Eintrag in derselben Reihenfolge wie in der Übung
-    const ranges = [2 * horizon(10000), horizon(30000), horizon(10000), horizon(5000), horizon(1000)]
+    const ranges = [
+      2 * horizon(10000),
+      horizon(30000),
+      horizon(10000),
+      horizon(5000),
+      horizon(1000),
+    ]
     expect(d.items).toHaveLength(ranges.length)
     for (let i = 1; i < ranges.length; i++) expect(ranges[i - 1]).toBeGreaterThan(ranges[i])
   })
@@ -69,7 +78,14 @@ describe('Funk und Physik: Funkhorizont zum Merken', () => {
   })
 
   it('in den Übungen zum Funkhorizont steht keine Wurzel mehr', () => {
-    for (const id of ['m1-l7-horizon-match', 'm1-l7-horizon-order', 'm1-l7-x-two-aircraft', 'm1-l7-x-quad', 'm2-l5-horizon', 'm2-l5-horizon-low']) {
+    for (const id of [
+      'm1-l7-horizon-match',
+      'm1-l7-horizon-order',
+      'm1-l7-x-two-aircraft',
+      'm1-l7-x-quad',
+      'm2-l5-horizon',
+      'm2-l5-horizon-low',
+    ]) {
       const d = index.drills.get(id)
       expect(d, id).toBeDefined()
       expect(JSON.stringify({ ...d, explain: undefined }), id).not.toMatch(/√|1,23/)

@@ -1,5 +1,7 @@
 # Prüfungsfragen zu Modul GM (Gesamtmissionen), Lektion gm-mission. Sie kommen nur in der Modulprüfung vor (exam: true),
 # in keiner Lektion und keiner Einstufung. Die Lektion ergibt sich aus der ID (gm-mission-x-…).
+# Pflichtfragen (`gm-mission-pflicht-…`, in jeder Prüfung): an den Nahtstellen beim AWACS an- und abmelden. Dazu zwei
+# weitere Funksprüche an der Nahtstelle von Departure zum AWACS, damit nicht jede Prüfung gleich aussieht.
 
 - id: gm-mission-x-way-home
   type: sequence
@@ -41,14 +43,14 @@
     | Tanker | {tanker}, bullseye {ab}/{ad}, FL {tfl}, Ch {cp.tanker.channel} |
     | Control | {awacs}, Ch {cp.awacs.channel} |
   fields:
-    - { label: Startzeit (Zulu), accept: ["{to}", "{to}Z", "{to|spoken}"], placeholder: z. B. 1430 }
+    - { label: Startzeit (Zulu), accept: ["{to}", "{to}Z", "{to|spoken}"], placeholder: "Uhrzeit, vierstellig" }
     - { label: Rufzeichen des Tankers, accept: ["{tanker}"], placeholder: Rufzeichen eintippen … }
-    - { label: Kanal des Tankers, accept: ["{cp.tanker.channel}", "{cp.tanker.channel|spoken}"], placeholder: z. B. 13 }
+    - { label: Kanal des Tankers, accept: ["{cp.tanker.channel}", "{cp.tanker.channel|spoken}"], placeholder: Kanal eintippen … }
   explain: >-
     Takeoff {to}Z, Tanker {tanker} auf Kanal {cp.tanker.channel} – der AWACS ({awacs}, Kanal {cp.awacs.channel}) ist eine
     andere Stelle.
 
-- id: gm-mission-x-checkout
+- id: gm-mission-pflicht-checkout
   type: call
   exam: true
   call: m5-awacs-checkout
@@ -60,7 +62,7 @@
     Erst abmelden, dann wechseln: „{awacs}, {callsign}, RTB, request pigeons“. Ohne Abmeldung sucht der AWACS dich weiter,
     während du schon bei Approach bist (Praxis).
 
-- id: gm-mission-x-checkin
+- id: gm-mission-pflicht-checkin
   type: call
   exam: true
   call: gm-naht-awacs
@@ -74,3 +76,31 @@
   explain: >-
     „{awacs}, {flight}, mission number {mn}, checking in as fragged“ – mehr braucht der AWACS nicht, den Rest kennt er aus der
     ATO (Modul E1, Lektion 2).
+
+- id: gm-mission-x-call-release
+  type: call
+  exam: true
+  call: gm-naht-awacs
+  transmission: 1
+  situation: >-
+    Dein Flight steigt nach dem Start mit Departure. Laut Frag geht es danach zum AWACS **{awacs}**. Jetzt ruft Departure
+    dich.
+  prompt: Lies zurück.
+  explain: >-
+    „resume own navigation, frequency change approved, {callsign|spoken}.“ Ab jetzt navigierst du selbst und darfst die
+    Frequenz verlassen – erst dann schickst du den Flight weiter.
+
+- id: gm-mission-x-call-push
+  type: call
+  exam: true
+  call: gm-naht-awacs
+  transmission: 2
+  show: 2
+  situation: >-
+    Departure hat deinen Flight entlassen, du hast zurückgelesen. Laut Comm Card heißt das Netz des AWACS
+    **{cp.awacs.name}**, Kanal **{cp.awacs.channel}**.
+  prompt: Schick deinen Flight auf das Netz des AWACS.
+  explain: >-
+    „{flightName}, push {cp.awacs.name}.“ Netzname oder Kanal – niemand antwortet hier; ob alle da sind, prüfst du auf dem
+    neuen Netz mit „check“.
+

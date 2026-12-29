@@ -3,10 +3,19 @@ id: g5-anflug
 module: g5
 order: 5
 title: "Anflug: Approach, Warteschleife, ILS"
-summary: Bei Approach mit dem Anflugwunsch melden, „expect“ richtig verstehen, eine Warteschleife zurücklesen, „cleared ILS … approach“ und „established“ – und vor dem FAF zum Tower.
-minutes: 13
-xp: 110
+summary: Die ATIS am Ziel hören, bei Approach mit dem Anflugwunsch melden, „expect“ richtig verstehen, eine Warteschleife zurücklesen, „cleared ILS … approach“ und „established“ – und vor dem FAF zum Tower.
+minutes: 15
+xp: 120
+goals:
+  - text: "Du meldest dich mit der ATIS bei Approach und fragst den Anflug an."
+    steps: [g5-anflug-atis-form, g5-anflug-build-checkin]
+  - text: "Du liest eine Warteschleife zurück."
+    steps: [g5-anflug-call-holding, g5-anflug-match-holding]
+  - text: "Du liest die Anflugfreigabe zurück und wechselst vor dem FAF zum Tower."
+    steps: [g5-anflug-call-cleared, g5-anflug-not-cleared, m2-l7-faf, g5-anflug-sequence]
 sources:
+  - title: "FAA JO 7110.65 – 2-9-3 Content (Inhalt der ATIS, darunter der Anflug in Betrieb)"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_9.html
   - title: "FAA AIM 5-4-3 Approach Control (nicht ohne Freigabe eindrehen, „report established“), 5-4-4 Advance Information on Instrument Approach"
     url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_4.html
   - title: "FAA AIM 5-3-8 Holding, 5-3-3 Additional Reports"
@@ -22,6 +31,21 @@ sources:
   - title: "FAA AIM 1-1-9 Instrument Landing System"
     url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap1_section_1.html
   - title: "Falcon BMS 4.38 Comms & Nav Book (liegt BMS bei, im Installationsordner unter Docs), S. 24–25 – Vectored instrument approach"
+---
+
+## Vorher: die ATIS am Ziel
+
+Noch bevor Center dich abgibt, hörst du auf dem zweiten Funkgerät die ATIS des Zielplatzes. Für einen Anflug nach
+Instrumenten zählt darin vor allem ein Teil: welcher **Anflug in Betrieb** ist. Dessen Karte nimmst du aus dem Kneeboard
+und briefst sie, bevor Approach dich führt. Dazu kommen der **Buchstabe** für den Erstanruf und der **Luftdruck**, denn
+die Höhen auf der Karte stimmen nur mit ihm.
+
+::call{id=g5-arrival-atis}
+
+---
+
+::drill{id=g5-anflug-atis-form}
+
 ---
 
 ## Anmelden bei Approach
@@ -126,6 +150,7 @@ nicht vor. Die Landefreigabe liest du zurück wie in Modul 2:
 ## Merke
 
 :::example
+**ATIS am Ziel:** Buchstabe, Anflug in Betrieb, Luftdruck – die Karte dazu briefen.
 **Approach:** Erstanruf mit Höhe, ATIS und Anflugwunsch. **„expect … approach“** = briefen, nicht fliegen.
 **Warteschleife:** Funkfeuer, Richtung und Radial, Kurven (links nur auf Ansage), Höhe, „expect further clearance“ mit
 Uhrzeit – alles zurücklesen. **„maintain … until established“**, dann **„cleared ILS runway … approach“** – erst jetzt

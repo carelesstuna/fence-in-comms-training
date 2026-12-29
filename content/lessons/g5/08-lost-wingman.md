@@ -6,6 +6,13 @@ title: Lost wingman in den Wolken
 summary: "Anschluss verloren: Abstand zuerst, Lead informieren, der Lead gibt seine Werte – je nach Lage wegdrehen, auch im Anflug, dann eine eigene Freigabe und Wiederanschluss nur mit Erlaubnis."
 minutes: 11
 xp: 100
+goals:
+  - text: "Du setzt bei verlorenem Anschluss die Prioritäten und informierst den Lead."
+    steps: [m4-l7-priorities, m4-l7-call-two, m4-l7-call-lead]
+  - text: "Du kommst je nach Lage weg und holst dir eine eigene Freigabe."
+    steps: [g5-lost-wingman-cases, g5-lost-wingman-separate, g5-lost-wingman-call-clearance]
+  - text: "Du schließt erst mit Erlaubnis wieder an."
+    steps: [m4-l7-rejoin]
 sources:
   - title: "AFMAN 11-2F-16 Vol. 3 (2020), Abs. 7.9 – Lost Wingman (PDF-S. 42–43)"
     url: https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2f-16v3/afman11-2f-16v3.pdf

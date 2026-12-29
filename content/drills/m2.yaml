@@ -38,9 +38,9 @@
     das nur AM kann. Was passiert?
   options:
     - Du hörst nichts Brauchbares – auch die Modulation muss passen.
-    - Alles normal – entscheidend ist allein die Frequenz, die Modulation spielt keine Rolle.
+    - Alles normal – entscheidend ist allein die Frequenz.
     - Du hörst ihn leise und verrauscht, er dich dagegen gar nicht.
-    - Das Funkgerät erkennt die FM-Sendung und schaltet von selbst um.
+    - Das Gerät erkennt FM und schaltet von selbst um.
   answer: 0
   explain: >-
     AM und FM packen die Stimme ganz unterschiedlich in die Funkwelle. Ein AM-Empfänger kann ein
@@ -52,7 +52,7 @@
   prompt: Warum hat die A-10C neben UHF und VHF-AM auch ein VHF-FM-Funkgerät?
   options:
     - Für Bodentruppen und JTACs, die auf FM funken.
-    - Als Reservegerät, falls das UHF-Funkgerät im Einsatz ausfällt.
+    - Als Reserve, falls das UHF-Gerät ausfällt.
     - Um zivile Fluglotsen zu erreichen, die auf FM funken.
     - Weil FM im Tiefflug deutlich weiter reicht als UHF.
   answer: 0
@@ -66,8 +66,8 @@
   aircraft: [f16]
   prompt: In der F-16C (DCS und BMS) – welches Gerät ist COM1, welches COM2?
   options:
-    - "COM1 = UHF (AN/ARC-164), COM2 = VHF (DCS: AN/ARC-222, BMS: AN/ARC-186)"
-    - COM1 = VHF, COM2 = UHF (AN/ARC-164)
+    - COM1 = UHF (AN/ARC-164), COM2 = VHF
+    - COM1 = VHF (AN/ARC-186), COM2 = UHF (AN/ARC-164)
     - COM1 und COM2 sind zwei baugleiche AN/ARC-210 für alle Bänder
     - COM1 = UHF, COM2 = ein reines VHF-FM-Gerät nur für JTACs
   answer: 0
@@ -113,31 +113,31 @@
   layer: sim
   aircraft: [p51, p47, spitfire, mosquito]
   prompt: >-
-    Du sitzt in einem Warbird mit den Kanälen A–D. Laut Briefing liegt der Tower auf 124.0 MHz,
+    Du sitzt in einem Warbird mit den Kanälen A–D. Laut Briefing liegt der Tower auf 124,0 MHz,
     Kanal B. Wie bekommst du den Tower aufs Gerät?
   options:
-    - Kanaltaste B drücken – die Frequenz dahinter hat die Mission schon eingestellt.
-    - 124.0 am Frequenzrad einstellen.
+    - Kanaltaste B drücken, die Mission hat sie belegt.
+    - 124,0 am Frequenzrad des Geräts von Hand einstellen.
     - Den Moduswähler auf T stellen, dann hört der Tower dich sicher.
     - Gar nicht – Warbirds erreichen den Tower nur über das Funkmenü.
   answer: 0
   explain: >-
-    Die vier Kanäle sind fest belegt; im Flug wählst du nur den Kanal. T heißt Dauersenden und
-    blockiert den Kanal für alle – im Normalbetrieb bleibt der Wähler auf REM (senden nur mit
-    gedrückter Sprechtaste).
+    Die vier Kanäle sind fest belegt – die Frequenz hinter Kanal B hat die Mission schon eingestellt, ein Frequenzrad
+    gibt es im Flug nicht. Du wählst nur den Kanal. T heißt Dauersenden und blockiert den Kanal für alle – im
+    Normalbetrieb bleibt der Wähler auf REM (senden nur mit gedrückter Sprechtaste).
 
 - id: m2-l1-fug16
   type: choice
   layer: sim
   aircraft: [bf109, fw190]
   prompt: >-
-    Bf 109 oder Fw 190 mit dem FuG 16ZY (Kasten „Bf 109 und Fw 190“ in Modul 4, Lektion 3) – auf welche Stellung schaltest
+    Bf 109 oder Fw 190 mit dem FuG 16ZY (Kasten „Bf 109 und Fw 190“ in Modul 4, Lektion 4) – auf welche Stellung schaltest
     du für den Lotsen am Platz?
   options:
     - Δ – Nah-Flugsicherung
     - I – Y-Führung
     - II – Gruppenbefehl
-    - □ – Reichsjäger
+    - □ – Reichsjägerfrequenz
   answer: 0
   explain: >-
     Δ ist die Nah-Flugsicherung, also der Lotse am Platz. II ist der Gruppenbefehl für mehrere
@@ -186,7 +186,7 @@
   context: "„{callsign|spoken}, contact {jtac}, fox mike {fm|spoken}.“"
   fields:
     - { label: Funkgerät / Band, accept: ["VHF-FM", "FM", "FM-Gerät", "fox mike", "VHF FM radio"], placeholder: Gerät oder Band }
-    - { label: Frequenz (MHz), accept: ["{fm}", "{fm}0", "{fm|spoken}"], placeholder: z. B. 41.5 }
+    - { label: Frequenz (MHz), accept: ["{fm}", "{fm}0", "{fm|spoken}"], placeholder: Frequenz eintippen … }
   explain: >-
     „fox mike“ ist das VHF-FM-Gerät (30–88 MHz), „uniform“ wäre UHF und „victor“ VHF-AM. Die Frequenz
     kommt Ziffer für Ziffer: {fm|spoken}.
@@ -200,7 +200,7 @@
   context: "„{callsign|spoken}, contact {tanker}, uniform {f|spoken}.“"
   fields:
     - { label: Funkgerät / Band, accept: ["UHF", "UHF-AM", "UHF AM", "uniform"], placeholder: Gerät oder Band }
-    - { label: Frequenz (MHz), accept: ["{f}", "{f|spoken}"], placeholder: z. B. 251.25 }
+    - { label: Frequenz (MHz), accept: ["{f}", "{f|spoken}"], placeholder: Frequenz eintippen … }
   explain: >-
     „uniform“ ist das UHF-Gerät (225–400 MHz), das Band der militärischen Stellen, auch der Tanker.
     „victor“ wäre VHF-AM, „fox mike“ VHF-FM. Die Frequenz kommt Ziffer für Ziffer: {f|spoken}.
@@ -214,7 +214,7 @@
   context: "„{callsign|spoken}, contact {awacs}, victor {f|spoken}.“"
   fields:
     - { label: Funkgerät / Band, accept: ["VHF", "VHF-AM", "VHF AM", "victor"], placeholder: Gerät oder Band }
-    - { label: Frequenz (MHz), accept: ["{f}", "{f|spoken}"], placeholder: z. B. 124.5 }
+    - { label: Frequenz (MHz), accept: ["{f}", "{f|spoken}"], placeholder: Frequenz eintippen … }
   explain: >-
     „victor“ ist das VHF-AM-Gerät (Flugfunkband 118–137 MHz, das Gerät selbst kann mehr). Das DCS-Handbuch der A-10C legt AWACS und ATC auf VHF-AM, in BMS
     liegt der AWACS-Controller dagegen auf UHF. Hier sagt dir die Übergabe selbst, welches Gerät gemeint ist.
@@ -362,20 +362,20 @@
   type: choice
   prompt: Welche beiden Frequenzen sind „Guard“?
   options:
-    - 243.0 MHz (UHF, militärisch) und 121.5 MHz (VHF, zivil)
-    - 251.0 MHz (UHF, Militärplätze) und 121.5 MHz (VHF, zivil)
-    - 243.0 MHz (UHF, militärisch) und 118.0 MHz (VHF, zivil)
-    - 339.75 MHz (UHF Common) und 123.5 MHz (VHF Common)
+    - 243,0 MHz (UHF, militärisch) und 121,5 MHz (VHF, zivil)
+    - 251,0 MHz (UHF, Militärplätze) und 121,5 MHz (VHF, zivil)
+    - 243,0 MHz (UHF, militärisch) und 118,0 MHz (VHF, zivil)
+    - 339,75 MHz (UHF Common) und 123,5 MHz (VHF Common)
   answer: 0
   explain: >-
-    243.0 und 121.5 sind die Notfrequenzen. Sie sind weltweit gleich und werden von vielen Stellen
-    ständig abgehört. Übrigens: 243.0 ist genau das Doppelte von 121.5.
+    243,0 und 121,5 sind die Notfrequenzen. Sie sind weltweit gleich und werden von vielen Stellen
+    ständig abgehört. Übrigens: 243,0 ist genau das Doppelte von 121,5.
 
 - id: m2-l3-what-for
   type: choice
   prompt: Wofür sendest du auf Guard?
   options:
-    - Für Notfälle – und für Stationen, die auf keiner anderen Frequenz erreichbar sind.
+    - Für Notfälle und Stationen, die anders nicht erreichbar sind.
     - Für Radio Checks, weil dort garantiert jemand zuhört und antwortet.
     - Für kurze Absprachen zwischen zwei Flights auf verschiedenen Frequenzen.
     - Um nach einem push zu bestätigen, dass der ganze Flight umgeschaltet hat.
@@ -395,7 +395,7 @@
     - Gar nicht – Guard hörst du nur, wenn du die Frequenz extra einstellst.
   answer: 0
   explain: >-
-    Das ARC-164 zum Beispiel hat einen zweiten Empfänger nur für 243.0. Solange er eingeschaltet ist,
+    Das ARC-164 zum Beispiel hat einen zweiten Empfänger nur für 243,0. Solange er eingeschaltet ist,
     hörst du Guard zusätzlich zu deiner eingestellten Frequenz.
 
 - id: m2-l3-reply
@@ -407,8 +407,8 @@
     {airfield.name} Approach ruft dich auf Guard: „… contact {airfield.name} Approach {app|spoken}.“ Wo
     meldest du dich?
   options:
-    - "Auf {app}, damit Guard für Notrufe frei bleibt."
-    - Auf Guard, damit Approach sicher weiß, dass du es gehört hast.
+    - Auf {app}, damit Guard für Notrufe frei bleibt.
+    - Auf Guard, damit Approach es sicher hört.
     - Auf Guard und auf {app} gleichzeitig.
     - Gar nicht – Rufe auf Guard sind nur Information.
   answer: 0
@@ -519,7 +519,7 @@
     Der Flugfunk nutzt bis heute AM, obwohl FM rauschärmer klingt. Welchen Vorteil hat AM, wenn zwei
     Stationen gleichzeitig auf derselben Frequenz senden?
   options:
-    - Jeder merkt die Überlagerung. Bei FM bliebe nur der stärkere Sender übrig, der schwächere ginge unbemerkt verloren.
+    - Jeder merkt die Überlagerung – bei FM ginge der schwächere unbemerkt unter.
     - Bei FM würden die Empfänger durch die Überlagerung beschädigt, bei AM passiert den Geräten nichts.
     - Bei AM setzt sich immer die Bodenstation durch, weil sie die stärkere Antenne hat – so behält der Tower Vorrang.
     - Es ist kein Vorteil – mit FM wären beide Sender sauber übereinander zu hören.
@@ -630,17 +630,19 @@
   layer: sim
   sims: [srs]
   prompt: >-
-    Ein anderer Pilot am Platz hört deine Ansagen nicht, obwohl ihr laut SRS-Overlay dieselbe Frequenz habt. Bei dir
-    steht AM, bei ihm FM. Was ist los?
+    Ein anderer Pilot am Platz hört deine Ansagen nicht. Ihr vergleicht eure SRS-Overlays: Bei beiden ist das Gerät mit
+    derselben Frequenz zum Senden gewählt, die Lautstärke steht oben, und ihr steht nebeneinander auf dem Vorfeld. Was
+    prüft ihr als Nächstes?
   options:
-    - SRS verbindet nur Geräte mit gleicher Frequenz UND gleicher Modulation.
-    - SRS hat die Verbindung zum Server verloren – ihr müsst beide den Client neu verbinden.
-    - Seine Lautstärke für dieses Funkgerät ist im Overlay auf null gedreht.
-    - Ihr seid für die Sichtlinien-Simulation des Servers zu weit voneinander entfernt.
+    - Ob die Modulation (AM/FM) bei beiden gleich ist
+    - Ob ihr für die Sichtlinie zu weit auseinander seid
+    - Ob dein Gerät mit genug Sendeleistung eingestellt ist
+    - Ob einer von euch den Guard-Empfänger ausgeschaltet hat
   answer: 0
   explain: >-
-    SRS bildet die Physik hier nach: Ein Gerät auf AM empfängt keine FM-Sendung auf derselben Frequenz.
-    Einer von euch muss die Modulation umstellen.
+    SRS verbindet nur Geräte mit gleicher Frequenz UND gleicher Modulation – ein Gerät auf AM empfängt keine FM-Sendung
+    auf derselben Frequenz. Sendegerät, Frequenz, Lautstärke und Abstand habt ihr schon ausgeschlossen, und der
+    Guard-Empfänger hört nur Guard mit. Bleibt die Modulation: Einer von euch muss sie umstellen.
 
 - id: m2-l5-send-radio
   type: choice
@@ -684,14 +686,15 @@
     Du fliegst die F-14 mit einem menschlichen RIO über SRS. Wie sprecht ihr miteinander, ohne dass
     der ganze Flight mithört?
   options:
-    - Über das SRS-Intercom – „Intercom Select“ und PTT oder, falls aktiviert, Sprachaktivierung (VOX).
+    - Über das SRS-Intercom – mit eigener Taste oder Sprachaktivierung (VOX).
     - Über Guard – den hört zwar jeder, aber dort ist meistens wenig los und niemand stört sich daran.
     - Über das V/UHF-Gerät des RIO auf einer freien Frequenz, die nur ihr beide eingestellt habt.
     - Gar nicht über SRS – dafür nutzt man einen privaten Discord- oder Teamspeak-Kanal.
   answer: 0
   explain: >-
-    Für Mehrsitzer hat SRS einen eigenen Intercom-Kanal, den nur die Besatzung hört. Viele nutzen dafür
-    eine eigene Taste oder VOX – damit der Funk nach außen nicht versehentlich mitläuft.
+    Für Mehrsitzer hat SRS einen eigenen Intercom-Kanal, den nur die Besatzung hört: „Intercom Select“ und PTT oder,
+    falls aktiviert, Sprachaktivierung (VOX). Viele nutzen dafür eine eigene Taste – damit der Funk nach außen nicht
+    versehentlich mitläuft. Eine „freie“ Frequenz kann jeder einstellen und mithören.
 
 - id: m2-l5-match-errors
   type: match
@@ -713,7 +716,7 @@
   type: choice
   exam: true
   vars:
-    # text = Flughöhe, spoken = Merkwert der Reichweite (Tabelle in Modul 1, Lektion 8)
+    # text = Flughöhe, spoken = Merkwert der Reichweite (Tabelle in Modul 1, Lektion 10)
     alt:
       oneOf:
         - { text: "1.000", spoken: "40" }
@@ -733,7 +736,7 @@
     - Unbegrenzt, solange das Funkgerät stark genug ist
   answer: 0
   explain: >-
-    Auf {alt} ft sind es rund {alt|spoken} NM (Merktabelle in Modul 1, Lektion 8). VHF und UHF reichen kaum über den
+    Auf {alt} ft sind es rund {alt|spoken} NM (Merktabelle in Modul 1, Lektion 10). VHF und UHF reichen kaum über den
     Horizont hinaus. Wer tief fliegt oder hinter Bergen steckt, ist schnell außer Reichweite.
 
 - id: m2-l5-horizon-low
@@ -748,7 +751,7 @@
     - Im Tiefflug unter 500 ft ist Funkverkehr mit dem Tower grundsätzlich nicht erlaubt.
   answer: 0
   explain: >-
-    Auf 100 ft reicht dein Funk nur gut 10 NM (Merktabelle in Modul 1, Lektion 8). Selbst mit der Antennenhöhe des
+    Auf 100 ft reicht dein Funk nur gut 10 NM (Merktabelle in Modul 1, Lektion 10). Selbst mit der Antennenhöhe des
     Towers kommst du nicht auf 30 NM. Ein paar tausend Fuß mehr lösen das Problem: Auf 1.000 ft sind es schon rund
     40 NM. Auf SRS-Servern mit Sichtlinien-Simulation und in BMS
     (Reichweite nach Sichtlinie) passiert genau das.
@@ -796,10 +799,10 @@
     nach dem Start sagt {airfield.name} Tower: „{callsign|spoken}, contact departure {other|spoken}.“
     Was tust du?
   options:
-    - "Zurücklesen und {other} einstellen – die aktuelle Anweisung gilt."
-    - "Kanal {cp.departure.channel} wählen – die Comm Card ist für die ganze Mission verbindlich."
-    - Auf Guard nachfragen, welche der beiden Frequenzen die richtige ist.
-    - "Ohne Antwort auf Kanal {cp.departure.channel} schalten und es dort versuchen."
+    - Zurücklesen und {other} einstellen – die aktuelle Anweisung gilt.
+    - Kanal {cp.departure.channel} wählen – die Comm Card gilt.
+    - Auf Guard nachfragen, welche Frequenz stimmt.
+    - Ohne Antwort auf Kanal {cp.departure.channel} schalten.
   answer: 0
   explain: >-
     Was dir ein Lotse gerade sagt, ist die neueste Quelle – sie schlägt die Comm Card. Das Zurücklesen
@@ -823,7 +826,7 @@
     Kurz nach dem Start schickt dich der Tower mit einer Frequenz weiter (siehe Funkspruch). Welchen
     Kanal wählst du?
   fields:
-    - { label: Kanal, accept: ["{cp.departure.channel}", "channel {cp.departure.channel}", "button {cp.departure.channel}"], placeholder: z. B. 4 }
+    - { label: Kanal, accept: ["{cp.departure.channel}", "channel {cp.departure.channel}", "button {cp.departure.channel}"], placeholder: Kanal eintippen … }
   explain: >-
     Kanal {cp.departure.channel} ist Departure mit {cp.departure.freq}. Wer die Frequenz auf der Comm
     Card wiederfindet, schaltet nur den Kanal – schneller und ohne Zahlendreher.
@@ -832,15 +835,16 @@
   type: choice
   prompt: Du hast zwei Funkgeräte. Wie teilst du sie sinnvoll auf?
   options:
-    - Gerät 1 folgt dem Frequenzfahrplan (Ground, Tower, AWACS …), Gerät 2 bleibt auf der Flight-Frequenz.
-    - Beide Geräte immer auf dieselbe Frequenz stellen, damit garantiert keine Sendung verloren geht.
+    - Ein Gerät folgt den Stellen, das andere bleibt auf der Flight-Frequenz.
+    - Beide Geräte immer auf dieselbe Frequenz, damit nichts verloren geht.
     - Gerät 1 zum Senden, Gerät 2 nur für Guard – mehr braucht man im Flug nicht.
     - Jeder im Flight teilt sie anders auf, das ist reine Geschmackssache.
   answer: 0
   explain: >-
-    So bleibt der Flight immer erreichbar, während du mit den Stellen außen sprichst. Welches Gerät
-    welche Rolle hat, legt das Briefing fest – in der F-16 (auch in BMS) ist VHF meist das
-    Flight-Gerät, das DCS-Handbuch der A-10C nennt dafür UHF.
+    Ein Gerät folgt dem Frequenzfahrplan (Ground, Tower, AWACS …), das andere bleibt auf der Flight-Frequenz. So bleibt
+    der Flight immer erreichbar, während du mit den Stellen außen sprichst. Welches Gerät welche Rolle hat, legt das
+    Briefing fest – in der F-16 (auch in BMS) ist VHF meist das Flight-Gerät, das DCS-Handbuch der A-10C nennt dafür
+    UHF.
 
 - id: m2-l6-preselect
   type: choice
@@ -878,14 +882,15 @@
   type: choice
   prompt: Du hast umgeschaltet, meldest dich – und niemand antwortet, auch nach dem zweiten Versuch. Was tust du?
   options:
-    - Frequenz gegen die Comm Card prüfen, sonst zurück zur letzten Stelle und nachfragen.
+    - Frequenz prüfen, sonst zurück zur letzten Stelle und nachfragen.
     - Weiter auf der neuen Frequenz rufen, bis irgendwann jemand antwortet.
     - Sofort auf Guard „mayday“ rufen, damit dich jemand findet und dir die Frequenz sagt.
     - Funkgerät aus- und wieder einschalten und dann einfach abwarten.
   answer: 0
   explain: >-
-    Meist ist es ein Zahlendreher oder das falsche Gerät. Die letzte Stelle kennt dich und nennt dir die
-    Frequenz noch einmal. Guard ist das letzte Mittel – und ein Notruf ist es erst recht nicht.
+    Meist ist es ein Zahlendreher oder das falsche Gerät – prüf die Frequenz gegen die Comm Card. Hilft das nicht: Die
+    letzte Stelle kennt dich und nennt dir die Frequenz noch einmal. Guard ist das letzte Mittel – und ein Notruf ist es
+    erst recht nicht.
 
 - id: m2-l6-build-wrong-freq
   type: build
@@ -915,11 +920,12 @@
     - Für die Bewegungen am Boden, dazu die Platzfrequenzen.
     - Für den Instrumentenanflug bei schlechtem Wetter, mit Höhen und Gleitpfad.
     - Für die Navigation auf dem Weg zum Einsatzgebiet und zurück zum Platz.
-    - Nur für die Bodencrew, Piloten brauchen sie im Cockpit nicht.
+    - "Für die Platzrunde: Rundenhöhe, Einflug und Ansagepunkte ohne Tower."
   answer: 0
   explain: >-
     Die Platzkarte ist für die Bewegungen am Boden gemacht: Bahnen, Rollwege, Parkplätze, oben der Funkblock. So weißt
-    du, wo du am Boden bist, und musst nicht ständig nach dem Weg fragen. Den Instrumentenanflug zeigt die Anflugkarte.
+    du, wo du am Boden bist, und musst nicht ständig nach dem Weg fragen. Den Instrumentenanflug zeigt die Anflugkarte,
+    die Strecke die Planungskarte, und eine Platzrunde ist auf ihr nicht eingezeichnet.
 
 - id: m2-l7-airport-form
   type: form
@@ -1006,13 +1012,14 @@
     zu verwenden, sondern die vom Kneeboard. Warum?
   options:
     - Die Mission legt eigene Netze und Presets fest – maßgeblich sind ihre Unterlagen.
-    - Weil die F10-Karte grundsätzlich falsche Frequenzen anzeigt und nie benutzt werden sollte.
-    - Weil das Kneeboard verschlüsselte Frequenzen enthält, die der Gegner nicht kennt.
+    - Weil die F10-Karte die Frequenzen der echten Plätze zeigt, nicht die der DCS-Lotsen.
+    - Weil die Frequenzen der F10-Karte nur im Einzelspieler gelten, nicht auf Servern.
     - Das ist nur eine Stilfrage des Missionsbauers ohne praktische Bedeutung.
   answer: 0
   explain: >-
-    Tanker, AWACS, JTAC und die Flight-Frequenzen legt der Missionsbauer fest. Die Standarddaten der Sim
-    kennen sie nicht. Deshalb: erst die Missionsunterlagen.
+    Tanker, AWACS, JTAC und die Flight-Frequenzen legt der Missionsbauer fest. Die F10-Karte zeigt die Standarddaten der
+    Sim – die Frequenzen der DCS-Lotsen, auch auf Servern –, die Netze der Mission kennt sie aber nicht. Deshalb: erst
+    die Missionsunterlagen.
 
 - id: m2-l9-dcs-one-freq
   type: choice
@@ -1022,14 +1029,15 @@
     Du rufst in DCS den Ground auf der Ground-Frequenz der echten Platzkarte im Kneeboard. Niemand
     antwortet. Was ist der wahrscheinlichste Grund?
   options:
-    - DCS-Lotsen haben pro Platz nur eine Frequenz je Band – für Ground, Tower und Approach zusammen.
+    - DCS-Lotsen haben pro Platz nur eine Frequenz je Band.
     - Ground ist in DCS nur nachts besetzt und tagsüber über den Tower erreichbar.
-    - Die echte Platzkarte ist verschlüsselt und muss erst im Mission Editor freigeschaltet werden.
+    - DCS-Lotsen antworten nur auf UHF, die Ground-Frequenz liegt aber auf VHF.
     - DCS-Lotsen antworten nur, wenn Easy Communication ausgeschaltet ist.
   answer: 0
   explain: >-
-    Die KI-ATC in DCS kennt pro Platz eine Frequenz je Band. Getrennte Ground- oder ATIS-Frequenzen
-    gibt es nur, wenn die Mission sie per Skript baut oder ein Mensch Ground spielt.
+    Die KI-ATC in DCS kennt pro Platz eine Frequenz je Band – für Ground, Tower und Approach zusammen, auf mehreren
+    Bändern. Getrennte Ground- oder ATIS-Frequenzen gibt es nur, wenn die Mission sie per Skript baut oder ein Mensch
+    Ground spielt.
 
 - id: m2-l9-bms-tower
   type: input
@@ -1078,7 +1086,7 @@
   layer: community
   prompt: Multiplayer-Abend, aber niemand hat eine Comm Card verteilt. Wie findest du die Frequenzen?
   options:
-    - Server-Briefing, Discord oder SOP des Servers lesen – und im Zweifel im Text-Chat fragen.
+    - Server-Briefing, Discord oder SOP des Servers lesen.
     - Auf Guard fragen, dort hört der ganze Server mit und kann dir antworten.
     - Die Standardfrequenzen der Sim nehmen, sie gelten auf jedem Server gleich.
     - Frequenzen der Reihe nach durchprobieren, bis man irgendwo jemanden hört.
@@ -1109,7 +1117,7 @@
     Du misst auf der Planungskarte einen Kurs zum Ausweichplatz und willst ihn nach dem Kompass fliegen.
     Was musst du beachten?
   options:
-    - Die Karte zeigt in der Regel rechtweisend, der Kompass magnetisch – dazwischen liegt die Missweisung.
+    - Karte rechtweisend, Kompass magnetisch – die Missweisung einrechnen.
     - Nichts, Karte und Kompass zeigen in jeder Sim immer genau dieselbe Richtung an.
     - Die Karte zeigt Kurse immer in Grad über Grund, der Kompass in Grad über dem Meer.
     - Der Kompass ist nur am Boden genau, in der Luft nimmt man deshalb das HSD.
@@ -1169,14 +1177,14 @@
   layer: sim
   prompt: Wie gibst du in IL-2 Great Battles deine Position auf der Karte am einfachsten an?
   options:
-    - Über das Planquadrat – die Karte ist in nummerierte 10-km-Quadrate eingeteilt.
-    - Mit Lat/Long-Koordinaten aus dem Cockpit, wie in modernen Jets.
-    - Als Bullseye-Peilung und -Entfernung, wie es das Missionsbriefing vorgibt.
-    - Mit der Frequenz des nächstgelegenen Flugplatzes.
+    - Über das nummerierte Planquadrat der Karte.
+    - Mit Lat/Long-Koordinaten aus dem Cockpit.
+    - Als Bullseye-Peilung und -Entfernung, wie im Briefing.
+    - Mit der Höhe und dem Kurs, den du gerade fliegst.
   answer: 0
   explain: >-
-    IL-2 Great Battles arbeitet mit nummerierten Planquadraten. Ob dein Flugzeug auf der Karte erscheint,
-    hängt von der Realismus-Einstellung „Navigationsmarker“ ab.
+    IL-2 Great Battles arbeitet mit nummerierten 10-km-Planquadraten; Lat/Long-Anzeigen und Bullseye gibt es dort nicht.
+    Ob dein Flugzeug auf der Karte erscheint, hängt von der Realismus-Einstellung „Navigationsmarker“ ab.
 
 # ---- DCS: Flugplatzfenster der F10-Karte (Werte aus Radio.lua/Beacons.lua der Karte Caucasus)
 - id: m2-l8-dcs-atc-line
@@ -1185,13 +1193,13 @@
   sims: [dcs]
   layer: sim
   vars:
-    # Kurzwelle und tiefes VHF aus den Platzdaten (DCS Caucasus/radio.lua), wie im F10-Fenster (P1-07)
+    # Kurzwelle und tiefes VHF aus den Platzdaten (DCS Caucasus/radio.lua), wie im F10-Fenster
     airfield: { pool: airfields, where: { map: caucasus }, require: [atc.uhf, atc.hf, atc.vhfLow] }
   prompt: >-
-    Im F10-Flugplatzfenster eines Platzes im Kaukasus steht in der Zeile **ATC (MHz, AM)**: {airfield.hf}, {airfield.vhfLow},
-    {airfield.vhf}, {airfield.uhf}. Was bedeutet das?
+    Im F10-Flugplatzfenster eines Platzes im Kaukasus steht in der Zeile **ATC (MHz, AM)**: „{airfield.hf}, {airfield.vhfLow},
+    {airfield.vhf}, {airfield.uhf}“. Was bedeutet das?
   options:
-    - Eine Lotsenstelle auf vier Bändern – du nimmst die Frequenz, die dein Funkgerät kann.
+    - Eine Lotsenstelle auf vier Bändern – nimm die, die dein Gerät kann.
     - Vier Stellen nacheinander – Ground, Tower, Approach und Departure des Platzes.
     - Die ersten beiden sind ATIS-Frequenzen, die letzten beiden Tower-Frequenzen.
     - Vier verschiedene Flugplätze in der Umgebung, die du von hier aus erreichen kannst.
@@ -1206,7 +1214,7 @@
   sims: [dcs]
   layer: sim
   vars:
-    # Kurzwelle und tiefes VHF aus den Platzdaten (DCS Caucasus/radio.lua), wie im F10-Fenster (P1-07)
+    # Kurzwelle und tiefes VHF aus den Platzdaten (DCS Caucasus/radio.lua), wie im F10-Fenster
     airfield: { pool: airfields, where: { map: caucasus }, require: [atc.uhf, atc.hf, atc.vhfLow] }
   prompt: >-
     Im DCS-Flugplatzfenster (Klick auf den Platznamen in der F10-Karte) stehen vier ATC-Frequenzen.

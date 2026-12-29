@@ -14,7 +14,7 @@ sources:
 vars:
   af: { pool: airfields }
   wx: { weather: true, airfield: af, sky: vmc }
-  dirIn: { oneOf: [north, east, south, west] }
+  dirIn: { number: cardinal, range: [0, 270], step: 90 }
   # Overhead-Runde mindestens 500 ft über der Runde der Jets (1.500 ft über Platz)
   alt: { number: altitude, range: [2000, 2000], step: 500, above: { airfield: af, add: 2000 } }
   oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
@@ -36,7 +36,7 @@ steps:
     tune: { name: "{af.name} Traffic", freq: "{af.twr}", alsoFreq: "{af.twrAlt}" }
     situation: >-
       Die Mission ist vorbei. Heute sitzt niemand im Tower, laut Missionsbriefing sagen sich alle auf der Platzfrequenz
-      an. Du bist etwa zehn Meilen vom Platz, Richtung {dirIn}, auf **{alt} ft**, und willst über den Overhead auf
+      an. Du bist etwa zehn Meilen {dirIn.lich} vom Platz auf **{alt} ft**, und willst über den Overhead auf
       Piste **{wx.runway}** landen.
     task: Stell die Platzfrequenz ein und sag dich an.
     you:
@@ -45,7 +45,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee }
+          - { text: "{af.name} Traffic", role: addressee, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: "ten miles {dirIn}", role: position, critical: true, alt: ["one zero miles {dirIn}"] }
           - { text: "{alt|spoken}", role: value, optional: true }
@@ -59,7 +59,7 @@ steps:
               - "inbound for the overhead runway {wx.runway|spoken}"
               - "for the overhead runway {wx.runway|spoken}"
           - { text: full stop, role: intent, optional: true }
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: >-
       Wer in der Rechteckrunde fliegt, weiß jetzt: Gleich kommt ein Jet schneller und höher über die Piste. Einen festen
       Wortlaut gibt es ohne Tower nicht – Aufbau wie jede Selbstansage, „overhead“ aus dem Verfahren mit Tower.
@@ -67,7 +67,7 @@ steps:
   - stage: Anflug
     pos: initial
     situation: Du fliegst auf das Initial zu.
-    task: Reagiere auf den Funkspruch.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{oth} {othNum}-1"
         segments:
@@ -92,10 +92,10 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee }
+          - { text: "{af.name} Traffic", role: addressee, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: "initial runway {wx.runway|spoken}", role: position, critical: true, alt: ["initial {wx.runway|spoken}", "on initial runway {wx.runway|spoken}"] }
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: >-
       Mit Tower kommt dieser Ruf, weil der Lotse „report initial“ gesagt hat. Ohne Tower sagst du ihn an, damit jeder
       weiß: Gleich kurvt über der Piste jemand in den Gegenanflug.
@@ -103,7 +103,7 @@ steps:
   - stage: Break
     pos: break
     situation: Über der Piste legst du dich in die erste 180°-Kurve in den Gegenanflug. Du fliegst allein.
-    task: Was funkst du jetzt?
+    task: Was tust du jetzt?
     silence: true
     explain: >-
       Allein im Break gibt es nichts anzusagen – die Ansage auf dem Initial hat schon gesagt, was kommt. Flights sagen
@@ -121,12 +121,12 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee }
+          - { text: "{af.name} Traffic", role: addressee, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: base, role: position, critical: true, alt: ["left base", "on base"] }
           - { text: gear down, role: info, critical: true }
           - { text: full stop, role: intent }
-          - { text: "{af.name}", role: info }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: >-
       „gear down“ an dieser Stelle verlangt die US Air Force; an wen es ohne Tower geht, sagt die Vorschrift nicht. Auf
       der Platzfrequenz sagst du es mit an.
@@ -142,8 +142,8 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Traffic", role: addressee }
+          - { text: "{af.name} Traffic", role: addressee, alt: ["{af.alias} Traffic"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "clear of runway {wx.runway|spoken}", role: info, critical: true, alt: ["clear runway {wx.runway|spoken}"] }
-          - { text: "{af.name}", role: info }
+          - { text: "clear of runway {wx.runway|spoken}", role: info, critical: true, alt: ["clear runway {wx.runway|spoken}"], weak: ["runway {wx.runway|spoken} vacated"], weakNote: "„vacated“ ist die ICAO-Form – hier gilt die FAA-Form „clear of runway …“" }
+          - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
     explain: Wie nach jeder Landung ohne Tower – das ist die Meldung, auf die alle am Rollhalt warten.

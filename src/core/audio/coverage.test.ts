@@ -1,21 +1,25 @@
 /**
- * Jedes Wort, das die Inhalte sprechen können, hat eine Aussprache – aus den misaki-Lexika, als Wortform
- * oder zusammengesetzt, sonst von Hand in `lexicon-extra.ts`. Buchstabiert werden nur echte Abkürzungen.
+ * Jedes Wort, das die Inhalte sprechen können, hat eine Aussprache – aus dem mitgelieferten Teil-Lexikon
+ * (`lexicon-subset.tsv`), als Wortform oder zusammengesetzt, sonst von Hand in `lexicon-extra.ts`. Buchstabiert
+ * werden nur echte Abkürzungen, nach der Schreibung geraten wird nie. Läuft überall, auch in der CI.
  *
- * Läuft nur, wenn die Lexika lokal liegen (`npm run fetch-asr -- tts`).
+ * Liegen die vollen misaki-Lexika lokal (`npm run lexicon` lädt sie), prüft ein zweiter Test, dass das
+ * Teil-Lexikon genau zu den Inhalten passt.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { contentResult } from '../../content'
-import { resolveExchange, resolveScenario } from '../drills/resolve'
-import { createRng } from '../random/rng'
-import { randomSelf } from '../random/vars'
 import { asrDir } from '../../../scripts/local-dirs'
-import { tokenize, wordPhonemes, type Dialect } from './g2p'
-import { flattenLexicon, makeLookup, type RawLexicon } from './lexicon'
-import { spokenText } from './speech-text'
-import type { ResolvedTransmission } from '../drills/types'
+import {
+  buildSubset,
+  contentWords,
+  loadFullLexicons,
+  MISAKI_FILES,
+} from '../../../scripts/build-lexicon'
+import { wordPhonemes } from './g2p'
+import { builtinLexicon, builtinLookup } from './lexicon-builtin'
+import { spokenTexts, wordsOf } from './spoken-words'
 
 /** Abkürzungen, die im Funk wirklich buchstabiert werden. */
 // prettier-ignore
@@ -25,44 +29,44 @@ export const SPELLED_OK = new Set([
   'BMP', 'BTR', 'ZSU', 'GBU', 'AGM', 'CBU', 'SA', 'GPS', 'KLM', 'DF', 'ELT', 'SFO',
 ])
 
-const dir = join(asrDir(), 'tts')
-const files = (d: Dialect) =>
-  [`misaki-${d}_gold.json`, `misaki-${d}_silver.json`].map((f) => join(dir, f))
+const index = contentResult.index!
 
-describe.skipIf(!files('us').concat(files('gb')).every(existsSync))(
-  'Aussprache aller Inhalte',
-  () => {
-    const index = contentResult.index!
-    const transmissions: ResolvedTransmission[] = []
-    for (let i = 0; i < 25; i++) {
-      const rng = createRng(`abdeckung-${i}`)
-      const env = { rng, content: index, self: randomSelf(rng, index) }
-      for (const x of index.exchanges.values())
-        transmissions.push(...resolveExchange(x, env).transmissions)
-      for (const sc of index.scenarios.values()) {
-        const r = resolveScenario(sc, env)
-        for (const st of r.steps)
-          transmissions.push(...st.hear, ...st.reply, ...(st.you ? [st.you.transmission] : []))
-      }
-    }
-    const words = new Set(
-      transmissions
-        .filter((t) => !t.skip)
-        .flatMap((t) => tokenize(spokenText(t)).filter((w) => /^[A-Za-z]/.test(w))),
-    )
+describe('Aussprache aller Inhalte', () => {
+  // Dieselben Startwerte wie beim Erzeugen des Teil-Lexikons (die ersten 25 von dessen Durchläufen)
+  const words = wordsOf([...spokenTexts(index, 25), ...Object.values(index.callsigns).flat()])
 
-    for (const dialect of ['us', 'gb'] as const) {
-      it(`kennt jedes Wort (${dialect.toUpperCase()})`, () => {
-        const lexicons = files(dialect).map((f) =>
-          flattenLexicon(JSON.parse(readFileSync(f, 'utf8')) as RawLexicon),
+  for (const dialect of ['us', 'gb'] as const) {
+    it(`kennt jedes Wort (${dialect.toUpperCase()}) – sonst „npm run lexicon“ oder Eintrag in lexicon-extra.ts`, () => {
+      const lookup = builtinLookup(dialect)
+      const missing = [...words]
+        .filter((w) => {
+          const { via } = wordPhonemes(w, lookup, dialect)
+          return via === 'graphemes' || (via === 'spelled' && !SPELLED_OK.has(w))
+        })
+        .sort()
+      expect(words.size).toBeGreaterThan(300)
+      expect(missing).toEqual([])
+    })
+  }
+
+  it('das Teil-Lexikon ist klein (nur, was die Inhalte brauchen)', () => {
+    expect(builtinLexicon('us').size).toBeGreaterThan(300)
+    expect(builtinLexicon('us').size).toBeLessThan(3000)
+  })
+
+  const fullDir = join(asrDir(), 'tts')
+  const haveFull = Object.values(MISAKI_FILES)
+    .flat()
+    .every((f) => existsSync(join(fullDir, f.name)))
+  it.skipIf(!haveFull)(
+    'das Teil-Lexikon ist auf dem Stand der Inhalte (sonst „npm run lexicon“)',
+    async () => {
+      const subset = buildSubset(contentWords(index), await loadFullLexicons(fullDir))
+      for (const dialect of ['us', 'gb'] as const)
+        expect(Object.fromEntries(builtinLexicon(dialect))).toEqual(
+          Object.fromEntries(subset[dialect]),
         )
-        const lookup = makeLookup(dialect, lexicons)
-        const missing = [...words]
-          .filter((w) => wordPhonemes(w, lookup, dialect).via === 'spelled' && !SPELLED_OK.has(w))
-          .sort()
-        expect(words.size).toBeGreaterThan(300)
-        expect(missing).toEqual([])
-      })
-    }
-  },
-)
+    },
+    120_000,
+  )
+})

@@ -1,13 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { setupBlankLinks, setupDesktopStorage } from './platform/desktop'
+import { setupBlankLinks, setupDesktopStorage, setupFileDropGuard } from './platform/desktop'
 
 // In der Desktop-App muss der Datei-Spiegel stehen, bevor der Store seinen Stand lädt –
 // deshalb wird die App erst danach importiert. Im Browser passiert dabei nichts.
 async function start() {
   // Links mit target="_blank" in der Desktop-App (zweites Fenster, Systembrowser); im Browser ohne Wirkung
   setupBlankLinks()
+  // Aufs Fenster gezogene Dateien abweisen (Desktop-App)
+  setupFileDropGuard()
   try {
     await setupDesktopStorage()
   } catch (e) {

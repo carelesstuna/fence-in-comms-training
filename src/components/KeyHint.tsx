@@ -1,8 +1,16 @@
-/** Kleiner Hinweis neben „Weiter“: Es geht auch mit Enter oder der Pfeiltaste (nur auf größeren Bildschirmen). */
-export function KeyHint() {
+/**
+ * Kleiner Tastenhinweis (nur auf größeren Bildschirmen): neben „Weiter“ standardmäßig Enter bzw. die Pfeiltasten, bei
+ * Auswahlaufgaben z. B. die Zifferntasten (`keys="1–4"`).
+ */
+import { t } from '../core/i18n'
+
+export function KeyHint({ keys = 'Enter ↵', title }: { keys?: string; title?: string }) {
   return (
-    <span className="hidden font-mono text-[11px] text-muted sm:inline" title="Weiter mit Enter oder →, zurück mit ←">
-      Enter ↵
+    <span
+      className="hidden font-mono text-xs text-muted sm:inline"
+      title={title ?? t('drills.keyHint.title')}
+    >
+      {keys}
     </span>
   )
 }

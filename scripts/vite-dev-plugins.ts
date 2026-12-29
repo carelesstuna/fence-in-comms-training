@@ -8,11 +8,24 @@
  * - **Sprachausgabe:** `/tts/…` liefert Kokoro, Stimmen und Lexika aus `.asr/tts`. Liegen sie dort,
  *   braucht der Dev-Server keinen Download im Browser (sonst lädt die App sie auf Klick nach).
  */
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
-import { recordingDraftSchema, recordingMetaSchema, type RecordingMeta } from '../src/core/speech/recording.ts'
+import {
+  recordingDraftSchema,
+  recordingMetaSchema,
+  type RecordingMeta,
+} from '../src/core/speech/recording.ts'
 import { asrDir, messreiheDir } from './local-dirs.ts'
 
 const MAX_BODY = 8 * 1024 * 1024
@@ -81,34 +94,60 @@ export function messreihePlugin(): Plugin {
           const url = new URL(req.url ?? '/', 'http://x')
           if (req.method === 'GET' && url.pathname === '/status') {
             const list = listRecordings(dir)
-            return send(res, 200, { dir, recordings: list.map((r) => ({ id: r.id, kind: r.kind })) })
+            return send(res, 200, {
+              dir,
+              recordings: list.map((r) => ({ id: r.id, kind: r.kind })),
+            })
           }
-          if (req.method !== 'POST' || !sameOrigin(req) || !req.headers['content-type']?.startsWith('application/json')) {
+          if (
+            req.method !== 'POST' ||
+            !sameOrigin(req) ||
+            !req.headers['content-type']?.startsWith('application/json')
+          ) {
             return send(res, 403, { error: 'Nicht erlaubt' })
           }
-          const body = JSON.parse(await readBody(req)) as { draft?: unknown; wav?: unknown; id?: unknown }
+          const body = JSON.parse(await readBody(req)) as {
+            draft?: unknown
+            wav?: unknown
+            id?: unknown
+          }
           if (url.pathname === '/save') {
             const draft = recordingDraftSchema.safeParse(body.draft)
-            if (!draft.success || typeof body.wav !== 'string') return send(res, 400, { error: 'Ungültige Aufnahme' })
+            if (!draft.success || typeof body.wav !== 'string')
+              return send(res, 400, { error: 'Ungültige Aufnahme' })
             const wav = Buffer.from(body.wav, 'base64')
-            if (wav.length < 44 || wav.toString('ascii', 0, 4) !== 'RIFF') return send(res, 400, { error: 'Keine WAV-Datei' })
+            if (wav.length < 44 || wav.toString('ascii', 0, 4) !== 'RIFF')
+              return send(res, 400, { error: 'Keine WAV-Datei' })
             mkdirSync(dir, { recursive: true })
-            const used = readdirSync(dir).flatMap((f) => (/^(\d{4})-/.exec(f) ? [Number(f.slice(0, 4))] : []))
+            const used = readdirSync(dir).flatMap((f) =>
+              /^(\d{4})-/.exec(f) ? [Number(f.slice(0, 4))] : [],
+            )
             const id = String(Math.max(0, ...used) + 1).padStart(4, '0')
             const base = `${id}-${draft.data.kind}`
-            const meta: RecordingMeta = { ...draft.data, id, audio: { ...draft.data.audio, file: `${base}.wav` } }
+            const meta: RecordingMeta = {
+              ...draft.data,
+              id,
+              audio: { ...draft.data.audio, file: `${base}.wav` },
+            }
             writeFileSync(join(dir, `${base}.wav`), wav)
             writeFileSync(join(dir, `${base}.json`), JSON.stringify(meta, null, 2) + '\n')
             return send(res, 200, { id, file: `${base}.wav` })
           }
           if (url.pathname === '/delete') {
-            if (typeof body.id !== 'string' || !/^\d{4}$/.test(body.id)) return send(res, 400, { error: 'Ungültige Nummer' })
-            const removed = existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith(`${body.id}-`) && /\.(wav|json)$/.test(f)) : []
+            if (typeof body.id !== 'string' || !/^\d{4}$/.test(body.id))
+              return send(res, 400, { error: 'Ungültige Nummer' })
+            const removed = existsSync(dir)
+              ? readdirSync(dir).filter(
+                  (f) => f.startsWith(`${body.id}-`) && /\.(wav|json)$/.test(f),
+                )
+              : []
             for (const f of removed) rmSync(join(dir, f))
             return send(res, 200, { removed })
           }
           return send(res, 404, { error: 'Unbekannt' })
-        })().catch((e: unknown) => send(res, 500, { error: e instanceof Error ? e.message : String(e) }))
+        })().catch((e: unknown) =>
+          send(res, 500, { error: e instanceof Error ? e.message : String(e) }),
+        )
       })
     },
   }
@@ -143,8 +182,18 @@ export function asrModelsPlugin(): Plugin {
     name: 'fence-in-comms-training-asr-models',
     apply: 'serve',
     configureServer(server) {
-      serveAsrFiles(server, '/models', 'transformers', 'Modell fehlt – bitte „npm run fetch-asr“ ausführen.')
-      serveAsrFiles(server, '/tts', 'tts', 'Sprachausgabe fehlt – bitte „npm run fetch-asr -- tts“ ausführen.')
+      serveAsrFiles(
+        server,
+        '/models',
+        'transformers',
+        'Modell fehlt – bitte „npm run fetch-asr“ ausführen.',
+      )
+      serveAsrFiles(
+        server,
+        '/tts',
+        'tts',
+        'Sprachausgabe fehlt – bitte „npm run fetch-asr -- tts“ ausführen.',
+      )
     },
   }
 }

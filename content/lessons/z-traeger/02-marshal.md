@@ -6,6 +6,13 @@ title: Side Number, Mother und der Marshal-Check-in
 summary: Zurück zum Schiff – die Anmeldung bei Marshal mit Position vom Schiff und niedrigstem Treibstoff, die kurze Quittung im Case I und der Readback der Case-III-Zuweisung mit Radial, DME, angels und Anflugzeit.
 minutes: 13
 xp: 110
+goals:
+  - text: "Du meldest dich bei Marshal mit Position vom Schiff und niedrigstem Treibstoff an."
+    steps: [z-traeger-marshal-build-checkin, z-traeger-marshal-position, z-traeger-marshal-lowstate, z-traeger-marshal-call-checkin]
+  - text: "Du quittierst die Antwort von Marshal im Case I kurz."
+    steps: [z-traeger-marshal-call-ack]
+  - text: "Du schreibst die Case-III-Zuweisung mit und liest sie zurück."
+    steps: [z-traeger-marshal-decoder, z-traeger-marshal-call-readback, z-traeger-marshal-dme, z-traeger-marshal-radial]
 sources:
   - title: "CNATRA P-1211 Carrier Qualification (T-45, 7-01) – Marshal Procedures (Case I und II)"
     url: http://navyflightmanuals.tpub.com/P-1211/Marshal-Procedures-Case-1-43.htm

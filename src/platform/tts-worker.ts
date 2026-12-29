@@ -1,13 +1,13 @@
 /**
  * Web Worker: Sprachausgabe mit Kokoro-82M über onnxruntime-web – auf der Grafikkarte (WebGPU) oder
- * der CPU (WASM mit Threads). Text → Phoneme (misaki-Lexika) → Modell → 24-kHz-Audio.
- * Lädt nichts selbst: Modell, Stimmen und Lexika kommen als Bytes vom Hauptthread.
+ * der CPU (WASM mit Threads). Text → Phoneme (Teil-Lexikon aus misaki, im Paket) → Modell → 24-kHz-Audio.
+ * Lädt nichts selbst: Modell und Stimmen kommen als Bytes vom Hauptthread.
  */
 import * as ort from 'onnxruntime-web/webgpu'
 import ortMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
 import { phonemize, splitPhonemes, tokenIds, type Dialect, type Lookup } from '../core/audio/g2p'
-import { flattenLexicon, makeLookup, type RawLexicon } from '../core/audio/lexicon'
+import { builtinLookup } from '../core/audio/lexicon-builtin'
 import { TTS_RATE } from './tts-config'
 
 // Nur Fehler melden (sonst schreibt onnxruntime Hinweise zur Knotenverteilung als Fehler in die Konsole)
@@ -38,7 +38,6 @@ export type TtsRequest =
   | {
       type: 'init'
       model: ArrayBuffer
-      lexicons: Record<Dialect, ArrayBuffer[]>
       device: TtsDevice
     }
   | { type: 'voice'; id: string; data: ArrayBuffer }
@@ -100,12 +99,7 @@ async function synthesize(text: string, voiceId: string, speed: number): Promise
 async function init(m: Extract<TtsRequest, { type: 'init' }>): Promise<void> {
   const t0 = performance.now()
   ort.env.wasm.wasmPaths = await wasmPaths()
-  for (const d of ['us', 'gb'] as const) {
-    const lex = m.lexicons[d].map((b) =>
-      flattenLexicon(JSON.parse(new TextDecoder().decode(b)) as RawLexicon),
-    )
-    lookups[d] = makeLookup(d, lex)
-  }
+  for (const d of ['us', 'gb'] as const) lookups[d] = builtinLookup(d)
   const make = (device: TtsDevice) =>
     ort.InferenceSession.create(new Uint8Array(m.model), {
       executionProviders: [device],

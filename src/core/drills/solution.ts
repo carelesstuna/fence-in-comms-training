@@ -3,6 +3,7 @@
  */
 import { bearingDeg, distNm } from '../random/geo'
 import { patternText } from '../charts/pattern'
+import { t } from '../i18n'
 import type { ResolvedDrill, ResolvedSegment, ResolvedTransmission } from './types'
 
 const spoken = (t: ResolvedTransmission | undefined) =>
@@ -40,9 +41,9 @@ export function drillSolution(d: ResolvedDrill): string[] | null {
     case 'sequence':
       return [d.solution.map((k) => d.items.find((i) => i.key === k)?.label ?? k).join(' → ')]
     case 'form':
-      return d.fields.map((f) => `${f.label}: ${f.accept[0] ?? '–'}`)
+      return d.fields.map((f) => t('feedback.solution.field', f.label, f.accept[0]))
     case 'call':
-      if (d.expect === 'silence' || d.transmission === null) return ['Nichts sagen.']
+      if (d.expect === 'silence' || d.transmission === null) return [t('feedback.solution.silence')]
       return [spoken(d.exchange.transmissions[d.transmission])]
     case 'plot': {
       const g = d.picture.groups[d.group]
@@ -56,13 +57,13 @@ export function drillSolution(d: ResolvedDrill): string[] | null {
       return null
     case 'pattern-tap':
       return d.targets.map((p) => {
-        const t = patternText(p, d.variant)
-        return `${t.de} (${t.en})`
+        const name = patternText(p, d.variant)
+        return t('sketch.pattern.spot', name.de, name.en)
       })
     case 'nineline': {
-      const lines = d.fields.map((f) => `${f.label}: ${f.expected}`)
+      const lines = d.fields.map((f) => t('feedback.solution.field', f.label, f.expected))
       const rb = d.readback?.exchange.transmissions[d.readback.transmission]
-      return rb ? [...lines, `Readback: ${spoken(rb)}`] : lines
+      return rb ? [...lines, t('feedback.solution.readback', spoken(rb))] : lines
     }
   }
 }
@@ -70,7 +71,6 @@ export function drillSolution(d: ResolvedDrill): string[] | null {
 const plain = (s: string) =>
   s
     .replace(/[*_`]/g, '')
-    .replace(/^\s*Richtig(?: ist)?:\s*/i, '')
     .replace(/[.\s]+$/, '')
     .trim()
 
@@ -80,7 +80,15 @@ const plain = (s: string) =>
  */
 export function restatesSolution(explain: string | undefined, solution: string[] | null): boolean {
   if (!explain || !solution || solution.length !== 1) return false
-  return plain(explain).length > 0 && plain(explain) === plain(solution[0])
+  const [answer] = solution
+  const said = plain(explain)
+  // Nur die Lösung selbst oder einer der beiden Standardsätze dazu
+  return (
+    said.length > 0 &&
+    [answer, t('feedback.solution.answerIs', answer), t('feedback.solution.answer', answer)].some(
+      (s) => plain(s) === said,
+    )
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -93,18 +101,22 @@ export function withoutHint(d: ResolvedDrill): ResolvedDrill {
 }
 
 /** Titel statt eines verräterischen Funkspruch-Titels. */
-export const NEUTRAL_TITLE = 'Auf der Frequenz'
+export const neutralTitle = () => t('feedback.solution.neutralTitle')
 
 /** Häufige englische Wörter und Zahlwörter, die nichts verraten („Two“ im Titel ist ein Rufzeichen, kein Wert). */
 const COMMON = new Set(
-  'the and for you your with from this that are was not all one two three four five six seven eight nine niner zero hundred thousand point decimal'.split(' '),
+  'the and for you your with from this that are was not all one two three four five six seven eight nine niner zero hundred thousand point decimal'.split(
+    ' ',
+  ),
 )
 
 /** Gesuchte Teile einer Übung mit Funkspruch: was man tippt, baut oder in die Lücken schreibt. */
 function answerSegments(d: ResolvedDrill): ResolvedSegment[] {
   switch (d.kind) {
     case 'call':
-      return d.expect === 'call' && d.transmission !== null ? (d.exchange.transmissions[d.transmission]?.segments ?? []) : []
+      return d.expect === 'call' && d.transmission !== null
+        ? (d.exchange.transmissions[d.transmission]?.segments ?? [])
+        : []
     case 'build':
       return d.exchange.transmissions[d.transmission]?.segments ?? []
     case 'cloze':
@@ -121,7 +133,7 @@ const words = (text: string) =>
     .filter((w) => w.length >= 3 && !COMMON.has(w))
 
 /**
- * Prüfung, Einstufung (P1-08): Steht im Titel oder in der Kontextzeile des Funkspruchs ein Wort der gesuchten Antwort
+ * Prüfung, Einstufung: Steht im Titel oder in der Kontextzeile des Funkspruchs ein Wort der gesuchten Antwort
  * („Two meldet joker“ über „Was funkst du?“, „pushing – …“ über dem Lückentext), wird der Titel neutral und die
  * Kontextzeile entfällt. Rufzeichen und Adressat zählen nicht – die nennt die Aufgabe ohnehin –, ebenso Wörter, die schon
  * in der Aufgabe stehen. In Lektionen bleibt der Titel: Dort soll er beim Lernen helfen.
@@ -143,6 +155,10 @@ export function hideRevealingContext(d: ResolvedDrill): ResolvedDrill {
   if (!title && !context) return d
   return {
     ...d,
-    exchange: { ...d.exchange, title: title ? NEUTRAL_TITLE : d.exchange.title, context: context ? undefined : d.exchange.context },
+    exchange: {
+      ...d.exchange,
+      title: title ? neutralTitle() : d.exchange.title,
+      context: context ? undefined : d.exchange.context,
+    },
   }
 }

@@ -1,5 +1,5 @@
 # Prüfungsfragen zu den Lektionen m2-l1 bis m2-l10 (Funkgeräte, Comm Plan, Karten, Bullseye) – Pool der Modulprüfung
-# (S-15) des Moduls, in dem die Lektion heute steht (Modul 1 bis 4 und E1, siehe die Abschnitte).
+# des Moduls, in dem die Lektion heute steht (Modul 1 bis 4 und E1, siehe die Abschnitte).
 # Jede Frage trägt `exam: true`, steht in keiner Lektion und keiner Einstufung. Die Lektion ergibt sich aus der ID
 # (m2-l3-x-… gehört zu m2-l3). Weitere Prüfungsfragen stehen als `exam: true` in m2.yaml:
 #   m2-l1: m2-l1-match-brevity, m2-l1-a10-fm, m2-l1-anatomy-foxmike
@@ -12,10 +12,12 @@
 #          g5-anflugkarte-x-… in exam-g5.yaml)
 #   m2-l8: m2-l8-match-questions, m2-l8-north, m2-l8-dcs-atc-line (DCS), m2-l8-dcs-match-fields (DCS)
 #   m2-l9: m2-l9-match-sources, m2-l9-mission-wins
-# Getippte Funksprüche (type: call) – die Prüfung soll auch produzieren lassen: m2-l1-x-call-fm-readback,
-# m2-l2-x-call-push, m2-l3-x-call-guard-reply, m2-l4-x-call-repeat, m2-l6-x-call-handoff.
+# Getippte Funksprüche (type: call) – die Prüfung lässt auch selbst funken: m2-l1-x-call-fm-readback,
+# m2-l4-x-call-repeat, m2-l6-x-call-handoff, m2-l10-x-call-… und die Pflichtfragen (`<lektion>-pflicht-…`, in jeder
+# Prüfung des Moduls): den Flight auf einen neuen Kanal schicken (m2-l2-pflicht-push, Modul 4), auf Guard gerufen auf
+# der genannten Frequenz melden (m2-l3-pflicht-guard-reply, Modul 3) und die Position vom Bullseye (m2-l10-pflicht-posit, E1).
 
-# ------------------------------------------------------------ m2-l1 (Modul 4): Funkgeräte im Cockpit
+# ------------------------------------------------------------ m2-l1 (Modul 4): Bänder und Modulation; g4-cockpit-funk: Funkgeräte im Cockpit
 - id: m2-l1-x-call-fm-readback
   type: call
   exam: true
@@ -44,7 +46,7 @@
     Comm Plan. FM nutzen Bodentruppen und JTAC, und ein Empfänger versteht nur die Modulation, auf die er eingestellt
     ist: Frequenz und Modulation müssen beide stimmen.
 
-- id: m2-l1-x-listen-send
+- id: g4-cockpit-funk-x-listen-send
   type: choice
   exam: true
   layer: community
@@ -62,7 +64,7 @@
     Gashebel, in SRS mit den Gerätetasten. Das ist die häufigste Panne: den Flight auf Gerät 2 hören und beim Tower
     antworten.
 
-- id: m2-l1-x-match-intercom
+- id: g4-cockpit-funk-x-match-intercom
   type: match
   exam: true
   layer: sim
@@ -75,7 +77,7 @@
     Hot Mic: Das Mikrofon ist immer offen. Cold Mic: Du sprichst nur mit Taste. Radio Override: Das Intercom geht dem
     Funk vor. Die Checklisten stellen die F-14 auf Cold Mic und die F-4E auf Hot Mic.
 
-- id: m2-l1-x-bms-wingman
+- id: g4-cockpit-funk-x-bms-wingman
   type: choice
   exam: true
   sims: [bms]
@@ -84,7 +86,7 @@
     In Falcon BMS willst du prüfen, ob dich deine KI-Wingmen hören und ob dein VHF auf der Frequenz deines Flights
     steht. Was tust du?
   options:
-    - Du fragst etwas, das sie beantworten, etwa nach dem Treibstoff. Bleibt die Antwort aus, ist dein VHF vermutlich falsch eingestellt.
+    - Du fragst etwas, worauf sie antworten, etwa nach dem Treibstoff.
     - Du machst einen Radio Check und wartest auf „five by five“.
     - Du rufst sie auf Guard, dort hören die KI-Wingmen immer mit.
     - Du tust nichts, die KI-Wingmen folgen jedem Frequenzwechsel von dir, auch auf VHF.
@@ -92,7 +94,8 @@
   explain: >-
     Radio Checks sind in BMS mit den KI-Wingmen nicht möglich. Auf VHF bleiben sie immer auf ihrer Flight-Frequenz
     (Preset 15–19), deinen UHF-Wechseln (ATC, Tactical, Tanker) folgen sie dagegen. Ob du auf ihrer VHF bist, prüfst du
-    am einfachsten mit einer Frage nach dem Treibstoff.
+    am einfachsten mit einer Frage nach dem Treibstoff – bleibt die Antwort aus, ist dein VHF vermutlich falsch
+    eingestellt.
 
 # ------------------------------------------------------------ m2-l2 (Modul 4): Kanäle, Comm Card, push
 - id: m2-l2-x-freq-by-net
@@ -123,7 +126,7 @@
     „Tanker“ ist ein Netzname aus dem Comm Plan. Die Comm Card übersetzt ihn in Kanal und Frequenz: Tanker liegt auf
     Kanal {cp.tanker.channel}, Frequenz {cp.tanker.freq}. Mit geladenen Presets hättest du nur den Kanal gewählt.
 
-- id: m2-l2-x-call-push
+- id: m2-l2-pflicht-push
   type: call
   exam: true
   call: m2-push-button
@@ -164,10 +167,10 @@
     - { label: Guard auf UHF (MHz), accept: ["243.0", "two four three point zero"], placeholder: MHz }
     - { label: Guard auf VHF (MHz), accept: ["121.5", "one two one point five"], placeholder: MHz }
   explain: >-
-    Guard ist weltweit gleich: 243.0 MHz im UHF-Band (militärisch) und 121.5 MHz im VHF-Band (zivil). 243.0 ist genau
-    das Doppelte von 121.5, das hilft beim Merken.
+    Guard ist weltweit gleich: 243,0 MHz im UHF-Band (militärisch) und 121,5 MHz im VHF-Band (zivil). 243,0 ist genau
+    das Doppelte von 121,5, das hilft beim Merken.
 
-- id: m2-l3-x-call-guard-reply
+- id: m2-l3-pflicht-guard-reply
   type: call
   exam: true
   call: m2-guard-contact
@@ -220,7 +223,7 @@
   situation: >-
     Du hast den Tower gerufen: „{req|spoken}“. Gleichzeitig hat ein anderer Pilot gesendet, und der Tower ruft niemanden
     gezielt auf. Du hast kurz hineingehört, die Frequenz ist frei.
-  prompt: Reagiere auf die Meldung des Towers.
+  prompt: Was tust du jetzt?
   hint: Adressat – Rufzeichen – Anliegen
   explain: >-
     Den ganzen Funkspruch noch einmal, vollständig und unverändert: „{airfield.name} Tower, {callsign|spoken}, {req|spoken}“.
@@ -237,10 +240,10 @@
     Du und ein anderer Pilot habt gleichzeitig {airfield.name} Tower gerufen. Der Tower antwortet: „blocked.
     {oth} {othNum|spoken}, say again.“ Du bist {callsign}. Was tust du?
   options:
-    - "Schweigen: Nur {oth} {othNum} wiederholt. Danach rufst du selbst – kurz hineinhören, dann vollständig."
+    - Schweigen, bis {oth} {othNum} fertig ist – dann selbst rufen.
     - Sofort deinen Funkspruch wiederholen, bevor {oth} {othNum} wieder dazwischenfunkt.
     - Beide wiederholen nach einer kurzen Pause, der Tower sortiert das dann aus.
-    - "Kurz „{callsign|spoken}, standing by“ melden, damit der Tower weiß, dass du auch noch wartest."
+    - Kurz „{callsign|spoken}, standing by“ melden, damit der Tower weiß, dass du auch noch wartest.
   answer: 0
   explain: >-
     „blocked“ heißt: Keiner kam durch. Ruft der Lotse gezielt einen auf, wiederholt nur der. Du wartest, bis das
@@ -261,8 +264,8 @@
   options:
     - Im Overlay, ob das Gerät mit der Platzfrequenz zum Senden markiert ist.
     - Die Modulation – vermutlich steht dein Gerät auf FM statt AM.
-    - Nichts am Gerät – du rufst einen Radio Check auf der Platzfrequenz, bis jemand „five by five“ sagt.
-    - Nichts am Gerät – er hat dich nur überhört, du wiederholst die Ansage lauter.
+    - Einen Radio Check auf der Platzfrequenz rufen.
+    - Nichts – er hat dich überhört, du sagst es lauter noch mal.
   answer: 0
   explain: >-
     Er hat dich offenbar nicht gehört. Weil du die anderen hörst, stimmen Frequenz und Modulation auf dem Gerät, auf dem
@@ -344,7 +347,7 @@
     Standarddaten der Sim (zum Beispiel F10-Flugplatzfenster oder BMS-Platzkarte) **{b}** und die echte Karte **{c}**.
     Du hast noch keinen Lotsen gehört. Welche stellst du ein?
   options:
-    - "{a} – Missionsunterlagen gelten vor den Daten der Sim und der echten Welt."
+    - "{a} – die Missionsunterlagen gehen vor."
     - "{b} – die Sim kennt ihre eigenen Lotsen am besten."
     - "{c} – die echte Karte ist offiziell und deshalb maßgeblich."
     - Alle drei nacheinander durchprobieren, bis jemand antwortet.
@@ -403,7 +406,7 @@
   options:
     - "{gb}"
     - "{back}"
-    - Das lässt sich nicht sagen – Bullseye-Angaben gelten nur für den AWACS.
+    - Das lässt sich ohne AWACS nicht sagen.
   answer: 0
   explain: >-
     Die Peilung zeigt **vom** Bullseye **zum** Kontakt. Stehst du am Bullseye, ist {gb} direkt dein Kurs. Den Gegenkurs
@@ -442,7 +445,7 @@
     Den Strahl legst du am Bullseye an, nicht an deinem Flugzeug: Richtung {pic.g1.bulls.bearing}, dann
     {pic.g1.bulls.range} Meilen nach außen.
 
-- id: m2-l10-x-call-posit
+- id: m2-l10-pflicht-posit
   type: call
   exam: true
   call: m2-posit-bullseye

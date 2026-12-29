@@ -3,6 +3,7 @@
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { t } from '../core/i18n'
 import { lookupTerm, termsForSegment } from '../core/glossary/glossary'
 import { glossary, glossaryLink, topicOf } from '../ui/glossary'
 
@@ -106,8 +107,8 @@ export function GlossaryTerm({ term, children }: { term: string; children?: Reac
           <button
             type="button"
             onClick={close}
-            aria-label="Schließen"
-            title="Schließen"
+            aria-label={t('common.close')}
+            title={t('common.close')}
             className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded text-base leading-none text-muted hover:bg-line hover:text-text"
           >
             ×
@@ -121,7 +122,7 @@ export function GlossaryTerm({ term, children }: { term: string; children?: Reac
               onClick={() => setOpenTerm(null)}
               className="mt-1.5 block text-xs text-amber-hud hover:underline"
             >
-              Ausführlich lesen →
+              {t('drills.glossary.readMore')}
             </Link>
           )}
           <Link
@@ -129,7 +130,7 @@ export function GlossaryTerm({ term, children }: { term: string; children?: Reac
             onClick={() => setOpenTerm(null)}
             className="mt-1.5 block text-xs text-phosphor hover:underline"
           >
-            Im Glossar ansehen →
+            {t('drills.glossary.open')}
           </Link>
         </span>
       )}
@@ -145,7 +146,10 @@ export function SegmentGlossary({ text, role }: { text: string; role: string }) 
     <ul className="mt-1.5 space-y-0.5 text-sm">
       {hits.map((e) => (
         <li key={e.key}>
-          <Link to={glossaryLink(e)} className="font-mono font-semibold text-amber-hud hover:underline">
+          <Link
+            to={glossaryLink(e)}
+            className="font-mono font-semibold text-amber-hud hover:underline"
+          >
             {e.word}
           </Link>
           <span className="text-muted"> – {e.meaning}</span>

@@ -1,10 +1,12 @@
-# Prüfungsfragen zu den Lektionen des früheren Moduls 1 (Modulprüfung, S-15). Alle Übungen hier haben exam: true und
+# Prüfungsfragen zu den Lektionen des früheren Moduls 1 (Modulprüfung). Alle Übungen hier haben exam: true und
 # kommen in keiner Lektion vor. Die Lektion steht am Anfang der ID (m1-l3-x-… gehört zu m1-l3) und damit das Modul, in
 # dem die Lektion heute steht: m1-l1, m1-l2, m1-l3, m1-l7 – Modul 1 (Platzrunde ohne Tower); m1-l5, m1-l6 – Modul 2;
 # m1-l4 und m4-l2 – Modul 4. Weitere Prüfungsfragen sind Übungen in m1.yaml mit exam: true; die neuen Fragen zu Modul 1
 # stehen in exam-g1.yaml.
-# Produktion (U2-01): Die Prüfung soll auch Funksprüche tippen lassen – Erstanruf, Readback, Radio Check. Diese Übungen
-# stehen unten mit dem Kommentar „Produktion“ (dazu m1-l4-build-check in m1.yaml).
+# Produktion: Die Prüfung lässt Funksprüche selbst tippen – Erstanruf, Readback, Radio Check. Diese Übungen stehen unten
+# mit dem Kommentar „Produktion“. Pflichtfragen (`<lektion>-pflicht-…`, in jeder Prüfung des Moduls): die Rollfreigabe mit
+# hold short zurücklesen (m1-l6-pflicht-taxi-hold-short, Modul 2) und als Lead für den Flight rufen (m1-l4-pflicht-taxi,
+# Modul 4).
 
 # ------------------------------------------------------------ m1-l1 (Modul 1): Wer ruft wen? – die Selbstansage
 - id: m1-l1-x-order-call
@@ -24,9 +26,9 @@
     Erst der Adressat (wen rufe ich? – alle am Platz), dann dein Rufzeichen (wer bin ich?), dann die Nachricht (was tue
     ich?) und zum Schluss noch einmal der Platzname.
 
-# ------------------------------------------------------------ m1-l6 (Modul 2): Die Antwort und der Radio Check beim Tower
+# ------------------------------------------------------------ g2-radio-check (Modul 2): Die Antwort und der Radio Check beim Tower
 # (früher in m1-l1 – mit Tower geht es erst in Modul 2)
-- id: m1-l6-x-reply
+- id: g2-radio-check-x-reply
   type: choice
   exam: true
   vars:
@@ -44,7 +46,7 @@
     du. Lotsen kürzen oft ihren eigenen Namen, du nennst dagegen immer dein Rufzeichen.
 
 # Produktion: Erstanruf tippen
-- id: m1-l6-x-call-radio-check
+- id: g2-radio-check-x-call-radio-check
   type: call
   exam: true
   call: m1-radio-check
@@ -62,7 +64,7 @@
 
 # ------------------------------------------------------------ m1-l4 (Modul 4): Rufzeichen und Flights
 # Produktion: Erstanruf als Lead für den ganzen Flight tippen
-- id: m1-l4-x-call-taxi
+- id: m1-l4-pflicht-taxi
   type: call
   exam: true
   call: m1-taxi-request
@@ -86,10 +88,10 @@
     Ein Flugzeug steigt von {h} ft auf {h|spoken} ft, also auf die vierfache Höhe. Wie ändert sich ungefähr der
     Funkhorizont zu einer Bodenstation?
   options:
-    - Er verdoppelt sich ungefähr.
+    - Er wird etwa doppelt so groß.
     - Er vervierfacht sich.
     - Er wächst nur um ein Viertel.
-    - Er bleibt gleich, denn nur die Sendeleistung zählt.
+    - Er bleibt gleich – es zählt die Leistung.
   answer: 0
   explain: >-
     Der Merksatz: vierfache Höhe, doppelte Reichweite (in der Faustformel steht die Höhe unter einer Wurzel, √4 = 2).
@@ -129,22 +131,22 @@
   type: choice
   exam: true
   vars:
-    # text = Flughöhe, spoken = Merkwert zu einer Antenne am Boden (Tabelle in Modul 1, Lektion 8)
+    # text = Flughöhe, spoken = Merkwert zu einer Antenne am Boden (Tabelle in Modul 1, Lektion 10)
     alt: { oneOf: [{ text: "1.000", spoken: "40" }, { text: "5.000", spoken: "90" }, { text: "10.000", spoken: "120" }] }
   prompt: >-
     Ein Flugzeug auf {alt} ft erreicht eine Antenne am Boden etwa {alt|spoken} NM weit. Wie weit können sich zwei
     Flugzeuge hören, die beide auf {alt} ft fliegen?
   options:
-    - "Etwa doppelt so weit – die Reichweiten beider Antennen zählen zusammen."
-    - "Genauso weit wie zu einer Antenne am Boden, also etwa {alt|spoken} NM."
-    - "Nur etwa halb so weit, weil sich zwei Sender in der Luft gegenseitig stören."
-    - "Beliebig weit, denn zwischen zwei Flugzeugen gibt es keinen Horizont."
+    - Etwa doppelt so weit – die Reichweiten beider Antennen zählen zusammen.
+    - Genauso weit wie zu einer Antenne am Boden, also etwa {alt|spoken} NM.
+    - Nur halb so weit, weil sich zwei Sender in der Luft stören.
+    - Beliebig weit, denn zwischen zwei Flugzeugen gibt es keinen Horizont.
   answer: 0
   explain: >-
     Jede Antenne bringt ihren eigenen Horizont mit, und die Strecken addieren sich: zweimal {alt|spoken} NM. Zwei
     Flugzeuge in der Luft hören sich deshalb deutlich weiter als eines eine Bodenstation.
 
-# ------------------------------------------------------------ m1-l6 (Modul 2, Position 8): Readback und Radio Check
+# ------------------------------------------------------------ m1-l6 (Modul 2, Position 8): Readback; g2-radio-check (Position 9): Lesbarkeit
 # Produktion: Readbacks tippen, Radio Check mit Lesbarkeit beantworten
 - id: m1-l6-x-call-approach-readback
   type: call
@@ -158,7 +160,7 @@
     drei Zahlen, beim Kurs die Drehrichtung, dein Rufzeichen am Ende. „roger“ oder „wilco“ allein wären zu wenig. In
     {airfield.name} gilt die {airfield.phraseology.here}.
 
-- id: m1-l6-x-call-taxi-readback
+- id: m1-l6-pflicht-taxi-hold-short
   type: call
   exam: true
   call: m1-taxi-request
@@ -166,11 +168,11 @@
   situation: Du stehst angelassen auf dem Vorfeld und hast Ground um die Rollfreigabe gebeten.
   prompt: Lies die Freigabe zurück.
   explain: >-
-    „runway {airfield.runway|spoken}, via {twA}, {twB}, hold short of runway {airfield.runway|spoken},
+    „runway {airfield.runway|spoken}, via {airfield.taxi}, hold short of runway {airfield.runway|spoken},
     {callsign|spoken}.“ Die Runway, der Rollweg in derselben Reihenfolge, „hold short“ wörtlich und dein Rufzeichen
     am Ende.
 
-- id: m1-l6-x-input-readability
+- id: g2-radio-check-x-input-readability
   type: input
   exam: true
   # Hörprobe: Der Tower klingt so, wie die Aufgabe sagt
@@ -203,7 +205,7 @@
     - "{t} Uhr UTC (Weltzeit)"
     - "{t} Uhr Ortszeit am Startplatz"
     - "{t} Uhr Ortszeit am Zielplatz"
-    - "{t} Uhr deiner Ortszeit zu Hause am PC"
+    - "{t} Uhr deiner Ortszeit zu Hause"
   answer: 0
   explain: >-
     Zeiten sind vierstellig, und „Zulu“ ist der Buchstabe Z für die Weltzeit UTC. Sie gilt überall gleich, egal wo

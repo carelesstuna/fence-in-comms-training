@@ -1,0 +1,7 @@
+# Feste Rust-Version für Desktop-Build, Tests und CI – derselbe Compiler lokal und in GitHub Actions.
+# Aktualisieren: Version hier erhöhen, dann `cargo test --locked`, `cargo clippy --locked --all-targets` und
+# einen Desktop-Build laufen lassen. rustup lädt die Version beim ersten `cargo`-Aufruf in `src-tauri` selbst.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy"]

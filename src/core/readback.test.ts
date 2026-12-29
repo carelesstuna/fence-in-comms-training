@@ -1,5 +1,5 @@
 /**
- * Readback „hold short (of) runway …“ (S-07): Das „of“ darf im Readback fehlen. Wichtig sind „hold short“
+ * Readback „hold short (of) runway …“: Das „of“ darf im Readback fehlen. Wichtig sind „hold short“
  * und die Bahn. Gilt für den Lückentext (Segment-`alt`) und für die Bewertung getippter Funksprüche.
  */
 import { describe, expect, it } from 'vitest'

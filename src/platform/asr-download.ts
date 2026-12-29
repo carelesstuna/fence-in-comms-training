@@ -4,6 +4,7 @@
  * ohnehin immer nur eine Datei-Gruppe auf einmal (Spracherkennung wie Sprachausgabe).
  */
 import { useSyncExternalStore } from 'react'
+import { t } from '../core/i18n'
 import { downloadModel } from './whisper-recognizer'
 
 export interface AsrDownloadState {
@@ -50,14 +51,17 @@ export async function startAsrDownload(modelId: string, total: number): Promise<
         doneByFile.set(e.file, e.done)
         update({ running: { modelId, done: done(), total } })
       } else if (e.kind === 'retry') {
-        const retry = `Verbindung abgerissen – geht an derselben Stelle weiter (${e.attempt}/${e.max}) …`
+        const retry = t('app.download.resume', e.attempt, e.max)
         update({ running: { modelId, done: done(), total, retry } })
       }
     })
     update({ running: null, finished: state.finished + 1, lastFinished: modelId })
     return true
   } catch (e) {
-    update({ running: null, error: { modelId, message: e instanceof Error ? e.message : String(e) } })
+    update({
+      running: null,
+      error: { modelId, message: e instanceof Error ? e.message : String(e) },
+    })
     return false
   }
 }

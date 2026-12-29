@@ -6,6 +6,13 @@ title: Am Boom – stabilized, contact, disconnect, breakaway
 summary: Am Boom-Tanker fliegt der Boomer den Ausleger in deine Tanköffnung. Du meldest dich stabil, quittierst die Freigabe, löst mit „disconnect now“ – und kennst den einen Ruf, der alles unterbricht.
 minutes: 13
 xp: 120
+goals:
+  - text: "Du meldest dich am Boom stabil und quittierst die Freigabe."
+    steps: [z-tanker-boom-call-ready, z-tanker-boom-call-cleared]
+  - text: "Du kündigst mit „disconnect now“ die Trennung an."
+    steps: [z-tanker-boom-call-disconnect]
+  - text: "Du reagierst sofort auf „breakaway“."
+    steps: [z-tanker-boom-call-breakaway, z-tanker-boom-observation-breakaway]
 sources:
   - title: "Korea-BEM Vol. 5 (Korean AF TTP 3-3, 2005), Kap. 6.3 und 6.8–6.15 (liegt Falcon BMS bei, Ordner Docs/Real Manuals)"
   - title: "TO 1F-16CM/AM-1 BMS (Falcon BMS 4.38), Kap. 37 – Air Refueling Procedures, Breakaway, Quick Flow"

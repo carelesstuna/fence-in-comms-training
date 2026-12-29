@@ -20,16 +20,12 @@
   type: build
   call: m3-traffic-taxi
   vars:
-    # Andere Rollwege als im Beispiel der Lektion (dort Vorfeld oder Rollweg A–F): So baut man nicht einfach den
-    # Funkspruch nach, den man gerade gesehen hat, sondern muss den Ort aus der Lage übernehmen („on the ramp“ als Falle).
+    # Immer an einem Rollweg des Platzes (laut Platzkarte, wie im Funkspruch), nie auf dem Vorfeld: So baut man nicht
+    # einfach den Funkspruch nach, den man gerade gesehen hat, sondern muss den Ort aus der Lage übernehmen („on the
+    # ramp“ als Falle).
     spot:
       oneOf:
-        - { text: am Rollweg G, spoken: at taxiway Golf }
-        - { text: am Rollweg H, spoken: at taxiway Hotel }
-        - { text: am Rollweg K, spoken: at taxiway Kilo }
-        - { text: am Rollweg L, spoken: at taxiway Lima }
-        - { text: am Rollweg M, spoken: at taxiway Mike }
-        - { text: am Rollweg N, spoken: at taxiway November }
+        - { text: "am Rollweg {af.taxi.first.letter}", spoken: "at taxiway {af.taxi.first}" }
   situation: >-
     Heute ist kein Tower besetzt: Alle Piloten sprechen auf derselben Frequenz und sagen selbst an, was sie tun. Du
     stehst angelassen {spot} und willst zur Piste **{wx.runway}** rollen.
@@ -52,7 +48,7 @@
   call: m3-traffic-departure
   situation: >-
     Heute ist kein Tower besetzt, jeder sagt selbst an, was er tut. Du stehst am Rollhalt von Piste **{wx.runway}**,
-    der Endanflug ist frei. Nach dem Start verlässt du die Platzrunde Richtung **{dir}** und steigst auf **{alt} ft**.
+    der Endanflug ist frei. Nach dem Start verlässt du die Platzrunde Richtung **{dir.de}** und steigst auf **{alt} ft**.
   prompt: Sag deinen Start an, bevor du auf die Piste rollst.
   hint: Platz Traffic – Rufzeichen – Start – Richtung – (Höhe) – Platzname
   explain: >-
@@ -65,9 +61,9 @@
   call: m3-traffic-inbound
   expect: silence
   situation: Heute ist kein Tower besetzt. Du stehst noch auf dem Vorfeld, als sich ein anderer Pilot ansagt.
-  prompt: Was antwortest du?
+  prompt: Was tust du jetzt?
   explain: >-
-    Nichts. Selbstansagen sind keine Fragen. Du merkst dir: Da kommt jemand aus Richtung {dir} zur Landung – also
+    Nichts. Selbstansagen sind keine Fragen. Du merkst dir: Da kommt jemand aus Richtung {dir.de} zur Landung – also
     schaust du vor dem Aufrollen besonders genau in den Endanflug.
 
 - id: m3-l7-please-advise
@@ -78,7 +74,7 @@
   prompt: Ein Mitspieler funkt „{af.name} Traffic, any traffic in the area, please advise“. Was ist daran falsch?
   options:
     - Er fordert alle zum Antworten auf und blockiert so die Frequenz.
-    - Nichts – so fragt man ohne Tower nach anderem Verkehr, damit sich alle in der Nähe kurz melden.
+    - Nichts – so fragt man ohne Tower nach anderem Verkehr.
     - Es fehlt nur das Rufzeichen, sonst ist es richtig.
     - Er hätte „{af.name} Tower“ rufen müssen.
   answer: 0

@@ -23,7 +23,7 @@
   vars:
     af: { pool: airfields, neighbor: true }
     dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
-    alt: { number: altitude, range: [3500, 7500], step: 1000, above: { airfield: af, add: 2000 } }
+    alt: { number: altitude, range: [3500, 7500], step: 1000, above: { airfield: af, add: 2000 }, vfr: { from: af, to: dest } }
     sq: { number: squawk }
   transmissions:
     - speaker: "{callsign}"
@@ -163,7 +163,7 @@
   vars:
     af: { pool: airfields, neighbor: true }
     dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
-    alt: { number: altitude, range: [3500, 7500], step: 1000, above: { airfield: af, add: 2000 } }
+    alt: { number: altitude, range: [3500, 7500], step: 1000, above: { airfield: af, add: 2000 }, vfr: { from: af, to: dest } }
     p: { number: pressure, airfield: dest }
   transmissions:
     - speaker: "{af.name} Departure"
@@ -236,6 +236,60 @@
         - { text: "{callsign|spoken}", role: callsign, critical: true }
 
 # ------------------------------------------------------------ Ankunft am Zielplatz (g2-ankunft)
+- id: g2-arrival-atis
+  title: Die ATIS am Zielplatz
+  context: >-
+    Rund 25 NM vor {dest.name}: Auf dem zweiten Funkgerät hörst du die ATIS des Zielplatzes. Sie klingt wie die ATIS am
+    Startplatz, nur hörst du jetzt auf die Landung. {dest.name} liegt auf der Karte {dest.map}, dort gilt die
+    {dest.phraseology.here}: Sicht und Luftdruck hörst du in dieser Form.
+  freq: "ATIS → Tower · {dest.twr} {dest.twr.band}"
+  place: "Im Anflug auf {dest.name}"
+  vars:
+    dest: { pool: airfields }
+    info: { letter: true }
+    t: { number: time }
+    wx: { weather: true, airfield: dest, sky: vmc }
+  transmissions:
+    - speaker: "{dest.name} ATIS"
+      segments:
+        - text: "{dest.name} information {info}"
+          role: info
+          note: Platz und Kennbuchstabe. Den Buchstaben nennst du gleich beim Erstanruf beim Tower.
+        - text: "{t|spoken} Zulu"
+          role: value
+          note: >-
+            Uhrzeit der Wetterbeobachtung in UTC. Ist sie schon fast eine Stunde alt, kann bis zu deiner Landung eine neue
+            Ausgabe kommen. Nennst du dann noch die alte, sagt dir der Lotse die neue.
+        - text: "wind {wx.wind|spoken}"
+          role: value
+          note: >-
+            Für die Landung der wichtigste Wert: Gelandet wird gegen den Wind, hier {wx.wind}. Daraus ergibt sich die
+            Landebahn weiter unten.
+        - text: "{wx.visibility|spoken}"
+          role: value
+          note: Sicht, hier {wx.vis} {wx.vis.unit}. Zusammen mit den Wolken sagt sie dir, ob am Ziel Sichtflugwetter ist.
+        - text: "{wx.clouds|spoken}"
+          role: info
+          note: >-
+            Bewölkung und ihre Untergrenze in Fuß über Grund, oder „sky clear“. Lägen die Wolken tief, ginge es nicht nach
+            Sicht in die Platzrunde.
+        - text: "temperature {wx.temp|spoken}, dew point {wx.dew|spoken}"
+          role: value
+          note: Temperatur und Taupunkt in °C. Für die Ankunft notierst du sie meist nicht.
+        - text: "{wx.pressure.word} {wx.pressure|spoken}"
+          role: value
+          note: >-
+            Den Luftdruck des Zielplatzes ({wx.pressure} {wx.pressure.unit}) stellst du ein, bevor du sinkst. Nur dann
+            zeigt der Höhenmesser in der Platzrunde die richtige Höhe.
+        - text: "runway {wx.runway|spoken} in use"
+          role: info
+          note: >-
+            Deine Landebahn ({wx.runway}). Nach ihr legst du dir die Platzrunde zurecht; auf welcher Seite du sie
+            fliegst, sagt dir der Tower.
+        - text: "advise on initial contact you have information {info}"
+          role: instruction
+          note: Die Bitte, beim Erstanruf den Buchstaben zu nennen – beim Tower „with information {info}“.
+
 - id: g2-arrival-initial
   title: Erstanruf beim Tower am Zielplatz
   context: >-
@@ -454,9 +508,9 @@
   freq: "Ground · {dest.gnd} {dest.gnd.band}"
   place: "{dest.name}"
   vars:
-    dest: { pool: airfields }
+    # Rollweg zurück zum Vorfeld laut Platzkarte ({dest.taxiIn}) – nur Plätze mit belegten Rollwegen
+    dest: { pool: airfields, require: [taxiways] }
     wx: { weather: true, airfield: dest, sky: vmc }
-    twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
   transmissions:
     - speaker: "{callsign}"
       you: true
@@ -467,6 +521,8 @@
           role: position
           critical: true
           alt: ["clear runway {wx.runway|spoken}", "clear of the runway"]
+          weak: ["runway {wx.runway|spoken} vacated"]
+          weakNote: "„vacated“ ist die ICAO-Form – hier gilt die FAA-Form „clear of runway …“"
           note: Du bist hinter der Haltelinie. Für Ground heißt das, die Piste ist frei.
         - text: request taxi to parking
           role: request
@@ -475,14 +531,14 @@
     - speaker: "{dest.name} Ground"
       segments:
         - { text: "{callsign|spoken}", role: addressee }
-        - text: "taxi to parking via {twA}"
+        - text: "taxi to parking via {dest.taxiIn}"
           role: instruction
           note: Ziel und Weg. Kreuzt der Weg eine Piste, kommt ein „hold short“ dazu – das liest du immer zurück.
     - speaker: "{callsign}"
       you: true
       segments:
-        - text: "taxi to parking via {twA}"
+        - text: "taxi to parking via {dest.taxiIn}"
           role: instruction
           critical: true
-          alt: ["parking via {twA}", "via {twA}", "to parking via {twA}"]
+          alt: ["parking via {dest.taxiIn}", "via {dest.taxiIn}", "to parking via {dest.taxiIn}"]
         - { text: "{callsign|spoken}", role: callsign, critical: true }

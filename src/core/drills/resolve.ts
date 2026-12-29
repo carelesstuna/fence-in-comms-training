@@ -1,25 +1,16 @@
 /**
  * Macht aus Inhalts-Definitionen (mit Platzhaltern) konkrete, gewürfelte Funksprüche, Übungen und Szenarien.
  */
-import {
-  FLIGHT_STATIONS,
-  type Aircraft,
-  type Airfield,
-  type Drill,
-  type Exchange,
-  type Scenario,
-  type Sim,
-  type Transmission,
-  type VarSpec,
-} from '../content/schema'
-import { createRng, type Rng } from '../random/rng'
-import { fillTemplate, spokenPlaceholders, type Value } from '../random/template'
+import type { Aircraft, Airfield, Drill, Scenario, Sim, Transmission } from '../content/schema'
+import type { Rng } from '../random/rng'
+import { fillTemplate, type Value } from '../random/template'
 import { resolveVars, type ResolveEnv } from '../random/vars'
 import type { GeoPicture } from '../random/geo'
 import type { ChartData } from '../charts/chart'
 import { patternSceneOf, resolvePatternScene, sketchWind } from '../charts/block'
 import { patternMeta, type PatternPos, type PatternSide } from '../charts/pattern'
 import { patternExample } from '../charts/pattern-example'
+import { t } from '../i18n'
 import { normalizeTokens } from '../phraseology/normalize'
 import { runGenerator } from './generators'
 import { initialOrder } from './match'
@@ -32,7 +23,6 @@ import type {
   ResolvedExchange,
   ResolvedScenario,
   ResolvedSegment,
-  ResolvedTransmission,
   ScenarioSketch,
   WhereMap,
 } from './types'
@@ -40,139 +30,21 @@ import type { RadioStation } from '../scoring/tune'
 import { isFillerText, misplacedIssue, orderMatters } from '../scoring/score'
 import type { CasArea } from '../random/cas'
 import { nineLineFields } from '../scoring/nineline'
+import {
+  applyVars,
+  chooseStation,
+  envForPool,
+  envForStation,
+  filler,
+  readabilityOf,
+  resolveExchange,
+  transmission,
+  whenHolds,
+  type Fill,
+} from './exchange'
 
-// ---------------------------------------------------------------------------
-// Perspektive
-// ---------------------------------------------------------------------------
-
-/** Station, aus deren Sicht gespielt wird: explizit (as) oder gewürfelt aus der Perspektivliste. */
-export function chooseStation(x: Pick<Exchange, 'perspective'>, as: string | undefined, rng: Rng): string | undefined {
-  if (as) return as
-  if (x.perspective?.length) return rng.pick(x.perspective)
-  return undefined
-}
-
-/** Setzt die eigene Position im Flight passend zur Station (lead → 1, two → 2 …). */
-export function envForStation(env: ResolveEnv, station: string | undefined): ResolveEnv {
-  const pos = station ? FLIGHT_STATIONS[station as keyof typeof FLIGHT_STATIONS] : undefined
-  if (!pos) return env
-  // Wer Three oder Four spielt, fliegt zwangsläufig im 4-ship
-  const size = Math.max(env.self.size ?? 4, pos > 2 ? 4 : 2)
-  return { ...env, self: { ...env.self, position: pos, size } }
-}
-
-/**
- * Bedingung `when: cas.laser` (bzw. `!cas.laser`): gesetzt ist ein Wert, der aufgelöst wird und weder leer noch
- * „no“/„false“ ist.
- */
-export function whenHolds(when: string | undefined, f: (s: string) => string): boolean {
-  if (!when) return true
-  const negate = when.startsWith('!')
-  const path = negate ? when.slice(1) : when
-  const v = f(`{${path}}`).trim()
-  const set = v !== `{${path}}` && v !== '' && !/^(no|false)$/i.test(v)
-  return negate ? !set : set
-}
-
-const READ_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5 }
-
-/** Lesbarkeit aus dem Inhalt: Zahl oder Text mit Platzhalter („{rd}“ → „3“ oder „three“). */
-export function readabilityOf(r: number | string | undefined, f: (s: string) => string): number | undefined {
-  if (r === undefined) return undefined
-  if (typeof r === 'number') return r
-  const t = f(r).trim().toLowerCase()
-  const n = READ_WORDS[t] ?? Number(t)
-  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : undefined
-}
-
-function transmission(t: Transmission, f: (s: string) => string, station: string | undefined, usesStations: boolean, size: number): ResolvedTransmission {
-  const pos = t.station ? FLIGHT_STATIONS[t.station as keyof typeof FLIGHT_STATIONS] : undefined
-  return {
-    speaker: f(t.speaker),
-    you: station && usesStations ? t.station === station : t.you,
-    station: t.station,
-    skip: (pos !== undefined && pos > size) || !whenHolds(t.when, f),
-    channel: t.channel,
-    radio: t.radio,
-    readability: readabilityOf(t.readability, f),
-    interference: t.interference,
-    pace: t.pace,
-    mix: t.mix,
-    note: t.note && f(t.note),
-    segments: t.segments.filter((s) => whenHolds(s.when, f)).map((s) => ({
-      text: f(s.text),
-      role: s.role,
-      note: s.note && f(s.note),
-      optional: s.optional,
-      critical: s.critical,
-      alt: s.alt?.map(f),
-      weak: s.weak?.map(f),
-      weakNote: s.weakNote && f(s.weakNote),
-      tolerance: s.tolerance,
-      free: s.free,
-      more: s.more,
-      spoken: f(spokenPlaceholders(s.text)),
-    })),
-  }
-}
-
-function applyVars(x: Exchange, vars: Record<string, Value>, station?: string, size = 4): ResolvedExchange {
-  const f = (t: string) => fillTemplate(t, vars)
-  const usesStations = x.transmissions.some((t) => t.station)
-  return {
-    id: x.id,
-    title: f(x.title),
-    context: x.context && f(x.context),
-    freq: x.freq && f(x.freq),
-    place: x.place && f(x.place),
-    layer: x.layer,
-    transmissions: x.transmissions.map((t) => transmission(t, f, station, usesStations, size)),
-  }
-}
-
-/**
- * Eigenes Rufzeichen aus einem Pool (C-F5): Wer im Profil „Viper“ heißt, ist im CAS-Modul mit der A-10 „Hawg“. Der Name
- * hängt nur vom eigenen Rufzeichen ab, damit ein Durchlauf (Lektion, Szenario) durchgehend denselben hat.
- */
-export function envForPool(env: ResolveEnv, pool: string | undefined): ResolveEnv {
-  const names = pool ? env.content.callsigns[pool] : undefined
-  if (!names?.length || names.includes(env.self.name)) return env
-  const name = createRng(`pool/${pool}/${env.self.name}/${env.self.flight}`).pick(names)
-  return { ...env, self: { ...env.self, name } }
-}
-
-export function resolveExchange(
-  x: Exchange,
-  env: ResolveEnv,
-  opts: {
-    as?: string
-    extra?: Record<string, VarSpec>
-    /**
-     * Vorab feste Werte, z. B. Platz, Piste und Seite einer Zeichnung (Platzrunden-Schema): Sie ersetzen die
-     * gleichnamigen Variablen des Funkspruchs. Ein Flugplatz-Wert mit Daten (`data` mit `id`) legt auch den gewürfelten
-     * Platz fest, damit abhängige Variablen (Wetter, Höhe über dem Platz, Comm Plan) zu ihm passen.
-     */
-    values?: Record<string, Value>
-  } = {},
-): ResolvedExchange {
-  const station = chooseStation(x, opts.as, env.rng)
-  const e = envForStation(envForPool(env, x.callsignPool), station)
-  const specs = pinAirfields({ ...x.vars, ...opts.extra }, opts.values)
-  const vars = { ...resolveVars(specs, e), ...opts.values }
-  return applyVars(x, vars, station, e.self.size)
-}
-
-/** Flugplatz-Variablen mit festem Wert auf genau diesen Platz einschränken (siehe resolveExchange, values). */
-function pinAirfields(specs: Record<string, VarSpec>, values: Record<string, Value> | undefined): Record<string, VarSpec> {
-  if (!values) return specs
-  const out = { ...specs }
-  for (const [name, v] of Object.entries(values)) {
-    const spec = out[name]
-    const id = (v.data as { id?: unknown } | undefined)?.id
-    if (spec && 'pool' in spec && spec.pool === 'airfields' && typeof id === 'string') out[name] = { ...spec, where: { id } }
-  }
-  return out
-}
+// Funkspruch würfeln (exchange.ts) – hier weiter erreichbar wie bisher
+export { chooseStation, envForPool, envForStation, readabilityOf, resolveExchange, whenHolds }
 
 function defaultTransmission(x: ResolvedExchange, index: number | undefined): number {
   if (index !== undefined) return index
@@ -180,21 +52,44 @@ function defaultTransmission(x: ResolvedExchange, index: number | undefined): nu
   return i >= 0 ? i : 0
 }
 
+/**
+ * Standard-Auftrag, wenn du auf Gehörtes reagierst – gleich, ob Funken oder Schweigen richtig ist. So verrät der Auftrag
+ * die Antwort nicht.
+ */
+export const reactPrompt = () => t('feedback.task.react')
+/** Standard-Auftrag, wenn du selbst zuerst funkst (vorher ist niemand zu hören). */
+export const ownCallPrompt = () => t('feedback.task.ownCall')
+
+/** Ist vor deinem Zug eine andere Station zu hören? Geprüft werden die ersten `heard` sichtbaren Übertragungen. */
+function hearsOthers(x: ResolvedExchange, heard: number): boolean {
+  return x.transmissions
+    .filter((t) => !t.skip)
+    .slice(0, heard)
+    .some((t) => !t.you)
+}
+
 const same = (a: string, b: string) => normalizeTokens(a).join(' ') === normalizeTokens(b).join(' ')
 
 /**
- * Bausteine eines Baukastens (T-04): Lösung plus Störbausteine, gemischt. Störbausteine, die einem Teil der Lösung oder
+ * Bausteine eines Baukastens: Lösung plus Störbausteine, gemischt. Störbausteine, die einem Teil der Lösung oder
  * einer seiner Varianten (`alt`) gleichen, fallen weg, ebenso doppelte. Mit `pick` zieht jeder Durchlauf so viele aus
  * dem Pool – wer die Übung wiederholt, sieht andere. Ohne `pick` kommen alle (und der Wurf bleibt wie bisher).
  */
-function buildTiles(segments: readonly BuildSegment[], pool: readonly string[], pick: number | undefined, rng: Rng) {
+function buildTiles(
+  segments: readonly BuildSegment[],
+  pool: readonly string[],
+  pick: number | undefined,
+  rng: Rng,
+) {
   const distractors: string[] = []
   for (const d of pool) {
     if (segments.some((s) => tileMatches(d, s)) || distractors.some((x) => same(x, d))) continue
     distractors.push(d)
   }
   const chosen = pick === undefined ? distractors : rng.sample(distractors, pick)
-  return rng.shuffle([...segments.map((s) => s.text), ...chosen]).map((text, i) => ({ key: `t${i}`, text }))
+  return rng
+    .shuffle([...segments.map((s) => s.text), ...chosen])
+    .map((text, i) => ({ key: `t${i}`, text }))
 }
 
 /** Funkspruch + Variablen einer Übung auflösen (Übungs-Variablen überschreiben die des Funkspruchs). */
@@ -204,7 +99,12 @@ function withCall(drill: Drill & { call?: string; as?: string }, env: ResolveEnv
   const station = x ? chooseStation(x, drill.as, env.rng) : undefined
   const e = envForStation(envForPool(env, drill.callsignPool ?? x?.callsignPool), station)
   const vars = resolveVars({ ...x?.vars, ...drill.vars }, e)
-  return { x, vars, exchange: x ? applyVars(x, vars, station, e.self.size) : undefined, f: (t: string) => fillTemplate(t, vars) }
+  return {
+    x,
+    vars,
+    exchange: x ? applyVars(x, vars, station, e.self.size) : undefined,
+    f: filler(vars),
+  }
 }
 
 /**
@@ -230,10 +130,22 @@ function memorySet(
     (ax === hx
       ? exchange.transmissions.findIndex((t, i) => i > last && t.you && !t.skip)
       : answerExchange.transmissions.findIndex((t) => t.you && !t.skip))
-  const f = (t: string) => fillTemplate(t, vars)
-  const frame = radioFrame({ ...drill, situation: src.situation ?? drill.situation }, exchange, f, vars)
+  const f = filler(vars)
+  const frame = radioFrame(
+    { ...drill, situation: src.situation ?? drill.situation },
+    exchange,
+    f,
+    vars,
+  )
   return {
-    set: { ...frame, self: frame.self ?? vars.callsign?.text, exchange, heard, answerExchange, answer },
+    set: {
+      ...frame,
+      self: frame.self ?? vars.callsign?.text,
+      exchange,
+      heard,
+      answerExchange,
+      answer,
+    },
     vars,
   }
 }
@@ -242,10 +154,14 @@ function memorySet(
 function hearOf(
   drill: { call?: string; transmission?: number; noAudio?: string },
   exchange: ResolvedExchange | undefined,
-  f: (t: string) => string,
+  f: Fill,
 ): HearProbe | undefined {
   if (!drill.call || !exchange) return undefined
-  return { exchange, transmission: drill.transmission ?? 0, noAudio: drill.noAudio && f(drill.noAudio) }
+  return {
+    exchange,
+    transmission: drill.transmission ?? 0,
+    noAudio: drill.noAudio && f.de(drill.noAudio),
+  }
 }
 
 /**
@@ -262,22 +178,44 @@ function patternHear(
   env: ResolveEnv,
   own: string | undefined,
 ): HearProbe {
-  const layout = patternMeta({ runways: scene.airfield.runways, runway: scene.runway, side, variant: drill.variant })
+  const layout = patternMeta({
+    runways: scene.airfield.runways,
+    runway: scene.runway,
+    side,
+    variant: drill.variant,
+  })
   let other: string | undefined
   if (drill.from === 'other') {
     const ownName = own?.replace(/ \d+-\d+$/, '')
-    const names = (env.content.callsigns.fighter ?? []).filter((n) => n !== ownName && !/\d/.test(n))
+    const names = (env.content.callsigns.fighter ?? []).filter(
+      (n) => n !== ownName && !/\d/.test(n),
+    )
     other = `${env.rng.pick(names.length ? names : ['Viper'])} ${env.rng.int(2, 9)}-1`
   }
   const x = patternExample(
-    { pos: spot.at, variant: drill.variant, atc: drill.atc, airfield: scene.airfield, layout, vars: other ? { callsign: other } : undefined, exchange: spot.call },
+    {
+      pos: spot.at,
+      variant: drill.variant,
+      atc: drill.atc,
+      airfield: scene.airfield,
+      layout,
+      vars: other ? { callsign: other } : undefined,
+      exchange: spot.call,
+    },
     env,
   )
   if (!x) throw new Error(`Übung "${drill.id}": An der Stelle "${spot.at}" funkt niemand`)
   const exchange: ResolvedExchange = other
-    ? { ...x, transmissions: x.transmissions.map((t) => (t.you ? { ...t, you: false, speaker: other } : t)) }
+    ? {
+        ...x,
+        transmissions: x.transmissions.map((t) =>
+          t.you ? { ...t, you: false, speaker: other } : t,
+        ),
+      }
     : x
-  const transmission = exchange.transmissions.findIndex((t) => !t.skip && (other ? t.speaker === other : t.you))
+  const transmission = exchange.transmissions.findIndex(
+    (t) => !t.skip && (other ? t.speaker === other : t.you),
+  )
   return { exchange, transmission: Math.max(0, transmission) }
 }
 
@@ -285,14 +223,14 @@ function patternHear(
 function radioFrame(
   drill: { situation?: string; place?: string; freq?: string; self?: string },
   x: ResolvedExchange,
-  f: (t: string) => string,
+  f: Fill,
   vars: Record<string, Value>,
 ): RadioTaskFrame {
   return {
     self: drill.self ? f(drill.self) : vars.callsign?.text,
-    place: drill.place ? f(drill.place) : x.place,
+    place: drill.place ? f.de(drill.place) : x.place,
     freq: drill.freq ? f(drill.freq) : x.freq,
-    situation: drill.situation && f(drill.situation),
+    situation: drill.situation && f.de(drill.situation),
   }
 }
 
@@ -305,14 +243,16 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
   switch (drill.type) {
     case 'choice': {
       const { f, exchange } = withCall(drill, env)
-      const order = drill.shuffle ? rng.shuffle(drill.options.map((_, i) => i)) : drill.options.map((_, i) => i)
+      const order = drill.shuffle
+        ? rng.shuffle(drill.options.map((_, i) => i))
+        : drill.options.map((_, i) => i)
       const answers = Array.isArray(drill.answer) ? drill.answer : [drill.answer]
       return {
         kind: 'choice',
         id: drill.id,
-        prompt: f(drill.prompt),
-        explain: drill.explain && f(drill.explain),
-        options: order.map((i) => f(drill.options[i])),
+        prompt: f.de(drill.prompt),
+        explain: drill.explain && f.de(drill.explain),
+        options: order.map((i) => f.de(drill.options[i])),
         correct: answers.map((a) => order.indexOf(a)).sort((a, b) => a - b),
         multi: Array.isArray(drill.answer),
         hear: hearOf(drill, exchange, f),
@@ -326,10 +266,10 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       return {
         kind: 'match',
         id: drill.id,
-        prompt: f(drill.prompt),
-        explain: drill.explain && f(drill.explain),
-        left: pairs.map((p) => f(p[0])),
-        right: rightOrder.map((i) => f(pairs[i][1])),
+        prompt: f.de(drill.prompt),
+        explain: drill.explain && f.de(drill.explain),
+        left: pairs.map((p) => f.de(p[0])),
+        right: rightOrder.map((i) => f.de(pairs[i][1])),
         solution: pairs.map((_, i) => rightOrder.indexOf(i)),
       }
     }
@@ -338,26 +278,45 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
     case 'cloze': {
       const { exchange, f, vars } = withCall(drill, env)
       const transmission = defaultTransmission(exchange!, drill.transmission)
-      const base = { id: drill.id, explain: drill.explain && f(drill.explain), exchange: exchange!, transmission }
+      const base = {
+        id: drill.id,
+        explain: drill.explain && f.de(drill.explain),
+        exchange: exchange!,
+        transmission,
+      }
       const frame = drill.type === 'anatomy' ? {} : radioFrame(drill, exchange!, f, vars)
-      if (drill.type === 'anatomy') return { ...base, kind: 'anatomy', prompt: f(drill.prompt), target: drill.target }
+      if (drill.type === 'anatomy')
+        return { ...base, kind: 'anatomy', prompt: f.de(drill.prompt), target: drill.target }
       if (drill.type === 'cloze') {
-        return { ...base, ...frame, kind: 'cloze', prompt: f(drill.prompt ?? 'Fülle die Lücken im Funkspruch.'), blanks: [...drill.blanks].sort((a, b) => a - b) }
+        return {
+          ...base,
+          ...frame,
+          kind: 'cloze',
+          prompt: f.de(drill.prompt ?? t('feedback.task.cloze')),
+          blanks: [...drill.blanks].sort((a, b) => a - b),
+        }
       }
       const segments = exchange!.transmissions[transmission].segments
       const solution = segments.map((s) => s.text)
       const tiles = buildTiles(segments, drill.distractors.map(f), drill.pick, rng)
-      return { ...base, ...frame, kind: 'build', prompt: f(drill.prompt ?? 'Bring die Bausteine in die richtige Reihenfolge.'), tiles, solution }
+      return {
+        ...base,
+        ...frame,
+        kind: 'build',
+        prompt: f.de(drill.prompt ?? t('feedback.task.build')),
+        tiles,
+        solution,
+      }
     }
     case 'memory': {
       const few = memorySet(drill, drill.few, env)
       const many = memorySet(drill, drill.many, env)
-      const f = (t: string) => fillTemplate(t, few.vars)
+      const f = filler(few.vars)
       return {
         kind: 'memory',
         id: drill.id,
-        prompt: f(drill.prompt),
-        explain: drill.explain && f(drill.explain),
+        prompt: f.de(drill.prompt),
+        explain: drill.explain && f.de(drill.explain),
         few: few.set,
         many: many.set,
         level: drill.level,
@@ -374,27 +333,28 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
           ...frame,
           kind: 'call',
           id: drill.id,
-          prompt: f(drill.prompt ?? 'Was funkst du jetzt?'),
-          explain: drill.explain && f(drill.explain),
+          prompt: f.de(drill.prompt ?? reactPrompt()),
+          explain: drill.explain && f.de(drill.explain),
           exchange: x,
           transmission: null,
           heard: drill.show ?? x.transmissions.length,
           expect: 'silence',
-          hint: drill.hint && f(drill.hint),
+          hint: drill.hint && f.de(drill.hint),
         }
       }
       const t = defaultTransmission(x, drill.transmission)
+      const heard = Math.min(drill.show ?? t, visible)
       return {
         ...frame,
         kind: 'call',
         id: drill.id,
-        prompt: f(drill.prompt ?? 'Du bist dran. Was funkst du?'),
-        explain: drill.explain && f(drill.explain),
+        prompt: f.de(drill.prompt ?? (hearsOthers(x, heard) ? reactPrompt() : ownCallPrompt())),
+        explain: drill.explain && f.de(drill.explain),
         exchange: x,
         transmission: t,
-        heard: Math.min(drill.show ?? t, visible),
+        heard,
         expect: 'call',
-        hint: drill.hint && f(drill.hint),
+        hint: drill.hint && f.de(drill.hint),
       }
     }
     case 'plot': {
@@ -404,12 +364,12 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       return {
         kind: 'plot',
         id: drill.id,
-        prompt: f(drill.prompt),
-        explain: drill.explain && f(drill.explain),
+        prompt: f.de(drill.prompt),
+        explain: drill.explain && f.de(drill.explain),
         mode: drill.mode,
         picture,
         group: Math.min(drill.group, picture.groups.length) - 1,
-        context: drill.context && f(drill.context),
+        context: drill.context && f.de(drill.context),
         exchange,
         bearingTolerance: drill.bearingTolerance,
         rangeTolerance: drill.rangeTolerance,
@@ -422,7 +382,14 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       const targets = (Array.isArray(drill.target) ? drill.target : [drill.target]).map((t) =>
         t === 'rwy:active' ? `rwy:${chart.activeEnd}` : t,
       )
-      return { kind: 'chart-tap', id: drill.id, prompt: f(drill.prompt), explain: drill.explain && f(drill.explain), chart, targets }
+      return {
+        kind: 'chart-tap',
+        id: drill.id,
+        prompt: f.de(drill.prompt),
+        explain: drill.explain && f.de(drill.explain),
+        chart,
+        targets,
+      }
     }
     case 'pattern-tap': {
       const { vars, f } = withCall(drill, env)
@@ -430,20 +397,28 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       const af = drill.airfield ? vars[drill.airfield] : undefined
       let scene: PatternScene
       if (af?.data) {
-        const wx = Object.entries(drill.vars ?? {}).find(([, s]) => 'weather' in s && s.airfield === drill.airfield)?.[0]
+        const wx = Object.entries(drill.vars ?? {}).find(
+          ([, s]) => 'weather' in s && s.airfield === drill.airfield,
+        )?.[0]
         scene = patternSceneOf(af, wx ? vars[wx] : undefined)
       } else scene = resolvePatternScene(drill.airfield, env)
       const side = drill.side === 'any' ? env.rng.pick(['left', 'right'] as const) : drill.side
       // Hörprobe: eine der Stellen würfeln, ihr Funkspruch steht über dem Schema
       const heard = drill.hear ? env.rng.pick(drill.hear) : undefined
       const spot = typeof heard === 'string' ? { at: heard } : heard
-      const targets = spot ? [spot.at] : [...new Set(Array.isArray(drill.target) ? drill.target : drill.target ? [drill.target] : [])]
+      const targets = spot
+        ? [spot.at]
+        : [
+            ...new Set(
+              Array.isArray(drill.target) ? drill.target : drill.target ? [drill.target] : [],
+            ),
+          ]
       const explain = spot?.explain ?? drill.explain
       return {
         kind: 'pattern-tap',
         id: drill.id,
-        prompt: f(drill.prompt),
-        explain: explain && f(explain),
+        prompt: f.de(drill.prompt),
+        explain: explain && f.de(explain),
         scene,
         variant: drill.variant,
         side,
@@ -460,15 +435,20 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
         ? (drill.transmissions ?? exchange.transmissions.map((_, i) => i))
             .filter((ti) => !exchange.transmissions[ti].skip)
             .map((ti) => {
-              const t = exchange.transmissions[ti]
-              return { key: `s${ti}`, label: t.segments.map((s) => s.text).join(', '), speaker: t.you ? 'Du' : t.speaker, t }
+              const tx = exchange.transmissions[ti]
+              return {
+                key: `s${ti}`,
+                label: tx.segments.map((s) => s.text).join(', '),
+                speaker: tx.you ? t('feedback.task.you') : tx.speaker,
+                t: tx,
+              }
             })
-        : (drill.items ?? []).map((text, i) => ({ key: `s${i}`, label: f(text) }))
+        : (drill.items ?? []).map((text, i) => ({ key: `s${i}`, label: f.de(text) }))
       return {
         kind: 'sequence',
         id: drill.id,
-        prompt: f(drill.prompt),
-        explain: drill.explain && f(drill.explain),
+        prompt: f.de(drill.prompt),
+        explain: drill.explain && f.de(drill.explain),
         exchange,
         items: rng.shuffle(items),
         solution: items.map((i) => i.key),
@@ -479,13 +459,19 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       return {
         kind: 'form',
         id: drill.id,
-        prompt: f(drill.prompt),
-        explain: drill.explain && f(drill.explain),
-        context: drill.context && f(drill.context),
+        prompt: f.de(drill.prompt),
+        explain: drill.explain && f.de(drill.explain),
+        context: drill.context && f.de(drill.context),
         chart: drill.chart ? (vars[drill.chart]?.data as ChartData | undefined) : undefined,
         exchange,
-        transmission: x ? (drill.transmission ?? (x.transmissions.length === 1 ? 0 : undefined)) : undefined,
-        fields: drill.fields.map((fl) => ({ label: f(fl.label), accept: fl.accept.map(f), placeholder: fl.placeholder && f(fl.placeholder) })),
+        transmission: x
+          ? (drill.transmission ?? (x.transmissions.length === 1 ? 0 : undefined))
+          : undefined,
+        fields: drill.fields.map((fl) => ({
+          label: f.de(fl.label),
+          accept: fl.accept.map(f),
+          placeholder: fl.placeholder && f(fl.placeholder),
+        })),
       }
     }
     case 'input': {
@@ -493,11 +479,11 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       return {
         kind: 'input',
         id: drill.id,
-        prompt: f(drill.prompt),
-        explain: drill.explain && f(drill.explain),
+        prompt: f.de(drill.prompt),
+        explain: drill.explain && f.de(drill.explain),
         hear: hearOf(drill, exchange, f),
         accept: drill.accept.map(f),
-        hint: drill.hint && f(drill.hint),
+        hint: drill.hint && f.de(drill.hint),
         placeholder: drill.placeholder && f(drill.placeholder),
       }
     }
@@ -508,7 +494,7 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       const e = envForPool(env, drill.callsignPool ?? x.callsignPool ?? rb?.callsignPool)
       const specs = { ...x.vars, ...rb?.vars, ...drill.vars }
       const vars = resolveVars(specs, e)
-      const f = (t: string) => fillTemplate(t, vars)
+      const f = filler(vars)
       const areaName = drill.area ?? Object.keys(specs).find((k) => 'casArea' in specs[k])
       const area = areaName ? (vars[areaName]?.data as CasArea | undefined) : undefined
       if (!area) throw new Error(`Übung "${drill.id}": casArea-Variable fehlt`)
@@ -525,13 +511,22 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       return {
         kind: 'nineline',
         id: drill.id,
-        prompt: f(drill.prompt ?? (fiveline ? 'Schreib den 5-Line mit.' : 'Schreib den 9-Line Zeile für Zeile mit.')),
-        explain: drill.explain && f(drill.explain),
+        prompt: f.de(
+          drill.prompt ?? t(fiveline ? 'feedback.task.fiveLine' : 'feedback.task.nineLine'),
+        ),
+        explain: drill.explain && f.de(drill.explain),
         format: drill.format,
         exchange,
-        fields: nineLineFields(area, drill.format, drill.fields, exchange.transmissions.find((t) => !t.you)?.speaker),
+        fields: nineLineFields(
+          area,
+          drill.format,
+          drill.fields,
+          exchange.transmissions.find((t) => !t.you)?.speaker,
+        ),
         area,
-        readback: readback ? { exchange: readback, transmission: defaultTransmission(readback, undefined) } : undefined,
+        readback: readback
+          ? { exchange: readback, transmission: defaultTransmission(readback, undefined) }
+          : undefined,
         reveal: drill.reveal,
         sketch: drill.sketch,
         self: vars.callsign.text,
@@ -542,7 +537,9 @@ export function resolveDrill(drill: Drill, env: ResolveEnv): ResolvedDrill {
       return {
         ...resolved,
         id: drill.id,
-        prompt: drill.prompt ? fillTemplate(drill.prompt, resolveVars(drill.vars, env)) : resolved.prompt,
+        prompt: drill.prompt
+          ? fillTemplate(drill.prompt, resolveVars(drill.vars, env), 'de')
+          : resolved.prompt,
         explain: drill.explain ?? resolved.explain,
       }
     }
@@ -562,10 +559,21 @@ function withExtras(rb: ResolvedExchange, brief: ResolvedExchange): ResolvedExch
   const extras = brief.transmissions
     .filter((t) => !t.you && !t.skip)
     .flatMap((t) => t.segments)
-    .filter((s) => ['value', 'position', 'info', 'instruction'].includes(s.role) && !have.has(key(s.text)))
+    .filter(
+      (s) =>
+        ['value', 'position', 'info', 'instruction'].includes(s.role) && !have.has(key(s.text)),
+    )
     .filter((s, i, all) => all.findIndex((o) => key(o.text) === key(s.text)) === i)
-    .map((s) => ({ text: s.text, role: s.role, note: `Darfst du zurücklesen, musst du aber nicht.${s.note ? ` ${s.note}` : ''}`, optional: true, free: true }))
-  const transmissions = rb.transmissions.map((t, i) => (i === idx ? { ...t, segments: [...t.segments, ...extras] } : t))
+    .map((s) => ({
+      text: s.text,
+      role: s.role,
+      note: t('feedback.task.optionalReadback', s.note),
+      optional: true,
+      free: true,
+    }))
+  const transmissions = rb.transmissions.map((t, i) =>
+    i === idx ? { ...t, segments: [...t.segments, ...extras] } : t,
+  )
   return { ...rb, transmissions }
 }
 
@@ -576,15 +584,15 @@ function withExtras(rb: ResolvedExchange, brief: ResolvedExchange): ResolvedExch
 export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario {
   const e = envForStation(envForPool(env, sc.callsignPool), sc.as)
   const vars = resolveVars(sc.vars, e)
-  const f = (t: string) => fillTemplate(t, vars)
+  const f = filler(vars)
   const size = e.self.size ?? 4
   const tr = (t: Transmission) => transmission(t, f, sc.as, false, size)
   const visible = (list: Transmission[]) => list.map(tr).filter((t) => !t.skip)
 
   // Ort fortschreiben: Ein Schritt mit `place` gilt, bis ein späterer einen neuen nennt
-  let place = sc.place && f(sc.place)
+  let place = sc.place && f.de(sc.place)
   const steps = sc.steps.map((st) => {
-    if (st.place) place = f(st.place)
+    if (st.place) place = f.de(st.place)
     const you = st.you
       ? (() => {
           const t = { ...tr(st.you.transmission), you: true }
@@ -592,22 +600,29 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
           const tiles = buildTiles(t.segments, st.you.distractors.map(f), st.you.pick, env.rng)
           const full = solution.join(', ')
           const options = env.rng.shuffle([full, ...(st.you.wrong ?? []).map(f)])
-          return { mode: st.you.mode, transmission: t, tiles, options, correct: options.indexOf(full), hint: st.you.hint && f(st.you.hint) }
+          return {
+            mode: st.you.mode,
+            transmission: t,
+            tiles,
+            options,
+            correct: options.indexOf(full),
+            hint: st.you.hint && f.de(st.you.hint),
+          }
         })()
       : undefined
     return {
-      stage: f(st.stage),
+      stage: f.de(st.stage),
       tune: st.tune
         ? {
             name: f(st.tune.name),
             freq: f(st.tune.freq),
             ...(st.tune.alsoFreq && f(st.tune.alsoFreq) ? { alsoFreq: f(st.tune.alsoFreq) } : {}),
             channel: st.tune.channel && f(st.tune.channel),
-            where: fillWhere(st.tune.where, f) ?? fillWhere(sc.kneeboard?.where, f),
+            where: fillWhere(st.tune.where, f.de) ?? fillWhere(sc.kneeboard?.where, f.de),
           }
         : undefined,
-      situation: st.situation && f(st.situation),
-      task: st.task && f(st.task),
+      situation: st.situation && f.de(st.situation),
+      task: st.task && f.de(st.task),
       place,
       freq: st.freq && f(st.freq),
       pos: st.pos,
@@ -618,19 +633,27 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
         ? (() => {
             const area = vars[st.decode.area]?.data as CasArea
             const observer = st.hear.length ? f(st.hear[0].speaker) : undefined
-            return { format: st.decode.format, area, fields: nineLineFields(area, st.decode.format, st.decode.fields, observer) }
+            return {
+              format: st.decode.format,
+              area,
+              fields: nineLineFields(area, st.decode.format, st.decode.fields, observer),
+            }
           })()
         : undefined,
       form: st.form
         ? {
-            prompt: f(st.form.prompt),
+            prompt: f.de(st.form.prompt),
             chart: st.form.chart ? (vars[st.form.chart]?.data as ChartData | undefined) : undefined,
-            fields: st.form.fields.map((fl) => ({ label: f(fl.label), accept: fl.accept.map(f), placeholder: fl.placeholder && f(fl.placeholder) })),
+            fields: st.form.fields.map((fl) => ({
+              label: f.de(fl.label),
+              accept: fl.accept.map(f),
+              placeholder: fl.placeholder && f(fl.placeholder),
+            })),
           }
         : undefined,
       sketch: st.sketch ? resolveSketch(st.sketch) : undefined,
       reply: visible(st.reply),
-      explain: st.explain && f(st.explain),
+      explain: st.explain && f.de(st.explain),
       critical: st.critical,
     }
   })
@@ -644,13 +667,15 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
       runway: af.fields?.runway?.text,
       wind: sketchWind(wx),
       kind: spec.kind,
-      ...(spec.kind === 'pattern' ? { variant: spec.variant ?? 'rect', side: spec.side ?? 'left', atc: spec.atc ?? 'none' } : {}),
+      ...(spec.kind === 'pattern'
+        ? { variant: spec.variant ?? 'rect', side: spec.side ?? 'left', atc: spec.atc ?? 'none' }
+        : {}),
     }
   }
   const sketch: ResolvedScenario['sketch'] = sc.sketch ? resolveSketch(sc.sketch) : undefined
   // Alle Comm-Plan-Stationen (für „falsche Frequenz erwischt“) und das Kneeboard
   const commplanVar = Object.entries(sc.vars ?? {}).find(([, spec]) => 'commplan' in spec)?.[0]
-  const cpFields = commplanVar ? vars[commplanVar]?.fields ?? {} : {}
+  const cpFields = commplanVar ? (vars[commplanVar]?.fields ?? {}) : {}
   const station = (k: string) => {
     const s = cpFields[k]?.fields
     return s ? { name: s.name.text, channel: s.channel.text, freq: s.freq.text } : null
@@ -662,7 +687,7 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
   let kneeboard: ResolvedScenario['kneeboard']
   const kb = sc.kneeboard
   if (kb) {
-    const kbFields = kb.commplan ? vars[kb.commplan]?.fields ?? {} : {}
+    const kbFields = kb.commplan ? (vars[kb.commplan]?.fields ?? {}) : {}
     const keys = kb.stations ?? Object.keys(kbFields)
     const kbStations = keys
       .map((k) => kbFields[k]?.fields)
@@ -686,13 +711,13 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
       airfieldRows,
       rows: kb.rows.map((r) => ({ label: f(r.label), value: f(r.value) })),
       chart: kb.chart ? (vars[kb.chart]?.data as ChartData | undefined) : undefined,
-      where: fillWhere(kb.where, f),
+      where: fillWhere(kb.where, f.de),
     }
   }
   return {
     id: sc.id,
-    title: f(sc.title),
-    summary: f(sc.summary),
+    title: f.de(sc.title),
+    summary: f.de(sc.summary),
     self: e.self,
     ...(sc.self ? { selfLabel: f(sc.self) } : {}),
     steps,
@@ -702,7 +727,10 @@ export function resolveScenario(sc: Scenario, env: ResolveEnv): ResolvedScenario
   }
 }
 
-function fillWhere(where: Partial<Record<string, string>> | undefined, f: (t: string) => string): WhereMap | undefined {
+function fillWhere(
+  where: Partial<Record<string, string>> | undefined,
+  f: (t: string) => string,
+): WhereMap | undefined {
   if (!where) return undefined
   const out: WhereMap = {}
   for (const [k, v] of Object.entries(where)) if (v) out[k as keyof WhereMap] = f(v)
@@ -719,7 +747,10 @@ export function checkBuild(answer: readonly string[], solution: readonly string[
 }
 
 /** Was der Baukasten von einem Teil des Funkspruchs braucht. */
-export type BuildSegment = Pick<ResolvedSegment, 'text' | 'role' | 'alt' | 'free' | 'optional' | 'critical'>
+export type BuildSegment = Pick<
+  ResolvedSegment,
+  'text' | 'role' | 'alt' | 'free' | 'optional' | 'critical'
+>
 
 /**
  * Bewertung eines gewählten Bausteins: `ok`, `moved` (steht woanders als in der Musterlösung), `extra` (gehört nicht
@@ -737,7 +768,7 @@ export interface BuildCheck {
   skipped: number[]
   /** Mindestens ein Baustein steht woanders als in der Musterlösung (bei richtiger Antwort: „auch richtig, üblicher ist …“). */
   reordered: boolean
-  /** Hinweise auf Deutsch, je Fehler einer – wie bei der Funkspruch-Bewertung. */
+  /** Hinweise für die Anzeige, je Fehler einer – wie bei der Funkspruch-Bewertung. */
   issues: string[]
 }
 
@@ -755,7 +786,11 @@ export function tileMatches(text: string, seg: Pick<BuildSegment, 'text' | 'alt'
  *   anderer Teil woanders als in der Musterlösung, ist die Antwort richtig, mit Hinweis auf die übliche Reihenfolge.
  * Falsch sind überzählige Bausteine (Störbausteine), fehlende Pflichtteile und ein falscher Aufbau.
  */
-export function evaluateBuild(answer: readonly string[], segments: readonly BuildSegment[], roleLabel: (role: string) => string = (r) => r): BuildCheck {
+export function evaluateBuild(
+  answer: readonly string[],
+  segments: readonly BuildSegment[],
+  roleLabel: (role: string) => string = (r) => r,
+): BuildCheck {
   const taken = segments.map(() => false)
   const tiles: BuildCheck['tiles'] = answer.map((text) => {
     const candidates = segments.map((_, i) => i).filter((i) => tileMatches(text, segments[i]))
@@ -769,7 +804,8 @@ export function evaluateBuild(answer: readonly string[], segments: readonly Buil
   // Reihenfolge: Die längste Folge von Bausteinen in Musterreihenfolge bleibt stehen, die übrigen gelten als verschoben.
   // Adressat und Rufzeichen wiegen schwerer – verschoben ist dann eher eine Ergänzung als der Aufbau.
   const placed = tiles.filter((t) => t.status === 'ok' && !segments[t.segment!].free)
-  const weight = (t: (typeof placed)[number]): number => (orderMatters(segments[t.segment!], segments) ? 100 : 1)
+  const weight = (t: (typeof placed)[number]): number =>
+    orderMatters(segments[t.segment!], segments) ? 100 : 1
   const best = placed.map(weight)
   const prev = placed.map(() => -1)
   for (let b = 0; b < placed.length; b++) {
@@ -791,23 +827,58 @@ export function evaluateBuild(answer: readonly string[], segments: readonly Buil
   const missing = segments.map((_, i) => i).filter((i) => !taken[i] && !segments[i].optional)
   const skipped = segments.map((_, i) => i).filter((i) => !taken[i] && segments[i].optional)
   const issues: string[] = []
-  const label = (i: number) => `„${segments[i].text}“ (${roleLabel(segments[i].role)})`
-  tiles.forEach((t, pos) => {
-    if (t.status === 'extra') {
-      issues.push(isFillerText(answer[pos]) ? `Überflüssig: „${answer[pos]}“ – im Funk gilt: so kurz wie möglich.` : `Gehört nicht hinein: „${answer[pos]}“.`)
-    }
-    if (t.status === 'duplicate') issues.push(`Doppelt: „${answer[pos]}“ – ${label(t.segment!)} kommt nur einmal vor.`)
+  const role = (i: number) => roleLabel(segments[i].role)
+  tiles.forEach((tile, pos) => {
+    const said = answer[pos]
+    if (tile.status === 'extra')
+      issues.push(
+        isFillerText(said)
+          ? t('feedback.score.fillers', [said])
+          : t('feedback.build.notPart', said),
+      )
+    if (tile.status === 'duplicate')
+      issues.push(
+        t('feedback.build.duplicate', said, segments[tile.segment!].text, role(tile.segment!)),
+      )
   })
-  for (const i of missing) issues.push(`${segments[i].critical ? 'Pflichtteil fehlt' : 'Es fehlt'}: ${label(i)}.`)
-  for (const t of tiles) if (t.status === 'moved') issues.push(misplacedIssue(t.segment!, segments, roleLabel))
-  for (const i of skipped) issues.push(`Weggelassen (optional): ${label(i)}.`)
+  for (const i of missing)
+    issues.push(t('feedback.score.missing', !!segments[i].critical, segments[i].text, role(i)))
+  for (const tile of tiles)
+    if (tile.status === 'moved') issues.push(misplacedIssue(tile.segment!, segments, roleLabel))
+  for (const i of skipped) issues.push(t('feedback.build.skipped', segments[i].text, role(i)))
 
   const correct =
-    missing.length === 0 && tiles.every((t) => t.status === 'ok' || (t.status === 'moved' && !orderMatters(segments[t.segment!], segments)))
-  return { correct, tiles, missing, skipped, reordered: tiles.some((t) => t.status === 'moved'), issues }
+    missing.length === 0 &&
+    tiles.every(
+      (t) =>
+        t.status === 'ok' ||
+        (t.status === 'moved' && !orderMatters(segments[t.segment!], segments)),
+    )
+  return {
+    correct,
+    tiles,
+    missing,
+    skipped,
+    reordered: tiles.some((t) => t.status === 'moved'),
+    issues,
+  }
 }
 
-const ABBREVIATIONS = new Set(['bzw', 'ca', 'nr', 'vgl', 'ggf', 'usw', 'inkl', 'evtl', 'etc', 'abs', 'kap', 'ff', 'sog'])
+const ABBREVIATIONS = new Set([
+  'bzw',
+  'ca',
+  'nr',
+  'vgl',
+  'ggf',
+  'usw',
+  'inkl',
+  'evtl',
+  'etc',
+  'abs',
+  'kap',
+  'ff',
+  'sog',
+])
 
 /** Erklärtext in Sätze teilen – ohne an Abkürzungen („z. B.“, „bzw.“) zu trennen. */
 function sentences(text: string): string[] {
@@ -837,10 +908,14 @@ export function explainForBuild(
   segments: readonly Pick<BuildSegment, 'text' | 'alt'>[] = [],
 ): string | undefined {
   if (!explain || unchosenDistractors.length === 0) return explain
-  const quotes = (s: string) => [...s.matchAll(/[„"]([^“"]+)[“"]/g)].map((m) => m[1].replace(/[*_`]/g, ''))
+  const quotes = (s: string) =>
+    [...s.matchAll(/[„"]([^“"]+)[“"]/g)].map((m) => m[1].replace(/[*_`]/g, ''))
   const offTopic = (s: string) => {
     const q = quotes(s)
-    return q.some((x) => unchosenDistractors.some((d) => same(d, x))) && !q.some((x) => segments.some((seg) => tileMatches(x, seg)))
+    return (
+      q.some((x) => unchosenDistractors.some((d) => same(d, x))) &&
+      !q.some((x) => segments.some((seg) => tileMatches(x, seg)))
+    )
   }
   const all = sentences(explain)
   const kept: string[] = []
@@ -862,8 +937,15 @@ export interface ProfileFilter {
  * Passt eine Übung zum Profil? Ohne sims/aircraft-Angabe immer. Mit Angabe nur, wenn sich die Listen
  * überschneiden. Ein leeres Profil (nichts gewählt) zeigt alles.
  */
-export function matchesProfile(item: { sims?: readonly Sim[]; aircraft?: readonly Aircraft[] }, profile: ProfileFilter): boolean {
-  const simOk = !item.sims?.length || !profile.sims.length || item.sims.some((s) => profile.sims.includes(s))
-  const acOk = !item.aircraft?.length || !profile.aircraft.length || item.aircraft.some((a) => profile.aircraft.includes(a))
+export function matchesProfile(
+  item: { sims?: readonly Sim[]; aircraft?: readonly Aircraft[] },
+  profile: ProfileFilter,
+): boolean {
+  const simOk =
+    !item.sims?.length || !profile.sims.length || item.sims.some((s) => profile.sims.includes(s))
+  const acOk =
+    !item.aircraft?.length ||
+    !profile.aircraft.length ||
+    item.aircraft.some((a) => profile.aircraft.includes(a))
   return simOk && acOk
 }

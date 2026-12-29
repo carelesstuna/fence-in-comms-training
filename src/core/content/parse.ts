@@ -61,7 +61,6 @@ export function soleLeafDirective(page: string): LeafDirective | null {
   return { name: m[1], attributes: parseAttributes(m[2]) }
 }
 
-/** Findet alle Direktiven (`::name{…}` und `:::name{…}`) in einem Markdown-Text. */
 /** Inline-Glossarverweise `:term[tally]` im Text. */
 export function findTerms(markdown: string): string[] {
   return [...markdown.matchAll(/(?<![:\w]):term\[([^\]]+)\]/g)].map((m) => m[1].trim())
@@ -75,12 +74,18 @@ export function findInternalLinks(markdown: string): string[] {
   return [...markdown.matchAll(/\]\((\/(?!\/)[^)\s]*)\)/g)].map((m) => m[1])
 }
 
-export function findDirectives(markdown: string): LeafDirective[] {
-  const found: LeafDirective[] = []
-  const re = /:{2,3}([a-z][a-z0-9-]*)\{([^}]*)\}/g
+/** Direktive im Text; `container`: als Kasten mit drei (oder mehr) Doppelpunkten (`:::sim{…}`). */
+export interface FoundDirective extends LeafDirective {
+  container: boolean
+}
+
+/** Findet alle Direktiven (`::name{…}` und `:::name{…}`) in einem Markdown-Text. */
+export function findDirectives(markdown: string): FoundDirective[] {
+  const found: FoundDirective[] = []
+  const re = /(?<!:)(:{2,})([a-z][a-z0-9-]*)\{([^}]*)\}/g
   let m: RegExpExecArray | null
   while ((m = re.exec(markdown)) !== null) {
-    found.push({ name: m[1], attributes: parseAttributes(m[2]) })
+    found.push({ name: m[2], attributes: parseAttributes(m[3]), container: m[1].length >= 3 })
   }
   return found
 }

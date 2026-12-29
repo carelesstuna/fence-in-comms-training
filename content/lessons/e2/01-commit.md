@@ -6,6 +6,13 @@ title: Commit – vom Lagebild in den Angriff
 summary: Der rote Faden eines Gefechts auf große Entfernung, wer ab dem Commit zuerst spricht, wer den Commit geben darf – und der Ruf bei 45 Meilen.
 minutes: 12
 xp: 100
+goals:
+  - text: "Du kennst den roten Faden eines Gefechts auf große Entfernung."
+    steps: [e2-commit-chain-order, e2-commit-priority]
+  - text: "Du nimmst einen Commit an oder forderst ihn an."
+    steps: [e2-commit-call-accept, e2-commit-committing, e2-commit-build-request, e2-commit-call-directed]
+  - text: "Du verstehst Labels und den Ruf bei 45 Meilen nach dem Commit."
+    steps: [e2-commit-labels, e2-commit-plot-trail, e2-commit-call-tac, e2-commit-tac-who, e2-commit-match]
 sources:
   - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), Kap. V-2 (Tabelle 7: Sprechreihenfolge je Phase), V-3 (Commit-Kriterien, -Befugnis, Beispiele S. 48–49), V-4 (TAC range, S. 49), IV-9 bis IV-16 (Picture mit Label, Leading Edge)"
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021), S. 25 (COMMIT), S. 49 (PITBULL), S. 65 (TARGETED)"

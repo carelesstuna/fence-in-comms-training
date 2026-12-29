@@ -7,7 +7,7 @@
   call: g3-mayday-approach
   transmission: 0
   situation: >-
-    **{emerg}.** Du bist **{dist} NM {dir}** von {af.name} auf **{alt} ft**, Kurs **{hdg}**, und willst in {af.name}
+    **{emerg}.** Du bist **{dist} NM {dir.lich}** von {af.name} auf **{alt} ft**, Kurs **{hdg}**, und willst in {af.name}
     landen. Approach hast du schon auf der Frequenz.
   prompt: Setz den Notruf an Approach zusammen.
   vars:
@@ -53,18 +53,22 @@
     5-2-3), nach ICAO heißt es „squawk mayday code seven seven zero zero“. Hättest du schon einen Code von einem Lotsen
     gehabt, wäre er geblieben.
 
+# Gemischte Serie: mal eine Notlage, mal eine Dringlichkeit – das Signal wählst du selbst. Die ID stammt aus der Zeit, als
+# hier nur Dringlichkeitslagen gewürfelt wurden (Wiederholungskarten bleiben gültig).
 - id: g3-notruf-call-pan
   type: call
-  call: g3-pan-pan
+  call: g3-mayday-or-pan
   transmission: 0
   situation: >-
-    **{urgent}** – kurz gesagt: „{urgent|spoken}“. Du bist **{dist} NM {dir}** von {af.name} auf **{alt} ft**, Kurs
-    **{hdg}**, und willst vorsorglich dort landen. Approach hast du schon auf der Frequenz.
+    Im Cockpit meldet sich ein Problem, kurz gesagt: „**{lage}**“. Du bist **{dist} NM {dir.lich}** von {af.name} auf
+    **{alt} ft**, Kurs **{hdg}**, und willst dort landen. Approach hast du schon auf der Frequenz.
   prompt: Melde die Lage an Approach – mit dem passenden Signal.
   hint: Signal (dreimal) – Adressat – Rufzeichen – was los ist – Absicht – Position – Höhe – (Kurs)
   explain: >-
-    Ein ernstes Problem, aber keine unmittelbare Gefahr: also „pan pan“, dreimal. Danach derselbe Aufbau wie beim
-    Mayday. Wird es schlimmer, stufst du auf Mayday hoch.
+    Bei „{lage}“ ist es „{lage|spoken}“. Feuer, Rauch, Triebwerksausfall oder beide Hydrauliksysteme aus sind eine
+    Notlage mit unmittelbarer Gefahr: „mayday“. Generator aus, ein Hydrauliksystem aus oder schwankender Öldruck bei
+    laufendem Triebwerk sind ernst, aber noch keine unmittelbare Gefahr: „pan pan“. Danach derselbe Aufbau. Wird es
+    schlimmer, stufst du von Pan-Pan auf Mayday hoch.
 
 - id: g3-notruf-match-fuel
   type: match
@@ -99,7 +103,7 @@
   transmission: 0
   situation: >-
     Unterwegs von {af.name} nach {dest.name} findest du dich auf der Karte nicht mehr. Sicher warst du zuletzt um
-    **{t}** – **{lkd} NM {lkdir}** von {af.name}. Seitdem fliegst du Kurs **{hdg}** auf **{alt} ft**. Approach hast du
+    **{t}** – **{lkd} NM {lkdir.lich}** von {af.name}. Seitdem fliegst du Kurs **{hdg}** auf **{alt} ft**. Approach hast du
     eingestellt.
   prompt: Bitte Approach um Hilfe.
   distractors:
@@ -140,6 +144,6 @@
     - 7600 einstellen, weil die Stelle nicht antwortet.
   answer: 0
   explain: >-
-    Höhe bringt Funk-, Radar- und Peilreichweite. Ohne Kontakt stellst du 7700 ein (FAA AIM 6-2-2) und rufst auf 121.5
-    bzw. 243.0 – dort hören Türme, Radarstellen und Peilstationen mit (AIM 6-3-1). 7600 heißt Funkausfall, und der Radio
+    Höhe bringt Funk-, Radar- und Peilreichweite. Ohne Kontakt stellst du 7700 ein (FAA AIM 6-2-2) und rufst auf 121,5
+    bzw. 243,0 – dort hören Türme, Radarstellen und Peilstationen mit (AIM 6-3-1). 7600 heißt Funkausfall, und der Radio
     Check auf Guard verschenkt Zeit: Sag gleich, was los ist.

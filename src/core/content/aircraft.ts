@@ -30,7 +30,11 @@ export function erasOf(ids: readonly string[], types: readonly AircraftType[]): 
  * Ist ein Epochen-Kasten für dieses Profil relevant? Ja, wenn eins der gewählten Flugzeuge zu der
  * Epoche gehört – oder wenn gar keins gewählt ist (wie bei Flugzeug-Kästen).
  */
-export function eraRelevant(era: Era, ids: readonly string[], types: readonly AircraftType[]): boolean {
+export function eraRelevant(
+  era: Era,
+  ids: readonly string[],
+  types: readonly AircraftType[],
+): boolean {
   const mine = knownAircraft(ids, types)
   return mine.length === 0 || erasOf(mine, types).has(era)
 }
@@ -45,8 +49,14 @@ export function aircraftByEra(
 ): { era: Era; items: AircraftType[] }[] {
   const flying = opts.sims.filter((s) => FLYING_SIMS.includes(s))
   const visible = (t: AircraftType) =>
-    opts.showAll || flying.length === 0 || opts.selected.includes(t.id) || t.sims.some((s) => flying.includes(s))
-  return ERA_ORDER.map((era) => ({ era, items: types.filter((t) => t.era === era && visible(t)) })).filter((g) => g.items.length > 0)
+    opts.showAll ||
+    flying.length === 0 ||
+    opts.selected.includes(t.id) ||
+    t.sims.some((s) => flying.includes(s))
+  return ERA_ORDER.map((era) => ({
+    era,
+    items: types.filter((t) => t.era === era && visible(t)),
+  })).filter((g) => g.items.length > 0)
 }
 
 /**
@@ -67,7 +77,11 @@ export function hasJet(ids: readonly string[], types: readonly AircraftType[]): 
 }
 
 /** Erfüllt das Profil die Bedingung `requiredFor` einer Lektion? Ohne Bedingung immer, ohne Flugzeug im Profil auch. */
-export function meetsRequirement(req: RequiredFor | undefined, ids: readonly string[], types: readonly AircraftType[]): boolean {
+export function meetsRequirement(
+  req: RequiredFor | undefined,
+  ids: readonly string[],
+  types: readonly AircraftType[],
+): boolean {
   if (!req) return true
   switch (req) {
     case 'jets':

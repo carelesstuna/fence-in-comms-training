@@ -43,7 +43,7 @@ die **US-Form**, weil die Sims vor allem US-Militär abbilden. Deshalb stehen do
 strenge ICAO-Form (tree, fife) nimmt die App in deinen Antworten an. Beim Luftdruck, bei Steig- und Sinkfreigaben und
 bei der Sicht in der ATIS bleibt es standardmäßig ebenfalls bei der US-Form. Mit der Einstellung „Kartenabhängig“ in den
 [Einstellungen](/einstellungen/flugprofil) richtet sich die App dort nach dem Platz: US-Form in Nevada, auf Guam und in Korea, ICAO-Form in
-Georgien und am Golf (Modul 1, Lektion 7).
+Georgien und am Golf (Modul 1, Lektion 8).
 
 ## IFR und VFR
 
@@ -71,6 +71,6 @@ Welche Regeln du fliegst, bestimmt, wer dich führt und was du zurücklesen muss
 - [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): die US-Form der Ziffern und der Unterschied zur
   ICAO.
 - [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): Luftdruck als „altimeter“ (FAA) oder „QNH“ (ICAO).
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Die ICAO-Liste der Readback-Pflichten ist länger als die der FAA.
+- [Readback – zurücklesen statt „roger“](/lesson/m1-l6) (Modul 2): Die ICAO-Liste der Readback-Pflichten ist länger als die der FAA.
 - [Ground](/lesson/m3-l3) (Modul 2): die Hangar-Karte „Zwei Dialekte der Flugsicherung“.
 - [Die IFR-Freigabe](/lesson/g5-freigabe) (Modul 5): Fliegen nach IFR beginnt mit der Streckenfreigabe.

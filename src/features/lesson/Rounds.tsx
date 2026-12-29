@@ -4,16 +4,27 @@
  * „Nächste Übung“ weiter (Enter, Fokus wie bei „Weiter“). Die Antworten hält der Lektionsspieler – so übersteht der
  * Stand das Zurückkommen über die Zurück-Taste.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import type { ResolvedDrill } from '../../core/drills/types'
 import { seriesReached, seriesStreak, type SeriesSpec } from '../../core/drills/series'
 import type { PracticeMode } from '../../core/progress/practice'
+import { t, type MessageKey } from '../../core/i18n'
 import { DrillView } from '../../components/Drills'
 import { KeyHint } from '../../components/KeyHint'
 import { RefTag } from '../../components/RefTag'
 import { focusStepStart, useFocusWhenReady } from '../../ui/step-keys'
+import { inputText } from './debrief'
 
 type RefParts = (string | false | null | undefined)[]
+
+/**
+ * Übung mit der eigenen Eingabe: `onValues` meldet, was eingegeben wurde (getippt, erkannt, gebaut, gewählt) – für
+ * Debriefing und Nacharbeiten. Übungen, die nichts melden, zeigen dort einfach keine Eingabe. Die Erweiterung des Typs
+ * gilt, bis DrillView `onValues` selbst nennt; danach ist sie wirkungslos.
+ */
+export const InputDrillView = DrillView as (
+  props: ComponentProps<typeof DrillView> & { onValues?: (values: string[]) => void },
+) => ReturnType<typeof DrillView>
 
 /** „Nächste Runde“: erscheint nach der Antwort und bekommt dann den Fokus – Enter führt weiter. */
 function NextRoundButton({
@@ -51,6 +62,8 @@ interface RoundsProps {
   /** Übung eines Durchgangs – gleiche Runde, gleiches Objekt (der Lektionsspieler merkt sie sich). */
   drillAt: (round: number) => ResolvedDrill | null
   onAnswer: (correct: boolean) => void
+  /** Eigene Eingabe eines Durchgangs, wenn die Übung sie meldet (Text wie getippt bzw. erkannt). */
+  onInput?: (round: number, answer: string) => void
   nextLabel: string
   /** Kopfzeile über der Übung eines Durchgangs. */
   head: (round: number) => ReactNode
@@ -67,6 +80,7 @@ function Rounds({
   done,
   drillAt,
   onAnswer,
+  onInput,
   nextLabel,
   head,
   doneText,
@@ -97,15 +111,22 @@ function Rounds({
           {head(round)}
         </div>
         {drill ? (
-          <DrillView
+          <InputDrillView
             key={round}
             drill={drill}
-            onAnswered={(c) => {
-              if (!answered) onAnswer(c)
+            onAnswered={(c: boolean, answer?: unknown) => {
+              if (answered) return
+              const text = inputText(answer)
+              if (text !== undefined) onInput?.(round, text)
+              onAnswer(c)
+            }}
+            onValues={(values) => {
+              const text = inputText(values)
+              if (!answered && text !== undefined) onInput?.(round, text)
             }}
           />
         ) : (
-          <p className="text-muted">Diese Übung gibt es nicht mehr.</p>
+          <p className="text-muted">{t('learn.rounds.missingDrill')}</p>
         )}
         {answered && done && (
           <div className="mt-3 rounded-lg border border-line/60 bg-black/20 px-3 py-2 text-sm">
@@ -138,9 +159,7 @@ function SeriesDots({ spec, answers }: { spec: SeriesSpec; answers: readonly boo
           />
         ))}
       </span>
-      <span className="sr-only">
-        {streak} von {spec.goal} richtig in Folge
-      </span>
+      <span className="sr-only">{t('learn.rounds.streakSr', streak, spec.goal)}</span>
     </span>
   )
 }
@@ -155,6 +174,7 @@ export function SeriesView({
   done,
   drillAt,
   onAnswer,
+  onInput,
   refParts,
   seed,
 }: {
@@ -163,6 +183,7 @@ export function SeriesView({
   done: boolean
   drillAt: (round: number) => ResolvedDrill | null
   onAnswer: (correct: boolean) => void
+  onInput?: (round: number, answer: string) => void
   refParts: (round: number) => RefParts
   seed: string
 }) {
@@ -174,21 +195,20 @@ export function SeriesView({
       done={done}
       drillAt={drillAt}
       onAnswer={onAnswer}
-      nextLabel="Nächste Runde"
+      onInput={onInput}
+      nextLabel={t('learn.rounds.nextRound')}
       head={(round) => (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-2">
           <span className="text-xs text-muted">
-            Serie · Runde {round + 1} von höchstens {spec.max} · Ziel: {spec.goal} richtig in Folge,
-            jede Runde neu gewürfelt
+            {t('learn.rounds.seriesHead', round + 1, spec.max, spec.goal)}
           </span>
           <SeriesDots spec={spec} answers={answers} />
         </div>
       )}
       doneText={
-        <>
-          {reached ? `✓ Serie geschafft: ${spec.goal} richtig in Folge` : 'Serie beendet'} –{' '}
-          {correct} von {answers.length} {answers.length === 1 ? 'Runde' : 'Runden'} richtig.
-        </>
+        reached
+          ? t('learn.rounds.seriesReached', spec.goal, correct, answers.length)
+          : t('learn.rounds.seriesEnded', correct, answers.length)
       }
       refParts={refParts}
       seed={seed}
@@ -196,25 +216,22 @@ export function SeriesView({
   )
 }
 
-const PAGE_TEXT: Record<
-  PracticeMode,
-  { title: string; label: string; intro: (n: string) => string }
-> = {
+/** Texte je eingeschobener Seite; die Einleitung nennt die Zahl der Übungen. */
+const PAGE_TEXT = {
   warmup: {
-    title: 'Aufwärmen – was weißt du noch?',
-    label: 'Aufwärmen',
-    intro: (n) =>
-      `${n} Übungen aus früheren Lektionen dieses Moduls, neu gewürfelt. Sie zählen nicht für die Wertung dieser Lektion, aber für deine Wiederholungen.`,
+    title: 'learn.rounds.warmupTitle',
+    label: 'learn.rounds.warmupLabel',
+    intro: 'learn.rounds.warmupIntro',
   },
   recap: {
-    title: 'Kurz-Check – ohne Nachschauen',
-    label: 'Kurz-Check',
-    intro: (n) =>
-      `${n} Übungen von früheren Seiten dieser Lektion, neu gewürfelt. Versuch es aus dem Kopf. Sie zählen nicht für die Wertung, aber für deine Wiederholungen.`,
+    title: 'learn.rounds.recapTitle',
+    label: 'learn.rounds.recapLabel',
+    intro: 'learn.rounds.recapIntro',
   },
-}
-
-const NUMBER_WORDS = ['Keine', 'Eine', 'Zwei', 'Drei', 'Vier', 'Fünf']
+} as const satisfies Record<
+  PracticeMode,
+  { title: MessageKey; label: MessageKey; intro: MessageKey }
+>
 
 /**
  * Eingeschobene Seite (Aufwärmen, Kurz-Check): ihre Übungen nacheinander. Beantwortet, wenn alle beantwortet sind;
@@ -226,6 +243,7 @@ export function PracticePage({
   answers,
   drillAt,
   onAnswer,
+  onInput,
   onSkip,
   originOf,
   refParts,
@@ -236,6 +254,7 @@ export function PracticePage({
   answers: readonly boolean[]
   drillAt: (k: number) => ResolvedDrill | null
   onAnswer: (correct: boolean) => void
+  onInput?: (k: number, answer: string) => void
   /** Nur Aufwärmen: zur ersten Seite der Lektion. */
   onSkip?: () => void
   /** Titel der Lektion, aus der eine Übung stammt (Aufwärmen). */
@@ -243,36 +262,30 @@ export function PracticePage({
   refParts: (k: number) => RefParts
   seed: string
 }) {
-  const text = PAGE_TEXT[mode]
+  const keys = PAGE_TEXT[mode]
+  const label = t(keys.label)
   const n = drillIds.length
   const done = answers.length >= n
   const correct = answers.filter(Boolean).length
   return (
     <div className="space-y-3">
       <div>
-        <h2 className="text-xl font-semibold text-white">{text.title}</h2>
-        <p className="mt-1 text-sm text-muted">{text.intro(NUMBER_WORDS[n] ?? String(n))}</p>
+        <h2 className="text-xl font-semibold text-white">{t(keys.title)}</h2>
+        <p className="mt-1 text-sm text-muted">{t(keys.intro, n)}</p>
       </div>
       <Rounds
         answers={answers}
         done={done}
         drillAt={drillAt}
         onAnswer={onAnswer}
-        nextLabel="Nächste Übung"
-        head={(k) => {
-          const origin = originOf?.(drillIds[k])
-          return (
-            <div className="mb-3 border-b border-line/60 pb-2 text-xs text-muted">
-              {text.label} · Übung {k + 1} von {n}
-              {origin && <> · aus „{origin}“</>}
-            </div>
-          )
-        }}
-        doneText={
-          <>
-            {text.label} erledigt: {correct} von {n} richtig.
-          </>
-        }
+        onInput={onInput}
+        nextLabel={t('learn.rounds.nextDrill')}
+        head={(k) => (
+          <div className="mb-3 border-b border-line/60 pb-2 text-xs text-muted">
+            {t('learn.rounds.practiceHead', label, k + 1, n, originOf?.(drillIds[k]))}
+          </div>
+        )}
+        doneText={t('learn.rounds.practiceDone', label, correct, n)}
         refParts={refParts}
         seed={seed}
         extra={
@@ -282,7 +295,7 @@ export function PracticePage({
               onClick={onSkip}
               className="rounded-lg border border-line px-3 py-2 text-sm text-muted hover:border-phosphor-dim hover:text-text"
             >
-              {text.label} überspringen
+              {t('learn.rounds.practiceSkip', label)}
             </button>
           )
         }

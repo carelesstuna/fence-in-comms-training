@@ -7,7 +7,7 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkDirective from 'remark-directive'
 import { visit } from 'unist-util-visit'
-import type { Root } from 'mdast'
+import type { Root, Text } from 'mdast'
 import { fillTemplate } from '../core/random/template'
 import { builtinVars } from '../core/random/vars'
 import { useRun } from '../ui/run'
@@ -19,8 +19,10 @@ import { SampleDocBlock } from './SampleDoc'
 import { SAMPLE_DOCS, type SampleDocKind } from '../core/docs/kinds'
 import { BullseyeSketch } from './BullseyeSketch'
 import { SKETCHES, type SketchKind } from '../core/content/schema'
+import { directiveProps, directiveSpec } from '../core/content/directives'
 import { Callout, LayerNote, SimNote, AircraftNote, EraNote } from './Notes'
 import { GlossaryTerm } from './GlossaryTerm'
+import { UncertainMark } from './Uncertain'
 
 interface DirectiveNode {
   type: string
@@ -34,7 +36,12 @@ function remarkRadio() {
   return (tree: Root) => {
     visit(tree, (node) => {
       const n = node as unknown as DirectiveNode
-      if (n.type !== 'containerDirective' && n.type !== 'leafDirective' && n.type !== 'textDirective') return
+      if (
+        n.type !== 'containerDirective' &&
+        n.type !== 'leafDirective' &&
+        n.type !== 'textDirective'
+      )
+        return
       const data = (n.data ??= {})
       const attrs = n.attributes ?? {}
       if (n.type === 'textDirective') {
@@ -49,60 +56,37 @@ function remarkRadio() {
         n.children.unshift({ type: 'text', value: `:${n.name}` })
         return
       }
-      switch (n.name) {
-        case 'call':
-          data.hName = 'radio-call'
-          data.hProperties = { call: attrs.id, as: attrs.as }
-          break
-        case 'sketch':
-          data.hName = 'sketch-block'
-          data.hProperties = { kind: attrs.kind }
-          break
-        case 'chart':
-          data.hName = 'chart-block'
-          // annotate steht ohne Wert im Baustein (::chart{kind=approach annotate}) und kommt als "" an
-          data.hProperties = { kind: attrs.kind, airfield: attrs.airfield, freqs: attrs.freqs, annotate: attrs.annotate !== undefined ? 'true' : undefined }
-          break
-        case 'pattern':
-          data.hName = 'pattern-block'
-          data.hProperties = {
-            variant: attrs.variant,
-            side: attrs.side,
-            pos: attrs.pos,
-            airfield: attrs.airfield,
-            atc: attrs.atc,
-            annotate: attrs.annotate !== undefined && attrs.annotate !== 'false' ? 'true' : undefined,
-          }
-          break
-        case 'muster':
-          data.hName = 'sample-doc'
-          data.hProperties = { doc: attrs.doc }
-          break
-        case 'sim':
-          data.hName = 'sim-note'
-          data.hProperties = { sim: attrs.sim }
-          break
-        case 'aircraft':
-          data.hName = 'aircraft-note'
-          data.hProperties = { aircraft: attrs.aircraft }
-          break
-        case 'era':
-          data.hName = 'era-note'
-          data.hProperties = { era: attrs.era }
-          break
-        case 'layer':
-          data.hName = 'layer-note'
-          data.hProperties = { layer: attrs.layer }
-          break
-        case 'tip':
-        case 'warn':
-        case 'example':
-          data.hName = 'call-out'
-          data.hProperties = { kind: n.name }
-          break
-        default:
-          data.hName = 'div'
+      // Element und Eigenschaften aus der Liste der Bausteine (core/content/directives.ts), die auch der Validator nutzt;
+      // Schalter ohne Wert (::chart{kind=approach annotate}) kommen dort als "true" an
+      const props = directiveProps(n.name, attrs)
+      data.hName = props ? directiveSpec(n.name)!.element : 'div'
+      if (props) data.hProperties = props
+    })
+  }
+}
+
+/**
+ * ⚠ im Text heißt „nicht eindeutig belegt“ (`Uncertain.tsx`): Jedes Zeichen wird zu einem eigenen Element
+ * (`uncertain-mark`) mit der Erklärung beim Darüberfahren. Läuft nach `remarkRadio`, damit Begriffe (`:term[…]`) ihren
+ * Text unverändert bekommen.
+ */
+function remarkUncertain() {
+  return (tree: Root) => {
+    visit(tree, 'text', (node: Text, index, parent) => {
+      if (!parent || index === undefined || !node.value.includes('⚠')) return
+      const parts = node.value.split('⚠')
+      const mark = {
+        type: 'uncertainMark',
+        data: { hName: 'uncertain-mark' },
+        children: [{ type: 'text', value: '⚠' }],
       }
+      const out = parts.flatMap((t, i) => [
+        ...(i > 0 ? [mark] : []),
+        ...(t ? [{ type: 'text', value: t }] : []),
+      ])
+      parent.children.splice(index, 1, ...(out as unknown as typeof parent.children))
+      // Die neuen Knoten überspringen – sonst fände der Besuch das ⚠ im Zeichen selbst wieder
+      return index + out.length
     })
   }
 }
@@ -110,7 +94,9 @@ function remarkRadio() {
 type P = { children?: ReactNode; [k: string]: unknown }
 
 const components = {
-  'radio-call': (p: P) => <CallAnatomy exchangeId={String(p.call)} as={p.as ? String(p.as) : undefined} />,
+  'radio-call': (p: P) => (
+    <CallAnatomy exchangeId={String(p.id)} as={p.as ? String(p.as) : undefined} />
+  ),
   'chart-block': (p: P) => (
     <ChartBlock
       kind={p.kind === 'approach' ? 'approach' : 'airport'}
@@ -130,14 +116,20 @@ const components = {
     />
   ),
   'sample-doc': (p: P) =>
-    (SAMPLE_DOCS as readonly string[]).includes(String(p.doc)) ? <SampleDocBlock doc={String(p.doc) as SampleDocKind} /> : null,
-  'sketch-block': (p: P) => (SKETCHES.includes(p.kind as SketchKind) ? <BullseyeSketch kind={p.kind as SketchKind} /> : null),
+    (SAMPLE_DOCS as readonly string[]).includes(String(p.doc)) ? (
+      <SampleDocBlock doc={String(p.doc) as SampleDocKind} />
+    ) : null,
+  'sketch-block': (p: P) =>
+    SKETCHES.includes(p.kind as SketchKind) ? <BullseyeSketch kind={p.kind as SketchKind} /> : null,
   'sim-note': (p: P) => <SimNote sim={String(p.sim)}>{p.children}</SimNote>,
-  'aircraft-note': (p: P) => <AircraftNote aircraft={String(p.aircraft)}>{p.children}</AircraftNote>,
+  'aircraft-note': (p: P) => (
+    <AircraftNote aircraft={String(p.aircraft)}>{p.children}</AircraftNote>
+  ),
   'era-note': (p: P) => <EraNote era={String(p.era)}>{p.children}</EraNote>,
   'layer-note': (p: P) => <LayerNote layer={String(p.layer)}>{p.children}</LayerNote>,
   'call-out': (p: P) => <Callout kind={String(p.kind)}>{p.children}</Callout>,
   'glossary-term': (p: P) => <GlossaryTerm term={String(p.term)}>{p.children}</GlossaryTerm>,
+  'uncertain-mark': () => <UncertainMark />,
   // Breite Tabellen scrollen im schmalen Fenster seitlich, statt aus der Karte zu ragen
   table: (p: P) => (
     <div className="overflow-x-auto">
@@ -158,21 +150,37 @@ const components = {
 
 export function Markdown({ text, className = '' }: { text: string; className?: string }) {
   const run = useRun()
-  const filled = useMemo(() => fillTemplate(text, builtinVars(run.self)), [text, run.self])
+  // Das Rufzeichen kommt aus dem Profil – Markdown-Zeichen darin bleiben Text (kein Link, kein Bild)
+  const filled = useMemo(
+    () => fillTemplate(text, builtinVars({ ...run.self, name: escapeMarkdown(run.self.name) })),
+    [text, run.self],
+  )
   return (
     <div className={`md ${className}`}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkDirective, remarkRadio]} components={components}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkDirective, remarkRadio, remarkUncertain]}
+        components={components}
+      >
         {filled}
       </ReactMarkdown>
     </div>
   )
 }
 
+const inlineComponents = { 'uncertain-mark': () => <UncertainMark /> } as unknown as Components
+
 /** Kurzer Inline-Markdown-Text (Prompts, Erklärungen) ohne Bausteine. */
 export function InlineMarkdown({ text }: { text: string }) {
   return (
     <div className="md">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkUncertain]} components={inlineComponents}>
+        {text}
+      </ReactMarkdown>
     </div>
   )
+}
+
+/** Markdown-Steuerzeichen maskieren, damit eingesetzte Werte als Text erscheinen. */
+function escapeMarkdown(s: string): string {
+  return s.replace(/[\\`*_{}[\]()#+\-.!<>|~:]/g, '\\$&')
 }

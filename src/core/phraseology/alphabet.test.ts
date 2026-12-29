@@ -1,5 +1,5 @@
 /**
- * NATO-Alphabet in Eingaben (S-02): übliche Schreibvarianten und ein Tippfehler gelten als richtig.
+ * NATO-Alphabet in Eingaben: übliche Schreibvarianten und ein Tippfehler gelten als richtig.
  * Zahlen, Brevity- und Standardwörter bleiben streng.
  */
 import { describe, expect, it } from 'vitest'
@@ -87,7 +87,7 @@ describe('Buchstabierwörter: Schreibung und Groß/Klein', () => {
     expect(sameCall(`Uniform ${variante} Kilo`, `Uniform ${wort} Kilo`)).toBe(true)
   })
 
-  it('der Fall aus dem Spieltest: „uNiFoRm GOLF kilo Siera“', () => {
+  it('gemischte Schreibung mit Tippfehler: „uNiFoRm GOLF kilo Siera“', () => {
     const fixes = compareCalls('uNiFoRm GOLF kilo Siera', 'Uniform Golf Kilo Sierra')
     expect(fixes).toEqual([{ got: 'siera', want: 'sierra' }])
     expect(

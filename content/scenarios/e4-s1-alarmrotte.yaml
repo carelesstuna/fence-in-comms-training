@@ -1,0 +1,501 @@
+# Modul E4, Szenario S1 (Checkride, Lektion e4-checkride): Alarmrotte an der Küste, du führst als Lead.
+# Ablauf: Scramble über die Alarmleitung → Meldung nach dem Start → Declare → Auftrag ID → fremder Funkverkehr (schweigen) →
+# Tally oder No Joy → ID-Meldung → Guard 121,5 vor der Grenze (keine Antwort) → Guard 243,0 dahinter (keine Antwort) →
+# ICAO-Wörter → er folgt oder dreht ab → Leitstelle entlässt → Heimweg.
+# Immer ein ziviles Flugzeug ohne Funkkontakt: Schritte, Lagen und Erklärungen kennen kein `when`, ein gewürfeltes
+# Militärflugzeug bräuchte aber eine andere Lage, andere Rechte und eine andere Frequenzfolge.
+# Wortlaut auf Guard wie in calls/e4-guard.yaml, die übrigen Rufe wie in calls/e4-alarm.yaml (typischer Aufbau, kein
+# amtlicher Wortlaut). Brevity laut ATP 1-02.1.
+# Gewürfelt: Leitstelle mit Kanal und Frequenz, Land, Lage, Höhen, Sicht, Typ, Nationalität, Reaktion, Pigeons.
+# `kft` ist die Höhe des Fremden in Tausend Fuß (nicht `pic.g1.alt`), `land` und `nat` stehen als deutsche Beugung im Text und
+# gesprochen im Funk.
+id: e4-s1-alarmrotte
+title: "Alarmrotte: das stumme Flugzeug"
+summary: Alarmstart zu zweit. Du findest ein Flugzeug, das niemandem antwortet, meldest, wer es ist, und sprichst es auf Guard an.
+layer: community
+as: lead
+place: In der Alarmhalle
+sources:
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021) – SCRAMBLE, VECTOR, BUSTER, BOGEY, TALLY, NO JOY, ID, FLAVOR, SHADOW, PIGEONS"
+    url: https://www.alssa.mil/MTTPs/Brevity/
+  - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), S. 50–52 (Declare, Bogey Dope)"
+  - title: "EASA/UK SERA.11015 mit GM2 – Interception (Annäherung, Guard 121,5 und 243,0, feste Wörter)"
+    url: https://regulatorylibrary.caa.co.uk/923-2012/Content/SERA%20AMC%20GM/GM2%20SERA%2011015%20Interception.htm
+  - title: "AIP Finnland ENR 1.12 – Interception of civil aircraft (ICAO-Wörter, jedes zweimal)"
+    url: https://www.ais.fi/eaip/001-2026_2026_01_22/eAIP/EF-ENR%201.12-en-GB.html
+  - title: "Bundeswehr: Air Policing – Sicherheit im Luftraum (Alarmrotte, COMLOSS)"
+    url: https://www.bundeswehr.de/de/organisation/luftwaffe/air-policing-sicherheit-luftraum
+vars:
+  gci: { pool: callsigns.gci }
+  gch: { number: channel }
+  gf: { number: uhf }
+  pic: { geo: true, groups: 1, id: bogey }
+  kft: { number: distance, range: [24, 34] }
+  ang: { number: angels, range: [24, 32] }
+  pas: { number: angels, range: [4, 8] }
+  back: { derive: reciprocal, from: pic.g1.heading }
+  oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+  othNum: { int: [1, 9] }
+  othAng: { number: angels, range: [18, 28] }
+  land:
+    oneOf:
+      - { text: deutschen, spoken: German }
+      - { text: dänischen, spoken: Danish }
+      - { text: norwegischen, spoken: Norwegian }
+      - { text: niederländischen, spoken: Dutch }
+      - { text: polnischen, spoken: Polish }
+  near: { number: distance, range: [5, 9] }
+  sight:
+    oneOf:
+      - { text: "Genau dort zieht ein kleines Flugzeug einen Kondensstreifen.", spoken: tally }
+      - { text: "Dort ist nur Dunst, du siehst kein Flugzeug.", spoken: no joy }
+  typ:
+    oneOf:
+      - { text: ein Learjet, spoken: Learjet }
+      - { text: eine Citation, spoken: Citation }
+      - { text: eine Gulfstream, spoken: Gulfstream }
+      - { text: eine Challenger, spoken: Challenger }
+  nat:
+    oneOf:
+      - { text: schwedischer, spoken: Swedish }
+      - { text: schweizerischer, spoken: Swiss }
+      - { text: irischer, spoken: Irish }
+      - { text: portugiesischer, spoken: Portuguese }
+      - { text: österreichischer, spoken: Austrian }
+      - { text: belgischer, spoken: Belgian }
+  # Zwei Ausgänge: `ramp` ist hier nur der Schalter für `when: out.ramp` (er folgt) und `when: "!out.ramp"` (er dreht ab)
+  out:
+    oneOf:
+      - { text: "Er wackelt mit den Flügeln, dreht hinter dir ein und fliegt dir nach.", spoken: following, ramp: true }
+      - { text: "Er dreht von selbst weg von der Küste und fliegt aufs offene Meer hinaus.", spoken: turning away, ramp: false }
+  pb: { number: bearing }
+  pr: { number: distance, range: [40, 90] }
+kneeboard:
+  title: "QRA Card {flight}"
+  rows:
+    - { label: "Tasking", value: "alert pair – scramble on GCI order, ID, report" }
+    - { label: "GCI", value: "{gci}" }
+    - { label: "GCI – preset", value: "{gch}" }
+    - { label: "GCI – freq (UHF)", value: "{gf}" }
+    - { label: "Guard – VHF", value: "121.5 (civil aircraft: try first)" }
+    - { label: "Guard – UHF", value: "243.0 (try second)" }
+    - { label: "Border", value: "{land|spoken} airspace starts 12 NM off the coast" }
+    - { label: "ROE", value: "self-defense only, weapons release by GCI" }
+  where:
+    dcs: Missionsbriefing und Kneeboard der Mission. Guard stellst du von Hand ein oder schaltest am Funkgerät das Mithören dazu.
+    bms: "Kneeboard und Briefing der Mission; die Kanäle stehen auf der DTC-Seite. Guard am UHF-Funkgerät ist fest 243,0."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – den Wert liefern Briefing oder Serverinfo."
+steps:
+  - stage: Alarm
+    freq: Alarmleitung
+    situation: >-
+      Die Sirene hat euch aus dem Bereitschaftsraum geholt. Du sitzt angeschnallt im Cockpit, dein Two im Flugzeug nebenan.
+      Die Alarmleitung ist offen.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: scramble, role: brevity, note: "SCRAMBLE – so schnell wie möglich starten." }
+          - { text: "vector {pic.g1.cutoff|spoken}", role: brevity, note: "Kurs nach dem Start: {pic.g1.cutoff}." }
+          - { text: "angels {ang|spoken}", role: value, note: "Steig auf {ang}.000 ft." }
+          - { text: buster, role: brevity, note: Volle Dauerleistung ohne Nachbrenner. }
+          - { text: "contact {gci} on {gf|spoken}", role: instruction, note: "Dort meldest du dich nach dem Start. Die Frequenz steht auch auf der QRA Card." }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "{gf|spoken}", role: value, optional: true, free: true }
+    explain: >-
+      Dein Rufzeichen genügt. Kurs {pic.g1.cutoff}, angels {ang}, buster und die Frequenz {gf} schreibst du mit.
+
+  - stage: Steigflug
+    place: Im Steigflug
+    tune: { name: "{gci} (GCI)", freq: "{gf}", channel: "{gch}" }
+    situation: Ihr seid beide in der Luft und steigt gerade durch **{pas}.000 ft**. Dein Two schließt auf.
+    task: Stell die Leitstelle ein und melde euch.
+    you:
+      mode: type
+      hint: Leitstelle – Rufzeichen – in der Luft – wie viele – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{gci}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: airborne, role: info, critical: true }
+          - { text: flight of two, role: info, alt: [two ship, two-ship] }
+          - text: "passing angels {pas|spoken}"
+            role: value
+            critical: true
+            alt: ["angels {pas|spoken}", "climbing through angels {pas|spoken}", "passing {pas|spoken} thousand"]
+    reply:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: contact, role: info, note: Die Leitstelle hat euch auf dem Schirm. }
+          - { text: "group BRAA {pic.g1.braa|spoken}", role: position, note: "Von dir aus: {pic.g1.braa}." }
+          - { text: "{kft|spoken} thousand", role: value }
+          - { text: "{pic.g1.aspect}", role: brevity }
+          - { text: bogey, role: brevity, note: Identität unbekannt. }
+
+  - stage: Zum Ziel
+    situation: Die Leitstelle hat euch gesagt, wo der Kontakt steht.
+    task: Was tust du jetzt?
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+    explain: >-
+      Er steht in Peilung {pic.g1.braa.bearing}, {pic.g1.braa.range} NM von dir. Dein Kurs {pic.g1.cutoff} ist der Abfangkurs.
+      Er zielt dorthin, wo ihr euch trefft.
+
+  - stage: Zum Ziel
+    place: Auf Abfangkurs
+    situation: >-
+      Jetzt zeigt ihn auch dein Radar: ein einzelner Kontakt bei **bullseye {pic.g1.bulls}**, **{kft} thousand**.
+    task: Frag die Leitstelle, wer das ist.
+    you:
+      mode: type
+      hint: Leitstelle – Rufzeichen – die Frage – Position vom Bullseye – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{gci}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: declare, role: brevity, critical: true, free: true }
+          - text: "bullseye {pic.g1.bulls|spoken}"
+            role: position
+            critical: true
+            tolerance: 3
+            alt: ["group bullseye {pic.g1.bulls|spoken}"]
+          - { text: "{kft|spoken} thousand", role: value, tolerance: 2 }
+    reply:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{gci}", role: callsign }
+          - { text: "group bullseye {pic.g1.bulls|spoken}", role: position }
+          - { text: "{kft|spoken} thousand", role: value }
+          - { text: "track {pic.g1.track}", role: info }
+          - { text: bogey, role: brevity, note: "Auch die Leitstelle weiß nicht, wer es ist." }
+
+  - stage: Zum Ziel
+    situation: Die Leitstelle hat mit der zivilen Flugsicherung gesprochen und meldet sich noch einmal.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: bogey has no flight plan, role: info, note: Niemand hat diesen Flug angemeldet. }
+          - { text: no radio contact, role: info, note: Er antwortet auch der Flugsicherung nicht. }
+          - { text: ID, role: brevity, note: "Dein Auftrag: Stell fest, wer das ist." }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: wilco, role: proword, critical: true }
+    explain: >-
+      „ID“ ist hier ein Auftrag, deshalb „wilco“: verstanden und wird gemacht. Ihr sollt nachsehen, sonst nichts. Laut QRA
+      Card sind Waffen nur zur Selbstverteidigung erlaubt.
+
+  - stage: Zum Ziel
+    situation: Ihr holt langsam auf. Auf der Frequenz der Leitstelle hörst du das.
+    task: Was tust du jetzt?
+    silence: true
+    hear:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{oth} {othNum|spoken} one", role: addressee, note: Ein anderer Flight. }
+          - { text: "{gci}", role: callsign }
+          - { text: "anchor", role: brevity, note: "ANCHOR – bleib in diesem Gebiet und kreise." }
+          - { text: "angels {othAng|spoken}", role: value }
+    reply:
+      - speaker: "{oth} {othNum}-1"
+        segments:
+          - { text: "{oth} {othNum|spoken} one", role: callsign }
+    explain: >-
+      Nichts sagen ist richtig. Der Ruf ging an {oth} {othNum}-1, nicht an dich. Auf der Frequenz der Leitstelle sind meist
+      mehrere Flights, und antworten soll nur der Angesprochene.
+
+  - stage: Sichtkontakt
+    place: Kurz vor dem Kontakt
+    situation: Noch wenige Meilen. Du schaust in die Richtung, die dir die Leitstelle nennt. {sight}
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: "group BRAA {pic.g1.cutoff|spoken}, {near|spoken}", role: position, note: "Genau vor dir, noch {near} NM." }
+          - { text: "{kft|spoken} thousand", role: value }
+          - { text: bogey, role: brevity }
+    you:
+      mode: type
+      hint: Rufzeichen – ein Brevity-Wort
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "{sight|spoken}", role: brevity, critical: true }
+    explain: >-
+      TALLY heißt: Ich sehe den Fremden. NO JOY heißt: Ich sehe ihn nicht. Dann führt dich die Leitstelle weiter, bis du ihn
+      siehst.
+
+  - stage: Identifizieren
+    place: Links neben dem Flugzeug
+    critical: true
+    situation: >-
+      Inzwischen fliegst du links neben ihm, dein Two deckt hinten. Es ist **{typ}** mit **{nat}** Kennung. Unter Rumpf und
+      Flügeln hängt nichts. Er hält Kurs **{pic.g1.heading}**, auf die Küste zu.
+    task: Melde der Leitstelle, wer das ist.
+    you:
+      mode: type
+      hint: Leitstelle – Rufzeichen – ID und Typ – Nationalität – Bewaffnung – Verhalten
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{gci}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "ID {typ|spoken}", role: brevity, critical: true }
+          - { text: "flavor {nat|spoken}", role: brevity, critical: true, alt: ["flavour {nat|spoken}"] }
+          - { text: no weapons seen, role: info, critical: true, alt: [no weapons, no weapons visible, unarmed] }
+          - text: "steady, heading {pic.g1.heading|spoken}"
+            role: value
+            tolerance: 5
+            alt: ["heading {pic.g1.heading|spoken}", "steady heading {pic.g1.heading|spoken}"]
+    explain: >-
+      Typ, Nationalität, Bewaffnung, Verhalten. Bis eben war er für die Leitstelle ein Punkt, jetzt ist er {typ}. ⚠ Die
+      Reihenfolge ist ein typischer Aufbau, kein amtlicher Wortlaut.
+
+  - stage: Identifizieren
+    situation: Die Leitstelle antwortet auf deine Meldung.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: copy civil aircraft, role: info, note: Ein ziviles Flugzeug – damit ist es ein COMLOSS. }
+          - { text: attempt contact on guard, role: instruction, note: "Ruf ihn auf der Notfrequenz, die jeder mithören soll." }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: wilco, role: proword, critical: true }
+
+  - stage: Ansprechen
+    critical: true
+    tune: { name: Guard VHF, freq: "121.5" }
+    situation: >-
+      Ein ziviles Flugzeug auf Kurs **{pic.g1.heading}** in Flight Level **{kft}0**. Bis zum {land} Luftraum sind es noch ein
+      paar Meilen.
+    task: Such auf der QRA Card die passende Notfrequenz und sprich das Flugzeug an.
+    you:
+      mode: type
+      hint: Wen? Kurs, Höhe – wer ruft – seine Lage – wer bist du – was hast du vor?
+      transmission:
+        speaker: "{callsign}"
+        radio: vhf
+        segments:
+          - { text: unidentified aircraft, role: addressee, critical: true, alt: [unknown aircraft] }
+          - { text: "heading {pic.g1.heading|spoken}", role: value, critical: true, alt: ["on heading {pic.g1.heading|spoken}"] }
+          - { text: "flight level {kft.digits|spoken} zero", role: value, critical: true, alt: ["at flight level {kft.digits|spoken} zero"] }
+          - text: "this is interceptor {callsign|spoken} on guard"
+            role: callsign
+            critical: true
+            alt: ["interceptor {callsign|spoken} on guard", "this is interceptor {callsign|spoken}", "interceptor {callsign|spoken}"]
+            weak: ["this is {callsign|spoken} on guard", "this is {callsign|spoken}"]
+            weakNote: "Der Jäger nennt sich „interceptor“ mit Rufzeichen (ICAO) – so weiß jeder, wer da ruft"
+          - { text: "you are approaching {land|spoken} airspace", role: position, critical: true, alt: ["approaching {land|spoken} airspace"] }
+          - { text: identify yourself, role: request, critical: true, alt: [please identify yourself] }
+          - text: and state your intentions
+            role: request
+            critical: true
+            alt: [state your intentions, and say your intentions, say your intentions, and say intentions, say intentions]
+    explain: >-
+      Zivile Flugzeuge haben meist nur VHF, deshalb zuerst 121,5. Noch ist er draußen: Du weist hin und fragst, du befiehlst
+      nicht. Mit Kurs und Höhe erkennt er, dass er gemeint ist.
+
+  - stage: Ansprechen
+    tune: { name: Guard UHF, freq: "243.0" }
+    situation: >-
+      Keine Antwort, auch nicht beim zweiten Versuch. Inzwischen ist er ohne Freigabe **im** {land} Luftraum. Die Leitstelle
+      will, dass er **rechts** auf Kurs **{back}** umdreht. Er fliegt weiter Kurs **{pic.g1.heading}** in Flight Level
+      **{kft}0**.
+    task: Versuch es auf der zweiten Notfrequenz und weise ihn an umzudrehen.
+    you:
+      mode: type
+      hint: Wen? Kurs, Höhe – wer ruft – seine Lage – die Anweisung – wann
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: unidentified aircraft, role: addressee, critical: true, alt: [unknown aircraft] }
+          - { text: "heading {pic.g1.heading|spoken}", role: value, critical: true, alt: ["on heading {pic.g1.heading|spoken}"] }
+          - { text: "flight level {kft.digits|spoken} zero", role: value, critical: true, alt: ["at flight level {kft.digits|spoken} zero"] }
+          - text: "this is interceptor {callsign|spoken} on guard"
+            role: callsign
+            critical: true
+            alt: ["interceptor {callsign|spoken} on guard", "this is interceptor {callsign|spoken}", "interceptor {callsign|spoken}"]
+            weak: ["this is {callsign|spoken} on guard", "this is {callsign|spoken}"]
+            weakNote: "Der Jäger nennt sich „interceptor“ mit Rufzeichen (ICAO)"
+          - text: "you are in {land|spoken} airspace without clearance"
+            role: position
+            critical: true
+            alt: ["you are inside {land|spoken} airspace without clearance", "you have entered {land|spoken} airspace without clearance"]
+          - { text: "turn right heading {back|spoken}", role: instruction, critical: true }
+          - { text: immediately, role: instruction, critical: true, alt: [now] }
+    explain: >-
+      „in“ statt „approaching“: Jetzt gehört der Luftraum dem Staat, und du darfst anweisen. Kurs {back} führt ihn auf dem Weg
+      hinaus, den er gekommen ist.
+
+  - stage: Zeichen und Wörter
+    tune: { name: Guard VHF, freq: "121.5" }
+    situation: >-
+      Wieder keine Antwort. Der Pilot schaut aber zu dir herüber und tippt an sein Headset: Er hört dich wohl doch und
+      versteht dein Englisch nicht. Er soll dir jetzt hinterherfliegen.
+    task: Wechsle zurück auf die zivile Notfrequenz und sag es ihm mit dem festen ICAO-Wort.
+    you:
+      mode: type
+      hint: Ein Wort – und wie oft?
+      transmission:
+        speaker: "{callsign}"
+        radio: vhf
+        segments:
+          - text: "follow, follow"
+            role: instruction
+            critical: true
+            weak: [follow, follow me]
+            weakNote: "Nach ICAO wird jedes der festen Wörter zweimal gesendet"
+    reply:
+      - speaker: Fremdes Flugzeug
+        when: out.ramp
+        radio: vhf
+        segments:
+          - { text: "wilco, wilco", role: proword, note: "Auch seine Antwort kommt zweimal: verstanden, wird gemacht." }
+      - speaker: Fremdes Flugzeug
+        when: "!out.ramp"
+        radio: vhf
+        segments:
+          - { text: "can not, can not", role: info, note: "Er kann oder will dir nicht folgen. Was er stattdessen tut, siehst du gleich." }
+    explain: >-
+      Die festen Wörter der ICAO sind für genau diesen Fall da: kurz, einfach und immer doppelt. Dazu gehören die Zeichen: vor
+      ihm mit den Flügeln wackeln, dann langsam in die neue Richtung drehen.
+
+  - stage: Zeichen und Wörter
+    tune: { name: "{gci} (GCI)", freq: "{gf}", channel: "{gch}" }
+    situation: "Der Pilot hat verstanden, dass er hier nicht weiterfliegen soll. {out}"
+    task: Wechsle zurück zur Leitstelle und sag ihr, was das Flugzeug tut.
+    you:
+      mode: type
+      hint: Leitstelle – Rufzeichen – was er tut, in einfachem Englisch
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{gci}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - text: aircraft is following
+            role: info
+            critical: true
+            when: out.ramp
+            alt: [aircraft following, bogey is following, bogey following, he is following, aircraft is following me, he is following me, following]
+          - text: aircraft is turning away
+            role: info
+            critical: true
+            when: "!out.ramp"
+            alt:
+              - aircraft turning away
+              - bogey is turning away
+              - bogey turning away
+              - he is turning away
+              - aircraft is leaving
+              - he is leaving
+              - turning away
+    explain: >-
+      Dafür gibt es kein Brevity-Wort, einfaches Englisch reicht. Die Leitstelle hört Guard vielleicht nicht mit. Deshalb
+      sagst du ihr jedes Mal, wie der andere reagiert.
+
+  - stage: Begleiten
+    place: Auf dem Weg aus dem Luftraum
+    situation: Die Leitstelle hat deine Meldung gehört.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{gci}"
+        when: out.ramp
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: "vector {back|spoken}", role: brevity, note: "Führ ihn auf Kurs {back} aus dem Luftraum hinaus." }
+          - { text: report clear of the border, role: instruction, note: "Melde dich, wenn ihr draußen seid." }
+      - speaker: "{gci}"
+        when: "!out.ramp"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: shadow, role: brevity, note: Folge ihm und bleib dran. }
+          - { text: report clear of the border, role: instruction, note: "Melde dich, wenn er draußen ist." }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: wilco, role: proword, critical: true }
+    explain: >-
+      Zwei Aufträge, ein „wilco“. Begleitet wird, bis er den {land} Luftraum verlassen hat, und so lange bleibt auch dein Two
+      auf seinem Platz.
+
+  - stage: Entlassen
+    place: Vor der Küste
+    situation: >-
+      Ihr seid wieder über internationalem Gewässer, das hast du gemeldet. Das Flugzeug hast du auf Guard mit „proceed,
+      proceed“ entlassen.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: aircraft is in contact with Center, role: info, note: "Die Flugsicherung hat ihn wieder im Funk. Damit ist der Fall erledigt." }
+          - { text: RTB, role: brevity, note: "Return to base – fliegt nach Hause." }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: wilco, role: proword, critical: true, alt: [RTB, "wilco, RTB"] }
+
+  - stage: Heimweg
+    place: Auf dem Heimweg
+    situation: Dein Two schließt auf, ihr dreht ab. Unter euch ist nur Wasser, und du weißt nicht genau, wo euer Platz liegt.
+    task: Lass dir von der Leitstelle Kurs und Entfernung nach Hause geben.
+    you:
+      mode: type
+      hint: Leitstelle – Rufzeichen – die Bitte
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{gci}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: request pigeons, role: request, critical: true, alt: [pigeons, say pigeons, "RTB, request pigeons"] }
+    reply:
+      - speaker: "{gci}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{gci}", role: callsign }
+          - { text: pigeons home plate, role: brevity, note: "Kurs und Entfernung zu eurem Platz." }
+          - { text: "{pb|spoken}", role: value }
+          - { text: "{pr|spoken}", role: value }
+    explain: >-
+      Kurs {pb}, {pr} NM bis nach Hause. So endet der häufigste Alarmstart: kein Schuss, ein paar Funksprüche, und die
+      Leitstelle weiß, wer da geflogen ist.

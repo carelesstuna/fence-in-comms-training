@@ -2,6 +2,7 @@
  * Generatoren für gewürfelte Übungen (type: generated in drills/*.yaml).
  */
 import type { GeneratorId } from '../content/schema'
+import { t } from '../i18n'
 import type { ResolveEnv } from '../random/vars'
 import type { Rng } from '../random/rng'
 import type { ResolvedDrill } from './types'
@@ -35,8 +36,26 @@ export type Generated = DistributiveOmit<ResolvedDrill, 'id'>
 // ---------------------------------------------------------------------------
 
 const ONES = [
-  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
 ]
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
 
@@ -44,8 +63,32 @@ const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 
 export function numberWords(n: number): string {
   if (n < 20) return ONES[n]
   if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? `-${ONES[n % 10]}` : '')
-  if (n < 1000) return `${ONES[Math.floor(n / 100)]} hundred${n % 100 ? ` ${numberWords(n % 100)}` : ''}`
+  if (n < 1000)
+    return `${ONES[Math.floor(n / 100)]} hundred${n % 100 ? ` ${numberWords(n % 100)}` : ''}`
   return `${numberWords(Math.floor(n / 1000))} thousand${n % 1000 ? ` ${numberWords(n % 1000)}` : ''}`
+}
+
+/**
+ * Höhe in Alltagsform – bei ATC falsch, ohne „nine“ als eigenes Wort: ab 10.000 ft als ganzes Zahlwort („fifteen thousand
+ * five hundred“, so nennt der AWACS Kontakte), darunter in Hundertern („fifty-five hundred“). Volle Tausender unter
+ * 10.000 ft klingen als Zahlwort wie die richtige Antwort („five thousand“) – dort steht das Brevity-Wort „angels“.
+ */
+export function everydayAltitude(ft: number): string {
+  const th = Math.floor(ft / 1000)
+  const hundreds = Math.round((ft % 1000) / 100)
+  if (th >= 10)
+    return `${spokenWholeNumber(th)} thousand${hundreds ? ` ${spokenWholeNumber(hundreds)} hundred` : ''}`
+  if (hundreds) return `${spokenWholeNumber(th * 10 + hundreds)} hundred`
+  return `angels ${spokenAngels(th)}`
+}
+
+/** Zahlendreher: die hinterste Stelle, an der zwei verschiedene Nachbarziffern stehen, getauscht – ohne führende Null. */
+function transposed(digits: string): string | undefined {
+  for (let i = digits.length - 2; i >= 0; i--) {
+    if (digits[i] === digits[i + 1] || (i === 0 && digits[1] === '0')) continue
+    return digits.slice(0, i) + digits[i + 1] + digits[i] + digits.slice(i + 2)
+  }
+  return undefined
 }
 
 /** Erzeugt plausible Falschwerte durch Ziffernverdreher. */
@@ -64,7 +107,8 @@ function mutateWritten(written: string, rng: Rng, count: number): string[] {
       chars[i] = String((Number(chars[i]) + rng.int(1, 9)) % 10)
     }
     const v = chars.join('')
-    if (v !== written && !(digitIdx[0] === 0 && v.startsWith('0') && !written.startsWith('0'))) result.add(v)
+    if (v !== written && !(digitIdx[0] === 0 && v.startsWith('0') && !written.startsWith('0')))
+      result.add(v)
   }
   return [...result]
 }
@@ -79,7 +123,15 @@ function choice(
 ): Generated {
   const unique = [...new Set(wrong.filter((w) => w !== correct))].slice(0, 3)
   const options = rng.shuffle([correct, ...unique])
-  return { kind: 'choice', prompt, options, correct: [options.indexOf(correct)], multi: false, explain, mono }
+  return {
+    kind: 'choice',
+    prompt,
+    options,
+    correct: [options.indexOf(correct)],
+    multi: false,
+    explain,
+    mono,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -87,24 +139,42 @@ function choice(
 // ---------------------------------------------------------------------------
 
 /** Zahlenarten, die ohne Angabe gewürfelt werden (Modul 1). */
-const BASIC_KINDS = ['heading', 'altitude', 'angels', 'uhf', 'altimeter', 'fuel', 'time', 'runway'] as const
+const BASIC_KINDS = [
+  'heading',
+  'altitude',
+  'angels',
+  'uhf',
+  'altimeter',
+  'fuel',
+  'time',
+  'runway',
+] as const
 /** Zahlenarten des CAS-Moduls – nur auf ausdrücklichen Wunsch (`params: { kind: lasercode }`). */
 const CAS_KINDS = ['lasercode', 'elevation', 'nm', 'mgrs'] as const
 export const NUMBER_KINDS = [...BASIC_KINDS, ...CAS_KINDS] as const
 type NumberKind = (typeof NUMBER_KINDS)[number]
 
 interface NumberCase {
-  /** Wie die Aufgabe den Wert zeigt (deutsch), z. B. "Kurs 090°". */
+  /** Wie die Aufgabe den Wert zeigt (Oberflächentext), z. B. "Kurs 090°". */
   label: string
   /** Geschriebener Wert, z. B. "090". */
   written: string
   /** Richtige Funkform. */
   spoken: string
-  /** Falsche, aber plausible Funkformen. */
+  /**
+   * Falsche, aber plausible Funkformen, die selbst die Ausspracheregeln einhalten („niner“, nie „nine“ allein). Die
+   * ersten drei, die sich von der richtigen und voneinander unterscheiden, werden Optionen; weitere Einträge sind Ersatz,
+   * falls eine Form bei einem Wert mit der richtigen zusammenfällt.
+   */
   wrongSpoken: string[]
   /** Funkform eines geschriebenen Werts (für Falschoptionen beim Hören). */
   toSpoken: (written: string) => string
   rule: string
+  /**
+   * Gibt es den geschriebenen Wert überhaupt (Kurs 001–360, Piste 01–36, Uhrzeit bis 23:59 …)? Falschwerte beim Hören
+   * kommen bevorzugt aus gültigen Werten – „Piste 37“ schließt man sonst ohne Hinhören aus.
+   */
+  valid?: (written: string) => boolean
 }
 
 function numberCase(kind: NumberKind, rng: Rng): NumberCase {
@@ -113,46 +183,50 @@ function numberCase(kind: NumberKind, rng: Rng): NumberCase {
       const h = rng.int(1, 35) * 10
       const w = formatHeading(h)
       return {
-        label: `Kurs ${w}°`,
+        label: t('feedback.number.heading', w),
         written: w,
         spoken: `heading ${spokenHeading(h)}`,
         wrongSpoken: [
-          `heading ${numberWords(h)}`,
+          `heading ${spokenWholeNumber(h)}`,
           `heading ${h >= 100 ? spellDigits(w.slice(0, 2)) : spellDigits(String(h))}`,
           `heading ${spellDigits(w.split('').reverse().join(''))}`,
           `heading ${spokenHeading(h + 10)}`,
         ],
         toSpoken: (x) => `heading ${spellDigits(x)}`,
-        rule: 'Kurse immer dreistellig und Ziffer für Ziffer – auch mit führender Null.',
+        rule: t('feedback.number.headingRule'),
+        valid: (x) => /^\d{3}$/.test(x) && Number(x) >= 1 && Number(x) <= 360,
       }
     }
     case 'altitude': {
-      const ft = rng.int(2, 35) * 1000 + (rng.chance(0.4) ? 500 : 0)
-      const th = Math.floor(ft / 1000)
+      // Unter 18.000 ft: darüber spricht man mit ATC Flight Levels (in den USA ab FL180, anderswo schon tiefer)
+      const ft = rng.int(2, 17) * 1000 + (rng.chance(0.4) ? 500 : 0)
       return {
-        label: `Höhe ${formatAltitude(ft)} ft (an ATC)`,
+        label: t('feedback.number.altitude', formatAltitude(ft)),
         written: formatAltitude(ft),
         spoken: spokenAltitude(ft),
-        wrongSpoken: [
-          `${numberWords(th)} thousand${ft % 1000 ? ' five hundred' : ''}`,
-          spellDigits(String(ft)),
-          spokenAltitude(ft + 1000),
-        ],
+        wrongSpoken: [everydayAltitude(ft), spellDigits(String(ft)), spokenAltitude(ft + 1000)],
         toSpoken: (x) => spokenAltitude(Number(x.replace(/,/g, ''))),
-        rule:
-          'Bei ATC: Tausender Ziffer für Ziffer plus „thousand“, Hunderter als „hundred“: one five thousand five hundred. ' +
-          '(Höhen von Kontakten nennt der AWACS dagegen als ganze Zahl – Modul E1.)',
+        rule: t('feedback.number.altitudeRule'),
+        // wie die Aufgabe selbst: volle Hunderter unter 18.000 ft
+        valid: (x) => {
+          const n = Number(x.replace(/,/g, ''))
+          return n >= 1000 && n < 18000 && n % 100 === 0
+        },
       }
     }
     case 'angels': {
       const a = rng.int(10, 35)
       return {
-        label: `Höhe ${a}.000 ft als Angels`,
+        label: t('feedback.number.angels', formatAltitude(a * 1000)),
         written: String(a),
         spoken: `angels ${spokenAngels(a)}`,
-        wrongSpoken: [`angels ${spokenAngels(a)} thousand`, `angels ${numberWords(a)}`, `angels ${spokenAngels(a)} zero zero zero`],
+        wrongSpoken: [
+          `angels ${spokenAngels(a)} thousand`,
+          `angels ${spokenWholeNumber(a)}`,
+          `angels ${spokenAngels(a)} zero zero zero`,
+        ],
         toSpoken: (x) => `angels ${spellDigits(x)}`,
-        rule: '„Angels“ heißt schon „Tausend Fuß“ – danach nur noch die Ziffern.',
+        rule: t('feedback.number.angelsRule'),
       }
     }
     case 'uhf': {
@@ -162,16 +236,18 @@ function numberCase(kind: NumberKind, rng: Rng): NumberCase {
       const w = formatFrequency(f)
       const decPart = w.split('.')[1]
       return {
-        label: `Frequenz ${w}`,
+        label: t('feedback.number.frequency', w),
         written: w,
         spoken: spokenFrequency(f),
         wrongSpoken: [
-          `${numberWords(base)} point ${numberWords(Number(decPart))}`,
+          `${spokenWholeNumber(base)} point ${spokenWholeNumber(Number(decPart))}`,
           spellDigits(w.replace('.', '')),
           `${spellDigits(String(base))} and ${spellDigits(decPart)}`,
         ],
         toSpoken: (x) => spellDigits(x),
-        rule: 'Frequenzen Ziffer für Ziffer, das Komma als „point“ (ICAO: „decimal“).',
+        rule: t('feedback.number.frequencyRule'),
+        // militärisches UHF-Band
+        valid: (x) => Number(x) >= 225 && Number(x) < 400,
       }
     }
     case 'altimeter': {
@@ -179,12 +255,17 @@ function numberCase(kind: NumberKind, rng: Rng): NumberCase {
       const w = inHg.toFixed(2)
       const [a, b] = w.split('.')
       return {
-        label: `Höhenmesser ${w} inHg`,
+        label: t('feedback.number.altimeter', w),
         written: w,
         spoken: `altimeter ${spokenAltimeter(inHg)}`,
-        wrongSpoken: [`altimeter ${numberWords(Number(a))} ${numberWords(Number(b))}`, `altimeter ${spellDigits(w)}`, `altimeter ${spellDigits(a)}`],
+        wrongSpoken: [
+          `altimeter ${spokenWholeNumber(Number(a))} ${spokenWholeNumber(Number(b))}`,
+          `altimeter ${spellDigits(w)}`,
+          `altimeter ${spellDigits(a)}`,
+        ],
         toSpoken: (x) => `altimeter ${spellDigits(x.replace('.', ''))}`,
-        rule: 'Den Höhenmesser (inHg) sagt man als vier Ziffern ohne „point“.',
+        rule: t('feedback.number.altimeterRule'),
+        valid: (x) => Number(x) >= 28 && Number(x) <= 31,
       }
     }
     case 'fuel': {
@@ -192,66 +273,95 @@ function numberCase(kind: NumberKind, rng: Rng): NumberCase {
       const w = x.toFixed(1)
       const [a, b] = w.split('.')
       return {
-        label: `Treibstoff ${w} (Tausend Pfund) als Fuel State`,
+        label: t('feedback.number.fuel', w),
         written: w,
         spoken: `state ${spokenFuel(x)}`,
-        wrongSpoken: [`state ${numberWords(Number(a + b))}`, a !== b ? `state ${spellDigits(`${b}.${a}`)}` : `state ${spellDigits(a + b)}`, `state ${spellDigits(String(Math.round(x * 1000)))}`],
+        wrongSpoken: [
+          `state ${spokenWholeNumber(Number(a + b))}`,
+          a !== b ? `state ${spellDigits(`${b}.${a}`)}` : `state ${spellDigits(a + b)}`,
+          `state ${spellDigits(String(Math.round(x * 1000)))}`,
+        ],
         toSpoken: (y) => `state ${spellDigits(y)}`,
-        rule: 'Fuel State in Tausend Pfund mit einer Nachkommastelle: state five point eight = 5.800 lbs.',
+        rule: t('feedback.number.fuelRule'),
       }
     }
     case 'time': {
       const hh = rng.int(1, 23)
       const mm = rng.int(1, 11) * 5
-      const t = formatTime(hh, mm)
+      const w = formatTime(hh, mm)
       return {
-        label: `Uhrzeit ${t.slice(0, 2)}:${t.slice(2)} (UTC)`,
-        written: t,
-        spoken: `${spellDigits(t)} zulu`,
-        wrongSpoken: [`${numberWords(hh)} ${numberWords(mm)} zulu`, `${spellDigits(t.slice(0, 3))} zulu`, `${spellDigits(t)} hours`],
+        label: t('feedback.number.time', w.slice(0, 2), w.slice(2)),
+        written: w,
+        spoken: `${spellDigits(w)} zulu`,
+        wrongSpoken: [
+          `${spokenWholeNumber(hh)} ${spokenWholeNumber(mm)} zulu`,
+          `${spellDigits(w.slice(0, 3))} zulu`,
+          `${spellDigits(w)} hours`,
+        ],
         toSpoken: (x) => `${spellDigits(x)} zulu`,
-        rule: 'Uhrzeiten vierstellig, Ziffer für Ziffer; „Zulu“ heißt UTC.',
+        rule: t('feedback.number.timeRule'),
+        valid: (x) => Number(x.slice(0, 2)) < 24 && Number(x.slice(2)) < 60,
       }
     }
     case 'runway': {
       const r = String(rng.int(1, 36)).padStart(2, '0')
       const side = rng.pick(['', '', 'L', 'R'])
       const w = r + side
+      const sideWord = side ? ` ${side === 'L' ? 'left' : 'right'}` : ''
       const reversed = r.split('').reverse().join('') + side
+      // Gegenrichtung: 18 weiter, links wird rechts
+      const reciprocal =
+        String(((Number(r) + 17) % 36) + 1).padStart(2, '0') +
+        (side === 'L' ? 'R' : side === 'R' ? 'L' : '')
       return {
-        label: `Piste ${w}`,
+        label: t('feedback.number.runway', w),
         written: w,
         spoken: `runway ${spokenRunway(w)}`,
         wrongSpoken: [
-          `runway ${numberWords(Number(r))}${side ? ` ${side === 'L' ? 'left' : 'right'}` : ''}`,
-          reversed !== w ? `runway ${spokenRunway(reversed)}` : `runway ${spellDigits(r)} zero`,
-          `runway ${spellDigits(r)} zero${side ? ` ${side === 'L' ? 'left' : 'right'}` : ''}`,
+          `runway ${spokenWholeNumber(Number(r))}${sideWord}`,
+          // bei 11, 22, 33 gleich der richtigen Antwort – dann rückt die Gegenrichtung nach
+          `runway ${spokenRunway(reversed)}`,
+          `runway ${spellDigits(r)} zero${sideWord}`,
+          `runway ${spokenRunway(reciprocal)}`,
         ],
         toSpoken: (x) => `runway ${spokenRunway(x)}`,
-        rule: 'Pistenbezeichnungen Ziffer für Ziffer, dann left/right/center.',
+        rule: t('feedback.number.runwayRule'),
+        valid: (x) => /^(0[1-9]|[12]\d|3[0-6])[LRC]?$/.test(x),
       }
     }
     case 'lasercode': {
       const code = rollLaserCode(rng)
       return {
-        label: `Laser-Code ${code}`,
+        label: t('feedback.number.laserCode', code),
         written: code,
         spoken: `laser ${spellDigits(code)}`,
-        wrongSpoken: [`laser ${numberWords(Number(code.slice(0, 2)))} ${numberWords(Number(code.slice(2)))}`, `laser ${numberWords(Number(code))}`, `laser ${spellDigits(code.slice(0, 2))} ${numberWords(Number(code.slice(2)))}`],
+        wrongSpoken: [
+          `laser ${spokenWholeNumber(Number(code.slice(0, 2)))} ${spokenWholeNumber(Number(code.slice(2)))}`,
+          `laser ${spokenWholeNumber(Number(code))}`,
+          `laser ${spellDigits(code.slice(0, 2))} ${spokenWholeNumber(Number(code.slice(2)))}`,
+        ],
         toSpoken: (x) => `laser ${spellDigits(x)}`,
-        rule: 'Laser-Codes Ziffer für Ziffer: erste Ziffer 1, zweite 1–7, dritte und vierte 1–8.',
+        rule: t('feedback.number.laserCodeRule'),
+        valid: isValidLaserCode,
       }
     }
     case 'elevation': {
       const ft = rng.int(1, 160) * 50 + rng.pick([0, 0, 5, 10, 25])
       const w = String(ft)
       return {
-        label: `Zielhöhe ${w} ft (Line 4)`,
+        label: t('feedback.number.elevation', w),
         written: w,
         spoken: `${spellDigits(w)} feet`,
-        wrongSpoken: [`${spokenWholeNumber(ft)} feet`, `${spokenAltitude(ft)} feet`, `${spellDigits(w)} meters`],
+        wrongSpoken: [
+          `${spokenWholeNumber(ft)} feet`,
+          // Höhenform wie bei ATC (auf Hunderter gerundet); bei vollen Hundertern gleich dem ganzen Zahlwort
+          `${spokenAltitude(Math.round(ft / 100) * 100)} feet`,
+          `${spellDigits(w)} meters`,
+          // Ersatz: ein Zahlendreher
+          `${spellDigits(transposed(w) ?? String(ft + 100))} feet`,
+        ],
         toSpoken: (x) => `${spellDigits(x)} feet`,
-        rule: 'Die Zielhöhe in Line 4 Ziffer für Ziffer und in Fuß – ein Zahlendreher landet direkt in der Waffe (⚠ Sprechform nicht aus der JP 3-09.3 belegt).',
+        rule: t('feedback.number.elevationRule'),
       }
     }
     case 'nm': {
@@ -259,12 +369,18 @@ function numberCase(kind: NumberKind, rng: Rng): NumberCase {
       const w = nm.toFixed(1)
       const [a, b] = w.split('.')
       return {
-        label: `Distanz ${w} NM (Line 3)`,
+        label: t('feedback.number.distance', w),
         written: w,
         spoken: spellDigits(w),
-        wrongSpoken: [`${spokenWholeNumber(Number(a))} point ${spokenWholeNumber(Number(b))}`, spellDigits(w.replace('.', '')), `${spellDigits(w)} kilometers`],
+        wrongSpoken: [
+          // unter 10 NM gleich der richtigen Antwort – dann rückt die ganze Zahl ohne „point“ nach
+          `${spokenWholeNumber(Number(a))} point ${spokenWholeNumber(Number(b))}`,
+          spellDigits(w.replace('.', '')),
+          `${spellDigits(w)} kilometers`,
+          spokenWholeNumber(Number(a + b)),
+        ],
         toSpoken: (x) => spellDigits(x),
-        rule: 'Distanzen in NM Ziffer für Ziffer, mit „point“ vor der Nachkommastelle.',
+        rule: t('feedback.number.distanceRule'),
       }
     }
     case 'mgrs': {
@@ -272,16 +388,19 @@ function numberCase(kind: NumberKind, rng: Rng): NumberCase {
       const digits = Array.from({ length: 8 }, () => String(rng.int(0, 9))).join('')
       const w = formatMgrs(square, digits)
       return {
-        label: `Koordinate ${w} (Line 6)`,
+        label: t('feedback.number.grid', w),
         written: w,
         spoken: spokenMgrs(square, digits),
         wrongSpoken: [
           `${square} ${spellDigits(digits)}`,
           `${spellLetters(square)} ${spokenWholeNumber(Number(digits.slice(0, 4)))}, ${spokenWholeNumber(Number(digits.slice(4)))}`,
+          // bei zwei gleichen Buchstaben gleich der richtigen Antwort – dann rücken die Ersatzformen nach
           `${spellLetters(square[1] + square[0])} ${spellDigits(digits)}`,
+          `${spellLetters(square)} ${spellDigits(digits.slice(4) + digits.slice(0, 4))}`,
+          `${spellLetters(square)} ${spellDigits(digits.slice(0, 7) + String((Number(digits[7]) + 1) % 10))}`,
         ],
         toSpoken: (x) => spokenMgrs(x.slice(0, 2), x.slice(2).replace(/\s/g, '')),
-        rule: 'MGRS: das Quadrat im Buchstabieralphabet, dann jede Ziffer einzeln – ohne Pause dazwischen.',
+        rule: t('feedback.number.gridRule'),
       }
     }
   }
@@ -289,9 +408,12 @@ function numberCase(kind: NumberKind, rng: Rng): NumberCase {
 
 function pickKind(params: Record<string, unknown>, rng: Rng): NumberKind {
   const k = params.kind
-  if (typeof k === 'string' && (NUMBER_KINDS as readonly string[]).includes(k)) return k as NumberKind
+  if (typeof k === 'string' && (NUMBER_KINDS as readonly string[]).includes(k))
+    return k as NumberKind
   if (Array.isArray(k)) {
-    const allowed = k.filter((x): x is NumberKind => (NUMBER_KINDS as readonly string[]).includes(x as string))
+    const allowed = k.filter((x): x is NumberKind =>
+      (NUMBER_KINDS as readonly string[]).includes(x as string),
+    )
     if (allowed.length) return rng.pick(allowed)
   }
   return rng.pick(BASIC_KINDS)
@@ -346,57 +468,102 @@ const SAME_LETTER: Record<string, string[]> = {
   Z: ['Zebra', 'Zacharias', 'Zurich'],
 }
 
-export function runGenerator(id: GeneratorId, params: Record<string, unknown>, env: ResolveEnv): Generated {
+export function runGenerator(
+  id: GeneratorId,
+  params: Record<string, unknown>,
+  env: ResolveEnv,
+): Generated {
   const { rng, content } = env
   const letters = content.phonetic.letters
 
   switch (id) {
     case 'phonetic-letter-to-word': {
-      const t = rng.pick(letters)
+      const l = rng.pick(letters)
       // Ablenker mit demselben Anfangsbuchstaben – sonst verrät der Buchstabe die Antwort
-      const similar = (SAME_LETTER[t.letter] ?? []).filter((w) => w.toLowerCase() !== t.word.toLowerCase())
-      const wrong = similar.length >= 3 ? rng.sample(similar, 3) : rng.sample(letters.filter((l) => l !== t), 3).map((l) => l.word)
+      const similar = (SAME_LETTER[l.letter] ?? []).filter(
+        (w) => w.toLowerCase() !== l.word.toLowerCase(),
+      )
+      const wrong =
+        similar.length >= 3
+          ? rng.sample(similar, 3)
+          : rng
+              .sample(
+                letters.filter((x) => x !== l),
+                3,
+              )
+              .map((x) => x.word)
       return choice(
         rng,
-        `Wie heißt **${t.letter}** im Buchstabieralphabet (ICAO/NATO)?`,
-        t.word,
+        t('feedback.generated.letterToWord', l.letter),
+        l.word,
         wrong,
-        `${t.letter} = **${t.word}** – gesprochen etwa „${t.say}“. Die anderen Wörter stammen aus älteren oder anderen Buchstabiertafeln.`,
+        t('feedback.generated.letterToWordExplain', l.letter, l.word, l.say),
       )
     }
     case 'phonetic-word-to-letter': {
-      const t = rng.pick(letters)
-      const wrong = rng.sample(letters.filter((l) => l !== t), 3).map((l) => l.letter)
-      return choice(rng, `Welcher Buchstabe ist **${t.word}**?`, t.letter, wrong, `**${t.word}** steht für ${t.letter}.`)
+      const l = rng.pick(letters)
+      const wrong = rng
+        .sample(
+          letters.filter((x) => x !== l),
+          3,
+        )
+        .map((x) => x.letter)
+      return choice(
+        rng,
+        t('feedback.generated.wordToLetter', l.word),
+        l.letter,
+        wrong,
+        t('feedback.generated.wordToLetterExplain', l.word, l.letter),
+      )
     }
     case 'phonetic-spell': {
-      const sources: { word: string; label: string }[] = [
-        ...content.airfields.filter((a) => a.icao).map((a) => ({ word: a.icao!, label: `den ICAO-Code von ${a.name}` })),
+      const sources: { word: string; name: string; from: 'icao' | 'callsign' }[] = [
+        ...content.airfields
+          .filter((a) => a.icao)
+          .map((a) => ({ word: a.icao!, name: a.name, from: 'icao' as const })),
         ...Object.values(content.callsigns)
           .flat()
           .filter((c) => c.length <= 6)
-          .map((c) => ({ word: c.toUpperCase(), label: `das Rufzeichen ${c}` })),
+          .map((c) => ({ word: c.toUpperCase(), name: c, from: 'callsign' as const })),
       ]
       const s = rng.pick(sources)
       const words = [...s.word].map((ch) => letters.find((l) => l.letter === ch)?.word ?? ch)
       const answer = words.join(' ')
       return {
         kind: 'input',
-        prompt: `Buchstabiere **${s.word}** – ${s.label}.`,
+        prompt: t(
+          s.from === 'icao' ? 'feedback.generated.spellIcao' : 'feedback.generated.spellCallsign',
+          s.word,
+          s.name,
+        ),
         accept: [answer],
-        placeholder: 'z. B. alfa bravo …',
-        hint: `${s.word.length} Wörter, mit Leerzeichen getrennt.`,
-        explain: `Richtig ist: **${answer}**`,
+        placeholder: t('feedback.generated.spellPlaceholder'),
+        hint: t('feedback.generated.spellHint', s.word.length),
+        explain: t('feedback.solution.answerIs', answer),
       }
     }
     case 'number-to-spoken': {
       const c = numberCase(pickKind(params, rng), rng)
-      return choice(rng, `Wie sagst du **${c.label}** im Funk?`, c.spoken, c.wrongSpoken, c.rule)
+      return choice(
+        rng,
+        t('feedback.generated.numberToSpoken', c.label),
+        c.spoken,
+        c.wrongSpoken,
+        c.rule,
+      )
     }
     case 'spoken-to-number': {
       const c = numberCase(pickKind(params, rng), rng)
-      const wrong = mutateWritten(c.written, rng, 3)
-      return choice(rng, `Du hörst: „${c.spoken}“. Welcher Wert ist gemeint?`, c.written, wrong, `${c.rule} Gemeint ist **${c.written}**.`)
+      // Gültige Falschwerte zuerst; reichen sie nicht, füllen andere Zahlendreher auf
+      const mutated = mutateWritten(c.written, rng, 24)
+      const wrong = [...(c.valid ? mutated.filter(c.valid) : mutated), ...mutated]
+      return choice(
+        rng,
+        t('feedback.generated.spokenToNumber', c.spoken),
+        c.written,
+        wrong,
+        t('feedback.generated.spokenToNumberExplain', c.rule, c.written),
+      )
     }
     case 'lasercode-valid': {
       const correct = rollLaserCode(rng)
@@ -407,10 +574,10 @@ export function runGenerator(id: GeneratorId, params: Record<string, unknown>, e
       }
       return choice(
         rng,
-        'Welcher Laser-Code ist **gültig**?',
+        t('feedback.generated.laserCode'),
         correct,
         [...wrong],
-        `Gültig sind vierstellige Codes mit 1 vorn, 1–7 an zweiter und 1–8 an dritter und vierter Stelle (1111–1788). Eine 0 oder 9 gibt es nicht. **${correct}** passt.`,
+        t('feedback.generated.laserCodeExplain', correct),
       )
     }
     case 'mgrs-spoken-to-text': {
@@ -419,11 +586,11 @@ export function runGenerator(id: GeneratorId, params: Record<string, unknown>, e
       const answer = formatMgrs(square, digits)
       return {
         kind: 'input',
-        prompt: `Line 6 kommt: „${spokenMgrs(square, digits)}“. Schreib die Koordinate auf.`,
+        prompt: t('feedback.generated.grid', spokenMgrs(square, digits)),
         accept: [answer, `${square}${digits}`, `${spellLetters(square)} ${digits}`],
-        placeholder: 'Quadrat und Ziffern',
-        hint: 'Zwei Buchstaben, dann acht Ziffern.',
-        explain: `Richtig ist: **${answer}** – zwei Buchstaben für das 100-km-Quadrat, dann vier Ziffern Rechtswert und vier Ziffern Hochwert (10 m genau).`,
+        placeholder: t('feedback.generated.gridPlaceholder'),
+        hint: t('feedback.generated.gridHint'),
+        explain: t('feedback.generated.gridExplain', answer),
       }
     }
     case 'flight-position': {
@@ -431,20 +598,23 @@ export function runGenerator(id: GeneratorId, params: Record<string, unknown>, e
       const flight = rng.int(1, 9)
       const pos = rng.int(1, 4)
       // Ohne Nummer in Klammern – sonst verrät die Antwort sich selbst (die Nummer steht im Rufzeichen)
-      const roles = ['Flight Lead', 'Wingman des Flight Leads', 'Element Lead', 'Wingman des Element Leads']
-      const why = [
-        'Nummer 1 führt den ganzen Flight und spricht in der Regel für ihn.',
-        'Nummer 2 fliegt beim Flight Lead – im Briefing „Dash 2“ genannt.',
-        'Nummer 3 führt das zweite Element (3 und 4) und ist Stellvertreter des Leads.',
-        'Nummer 4 fliegt beim Element Lead.',
+      const roles = [
+        t('feedback.generated.flightLead'),
+        t('feedback.generated.flightLeadWingman'),
+        t('feedback.generated.elementLead'),
+        t('feedback.generated.elementLeadWingman'),
       ]
       return {
         kind: 'choice',
-        prompt: `Im Funk meldet sich **${writtenCallsign(name, flight, pos)}** („${spokenCallsign(name, flight, pos)}“). Welche Rolle hat dieser Pilot?`,
+        prompt: t(
+          'feedback.generated.flightPosition',
+          writtenCallsign(name, flight, pos),
+          spokenCallsign(name, flight, pos),
+        ),
         options: roles,
         correct: [pos - 1],
         multi: false,
-        explain: `Die erste Zahl ist der Flight (${name} ${flight}), die zweite die Position darin. ${why[pos - 1]}`,
+        explain: t('feedback.generated.flightPositionExplain', writtenCallsign(name, flight), pos),
       }
     }
   }

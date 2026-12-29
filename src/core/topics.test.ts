@@ -3,24 +3,14 @@
  */
 import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
-import { buildContentIndex } from './content/index'
 import { findInternalLinks } from './content/parse'
 import { topicMetaSchema } from './content/schema'
 import { buildGlossary, lookupTerm, topicForEntry } from './glossary/glossary'
 import { readSavedRun } from '../features/lesson/savedRun'
+import { buildMiniContent, miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
-
-function files(extra: Record<string, string> = {}): Record<string, string> {
-  const f: Record<string, string> = {}
-  for (const [k, v] of Object.entries(raw)) f[k.replace(/^\//, '')] = v
-  return { ...f, ...extra }
-}
+const mini = miniContentFiles()
 
 function topicFile(
   id: string,
@@ -37,8 +27,9 @@ function topicFile(
   return `---\nid: ${meta.id}\ntitle: ${meta.title}\nsummary: ${meta.summary}${meta.terms ? `\nterms: ${meta.terms}` : ''}${meta.sources}\n---\n${body}`
 }
 
+/** Validator-Meldungen für den kleinen Testinhalt (test-fixtures/mini-content.ts) mit zusätzlichen Dateien. */
 function errorsOf(extra: Record<string, string>): string {
-  return buildContentIndex(files(extra))
+  return buildMiniContent(extra)
     .errors.map((e) => `${e.file}: ${e.message}`)
     .join('\n')
 }
@@ -146,24 +137,25 @@ describe('Schema', () => {
 })
 
 /**
- * Ein einziger Aufbau des Inhaltsindex mit allen fehlerhaften Beispieldateien: Der Aufbau kostet jedes Mal
- * ein bis zwei Sekunden und würde sonst andere Tests ausbremsen, wenn die Testdateien parallel laufen.
+ * Ein einziger Aufbau des kleinen Testinhalts mit allen fehlerhaften Beispieldateien. Dort gibt es die Themenseite
+ * `funkdisziplin`, und WILCO verweist im Glossar auf sie.
  */
 const BAD_LINKS =
-  '[a](/wissen/gibts-nicht) [b](/lesson/zz) [c](/foo) [d](/wissen/atc-stellen/x) [e](/hangar/x)'
+  '[a](/wissen/gibts-nicht) [b](/lesson/zz) [c](/foo) [d](/wissen/funkdisziplin/x) [e](/hangar/x)'
 const GOOD_LINKS =
-  '[a](/wissen) [b](/lesson/m1-l1) [c](/hangar) [d](/glossary?tab=brevity&cat=kontrolle) [e](/wissen/atc-stellen?x=1) [f](/wissen/squawk-transponder-iff)'
-const LESSON_PATH = 'content/lessons/m1/03-zahlen.md'
+  '[a](/wissen) [b](/lesson/basis-l1) [c](/hangar) [d](/glossary?tab=brevity&cat=sicht) [e](/wissen/funkdisziplin?x=1) [f](/wissen/funkdisziplin)'
+const LESSON_PATH = 'content/lessons/basis/01-aufbau.md'
 
 let combined: string | null = null
 function allErrors(): string {
   combined ??= errorsOf({
     'content/topics/zz-ohne.md': topicFile('zz-ohne', { sources: '\nsources: []' }),
     'content/topics/zz-name.md': topicFile('zz-anders'),
-    'content/topics/zz-doppelt.md': topicFile('atc-stellen'),
-    'content/topics/zz-a.md': topicFile('zz-a', { terms: '[Kantine, Tower]' }),
-    'content/topics/zz-b.md': topicFile('zz-b', { terms: '[SPADES]' }),
-    'content/topics/zz-drill.md': topicFile('zz-drill', {}, '::drill{id=m1-l1-order}\n'),
+    'content/topics/zz-doppelt.md': topicFile('funkdisziplin'),
+    'content/topics/zz-a.md': topicFile('zz-a', { terms: '[Kantine, WILCO]' }),
+    'content/topics/zz-b.md': topicFile('zz-b', { terms: '[ROGER]' }),
+    'content/topics/zz-c.md': topicFile('zz-c', { terms: '[roger]' }),
+    'content/topics/zz-drill.md': topicFile('zz-drill', {}, '::drill{id=basis-l1-choice}\n'),
     'content/topics/zz-term.md': topicFile(
       'zz-term',
       {},
@@ -173,7 +165,7 @@ function allErrors(): string {
     'content/topics/zz-ok.md': topicFile('zz-ok', {}, 'Siehe ' + GOOD_LINKS + '\n'),
     'content/hangar/zz-link.md':
       '---\nid: zz-link\ntitle: T\ncategory: praxis\nteaser: T\n---\n' + BAD_LINKS + '\n',
-    [LESSON_PATH]: raw['/' + LESSON_PATH] + '\n\n[kaputt](/wissen/gibts-nicht)\n',
+    [LESSON_PATH]: mini[LESSON_PATH] + '\n\n[kaputt](/wissen/gibts-nicht)\n',
   })
   return combined
 }
@@ -187,20 +179,22 @@ describe('Validator: Themenseiten', { timeout: 60_000 }, () => {
   })
 
   it('meldet doppelte IDs', () => {
-    expect(allErrors()).toContain('Themenseite "atc-stellen" ist doppelt')
+    expect(allErrors()).toContain('Themenseite "funkdisziplin" ist doppelt')
   })
 
   it('meldet unbekannte und doppelt vergebene Begriffe', () => {
     expect(allErrors()).toContain('terms: "Kantine" steht nicht im Glossar')
     expect(allErrors()).toContain(
-      'terms: "Tower" verweist im Glossar auf die Themenseite "atc-stellen", nicht auf diese',
+      'terms: "WILCO" verweist im Glossar auf die Themenseite "funkdisziplin", nicht auf diese',
     )
-    expect(allErrors()).toContain('terms: "SPADES" gehört schon zur Themenseite')
+    expect(allErrors()).toContain(
+      'content/topics/zz-c.md: terms: "roger" gehört schon zur Themenseite "zz-b"',
+    )
   })
 
   it('meldet ein Glossar-topic, das es nicht gibt', () => {
     const basics =
-      raw['/content/glossary/basics.yaml'] +
+      mini['content/glossary/basics.yaml'] +
       '\n- { word: Kantine, meaning: Essen, topic: gibts-nicht }\n'
     expect(errorsOf({ 'content/glossary/basics.yaml': basics })).toContain(
       'Kantine: Themenseite "gibts-nicht" gibt es nicht',
@@ -237,7 +231,7 @@ describe('Verweise im Markdown ([Text](/wissen/…))', { timeout: 60_000 }, () =
       'Link (/wissen/gibts-nicht): Themenseite "gibts-nicht" gibt es nicht',
       'Link (/lesson/zz): Lektion "zz" gibt es nicht',
       'Link (/foo): unbekanntes Ziel',
-      'Link (/wissen/atc-stellen/x): unbekanntes Ziel',
+      'Link (/wissen/funkdisziplin/x): unbekanntes Ziel',
       'Link (/hangar/x): unbekanntes Ziel',
     ]) {
       // in der Hangar-Karte, in der Themenseite und (nur der erste) in der Lektion

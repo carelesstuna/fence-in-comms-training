@@ -8,6 +8,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { contentResult } from '../../content'
 import type { Drill } from '../../core/content/schema'
+import { t } from '../../core/i18n'
 import { SKETCHES } from '../../core/content/schema'
 import { SAMPLE_DOCS } from '../../core/docs/kinds'
 import { resolveDrill, resolveScenario } from '../../core/drills/resolve'
@@ -61,10 +62,11 @@ const drillIds = DEMO_STEPS.flatMap((s) =>
   s.body.kind === 'drill' || s.body.kind === 'series' ? [s.body.drill] : [],
 )
 const drills = drillIds.map((id) => index.drills.get(id))
-/** Markdown der Demo: Bausteine und die Erklärtexte (die dürfen Glossar-Begriffe enthalten). */
+/** Markdown der Demo: Bausteine, Texte aus dem Katalog und die Erklärtexte (die dürfen Glossar-Begriffe enthalten). */
 const markdown = DEMO_STEPS.flatMap((s) => [
-  s.about,
+  t(s.aboutKey),
   ...(s.body.kind === 'markdown' ? [s.body.markdown] : []),
+  ...(s.body.kind === 'text' ? [t(s.body.textKey)] : []),
 ]).join('\n\n')
 const directives = (name: string) =>
   [...markdown.matchAll(new RegExp(`::${name}\\{([^}]*)\\}`, 'g'))].map((m) => m[1])
@@ -76,8 +78,8 @@ describe('Demo-Modus: Ablauf', () => {
     expect(DEMO_STEPS.at(-1)?.body.kind).toBe('outro')
     expect(new Set(DEMO_STEPS.map((s) => s.id)).size).toBe(DEMO_STEPS.length)
     for (const s of DEMO_STEPS) {
-      expect(s.title.trim(), s.id).not.toBe('')
-      expect(s.about.trim(), s.id).not.toBe('')
+      expect(t(s.titleKey).trim(), s.id).not.toBe('')
+      expect(t(s.aboutKey).trim(), s.id).not.toBe('')
       // Die ID steht in der Adresse
       expect(s.id, s.id).toMatch(/^[a-z0-9-]+$/)
     }
@@ -198,7 +200,7 @@ describe('Demo-Modus: Seiten zeichnen', () => {
   it.each(DEMO_STEPS.map((s) => [s.id]))('%s', (id) => {
     const step = DEMO_STEPS[demoIndex(id)]
     const html = render(id === 'start' ? '/demo' : `/demo/${id}`)
-    expect(html).toContain(step.title)
+    expect(html).toContain(t(step.titleKey))
     expect(html).toContain('nichts wird gespeichert')
     expect(html).not.toContain('fehlt in den Inhalten')
   })

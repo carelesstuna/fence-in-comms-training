@@ -1,8 +1,12 @@
 /**
  * Spracherkennung in der Desktop-App: whisper.cpp über die Tauri-Befehle aus `src-tauri/src/asr.rs`.
- * Die Aufnahme geht als WAV (16 kHz mono) an Rust, `whisper-cli` rechnet auf der Grafikkarte
- * (Vulkan) oder der CPU. `@tauri-apps/api` wird erst hier geladen, die Browser-Version bleibt frei davon.
+ * Die Aufnahme geht als WAV (16 kHz mono) an Rust. whisper.cpp rechnet im App-Prozess (das Modell
+ * bleibt geladen; Rückfall: `whisper-cli` je Funkspruch) auf der Grafikkarte (Vulkan) oder der CPU.
+ * Ob die Grafikkarte wirklich gerechnet hat, meldet Rust nach jedem Lauf (whisper.cpp fällt ohne
+ * Vulkan-Gerät still auf die CPU zurück). `@tauri-apps/api` wird erst hier geladen, die
+ * Browser-Version bleibt frei davon.
  */
+import { t } from '../core/i18n'
 import { ASR_RATE, encodeWav } from '../core/speech/pcm'
 import type { RecognitionHints } from '../core/speech/hints'
 import { RecognizerError, type RawTranscript, type Recognizer } from './recognizer'
@@ -16,6 +20,11 @@ export interface AsrModelStatus {
   path: string | null
   /** Fehlende Dateien, die in den Modell-Ordner gehören. */
   missing: string[]
+  /**
+   * Davon liegen mit passendem Namen und passender Größe, aber falscher Prüfsumme da: Sie werden
+   * nicht benutzt, „Laden“ ersetzt sie.
+   */
+  invalid: string[]
   /** So viele Bytes lädt „Laden“ (die fehlenden Dateien). */
   download: number
 }
@@ -28,10 +37,15 @@ export type DownloadEvent =
   | { kind: 'verified'; file: string }
 
 export interface AsrStatus {
-  /** whisper-cli ist dabei. */
+  /** whisper.cpp ist dabei. */
   available: boolean
   /** Die Vulkan-Version ist dabei. */
   gpu: boolean
+  /**
+   * Hat whisper.cpp beim letzten Lauf auf der Grafikkarte ein Vulkan-Gerät gefunden?
+   * `null`: Seit dem Start lief noch nichts auf der Grafikkarte.
+   */
+  gpuDevice: boolean | null
   /** Hierhin gehören weitere Modelle. */
   modelDir: string
   models: AsrModelStatus[]
@@ -39,9 +53,12 @@ export interface AsrStatus {
 
 interface TauriTranscript {
   text: string
+  /** Samt Laden des Modells, falls es erst geladen werden musste. */
   ms: number
   gpu: boolean
   fallback: boolean
+  /** whisper.cpp im App-Prozess; `false`: Es hat `whisper-cli` gerechnet (Rückfall). */
+  inProcess: boolean
 }
 
 const core = () => import('@tauri-apps/api/core')
@@ -58,7 +75,10 @@ export async function openModelDir(): Promise<void> {
  * Modell von der Originalquelle (Hugging Face, fester Stand) in den eigenen Modell-Ordner laden.
  * Rust prüft Größe und SHA-256; erst dann liegt die Datei dort.
  */
-export async function downloadModel(id: string, onEvent: (e: DownloadEvent) => void): Promise<void> {
+export async function downloadModel(
+  id: string,
+  onEvent: (e: DownloadEvent) => void,
+): Promise<void> {
   const { Channel, invoke } = await core()
   const channel = new Channel<DownloadEvent>()
   channel.onmessage = onEvent
@@ -90,14 +110,30 @@ export function transcribeBody(
   return body
 }
 
+/**
+ * Rechengerät nach dem Stand von Rust: die Grafikkarte nur, wenn gewünscht, die Vulkan-Version dabei
+ * ist und der letzte Lauf kein „kein Vulkan-Gerät“ gemeldet hat.
+ */
+export function asrDevice(
+  status: Pick<AsrStatus, 'gpu' | 'gpuDevice'>,
+  wantGpu: boolean,
+): 'gpu' | 'cpu' {
+  return wantGpu && status.gpu && status.gpuDevice !== false ? 'gpu' : 'cpu'
+}
+
 /** Eine halbe Sekunde Stille – zum Aufwärmen (der allererste Lauf übersetzt die Shader der Grafikkarte). */
 const WARMUP = new Float32Array(ASR_RATE / 2)
 
 export class WhisperCliRecognizer implements Recognizer {
   readonly id = 'whisper-cli'
-  /** Rechnet gerade die Grafikkarte? Nach einem Rückfall auf die CPU bleibt es dabei. */
+  /**
+   * Rechnet die Grafikkarte? Vor dem ersten Lauf der Wunsch, danach was whisper.cpp gemeldet hat:
+   * Nach einem Rückfall auf die CPU oder ohne Vulkan-Gerät bleibt es bei der CPU.
+   */
   device: 'gpu' | 'cpu'
   private loading: Promise<void> | null = null
+  /** Laufende Erkennungen eines Funkspruchs (ohne das Aufwärmen). */
+  private active = 0
 
   constructor(
     readonly model: string,
@@ -116,21 +152,36 @@ export class WhisperCliRecognizer implements Recognizer {
 
   private async prepare(): Promise<void> {
     const status = await asrStatus()
-    if (!status.available)
-      throw new RecognizerError('Die Spracherkennung ist in dieser Version nicht enthalten.')
+    if (!status.available) throw new RecognizerError(t('app.speech.notIncluded'))
     const m = status.models.find((x) => x.id === this.model)
     const label = whisperModel(this.model)?.label ?? this.model
     if (!m?.path) {
-      throw new RecognizerError(`Das Modell „${label}“ fehlt noch.`, true)
+      throw new RecognizerError(t('app.speech.modelMissing', label), true)
     }
-    this.device = this.wantGpu && status.gpu ? 'gpu' : 'cpu'
+    this.device = asrDevice(status, this.wantGpu)
     // Aufwärmen: prüft, dass alles läuft, und erledigt das Übersetzen der Shader vor dem ersten Funkspruch
     await this.run(WARMUP, '')
   }
 
   async transcribe(pcm16k: Float32Array, hints: RecognitionHints): Promise<RawTranscript> {
     await this.load()
-    return this.run(pcm16k, hints.prompt)
+    this.active++
+    try {
+      return await this.run(pcm16k, hints.prompt)
+    } finally {
+      this.active--
+    }
+  }
+
+  /**
+   * Laufende Erkennung abbrechen: Rust meldet sofort zurück und hält whisper.cpp an (bzw. beendet
+   * `whisper-cli`), `transcribe` scheitert dann.
+   */
+  cancel(): void {
+    if (this.active === 0) return
+    void core()
+      .then(({ invoke }) => invoke('cancel_transcribe'))
+      .catch(() => undefined)
   }
 
   private async run(pcm16k: Float32Array, prompt: string): Promise<RawTranscript> {
@@ -140,7 +191,8 @@ export class WhisperCliRecognizer implements Recognizer {
         'transcribe',
         transcribeBody(pcm16k, { model: this.model, prompt, gpu: this.device === 'gpu' }),
       )
-      if (r.fallback) this.device = 'cpu'
+      // Ehrlich anzeigen, wer gerechnet hat (auch ohne Fehler kann whisper.cpp kein Vulkan-Gerät finden)
+      this.device = r.gpu ? 'gpu' : 'cpu'
       return { text: r.text, ms: r.ms }
     } catch (e) {
       throw new RecognizerError(

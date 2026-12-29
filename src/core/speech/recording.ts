@@ -1,6 +1,6 @@
 /**
  * Metadaten einer Aufnahme der Messreihe (JSON neben der WAV-Datei). Die Aufnahme-Seite schreibt sie,
- * `scripts/asr-bench.ts` liest sie.
+ * das Messskript für Aufnahmen liest sie.
  */
 import { z } from 'zod'
 
@@ -65,5 +65,7 @@ export const recordingMetaSchema = z.object({
 export type RecordingMeta = z.infer<typeof recordingMetaSchema>
 
 /** Was die Aufnahme-Seite schickt; Nummer und Dateiname vergibt der Dev-Server. */
-export const recordingDraftSchema = recordingMetaSchema.omit({ id: true }).extend({ audio: recordingMetaSchema.shape.audio.omit({ file: true }) })
+export const recordingDraftSchema = recordingMetaSchema
+  .omit({ id: true })
+  .extend({ audio: recordingMetaSchema.shape.audio.omit({ file: true }) })
 export type RecordingDraft = z.infer<typeof recordingDraftSchema>

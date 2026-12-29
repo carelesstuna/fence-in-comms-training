@@ -71,7 +71,7 @@
             schaltet einfach um.
         - text: "button {ch|spoken}"
           role: value
-          alt: ["channel {ch|spoken}"]
+          alt: ["channel {ch|spoken}", "{ch|spoken}"]
           note: >-
             Der Preset-Kanal {ch}. „button“ und „channel“ meinen dasselbe. Welche Frequenz dahinter
             steckt, steht auf der Comm Card.
@@ -123,7 +123,7 @@
       you: true
       note: Auf dem neuen Netz.
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - { text: check, role: request }
     - speaker: "{wingman}"
       segments:
@@ -163,6 +163,7 @@
       segments:
         - text: "{airfield.name} Approach"
           role: addressee
+          alt: ["{airfield.alias} Approach"]
           note: Du rufst Approach auf der normalen Frequenz. Guard bleibt so frei für echte Notfälle.
         - text: "{callsign|spoken}"
           role: callsign
@@ -277,6 +278,7 @@
       segments:
         - text: "{airfield.name} Tower"
           role: addressee
+          alt: ["{airfield.alias} Tower"]
           note: Noch einmal von vorn, vollständig.
         - text: "{callsign|spoken}"
           role: callsign
@@ -406,6 +408,7 @@
       segments:
         - text: "{airfield.name} Tower"
           role: addressee
+          alt: ["{airfield.alias} Tower"]
           note: Du glaubst, du sprichst mit dem Tower …
         - text: "{callsign|spoken}"
           role: callsign
@@ -456,7 +459,7 @@
         - { text: Two, role: addressee, note: Der Lead spricht Two direkt an. }
         - text: posit
           role: brevity
-          note: Bitte um die Position eines Freundes (mehr in Modul 4, Lektion 7).
+          note: Bitte um die Position eines Freundes (mehr in Modul 4, Lektion 8).
     - speaker: "{two}"
       station: two
       segments:

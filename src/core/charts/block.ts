@@ -7,7 +7,12 @@ import type { Value } from '../random/template'
 import { numOf, resolveVars, type ResolveEnv } from '../random/vars'
 import type { ChartData, ChartKind } from './chart'
 
-export function resolveChartBlock(kind: ChartKind, airfieldId: string | undefined, freqs: 'sim' | 'real', env: ResolveEnv): ChartData {
+export function resolveChartBlock(
+  kind: ChartKind,
+  airfieldId: string | undefined,
+  freqs: 'sim' | 'real',
+  env: ResolveEnv,
+): ChartData {
   const specs: Record<string, VarSpec> = {
     af: airfieldId ? { pool: 'airfields', where: { id: airfieldId } } : { pool: 'airfields' },
     cp: { commplan: true, airfield: 'af' },
@@ -19,7 +24,11 @@ export function resolveChartBlock(kind: ChartKind, airfieldId: string | undefine
 /** Wind für Skizzen (Pfeil und Kurzform) aus einer aufgelösten Wetter-Variable. */
 export function sketchWind(wx: Value | undefined): PatternScene['wind'] {
   return wx?.fields?.windSpeed
-    ? { dir: numOf(wx.fields.windDir) ?? 0, speed: numOf(wx.fields.windSpeed) ?? 0, text: wx.fields.wind.text }
+    ? {
+        dir: numOf(wx.fields.windDir) ?? 0,
+        speed: numOf(wx.fields.windSpeed) ?? 0,
+        text: wx.fields.wind.text,
+      }
     : undefined
 }
 

@@ -45,23 +45,30 @@ kaputte Querverweise. Dazu gehören fehlende Übungen, unbekannte Platzhalter un
 
 | Pfad | Inhalt |
 |---|---|
-| `curriculum.yaml` | Ränge, Module in vier Gruppen (Grundausbildung, Zusatzqualifikationen, Einsatzausbildung, Gesamtmissionen), Reihenfolge der Lektionen, Einstufungstests |
+| `curriculum.yaml` | Ränge, Module in vier Gruppen (Grundausbildung, Zusatzqualifikationen, Einsatzausbildung, Gesamtmissionen), Reihenfolge der Lektionen, Einstufungstests, empfohlene Wege (`paths`) |
 | `achievements.yaml` | Abzeichen mit Bedingung (siehe „Abzeichen“) |
-| `lessons/<modul>/*.md` | Lektionen: Markdown mit YAML-Frontmatter |
+| `lessons/<modul>/NN-titel.md` | Lektionen: Markdown mit YAML-Frontmatter; Ordner = Modul-ID (`g1`, `e3`, `z-warbirds` …) |
 | `hangar/*.md` | Hangar-Wissen-Karten: Markdown mit YAML-Frontmatter |
 | `topics/<id>.md` | Themenseiten: ausführliche Erklärung eines Grundbegriffs (Route `#/wissen/<id>`) |
 | `calls/*.yaml` | Annotierte Funksprüche (Funkspruch-Anatomie) |
 | `drills/*.yaml` | Übungen |
 | `scenarios/*.yaml` | Szenarien (Walkthrough mit Funk-Log), eine Datei pro Szenario |
 | `pools/callsigns.yaml` | Würfelpools für Rufzeichen (`fighter`, `attack`, `awacs`, `tanker`, `jtac`, `gci`) |
-| `pools/maps.yaml` | Karten/Theater mit `sims` – es kommen nur Plätze von Karten der Sims im Profil dran (gibt es keine passenden, alle) – und der Pflichtangabe `phraseology` (`faa` oder `icao`, siehe „Phraseologie je Karte“; ob die Übungen ihr folgen, stellt das Profil ein) |
+| `pools/maps.yaml` | Karten/Theater mit `sims` – es kommen nur Plätze von Karten der Sims im Profil dran (gibt es keine passenden, alle) – und der Pflichtangabe `phraseology` (`faa` oder `icao`, siehe „Phraseologie je Karte“; ob die Übungen ihr folgen, stellt das Profil ein); optional `transition` (Übergangshöhe, siehe „Höhen am Platz“) und `magVar` (Missweisung, Ost positiv, mit `source`) |
 | `pools/carriers.yaml` | Flugzeugträger als Würfelpool |
 | `pools/cas.yaml` | CAS-Einsatzraum: benannte Punkte (IP, Egress), Ziele, Bedrohungen, radargelenkte SAM, Waffen je Flugzeug, Danger-Close-Schwellen |
 | `pools/aircraft.yaml` | **Die** Flugzeugliste: Profilauswahl (nach Epoche gruppiert), Flugzeug- und Epochen-Kästen, Würfelpool (siehe „Flugzeuge und Epochen“) |
+| `pools/sample-docs.yaml` | Musterdokumente (`::muster`): Würfelpools (Aufträge mit Erklärung, Aufträge je Rolle des Musters, Bullseye-Codenamen, Abbruch-Codewörter, Fence-Linien, Tanker je Betankungsart), Titel und Erklärung je Zeile. Pflicht, sobald eine Seite `::muster` zeigt |
+| `sketches/*.yaml` | Texte der Skizzen: `pattern.yaml` (Platzrunden-Schema, siehe dort), `light-signals.yaml` (Lichtsignale: Bezeichnung und Bedeutung in der Luft und am Boden, deutsch und im Wortlaut der AIM), `tanker-boom.yaml`, `tanker-korb.yaml`, `traeger-case1.yaml`, `traeger-case3.yaml` (Name deutsch und englisch, Erklärung und Funk je Stelle). Lage, Farbe und Zeichnung stehen im Code; die `id`s legt `SKETCH_SPOTS` in `src/core/content/schema.ts` fest, der Validator verlangt jede genau einmal. Pflicht, sobald Inhalte die Skizze zeigen |
 | `airfields/<karte>/*.yaml` | Flugplätze als Würfelpool |
 | `glossary/*.yaml` | Buchstabieralphabet, Rollen der Funkspruch-Teile, Standardwörter, Brevity-Codes (Glossar `#/glossary`) |
 
 ## Lektionen (`lessons/<modul>/NN-titel.md`)
+
+Jede Lektion liegt im Ordner ihres Moduls (`<modul>` = Modul-ID aus `curriculum.yaml`, gleich dem Frontmatter
+`module`; der Validator prüft das). `NN` ist der Platz der Lektion in `lessons` des Moduls. Die ID im Frontmatter ist
+davon unabhängig: Lektionen aus dem früheren Lehrplan behalten ihre alte ID (`m1-l1` liegt in
+`lessons/g1/01-aufbau-funkspruch.md`).
 
 ```markdown
 ---
@@ -73,6 +80,10 @@ summary: Ein Satz für die Übersicht.
 minutes: 7
 xp: 60
 layer: core              # optional, Standard core
+goals:                   # 2–3 Lernziele (siehe „Lernziele“ unten)
+  - text: "Du kannst einen Radio Check funken."
+    steps: [m1-l1-order]  # optional: Übungen/Szenarien dieser Lektion, an denen es sich zeigt
+  - text: "Du weißt, wer zuerst spricht."
 sources:
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (2025)"
     url: https://www.alssa.mil/MTTPs/Brevity/
@@ -106,8 +117,9 @@ Text …
 |---|---|
 | `::call{id=…}` | Interaktiver Funkspruch mit farbigen, antippbaren Teilen. Gewürfelt, mit Knopf „neu würfeln“. Mit `as=two` aus Sicht einer Station. |
 | `::chart{kind=approach airfield=batumi freqs=real}` | Schematische Platz- oder Anflugkarte. `airfield` und `freqs` sind optional (ohne `airfield` wird gewürfelt). Mit `annotate` lässt sich die Karte erkunden: blaue Punkte, Erklärung beim Überfahren oder Antippen. |
-| `::sketch{kind=bullseye}` | Feste Skizze mit Bildunterschrift: `bullseye` (eine Meldung für alle), `from-to` (vom Bullseye und Gegenkurs zurück), `variation` (Missweisung Ost und West), `clock` (Verkehrshinweis nach der Uhr, Weg über Grund und Vorhaltewinkel), `light-signals` (Lichtkanone des Towers: sechs Signale zum Antippen, Bedeutung in der Luft und am Boden; blinkende Signale mit gestricheltem Ring, die Animation ruht bei „Bewegung reduzieren“), `tanker-boom` und `tanker-korb` (Positionen am Tanker von oben zum Antippen, mit Erklärung und dem Funk an dieser Stelle), `traeger-case1` (Case I am Träger von oben: Stack, Initial, Break, Downwind, Abeam, 90, 45, Groove) und `traeger-case3` (Case-III-Anflug im Seitenprofil: Marshal, Commencing, Platform, 1.200 ft, Needles, ¾ NM), beide ebenfalls zum Antippen. In Tanker- und Trägerskizze ist die Beschriftung englisch wie auf einer echten Skizze (Positionen, Fixe, Höhen), Bildunterschrift und Erklärkärtchen deutsch; `clock`, `light-signals` und die Bullseye-Skizzen sind reine Erklärbilder und bleiben deutsch. Neue Skizzen kommen in `src/components/BullseyeSketch.tsx` und `SKETCHES` in `schema.ts`. |
-| `::muster{doc=frag}` | Gewürfeltes Musterdokument passend zum Durchlauf, mit Erklärung je Zeile: `frag` (eigene Zeile aus der ATO), `commcard`, `spins`, `sop`, `tanker` (Tankerkarte aus dem Briefing; Boom oder Korb nach den Flugzeugen im Profil). Das Dokument selbst ist bei allen Arten englisch wie echte Unterlagen (Kopf, Art oben rechts wie „Frag – ATO line“, Labels und Werte, englisches Zahlenformat), die Erklärung je Zeile und die Bildunterschrift bleiben deutsch. Lehrstoff gehört in die Erklärung, nicht in den Wert. Neue Arten in `src/core/docs/`. |
+| `::pattern{variant=rect side=left atc=none pos=downwind airfield=batumi annotate}` | Platzrunden-Schema, alle Attribute optional (siehe „Platzrunden-Schema“). |
+| `::sketch{kind=bullseye}` | Feste Skizze mit Bildunterschrift: `bullseye` (eine Meldung für alle), `from-to` (vom Bullseye und Gegenkurs zurück), `variation` (Missweisung Ost und West), `clock` (Verkehrshinweis nach der Uhr, Weg über Grund und Vorhaltewinkel), `light-signals` (Lichtkanone des Towers: sechs Signale zum Antippen, Bedeutung in der Luft und am Boden; blinkende Signale mit gestricheltem Ring, die Animation ruht bei „Bewegung reduzieren“), `tanker-boom` und `tanker-korb` (Positionen am Tanker von oben zum Antippen, mit Erklärung und dem Funk an dieser Stelle), `traeger-case1` (Case I am Träger von oben: Stack, Initial, Break, Downwind, Abeam, 90, 45, Groove) und `traeger-case3` (Case-III-Anflug im Seitenprofil: Marshal, Commencing, Platform, 1.200 ft, Needles, ¾ NM), beide ebenfalls zum Antippen, und `abfangen` (Abfang eines großen Flugzeugs von oben: Annäherung, Deckung, Identifizieren, Zeichen geben, Entlassen). In Tanker-, Träger- und Abfangskizze ist die Beschriftung englisch wie auf einer echten Skizze (Positionen, Fixe, Höhen), Bildunterschrift und Erklärkärtchen deutsch; `clock`, `light-signals` und die Bullseye-Skizzen sind reine Erklärbilder und bleiben deutsch. Die Texte zum Antippen (Lichtsignale, Tanker, Träger, Abfangen) stehen in `sketches/<kind>.yaml`. Neue Skizzen kommen in `src/components/BullseyeSketch.tsx` und `SKETCHES` in `schema.ts`. |
+| `::muster{doc=frag}` | Gewürfeltes Musterdokument passend zum Durchlauf, mit Erklärung je Zeile: `frag` (eigene Zeile aus der ATO), `commcard`, `spins`, `sop`, `tanker` (Tankerkarte aus dem Briefing; Boom oder Korb nach den Flugzeugen im Profil). Das Dokument selbst ist bei allen Arten englisch wie echte Unterlagen (Kopf, Art oben rechts wie „Frag – ATO line“, Labels und Werte, englisches Zahlenformat), die Erklärung je Zeile und die Bildunterschrift bleiben deutsch. Lehrstoff gehört in die Erklärung, nicht in den Wert. Gewürfelte Codenamen, Aufträge und Tanker, Titel und Erklärungen stehen in `pools/sample-docs.yaml`. Neue Arten in `src/core/docs/` (Zeilen mit Erklärung: `SAMPLE_DOC_HINTS` in `schema.ts`). |
 | `:::sim{sim=dcs}` … `:::` | Sim-Kasten. Wird nur gezeigt, wenn die Sim im Profil gewählt ist. Erlaubt: `dcs`, `bms`, `il2`, `srs` |
 | `:::aircraft{aircraft=f14}` … `:::` | Flugzeug-Kasten. IDs aus `pools/aircraft.yaml`; mehrere mit Komma (`aircraft=p51,p47`), dann gilt der Kasten für jedes dieser Muster |
 | `:::era{era=ww2}` … `:::` | Epochen-Kasten (`ww2`, `cold-war`, `modern`, auch als Liste `era=ww2,cold-war`). Aufgeklappt, wenn ein gewähltes Flugzeug aus einer dieser Epochen stammt oder keins gewählt ist |
@@ -116,7 +128,38 @@ Text …
 | `:::warn` … `:::` | Warnung, typischer Fehler |
 | `:::example` … `:::` | Merkkasten |
 | `:term[tally]` | Begriff im Fließtext (Brevity oder Standardwort): antippen zeigt die Bedeutung, mit Link ins Glossar. Muss in `glossary/brevity.yaml`, `prowords.yaml` oder `basics.yaml` stehen (Wort oder `aliases`). |
-| `[Text](/wissen/<id>)` | Verweis innerhalb der App, öffnet im selben Fenster (Zurück-Taste führt zur Lektion zurück). Erlaubt: `/wissen/<id>` (Themenseite), `/wissen`, `/lesson/<id>`, `/hangar`, `/glossary`, `/fortschritt`, `/einstellungen/<bereich>` (`flugprofil`, `hoeren`, `sprechen`; z. B. für Einstellungen wie die Phraseologie). Der Validator prüft das Ziel. |
+| `[Text](/wissen/<id>)` | Verweis innerhalb der App, öffnet im selben Fenster (Zurück-Taste führt zur Lektion zurück). Erlaubt: `/wissen/<id>` (Themenseite), `/wissen`, `/lesson/<id>`, `/hangar`, `/glossary`, `/fortschritt`, `/einstellungen/<bereich>` (`flugprofil`, `hoeren`, `sprechen`, `anzeige`; z. B. für Einstellungen wie die Phraseologie). Der Validator prüft das Ziel. |
+
+### Lernziele (`goals`)
+
+Jede Lektion hat **zwei bis drei Lernziele**. Sie stehen auf der ersten Seite der Lektion (nach einem Aufwärmen) in
+einem Kasten „Lernziele dieser Lektion“ und werden im Debriefing abgehakt: **erreicht**, **noch üben** oder **diesmal
+nicht dabei** (die zugeordneten Schritte wurden nicht gespielt, etwa nach einem Einstieg mitten in der Lektion oder
+weil sie nicht zum Profil passen).
+
+```yaml
+goals:
+  - text: "Du kannst eine Selbstansage in Adressat, Rufzeichen und Absicht zerlegen."
+    steps: [m1-l1-anatomy-traffic, m1-l1-anatomy-intent]
+  - text: "Du weißt, warum der Platzname am Anfang und am Ende steht."
+    steps: [m3-l7-why-name-twice]
+  - "Du sagst ohne Tower an, statt zu fragen."   # Kurzform ohne Zuordnung
+```
+
+- **Text:** kurz (höchstens 120 Zeichen), konkret und aus Sicht des Lernenden, beginnend mit „Du …“ („Du kannst …
+  melden“, „Du weißt, …“). Deutsch; Funkwörter englisch in deutschen Anführungszeichen („roger“). Den Text immer in
+  `"…"` setzen (YAML: ein Doppelpunkt im Satz bräche sonst die Zeile).
+- **`steps`** (optional): IDs der Übungen (`::drill{id=…}`) bzw. Szenarien (`::scenario{id=…}`, bei
+  `::scenario{pick=…}` eine der IDs – dann zählt jedes Szenario der Auswahl) **dieser Lektion**, an denen sich das Ziel
+  zeigt. Das Ziel gilt als erreicht, wenn die gespielten Schritte im Schnitt mindestens 80 % ergeben und kein
+  zugeordneter Checkride durchgefallen ist. Aufwärmen und Kurz-Check zählen nicht.
+- **Ohne `steps`** zählt das Ergebnis der ganzen Lektion nach derselben Grenze. Jede Lektion mit Übungen ordnet
+  mindestens ein Ziel konkreten Schritten zu. Ein Ziel, das nur für bestimmte Sims oder Flugzeuge gilt, ordnest du deren
+  Übungen zu – passt keine davon zum Profil, steht es im Debriefing auf „diesmal nicht dabei“.
+
+Das Schema prüft Anzahl und Form (`lessonGoalSchema` in `src/core/content/schema.ts`). Dass jede Lektion Ziele hat,
+die Zuordnungen auf Übungen oder Szenarien der Lektion zeigen und die Texte der Form folgen, prüft ein Test
+(`src/core/lessons/goals.test.ts`, Logik in `src/core/lessons/goals.ts`).
 
 ### Serien, Aufwärmen und Kurz-Check
 
@@ -130,16 +173,22 @@ Drei Mechaniken für besseres Behalten – zwei davon fügt der Lektionsspieler 
   einen Fehler, ebenso bei Ziel > Höchstzahl, Ziel < 1, mehr als 10 Runden oder `series` zusammen mit `repeat`. Gut
   geeignet: Zahlen, Frequenzen, Pistennummern, Buchstabieren.
 - **Aufwärmen** („was weißt du noch?“): vor der ersten Seite 2 Übungen (ab vier früheren Lektionen mit passenden
-  Übungen 3) aus **früheren Lektionen desselben Moduls** (Reihenfolge laut `curriculum.yaml`), neu gewürfelt, aus
-  verschiedenen Lektionen, bevorzugt aus schon gespielten und bevorzugt Produktionsübungen (tippen, sprechen, bauen).
-  Nicht bei der ersten Lektion eines Moduls, nicht bei Lektionen aus nur einem Szenario (Checkride). Überspringbar.
+  Übungen 3) aus **früheren Lektionen desselben Moduls** (Reihenfolge laut `curriculum.yaml`), aus verschiedenen
+  Lektionen, jedes Mal neu gewürfelt. Reihenfolge der Auswahl: zuerst Übungen, die auf der Liste „Zum Nacharbeiten“ stehen, dann
+  fällige aus gespielten Lektionen, dann übrige aus gespielten, zuletzt aus noch nicht gespielten Lektionen; innerhalb
+  dessen Produktionsübungen (tippen, sprechen, bauen) und Übungen mit neuen Werten zuerst. Was in den letzten 12 Stunden
+  beantwortet wurde (Wiederholungskarte), kommt nicht – Abstand hilft beim Behalten. Nicht bei der ersten Lektion eines
+  Moduls, nicht bei Lektionen aus nur einem Szenario (Checkride). Überspringbar.
 - **Kurz-Check** („ohne Nachschauen“): vor der Seite, die mit der Überschrift `## Merke` beginnt (sonst vor der
   letzten Seite), 2 Übungen von **früheren Übungsseiten dieser Lektion** – nicht von den letzten zwei Seiten davor.
-  Nur bei Lektionen mit mindestens 4 Übungsschritten.
+  Nur Übungen, die beim Würfeln wirklich neue Werte bekommen (wie bei `series`): Dieselbe Aufgabe mit denselben Werten
+  wäre kein Abruf, sondern Wiedererkennen. Nur bei Lektionen mit mindestens 4 Übungsschritten.
 
 Aufwärmen und Kurz-Check lassen Prüfungsfragen (`exam: true`), Gedächtnis-Übungen, 9-Line und Formulare aus, ebenso
 Übungen, die nicht zum Profil passen, und Lektionen mit unpassendem `requiredFor`. Sie zählen nicht für Wertung und
-XP der Lektion, aktualisieren aber die Wiederholungskarten (Funk-Drill des Tages). Abschalten im Frontmatter:
+XP der Lektion, aktualisieren aber die Wiederholungskarten (Funk-Drill des Tages). Wer beide Seiten nicht will,
+schaltet sie unter Einstellungen → Anzeige ab („Aufwärmen und Kurz-Check“, Standard: an); ein angefangener Durchgang
+beginnt nach dem Umschalten neu, weil sich seine Schrittliste ändert. Für einzelne Lektionen abschalten im Frontmatter:
 
 ```yaml
 warmup: false   # kein Aufwärmen am Anfang
@@ -152,9 +201,23 @@ im Aufwärmen einer späteren Lektion ohne ihre Leseseiten auftauchen.
 Lektionen werden im Modul über `lessons: [m1-l1, m1-l2, …]` in `curriculum.yaml` eingehängt.
 IDs bestehender Lektionen nie ändern – der Fortschritt hängt daran. Eine neue Lektion in einem bestehenden Modul
 bekommt eine neue ID, auch wenn sie mittendrin steht. Zieht eine Lektion in ein anderes Modul um, behält sie ihre ID
-(z. B. `m3-l1`, heute Modul 2, Lektion 5; Frontmatter `module` und `order` ziehen mit). Wer das Modul schon über alle
+(z. B. `m3-l1`, heute Modul 2, Lektion 5; Frontmatter `module` und `order` ziehen mit, die Datei wandert per
+`git mv` in den Ordner des neuen Moduls). Wer das Modul schon über alle
 Lektionen erledigt hatte, behält es erledigt (`progress.modulesDone`); die neue Lektion steht dann offen, sperrt aber
 nichts wieder.
+
+**Pflicht, optional, Vertiefung:** Ohne Angabe ist eine Lektion für alle Pflicht. `requiredFor: jets` im Frontmatter
+macht sie nur mit einem Jet im Profil zur Pflicht, sonst ist sie „optional“; solche Lektionen zählen nie für „Modul
+erledigt“. Stoff über den Funk hinaus, den es in den Sims so nicht gibt (z. B. ein gesprochener Dialog mit der
+Bodencrew), steht am Modul in `curriculum.yaml` unter `deepDive: [m3-l2, …]`. Eine Vertiefung ist für niemanden
+Pflicht, auch mit passendem `requiredFor` nicht: Der Ausbildungsweg kennzeichnet sie als „Vertiefung“, zählt sie nicht
+im Fortschritt und nicht für „Modul erledigt“ und empfiehlt sie nicht als nächste Lektion (auch nicht mit „Weiter“).
+Modulprüfung, Aufwärmen und Funk-Drill nehmen ihre Übungen erst, wenn man sie selbst gespielt hat; die Einstufung fragt
+sie nie ab. Jede Vertiefung muss in `lessons` stehen, und mindestens eine Lektion des Moduls muss ohne `requiredFor`
+und ohne `deepDive` bleiben (beides prüft der Validator).
+
+Der **Checkride** eines Moduls (Titel beginnt mit „Checkride“) steht immer am Ende von `lessons` – danach kommt kein
+neuer Stoff (ein Test prüft das).
 
 ## Hangar-Karten (`hangar/<id>.md`)
 
@@ -196,7 +259,7 @@ nicht (die gibt es nur als ganze Lektionsseite).
 
 ## Wo dir das begegnet
 
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Der Squawk gehört zu den Dingen, die du zurückliest.
+- [Readback – zurücklesen statt „roger“](/lesson/m1-l6) (Modul 2): Der Squawk gehört zu den Dingen, die du zurückliest.
 ```
 
 **Schreiben:**
@@ -257,6 +320,11 @@ aus **Segmenten** mit Rolle und Erklärung:
         - { text: "{callsign|spoken}", role: addressee }
         - { text: startup approved, role: instruction }
 ```
+
+**Reiner Text:** `context` des Funkspruchs und `note` an Übertragungen und Segmenten zeigt die App als reinen Text,
+nicht als Markdown – `**fett**`, Links oder `:term[…]` stünden dort wörtlich da (ein Test prüft das). Platzhalter
+werden gefüllt, und ⚠ bekommt wie überall seine Erklärung. Markdown sind dagegen die Lage von Übungen und
+Szenario-Schritten (`situation`) und `context` von Formular- und Lagebild-Übungen.
 
 **Rollen** (Farben und Labels in `glossary/roles.yaml`):
 
@@ -338,7 +406,7 @@ Tippt man einen Teil an, kann unter der Erklärung eine Zeile „Mehr dazu: …�
 2. **`more` am Segment** – übersteuert das Standardziel, auch bei Rollen ohne Link:
 
    ```yaml
-   - text: "taxi via {twA}, {twB}"
+   - text: "taxi via {af.taxi}"
      role: instruction
      more:
        label: Das NATO-Alphabet                # Linktext, ohne „Mehr dazu:“ davor
@@ -370,6 +438,16 @@ Four spielt, fliegt immer im 4-ship. Übungen und `::call` können die Station m
 | `{name\|spoken}` | gesprochene Form, Zahlen als Wörter: „two six zero point zero“ |
 | `{name.feld}` | Unterfeld, z. B. `{airfield.name}`, `{wx.runway\|spoken}` |
 
+**Platzhalter in deutschem Text:** In den deutschen Feldern (Lage, Auftrag, Erklärung, Hinweis, Kontext, Anmerkungen,
+Antworten, Fundort, Feldnamen) setzt die App Zahlen in deutscher Schreibweise ein: `{alt}` → „15.000“, `{freq}` →
+„260,0“. Englisch bleibt, was in Anführungszeichen („…“) oder Backticks steht und was in einer Tabellenzeile steht
+(Comm Card, Frag, Funkblock) – dort ist es Funk bzw. simuliertes Material. Die gesprochene Form (`|spoken`) bleibt
+immer englisch. Werte aus `oneOf` kommen so, wie sie im Inhalt stehen – wer sie in deutschem Text zeigt, schreibt sie
+deutsch. Himmelsrichtungen im deutschen Text nimmt man über die Felder `.de` („aus Richtung {dir.de}“ → „aus Richtung
+Norden“) und `.lich` („10 NM {dir.lich} der Basis“ → „10 NM nördlich der Basis“), nie `{dir}` allein. Ein Test
+(`src/core/deutsche-texte.test.ts`) würfelt alle Szenarien, Übungen und Funksprüche und prüft die deutschen Felder sowie
+Lektionen, Hangar, Wissensseiten und Glossar auf englische Richtungswörter und Zahlen.
+
 **Platzhalter in Tabellen:** Die App ersetzt alle Platzhalter *bevor* sie das Markdown liest.
 `{name|spoken}` in einer Tabellenzelle zerlegt die Tabelle in der App also nicht. Nur die Vorschau
 im Editor (GitHub, VS Code) zeigt die Tabelle dann zerbrochen an. Wer das vermeiden will, nutzt in
@@ -385,8 +463,8 @@ des Funkspruchs**. Eine gleichnamige Übungs-Variable überschreibt die des Funk
 |---|---|
 | `{ pool: airfields }` | zufälliger Flugplatz (Felder siehe unten); nur von Karten der Sims im Profil (BMS → Korea, DCS → DCS-Karten; gibt es dort keinen passenden Platz, z. B. nur IL-2, alle), `where`/`require` gelten vorher |
 | `{ pool: airfields, where: { map: caucasus } }` | gefiltert, Gleichheit auf Feldern |
-| `{ pool: airfields, sameMap: airfield, distinctFrom: [airfield] }` | zweiter Flugplatz auf derselben Karte wie `airfield` (z. B. Zielplatz); hat die Karte nur einen Platz, ist es derselbe |
-| `{ pool: airfields, neighbor: true }` | nur Plätze, deren Karte noch einen zweiten Platz hat – für den Startplatz einer Strecke von A nach B (Zielplatz dann mit `sameMap`) |
+| `{ pool: airfields, sameMap: airfield, distinctFrom: [airfield] }` | zweiter Flugplatz auf derselben Karte wie `airfield` (z. B. Zielplatz). `airfield` kommt dann nur von einer Karte, die noch einen passenden Platz hat (mit dessen `where`/`require`), notfalls von einer Karte einer anderen Sim; nur wenn es keine gibt (z. B. `airfield` per `where` festgelegt), ist es derselbe |
+| `{ pool: airfields, neighbor: true }` | nur Plätze, deren Karte noch einen zweiten Platz hat – für den Startplatz einer Strecke von A nach B (folgt ein Zielplatz mit `sameMap` und `distinctFrom`, gilt das ohnehin) |
 | `{ pool: carriers }` | zufälliger Flugzeugträger (Felder siehe unten) |
 | `{ pool: aircraft, where: { service: usn, era: modern } }` | zufälliger Flugzeugtyp: `type` („F/A-18C“), `radio` („Hornet“), `id`. Sammel-Einträge (`group: true`) werden nie gewürfelt. Ohne `era` kommen auch Warbirds in Frage |
 | `{ pool: callsigns.awacs }` | Rufzeichen aus einem Pool: `fighter`, `attack`, `awacs`, `tanker`, `jtac` |
@@ -399,12 +477,40 @@ des Funkspruchs**. Eine gleichnamige Übungs-Variable überschreibt die des Funk
 | `{ number: altitude, range: [3000, 9000], step: 500 }` | Zahl in eigenem Bereich |
 | `{ number: pressure, airfield: af }` | Luftdruck in der gesprochenen Form am Platz: 29.92 („altimeter“) oder 1013 („QNH“), siehe „Phraseologie je Karte“ |
 | `{ number: altitude, range: [3000, 9000], step: 1000, above: { airfield: af, add: 2000 } }` | mindestens Platzhöhe + `add`; bei `int` in Tausend (`{ int: [2, 4], above: { airfield: af, add: 1000, unit: 1000 } }` für „leaving {altA}000“) |
+| `{ number: altitude, range: [10000, 16000], step: 1000, airfield: af }` | Höhe in der Form am Platz: ab der Übergangsfläche Flight Level („FL150“ → „flight level one five zero“), siehe „Höhen am Platz“ |
+| `{ number: altitude, range: [3500, 7500], step: 1000, vfr: { from: af, to: dest } }` | VFR-Reiseflughöhe nach der Halbkreisregel für den Kurs von `af` nach `dest`, siehe „Höhen am Platz“ |
 | `{ weather: true, airfield: af }` | Wetter; Runway passend zum Wind (siehe unten) |
 | `{ commplan: true, airfield: af }` | gewürfelter, stimmiger Comm Plan (siehe unten) |
 
 **Verschiedene Werte erzwingen:** Jede Definition kann `distinctFrom: [andereVariable]` haben,
-z. B. `twB: { oneOf: [Alpha, Bravo, Charlie], distinctFrom: [twA] }`. Die andere Variable muss vorher
+z. B. `point2: { oneOf: [Alpha, Bravo, Charlie], distinctFrom: [point1] }`. Die andere Variable muss vorher
 definiert sein.
+
+### Höhen am Platz (Übergangshöhe, VFR-Halbkreisregel)
+
+**Übergangshöhe:** `transition: { altitude, level, source }` an einer Karte in `pools/maps.yaml` (oder an einem
+einzelnen Platz in `airfields/*.yaml`, dann gilt dessen Wert). `altitude` ist die Übergangshöhe in ft MSL, `level` die
+Übergangsfläche als Flight Level, `source` die Fundstelle. Eingetragen: Korea (KTO) 14,000 ft / FL140, Nevada und
+Marianen 18,000 ft / FL180. Die ICAO-Karten haben noch keinen belegten Wert, dort bleiben Höhen in Fuß.
+
+- `{ number: altitude, …, airfield: af }`: Höhen auf oder über der Übergangsfläche werden Flight Levels („FL150“,
+  gesprochen „flight level one five zero“), darunter Fuß. Höhen in der Übergangsschicht (über der Übergangshöhe,
+  unter der Übergangsfläche) rücken auf die Übergangsfläche. Felder: `.feet` (immer in Fuß), `.fl` (Flight Level oder
+  leer), `.level` („yes“ bei Flight Level, sonst leer – für `when:`), `.angels` (Tausend Fuß, gerundet: 6.500 ft → „7“
+  → „seven“, so meldet man sie AWACS und GCI) und `.thousands` (dieselbe Höhe im Format `thousands`, 6.500 ft → „6.5“,
+  für `derive` und den blind-Ruf). `.angels` und `.thousands` haben auch Höhen mit `vfr` ohne `airfield`.
+- `{af.ta}` und `{af.tl}`: Übergangshöhe („14,000“ → „one four thousand“) und Übergangsfläche („FL140“ → „flight level
+  one four zero“) am Platz, ohne Angabe „—“.
+- `derive` rechnet weiter in Fuß: Eine abgeleitete Höhe wird nicht zum Flight Level.
+
+**VFR-Halbkreisregel** (14 CFR 91.159, über 3.000 ft über Grund): `vfr: { from: af, to: dest }` würfelt nur Höhen für
+den missweisenden Kurs zwischen den beiden Plätzen – 0–179° ungerade Tausender + 500, 180–359° gerade Tausender + 500.
+Der Bereich (samt `above`) gilt weiter; `above` gilt dabei über beiden Plätzen (die Untergrenze richtet sich nach dem
+höheren von `from` und `to`, gleich welcher Platz in `above` steht). Passt im Raster keine Höhe, gilt die nächste
+passende über der Untergrenze.
+Feld `.course`: der missweisende Kurs. Den Kurs liefern `pos` der Plätze und `magVar` der Karte; ohne `magVar` zählt
+der rechtweisende Kurs nur, wenn er mindestens 20° von 0° und 180° entfernt liegt. Ohne bekannten Kurs (Lage fehlt,
+verschiedene Karten) wird normal gewürfelt.
 
 ### Eingebaute Variablen zum Flight
 
@@ -478,7 +584,9 @@ verschiedene Richtungen → je Gruppe, auch ohne Bullseye. Core Information und 
 
 Für CAS (Modul E3) würfelt `{ casArea: true }` eine ganze Lage: Ziel, Freundkräfte mit JTAC, Bedrohung, IP, Gelände,
 Tageszeit und Waffe. Daraus werden alle Werte des 9-Line berechnet, damit sie zueinander passen
-(`src/core/random/cas.ts`, die Regeln stehen dort).
+(`src/core/random/cas.ts`, die Regeln stehen dort). Bordkanone und Raketen kommen nur mit Flak als Bedrohung dran:
+Unter einer MANPADS- oder IR-SAM-Mindesthöhe („remain at or above angels …“) bleibt nur der Angriff aus mittlerer Höhe
+mit Bomben oder Lenkwaffen. `pools/cas.yaml` braucht deshalb mindestens eine Bedrohung mit `kind: aaa`.
 
 ```yaml
 vars:
@@ -505,8 +613,10 @@ vars:
 | `{cas.minAlt}` | Mindesthöhe aus der Bedrohung als angels |
 | `{cas.ctrl}`, `{cas.attack}` | Control Type „2“, „bomb on target“ (`.short` BOT/BOC) |
 | `{cas.weapon}` | „GBU-12“; `.effect` („one GBU-12“), `.call` („bombs away“, „rifle“, „guns“) |
+| `{cas.load}` | Bewaffnung des Flights (2-ship): „4 GBU-12, 2 Maverick, 30 mm“ → „four GBU-12, two Maverick, thirty millimeter“; Kanone und Raketen ohne Stückzahl |
+| `{cas.load.after1}`, `{cas.load.after2}` | Restmunition nach dem ersten Angriff (nur du) bzw. dem zweiten (du und Two) mit `{cas.weapon}` – aufgebrauchte Posten fallen weg |
 | `{cas.tot}`, `{cas.now}` | Time on Target und Uhrzeit beim Check-in |
-| `{cas.inDir}`, `{cas.offDir}` | „IN from the west“, „OFF north“ |
+| `{cas.inDir}`, `{cas.offDir}` | „IN from the west“, „OFF north“; wie alle Richtungen im CAS (`.dir` bei friend, egress, threat) mit `.de`, `.lich` und `.opposite` |
 | `{cas.keyhole}` | Halteposition „Alfa 12“; `.letter`, `.dist` |
 | `{cas.fromFriend}` | 5-Line: Richtung und Abstand von den Freunden zum Ziel |
 | `{cas.initials}` | Initialen des Bodenkommandeurs bei Danger Close („Alfa Kilo“) |
@@ -518,8 +628,9 @@ vars:
 Schematische **Platzkarte** (`airport`) oder **Anflugkarte** (`approach`) aus den Flugplatzdaten. Sie
 wird gezeichnet und stellt ihre Werte als Platzhalter bereit. Es sind Lernkarten im Papier-Look, keine
 Navigationskarten. Alles auf der Karte ist englisch wie auf echten Karten (bis zur Fußzeile „SCHEMATIC · NOT FOR
-NAVIGATION · FREQS: SIM / COMM PLAN“); die Erklärkärtchen, die Bildunterschrift und der Hinweis zur fehlenden
-Platzhöhe bleiben deutsch.
+NAVIGATION · FREQS: SIM / COMM PLAN“, bei Anflugkarten mit `chartFooter(freqSource, approach.origin)` zusätzlich
+„APCH DATA: PUBLISHED CHART“ bzw. „APCH DATA: INVENTED“); die Erklärkärtchen, die Bildunterschrift und der Hinweis zur
+fehlenden Platzhöhe bleiben deutsch.
 
 ```yaml
 vars:
@@ -532,20 +643,28 @@ vars:
 **Was echt ist und was abgeleitet:**
 - **Echt aus den Daten:** Bahnen, TACAN, ILS, Tower-Frequenz und Platzhöhe. Ohne Höhe in den Daten steht
   dort „—“, und alle Höhen gelten als Höhe über Platz.
-- **Nach festen Regeln abgeleitet:**
+- **Veröffentlichte Anflüge:** Hat der Platz `approaches` (alle KTO-Plätze, Werte aus den BMS-KTO-Karten), übernimmt
+  die Karte Art, Navigationshilfe, Kurs, IAF, FAF, Mindesthöhe, Sicht, MSA und Fehlanflug (`origin: published`).
+- **Sonst nach festen Regeln erfunden** (`origin: invented`, in der Fußzeile gekennzeichnet):
   - FAF-Höhe aus einem 3°-Gleitpfad
   - DA = Platzhöhe + 200 ft (ILS), MDA ≈ Platzhöhe + 400–550 ft (TACAN)
   - IAF, MSA und Fehlanflug
-- **Bahn der Anflugkarte**, in dieser Reihenfolge: Wetter → ILS-Bahn aus den Daten → `{af.runway}`. Im
-  Text deshalb `{apc.runway}` verwenden.
+- **Bahn der Anflugkarte**, in dieser Reihenfolge: Wetter (mit veröffentlichtem Anflug zu dieser Bahn, sonst zur
+  Parallelbahn) → ohne Wetter ein veröffentlichter ILS (zur Bahn `{af.runway}` oder ihrer Parallelbahn, sonst
+  irgendeiner) → ILS-Bahn aus `ils` → `{af.runway}` → ein beliebiger veröffentlichter Anflug. Im Text deshalb
+  `{apc.runway}` verwenden.
+- **Anflugkarte ohne Wetter setzt die Bahn des Platzes:** Hat die Karte kein `weather` und bestimmt kein Wind die Bahn
+  des Platzes (kein Wetter zum Platz oder Windstille), übernimmt der Platz die Bahn der Karte – `{af.runway}` (und
+  `{af.taxi}`) sind dann gleich `{apc.runway}`, Skizze, ATIS und Karte zeigen dieselbe Bahn.
 
 | Platzhalter | Inhalt |
 |---|---|
 | `{apc.tower}`, `{apc.ground}`, `{apc.atis}`, `{apc.approach}`, `{apc.departure}` | Frequenzen, wie sie auf der Karte stehen |
 | `{apc.runway}`, `{apc.elevation}`, `{apc.tacan}`, `{apc.icao}` | Bahn, Platzhöhe („1,870 ft“ oder „—“), TACAN, ICAO |
-| `{apc.navaid}`, `{apc.type}`, `{apc.course}` | nur Anflugkarte: „ILS 13 110.3“ / „TACAN 16X“, ILS/TACAN, Endanflugkurs |
-| `{apc.faf}`, `{apc.faf.nm}`, `{apc.faf.alt}` | FAF: „6 NM / 2,000 ft“, Entfernung, Höhe |
-| `{apc.iaf}`, `{apc.iaf.alt}` | IAF |
+| `{apc.navaid}`, `{apc.type}`, `{apc.course}` | nur Anflugkarte: „ILS 13 110.3“ / „TACAN 16X“ / „VOR/DME KWA 114.4“, ILS/TACAN/VOR/DME (gesprochen „VOR DME“), Endanflugkurs |
+| `{apc.faf}`, `{apc.faf.nm}`, `{apc.faf.alt}`, `{apc.faf.fix}` | FAF: „6 NM / 2,000 ft“, Entfernung, Höhe, Name („IMDG D6.1“, bei erfundenen Anflügen „—“) |
+| `{apc.iaf}`, `{apc.iaf.alt}`, `{apc.iaf.fix}` | IAF |
+| `{apc.origin}`, `{apc.invented}`, `{apc.source}` | Herkunft der Anflugwerte: „published“/„invented“, „yes“ bei erfundenen (sonst leer, für `when:`), Fundstelle |
 | `{apc.da}`, `{apc.minimum}`, `{apc.visibility}` | Mindesthöhe (DA bei ILS, MDA bei TACAN), Sicht |
 | `{apc.msa}`, `{apc.missedAlt}`, `{apc.missed}` | MSA, Fehlanflughöhe, Fehlanflugtext |
 
@@ -567,13 +686,17 @@ liegt gegen den gewürfelten Wind. Positionen je Variante:
 | `rect` | `upwind`, `crosswind`, `downwind`, `base`, `final`, `entry` (45° in die Mitte des Gegenanflugs), `inbound` (Anflug von außen) |
 | `overhead` | `initial`, `break`, `downwind`, `base` (durchgehende Kurve), `final`, `closed` |
 
-Begriffe, Erklärungen, Beispiel-Ansagen (Platzhalter `{af}`, `{callsign}`, `{runway}`, `{side}`, `{apronSide}`,
-`{from}`, `{alt}`, `{atis}`) und die Rundenhöhen stehen gesammelt in `src/core/charts/pattern.ts` (`PATTERN_TEXT`,
-`OVERHEAD_TEXT`, `PATTERN_ALTITUDE`). Erklärung und Beispiel gibt es je Stelle zweimal, gewählt mit `atc`: `none`
+Erklärungen, Beispiel-Ansagen (Platzhalter `{af}`, `{callsign}`, `{runway}`, `{side}`, `{apronSide}`, `{from}`,
+`{alt}`, `{atis}`) und die Rundenhöhen stehen in `sketches/pattern.yaml` (Aufbau im Kopf der Datei); die Namen der
+Stellen und die englischen Beschriftungen stehen im Code (`src/core/charts/pattern.ts`, Katalog
+`src/core/i18n/de/sketch.ts`). Erklärung und Beispiel gibt es je Stelle zweimal, gewählt mit `atc`: `none`
 (Standard, ohne Tower – Selbstansagen auf der Platzfrequenz; wo niemand funkt, sagt das Kärtchen das) und `tower`
-(mit Tower). Die Overhead-Ansagen ohne Tower sind als Praxis gekennzeichnet. Beschriftungen wie auf einer echten Karte
-sind englisch – Abschnittsnamen, Pisten und die Zeile unter dem Schema („LEFT TRAFFIC · RWY 25 · SCHEMATIC · NOT FOR
-NAVIGATION“, `patternCaption`) –, die Erklärzeile zur Rundenhöhe und die Kärtchen deutsch. Ebenso die Platzskizze der
+(mit Tower). Ein Beispiel verweist auf denselben Funkspruch in `calls/` (`exchange`) oder ist ausdrücklich reiner
+Text (`plain: true`); der Validator prüft Platzhalter und Verweise und verlangt die Datei, sobald eine Seite, Übung
+oder Szenario die Platzrunde zeigt. Die Overhead-Ansagen ohne Tower sind als Praxis gekennzeichnet. Beschriftungen
+wie auf einer echten Karte sind englisch – Abschnittsnamen, Pisten und die Zeile unter dem Schema („LEFT TRAFFIC ·
+RWY 25 · SCHEMATIC · NOT FOR NAVIGATION“, `patternCaption`) –, die Erklärzeile zur Rundenhöhe und die Kärtchen
+deutsch. Ebenso die Platzskizze der
 Szenarien: Beschriftung und Hinweiszeile englisch.
 
 - **Leseseite:** `::pattern{variant=rect side=left atc=none pos=downwind annotate}` – alle Attribute optional. `pos` setzt das
@@ -640,7 +763,7 @@ Szenarien: Beschriftung und Hinweiszeile englisch.
 | `nm` | 8.5 → eight point five (Line 3) | 5–15, Schritt 0.1 |
 | `distance` | 25 → twenty-five (Entfernung in Bullseye und BRAA); Feld `.digits` ziffernweise (two five) | 5–80 |
 | `meters` | 1200 → one thousand two hundred | 300–3.000, Schritt 100 |
-| `cardinal` | south → south, Feld `.opposite` (north) | 8er-Rose |
+| `cardinal` | south → south; Felder `.de` (Süden), `.lich` (südlich) für deutschen Text, `.opposite` (north, mit denselben Feldern) | 8er-Rose |
 | `clock` | 90 → right 3 → right three (Uhrzeit relativ zur Nase, Wert = Grad im Uhrzeigersinn; 6 Uhr ohne Seite); Felder `.hour`, `.side`, `.oclock` („3 o'clock“) | 30–330, Schritt 30 |
 | `offnose` | −30 → 30 left → thirty left (Ablage von der Nase, links negativ); Feld `.side` | −60–60, Schritt 10 |
 | `mgrs` | NK 1234 5678 → November Kilo one two three four … (`digits: 6/8/10`) | gewürfeltes Quadrat |
@@ -652,22 +775,60 @@ Szenarien: Beschriftung und Hinweiszeile englisch.
 
 | Variable | Felder |
 |---|---|
-| Flugplatz (`pool: airfields`) | `name` (Funkname), `alias` (erster Alias, z. B. Kunsan), `code` (ICAO-Kennung, z. B. UGKO), `map`, `uhf`, `vhf`, `twr`, `gnd`, `app`, `dep` (je mit `.band`; Tower UHF, sonst VHF; Ground aus `freqs.ground`, sonst Tower; Approach/Departure aus `freqs`, sonst gewürfelt), `ctaf` (Platzfrequenz ohne Tower mit Band, bei UHF und VHF beide: „260.000 UHF / 132.000 VHF“), `twrAlt` (VHF neben UHF zum Einstellen, sonst leer – für `tune.alsoFreq`), `hf`, `vhfLow`, `runway`, `tacan`, `parking`, `taxi`, `arming`, `atis`, `ground`, `departure`, `approach`, `elevation`, `charts`, `real.tower` / `real.ground` / `real.atis` / `real.approach` / `real.departure` / `real.clearance`, `real.source`; Phraseologie (gesprochene Form nach Profil-Einstellung und Karte): `phraseology` („FAA“/„ICAO“, `.form` „US-Form (FAA)“/„ICAO-Form“, `.here` dieselbe Form mit Hinweis, wenn sie von der Karte abweicht, `.map` die Form der Karte mit `.map.form`), `faa`/`icao` („yes“ oder leer, für `when:`), `climb`, `descend` (mit `.ing`, `.other`, `.otherIng`) |
+| Flugplatz (`pool: airfields`) | `name` (Funkname), `alias` (erster Alias, z. B. Kunsan), `code` (ICAO-Kennung, z. B. UGKO), `map`, `bms` („yes“ an Plätzen einer BMS-Karte, `map: kto`, sonst leer – für `when: af.bms`: fester BMS-Comm-Plan, BMS-ATC ohne Anlassfreigabe), `uhf`, `vhf`, `twr`, `gnd`, `app`, `dep` (je mit `.band`; Tower UHF, sonst VHF; Ground aus `freqs.ground`, sonst Tower; Approach/Departure aus `freqs`, sonst gewürfelt), `ctaf` (Platzfrequenz ohne Tower mit Band, bei UHF und VHF beide: „260.000 UHF / 132.000 VHF“), `twrAlt` (VHF neben UHF zum Einstellen, sonst leer – für `tune.alsoFreq`), `hf`, `vhfLow`, `runway`, `tacan`, `parking`, `taxi` und `taxiIn` (siehe „Rollwege“), `arming`, `atis`, `ground`, `departure`, `approach`, `elevation`, `charts`, `real.tower` / `real.ground` / `real.atis` / `real.approach` / `real.departure` / `real.clearance`, `real.source`; Phraseologie (gesprochene Form nach Profil-Einstellung und Karte): `phraseology` („FAA“/„ICAO“, `.form` „US-Form (FAA)“/„ICAO-Form“, `.here` dieselbe Form mit Hinweis, wenn sie von der Karte abweicht, `.map` die Form der Karte mit `.map.form`), `faa`/`icao` („yes“ oder leer, für `when:`), `climb`, `descend` (mit `.ing`, `.other`, `.otherIng`); `ta`, `tl` (Übergangshöhe und -fläche, siehe „Höhen am Platz“) |
 | Träger (`pool: carriers`) | `name`, `short`, `hull`, `class`, `tacan` (gewürfelt), `icls` (gewürfelt), `brc` (gewürfelt) |
 | Flugzeug (`pool: aircraft`) | `type`, `radio`, `id`; filtern geht auch nach `refuel` (`where: { refuel: probe }`) |
 
 Flugplatz-Felder, die in der Datei fehlen, liefern „—“ (`parking`: „the ramp“, `arming`: „the
 arming area“). Neue optionale Felder in `airfields/*.yaml`: `freqs: { atis, ground, departure,
-approach }`, `parking: [...]`, `taxiways: { "31": [Alpha, Bravo] }`, `arming`, `elevationFt`,
+approach }`, `parking: [...]`, `taxiways` mit `taxiwaySource` (siehe „Rollwege“), `arming`, `elevationFt`,
 `charts: [{ sim: dcs, name: …, path: … }]` (mitgelieferte Karten), `realFreqs: { tower, ground, atis,
-approach, departure, clearance }` (laut echtem AIP, getrennt von den Sim-Frequenzen) und `realSource`.
+approach, departure, clearance }` (laut echtem AIP, getrennt von den Sim-Frequenzen) und `realSource`,
+`pos: { lat, lon, source }` (Lage für Kurse zwischen Plätzen), `transition` (eigene Übergangshöhe, sonst die der Karte)
+und `approaches` (veröffentlichte Instrumentenanflüge: `runway`, `type` ILS/TACAN/VOR/DME, `navaid`, `course`,
+`iaf`/`faf` mit `fix`, `nm`, `alt`, `minimum`, `visibility`, `msa`, `missed: { alt, text }`, `source`; Kategorie D,
+Höhen in ft MSL, Fehlanflugtext englisch und kurz – er muss in den Kopf der Karte passen). Das Schema prüft, dass
+die Bahn existiert, die FAF-Höhe nicht über der IAF-Höhe liegt und die Mindesthöhe zwischen Platzhöhe und FAF-Höhe.
 
 `name` ist der **Funkname** ohne „AB“ („Gunsan Ground“, nicht „Gunsan AB Ground“; der Validator lehnt „AB“ ab),
-weitere Namen stehen in `aliases`. Unter `atc` steht mindestens `uhf` oder `vhf` (Plätze, die in der Sim nur auf VHF
+weitere Namen stehen in `aliases` (auch die Kurzform im Funk: „Senaki“ zu „Senaki-Kolkhi“). In eigenen Funksprüchen
+bekommt jeder Platzname die Alternative mit `{…alias}`: `"{af.name} Traffic"` mit `alt: ["{af.alias} Traffic"]`, der
+Platzname am Ende `"{af.name}"` mit `alt: ["{af.alias}"]`. Unter `atc` steht mindestens `uhf` oder `vhf` (Plätze, die in der Sim nur auf VHF
 erreichbar sind, haben kein `uhf`), dazu optional `hf` und `vhfLow` (Kurzwelle und tiefes VHF wie im DCS-Flugplatzfenster).
 
 **Pool-Filter `require`:** `{ pool: airfields, require: [realFreqs] }` würfelt nur Plätze, bei denen das
 Feld gesetzt ist – z. B. für die Übung „Sim-Frequenz oder echte Frequenz?“. Pfade gehen auch: `require: [atc.uhf]`.
+Mit `neighbor: true` zählen nur Nachbarplätze, die `require` ebenfalls erfüllen. Erfüllt kein Platz `require` (etwa ein
+über `where: { id }` festgelegter), gelten die übrigen Filter ohne `require` – der festgelegte Platz bleibt.
+
+**Rollwege (`taxiways`):** je Bahnende der Weg vom Vorfeld zum Rollhalt in Rollreihenfolge, als Buchstabierwörter wie
+im Funk – `taxiways: { "07": [November, Alfa], "25": [November, Delta] }` – oder als Zahl, wo die Schilder am Platz
+Ziffern tragen (`"13L": [1]`). Dazu `taxiwaySource`: welche Platzkarte und wo sie liegt (Kneeboard-Pfad im Sim-Ordner,
+Kartenordner der BMS-Doku, Link auf die AIP-Karte; ohne Karte die Schilder am Platz in der Sim). Nur Bezeichnungen, die
+eine Karte oder die Schilder belegen; nichts erfinden. Bahnenden, die man nur über die Parallelbahn erreicht oder deren
+Weg sich nicht belegen lässt, bleiben weg. Jede Bahnrichtung braucht aber ein Ende mit Weg, dessen Gegenende auch einen
+hat (für den Weg zurück nach der Landung). Ohne Karte mit Rollwegnamen steht statt `taxiways` ein Satz unter
+`taxiwaysOpen`: was geprüft wurde und warum es nichts gibt. Das Schema verlangt genau eins von beiden.
+
+| Platzhalter | Inhalt (zur Bahn `{af.runway}`, also passend zu Wetter und Anflugkarte) |
+|---|---|
+| `{af.taxi}` | Weg zum Rollhalt: „November, Alfa“, im deutschen Text „November und Alfa“; mit Ziffern „Golf, taxiway three“ („Golf und Rollweg 3“) |
+| `{af.taxi.first}`, `{af.taxi.last}` | erster bzw. letzter Rollweg des Wegs, für Texte mit „taxiway …“/„Rollweg …“ davor: „Alfa“ bzw. „three“ (deutsch „3“); `.letter` ist das Schild („A“, „3“), `.full` die Form ohne „taxiway“ davor („Alfa“ bzw. „taxiway three“, deutsch „Rollweg 3“) |
+| `{af.taxi.wrong}` | falscher Weg für Ablenker: umgekehrte Reihenfolge oder der Weg zu einem anderen Bahnende, nie gleich `{af.taxi}` |
+| `{af.taxiIn}` | Weg nach der Landung zurück zum Vorfeld (der Weg des Gegenendes rückwärts), mit `.first` und `.last` |
+
+- **Wer einen dieser Platzhalter verwendet, braucht `require: [taxiways]` am Platz** – der Validator prüft das. Plätze
+  ohne belegte Rollwege (`taxiwaysOpen`) kommen so in Rollfreigaben nicht vor. Fehlen die Daten trotzdem (fester Platz
+  ohne Rollwege), steht „—“, nie ein erfundener Buchstabe; Karte und Skizze zeigen dann keine Buchstaben.
+- **Startbahn:** An Plätzen mit Rollwegen wird nur von Bahnenden gestartet, die samt Gegenende einen Weg haben (Gwangju
+  04L/22R, Osan 09R/27L, Al Dhafra 13L/31R) – beim Würfeln, beim Wetter und auf der Karte.
+- **Rollwege mit Ziffern** heißen im Funk „taxiway one“ – eine Zahl allein ließe sich mit Bahn, Kurs oder Höhe
+  verwechseln. Wie Bahnen stehen sie in Funksprüchen in Worten. Steht „taxiway“ schon im Text („at taxiway {…first}“),
+  den Rollweg ohne `.full` einsetzen, sonst mit („turn left on {airfield.taxi.first.full}“).
+- Platzhalter in `oneOf`-Werten werden aus vorher gewürfelten Variablen gefüllt (der Validator prüft die Reihenfolge),
+  etwa für einen Standort am Rollweg: `spot: { oneOf: [{ text: "am Rollweg {af.taxi.first.letter}", spoken: "at taxiway
+  {af.taxi.first}" }] }`.
+- Karte und Skizze schreiben die Schilder des Wegs zur aktiven Bahn an den Rollweg („A“, „1“), das erste am Vorfeld.
 
 ### Wetter (`weather: true`)
 
@@ -683,8 +844,9 @@ Felder: `wind` („310 at 6“ / „three one zero at six“, auch „calm“ un
 `clouds` (US-Form „4,500 scattered“, „ceiling 4,500 broken“ oder „sky clear“ – auch an ICAO-Plätzen), `ceiling`,
 `temp`, `dew`, `altimeter` (inHg), `qnh` (hPa, derselbe Druck), `pressure` (der Luftdruck in der Form des Platzes,
 Felder wie bei `number: pressure`), `case` („Case I/II/III“ für Träger, aus Wolkenuntergrenze und Sicht), `imc`. Mit
-`airfield` zusätzlich `runway` (gegen den Wind) und `taxi`. **Die Runway des Flugplatzes wird dabei
-angeglichen**: `{af.runway}` und `{wx.runway}` sind dann immer gleich.
+`airfield` zusätzlich `runway` (gegen den Wind, nur Bahnenden mit Rollweg) und `taxi` (nur an Plätzen mit Rollwegen,
+siehe „Rollwege“). **Die Runway des Flugplatzes wird dabei angeglichen**: `{af.runway}` und `{wx.runway}` sind dann
+immer gleich, `{af.taxi}` und `{af.taxiIn}` passen zu ihr.
 
 ### Phraseologie je Karte (FAA oder ICAO)
 
@@ -748,12 +910,20 @@ Die Zahlen-Übung `number-to-spoken` mit `kind: altimeter` hat keinen Platz und 
 ### Comm Plan (`commplan: true`)
 
 Stellen: `atis`, `ground`, `tower`, `departure`, `approach`, `awacs`, `tanker`, `strike`, `flight`,
-`jtac` (VHF-FM) und `guard` (243.0). Jede Stelle hat die Felder `name`, `channel`, `freq`, `band`.
-Kanäle und Frequenzen sind alle verschieden. Mit `airfield` ist Tower die echte Platzfrequenz, und
-bekannte `freqs` des Platzes werden übernommen (auch wenn sich Approach und Departure eine Frequenz teilen). Auf
-BMS-Plätzen (`map: kto`) gilt der feste BMS-Comm-Plan: UHF 2 Ground, 3 Tower, 4 Departure/Approach, 6 AWACS/JTAC,
-13 Tanker; ATIS auf VHF 2, Flight auf VHF 15. Beispiel: `push {cp.strike.name}` → Kanal
-`{cp.strike.channel}`, Frequenz `{cp.strike.freq}`.
+`jtac` (VHF-FM) und `guard` (243.0). Jede Stelle hat die Felder `name`, `channel`, `freq`, `band` und `preset` (der
+Kanal, wenn er fest ist – in BMS –, sonst leer; für Stellen, deren Kanal nicht auf der Comm Card steht, etwa der
+Zielplatz in DCS). Kanäle und Frequenzen sind alle verschieden. Mit `airfield` ist Tower die echte Platzfrequenz, und
+bekannte `freqs` des Platzes werden übernommen (auch wenn sich Approach und Departure eine Frequenz teilen). Beispiel:
+`push {cp.strike.name}` → Kanal `{cp.strike.channel}`, Frequenz `{cp.strike.freq}`.
+
+**Rolle des Platzes:** Sie ergibt sich aus der Reihenfolge der Flugplatz-Variablen unter `vars`: Der erste Platz ist
+der Startplatz, der zweite der Zielplatz, jeder weitere ein Ausweichplatz. Ist der Zielplatz derselbe wie der
+Startplatz, gilt dessen Plan. Auf BMS-Plätzen (`map: kto`) gilt der feste BMS-Comm-Plan je Rolle: am Startplatz UHF 2
+Ground, 3 Tower, 4 Departure/Approach, am Zielplatz 7 Departure/Approach, 8 Tower, 9 Ground, am Ausweichplatz 10, 11,
+12; die ATIS liegt auf VHF 2, 7 bzw. 10. Dazu für alle 6 AWACS/JTAC, 13 Tanker und Flight auf VHF 15. Im Comm Plan des
+Startplatzes kommen in BMS die Stellen von Ziel- und Ausweichplatz mit dem Platznamen dazu: `arrivalAtis`,
+`arrivalApproach`, `arrivalTower`, `arrivalGround` bzw. `alternateAtis` … `alternateGround` (z. B. für `stations` im
+Kneeboard).
 
 ### Profil-Filter
 
@@ -932,7 +1102,7 @@ aller Formate stehen in `drills/beispiele-format.yaml`.
   fields: [4, 6, fah]         # optional: nur diese Zeilen (1–9, fah, ltl, tot); sonst alle, ltl nur bei Laser
   reveal: step                # step = Übertragung für Übertragung, click = verdeckt bis Klick (später: abspielen), all
   sketch: true                # Lageskizze nach dem Prüfen
-# Prüfung je Zeile: Kurse, Höhe, Koordinate genau (ein Zahlendreher in Line 6 gibt halbe Punkte), Line 3 ±0,1 NM,
+# Prüfung je Zeile: Kurse, Höhe, Koordinate genau (ein Zahlendreher oder eine falsche Ziffer in Line 6 gibt halbe Punkte), Line 3 ±0,1 NM,
 # Richtungen als Wort oder Abkürzung (S, NW), Line 5 über das Stichwort aus pools/cas.yaml, Line 7 mit Laser-Code.
 
 # Lagebild-Decoder auf der Bullseye-Karte
@@ -1085,15 +1255,47 @@ Schritt der Lektion. Das Ergebnis (Anteil richtiger Schritte) zählt in die Lekt
 ## Einstufungstest
 
 In `curriculum.yaml` kann ein Modul `placement: { drills: [...], passScore: 0.8 }` haben. Wer beim
-ersten Start sagt „kenne ich schon“, macht diesen Test. Wer besteht, hat das Modul erledigt.
+ersten Start sagt „kenne ich schon“, macht diesen Test; unter Fortschritt → „Einstufung & Abkürzungen“ geht jeder Test
+jederzeit. Wer besteht, hat das Modul erledigt – bei jedem Modul mit Einstufungstest gleich, auch bei Zusatz- und
+Einsatzmodulen und den Gesamtmissionen. Ränge hängen weiter an Modulen und Checkrides, nicht an der Einstufung allein.
+
+Die Fragen decken das ganze Modul ab: mindestens eine Übung je Pflichtlektion, außer dem Checkride und Lektionen aus
+nur einem Szenario. Sie stammen aus Lektionen des Moduls und sind keine Prüfungsfragen (`exam: true`); ein Test prüft
+das (`src/core/lernweg.test.ts`). Kommt eine Lektion dazu, gehört eine ihrer Übungen in die Einstufung. Übungen, die
+nicht zum Profil passen, fallen weg.
+
+Module ohne erledigtes Modul davor bzw. ohne die empfohlenen Module (`opensAfter`) heißen auf dem Ausbildungsweg
+„empfohlen nach Modul …“ – nicht „gesperrt“. Mit „Direkt zu Modul …“ lässt sich jedes jederzeit öffnen; es zählt dann
+aber nicht als erledigt. Ein begonnenes Modul gilt nie als „übersprungen“, auch wenn spätere schon erledigt sind.
+
+## Empfohlene Wege (`paths`)
+
+Unter `paths` in `curriculum.yaml` stehen kurze, empfohlene Reihen von Lektionen quer durch die Module – etwa für den
+ersten Abend auf einem Server. Der Ausbildungsweg zeigt sie als Karte für Einsteiger (erster Rang), mit Stand („2 von 6
+gespielt“), Dauer und „Weiter mit …“. Ein Weg ist nur eine Empfehlung: Er sperrt nichts und öffnet nichts; Lektionen
+aus späteren Modulen lassen sich wie immer direkt öffnen. Sind alle Lektionen gespielt oder die betroffenen Module
+erledigt, verschwindet die Karte.
+
+```yaml
+paths:
+  - id: erster-serverabend
+    title: Mein erster Serverabend
+    summary: Kurzer Satz, wofür der Weg gedacht ist.
+    lessons: [m2-l5, m1-l1, m1-l6, m3-l3, m3-l5, m4-l1]   # 2 bis 8 Lektionen, Reihenfolge = Empfehlung
+```
+
+Der Validator prüft: eindeutige IDs, jede Lektion gibt es und sie steht in einem Modul, das es schon gibt (nicht
+`planned`), keine Lektion doppelt, keine Vertiefung (`deepDive`).
 
 ## Modulprüfung
 
 Am Ende eines Moduls (Ausbildungsweg, Modulkarte, „Modulprüfung ablegen“, Route `#/exam/<modul>`) prüft die App mit
 **neuen Fragen** zu allen Lektionen. Anders als die Einstufung (feste Fragen, vor dem Modul) kommen die Fragen aus einem
-Pool, aus dem jede Prüfung andere zieht: je Lektion eine, dann eine zweite, bis die Sollgröße erreicht ist, und
-am Ende gemischt. Wer besteht, hat das Modul abgeschlossen (wie bei der Einstufung) und bekommt einmalig 20 % der
-Lektions-XP. Die Auswertung zeigt die Fehler mit richtiger Antwort und Sprung zur Lektion.
+Pool, aus dem jede Prüfung andere zieht: die Pflichtfragen, dann je Lektion eine, dann eine zweite, bis die Sollgröße
+erreicht ist, und am Ende gemischt. Die Prüfung ist freiwillig: Ein Modul gilt auch über seine Lektionen als erledigt,
+und jedes Modul lässt sich ohne Prüfung direkt öffnen. Wer besteht, hat das Modul abgeschlossen (wie bei der
+Einstufung) und bekommt einmalig 20 % der Lektions-XP. Die Auswertung zeigt die Fehler mit richtiger Antwort und Sprung
+zur Lektion.
 
 ```yaml
 # curriculum.yaml, am Modul
@@ -1103,11 +1305,14 @@ exam:
 ```
 
 Der Pool besteht aus **Übungen mit `exam: true`**. Sie kommen in keiner Lektion und keiner Einstufung vor (der
-Validator prüft das). Jede Prüfung zieht mindestens drei **Produktionsübungen** (Funkspruch tippen, bauen oder
-zurücklesen; `MIN_PRODUCTION` in `src/core/progress/exam.ts`), wenn der Pool sie hat – je Modul also mindestens drei,
-auf mindestens zwei Lektionen verteilt. Die Lektion steht am Anfang der ID (`m3-l5-x-ready` gehört zu `m3-l5` und damit in die Prüfung des Moduls, in dem
-`m3-l5` heute steht). Neue Fragen liegen in `drills/exam-<modul>.yaml`, ältere
-Übungen, die in keiner Lektion eingebunden waren, tragen das Flag einfach in `<modul>.yaml`.
+Validator prüft das). **Mindestens die Hälfte** jeder Prüfung ist **produzierend**: Funkspruch oder Readback selbst
+tippen bzw. sprechen (`call`, nicht Schweigen; `memory`) oder ein Freitext, dessen Antwort ein Funkspruch ist (`input`
+mit eigenem Rufzeichen oder mindestens drei Wörtern, die keine Zahlen sind). Auswahl, Zuordnen, Reihenfolge, Antippen
+und der Baukasten (`build`) sind geschlossen (`isProducingTask` und `minProducing` in `src/core/progress/exam.ts`). Der
+Pool muss dafür in genug Lektionen produzierende Fragen haben. Die Lektion steht am Anfang der ID (`m3-l5-x-ready`
+gehört zu `m3-l5` und damit in die Prüfung des Moduls, in dem `m3-l5` heute steht). Neue Fragen liegen in
+`drills/exam-<modul>.yaml`, ältere Übungen, die in keiner Lektion eingebunden waren, tragen das Flag einfach in
+`<modul>.yaml`.
 
 ```yaml
 - id: m1-l7-x-two-aircraft
@@ -1116,15 +1321,28 @@ auf mindestens zwei Lektionen verteilt. Die Lektion steht am Anfang der ID (`m3-
   …
 ```
 
+**Pflichtfragen:** Je Kernziel des Moduls (z. B. in Modul 2: Rollfreigabe mit hold short, line up and wait, Start- und
+Landefreigabe zurücklesen) gibt es eine Pflichtfrage. Sie kommt in jeder Prüfung dran, sofern sie zum Profil passt.
+Erkennbar ist sie an der ID: `pflicht` direkt nach der Lektion (`m3-l5-pflicht-line-up`, `<lektion>-pflicht-<thema>`).
+Pflichtfragen sind produzierend, je Lektion höchstens `maxPerLesson` (meist zwei), zusammen nicht mehr als `size`.
+Welche Kernziele jedes Modul hat, steht im Test `src/core/pruefungen.test.ts` – eine neue Pflichtfrage gehört dort dazu.
+
 Regeln für Prüfungsfragen:
 - **Je Lektion mindestens zwei, besser drei oder mehr Fragen**, damit zwei Versuche nicht gleich aussehen. Der Validator
   verlangt mindestens zwei je Lektion mit Übungen und insgesamt so viele, wie `size` verlangt.
+- Schweigen kann die richtige Antwort sein: Dann heißt der Auftrag neutral „Was tust du jetzt?“, nicht „Reagiere auf …“.
+  Dasselbe gilt für Funksprüche, bei denen Schweigen die naheliegende falsche Antwort wäre. In Szenarien und Lektionen
+  gilt das für alle Schritte nach Gehörtem: Wo Schweigen eine mögliche Antwort ist, fragen sie gleich („Was tust du
+  jetzt?“, mit `tune`: „Stell … ein. Was tust du jetzt?“) – egal ob Funken oder Schweigen richtig ist. Was man zum
+  Antworten braucht, steht in der Lage.
 - Der `prompt` muss für sich allein verständlich sein (nicht „wie eben“) und darf die Antwort nicht verraten.
 - Würfeln, wo es geht (Rufzeichen, Plätze, Zahlen über `vars`), und eine Frage prüfen, nicht mehrere.
-- Prüfungsfragen zählen nicht für den Funk-Drill des Tages, nur für die Prüfung selbst.
+- Prüfungsfragen kommen in den Funk-Drill des Tages nur, wenn sie in einer Prüfung falsch beantwortet wurden; richtig
+  beantwortete bleiben für spätere Prüfungen unbekannt.
 
 Der Validator prüft: Die ID beginnt mit der ID einer Lektion, das Modul hat `exam`, die Frage steht in keiner Lektion und
-Einstufung, und der Pool reicht für die Sollgröße. Ein Test (`src/core/exam.test.ts`) prüft Auswahl und Fortschritt.
+Einstufung, und der Pool reicht für die Sollgröße. Tests prüfen Auswahl und Fortschritt (`src/core/exam.test.ts`) sowie
+Pflichtfragen und den Anteil produzierender Aufgaben für verschiedene Profile (`src/core/pruefungen.test.ts`).
 
 ## Ränge und Checkrides
 
@@ -1173,13 +1391,15 @@ erste Rang hat keinen Checkride, die XP steigen von Rang zu Rang.
 
 ## Funk-Drill des Tages
 
-Jede Übung (`::drill`) aus einer erledigten Lektion wird zur Wiederholungskarte, auch Übungen aus
-Modulen, die per Einstufung erledigt sind, und die Einstufungs-Übungen selbst. Die Antwort in der
-Lektion zählt als erste Wiederholung. Danach plant FSRS (Spaced Repetition), wann die Übung wieder
+Jede Übung (`::drill`) aus einer gespielten Lektion wird zur Wiederholungskarte, ebenso die Fragen einer bestandenen
+Einstufung und Prüfungsfragen, die in einer Modulprüfung falsch waren. Die Antwort in der Lektion bzw. im Test zählt als
+erste Wiederholung. Danach plant FSRS (Spaced Repetition), wann die Übung wieder
 drankommt: richtig = später, teilweise richtig = etwas früher, falsch = bald. Der Drill
 (`#/daily`) nimmt zuerst Fälliges, dann bis zu 8 neue Karten, höchstens 15 Übungen pro Sitzung. Neue Karten
-kommen zuerst aus gespielten Lektionen, dann reihum über die Module; Karten aus nie gespielten Lektionen (z. B. nach
-einer Einstufung) tragen den Hinweis „Lektion noch nicht gespielt“.
+kommen **nur aus gespielten Lektionen**, reihum über die Module: Abgerufen wird, was gelehrt wurde. Übungen aus
+Lektionen, die nur per Einstufung oder Prüfung erledigt sind, kommen erst, wenn man die Lektion spielt. Fällige Karten
+aus nie gespielten Lektionen (z. B. eine Einstufungsfrage) tragen den Hinweis „Lektion noch nicht gespielt“ und bieten
+vor dem Antworten die Erklärung der Übung zum Aufklappen an.
 Falsche Antworten kommen am Ende der Sitzung noch einmal. Jede richtige Antwort bringt 2 XP, jeder
 erledigte Tag verlängert die Serie (🔥).
 
@@ -1236,12 +1456,18 @@ Fortschritt nachgetragen.
   hidden: true                  # optional: geheim, bis erreicht
 ```
 
-Bedingungen: `lessons`, `module`, `placement: true`, `exams` (bestandene Modulprüfungen), `rank`, `xp`, `streak`, `dailyDays`,
+Bedingungen: `lessons`, `lesson` (diese Lektion selbst gespielt, z. B. `g1-checkride`), `module`, `placement: true`,
+`exams` (bestandene Modulprüfungen), `rank`, `xp`, `streak`, `dailyDays`,
 `matureCards` (Wiederholungsabstand ab 21 Tagen), `hangar`, `correctCalls`, `cleanCalls`
 (richtig und ohne überflüssiges Wort), `silences` (richtig geschwiegen), `tunes` (Funkgerät auf
 Anhieb richtig), `perfectScenarios`. Die Liste mit Erklärung steht oben in der Datei. Gezählt wird
 überall, wo getippt, geschwiegen oder eingestellt wird – in Übungen, Szenarien, Checkrides und im
 Funk-Drill. Neue Bedingungsarten brauchen eine Erweiterung der Engine.
+
+Ein Modul gilt auch per Einstufung oder Modulprüfung als erledigt. Abzeichen mit `module` nennen darum nur den Stoff
+des Moduls. Behauptet ein Text, dass man selbst etwas geflogen oder gefunkt hat („selbst angesagt …“), hängt er mit
+`lesson` am Checkride des Moduls. Der Validator prüft, dass die Lektion existiert; ein Test
+(`src/core/achievements.test.ts`) prüft die Texte der Modul-Abzeichen.
 
 ## Flugzeuge und Epochen (`pools/aircraft.yaml`)
 

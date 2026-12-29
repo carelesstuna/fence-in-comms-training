@@ -26,6 +26,3 @@ export function useSpeech(): SpeechContextValue {
   if (!v) throw new Error('useSpeech() außerhalb des SpeechProvider')
   return v
 }
-
-/** Läuft die App in Tauri? (`@tauri-apps/api` wird erst bei Bedarf geladen.) */
-export const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window

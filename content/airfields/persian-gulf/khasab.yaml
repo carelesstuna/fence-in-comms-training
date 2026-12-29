@@ -3,10 +3,20 @@ name: Khasab
 map: persian-gulf
 icao: OOKB
 runways: ["01/19"]
+# Platzhöhe laut DCS-Geländedaten der Karte Persian Gulf
+elevationFt: 77
 atc: { vhf: 124.35 }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 26.18018, lon: 56.24962, source: "DCS Mods/terrains/PersianGulf/map/towns.lua, Ort Khasab (kein Funkfeuer am Platz)" }
+# Rollwege laut den Schildern am Platz in DCS: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "01": [Bravo]
+  "19": [Alfa]
+taxiwaySource: "DCS-Karte Persian Gulf: Rollweg- und Halteschilder am Platz (Geländedaten der Karte)"
 verified: dcs-data
 notes:
-  - Anflug zwischen Bergen und Fjorden, kurze Piste (ca. 2.500 m).
+  - Anflug zwischen Bergen und Fjorden; Piste 2.790 m, je nach Richtung nur ca. 2.500 m nutzbar.
   - Nur etwa zwölf Abstellplätze.
-  - Platzhöhe offen – Khasab hat in den DCS-Funkfeuerdaten (Beacons.lua) keinen Eintrag, und DCS liefert für den Persischen Golf keine Platzkarten mit. Im F10-Fenster (ELEVATION) ablesen.
+  - Platzhöhe 77 ft aus den DCS-Geländedaten (in Beacons.lua hat Khasab keinen Eintrag); im F10-Fenster (ELEVATION) gegenprüfen.
   - "Funk laut DCS-Funkdaten (Mods/terrains/PersianGulf/radio.lua) nur auf VHF 124.35 – kein UHF. Ältere Kartenstände (pydcs-Tabelle) nannten UHF 250.0; im F10-Fenster (Airdrome Data) gegenprüfen."
+  - "Rollwege laut den Schildern in DCS: A und B führen vom Vorfeld westlich der Bahn zu zwei Rollhalten in der südlichen Bahnhälfte – A (der nördliche) Richtung 19, B (der südliche) Richtung 01. Eine Parallelrollbahn gibt es nicht; zur Schwelle rollt man auf der Bahn zurück (backtrack). Das echte AIP (AD 2 OOKB) nennt keine Rollwegnamen – A und B gibt es nur in DCS."

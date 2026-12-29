@@ -6,6 +6,13 @@ title: Splash, Knock it off, Bugout – Ergebnis und Ausstieg
 summary: Was nach dem Schuss gemeldet wird, welche Wörter nur im Training gelten, und wie ein Flight aus dem Gefecht wieder zusammenfindet.
 minutes: 13
 xp: 110
+goals:
+  - text: "Du meldest das Ergebnis eines Schusses, etwa mit „splash“ oder „trashed“."
+    steps: [e2-ergebnis-match, e2-ergebnis-call-splash, e2-ergebnis-call-trashed, e2-ergebnis-splash-or-timeout, e2-ergebnis-call-status, e2-ergebnis-vanished]
+  - text: "Du kennst die Wörter, die nur im Training gelten."
+    steps: [e2-ergebnis-kill, e2-ergebnis-call-kio-two, e2-ergebnis-call-kio, e2-ergebnis-kio-terminate]
+  - text: "Du holst den Flight mit „bugout“ aus dem Gefecht und wieder zusammen."
+    steps: [e2-ergebnis-out-match, e2-ergebnis-call-bingo, e2-ergebnis-call-bingo-lead, e2-ergebnis-call-bugout, e2-ergebnis-call-visual]
 sources:
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021), S. 17 (BINGO), S. 19 (BUGOUT), S. 30 (EXTEND), S. 40 (JOKER, KILL, KNOCK-IT-OFF), S. 54 (SEPARATE), S. 60 (SPLASH), S. 62 (STATUS), S. 66 (TERMINATE, TIMEOUT), S. 67 (TRASHED), S. 69 (VISUAL)"
     url: https://www.alssa.mil/MTTPs/Brevity/
@@ -126,7 +133,7 @@ Drei Wörter, drei Absichten – alle mit Richtung oder Kurs:
 
 Wann es so weit ist, sagt oft der Treibstoff. :term[JOKER] ist der gebriefte Stand, ab dem das Lösen beginnen soll – um das
 Gefecht zu beenden und den Rest der Mission noch zu schaffen. Bei :term[BINGO] reicht es nur noch für den Heimweg (Modul 4,
-Lektion 8). Im Gefecht meldest du beides **sofort und ungefragt**:
+Lektion 9). Im Gefecht meldest du beides **sofort und ungefragt**:
 
 ::call{id=e2-bingo-bugout}
 

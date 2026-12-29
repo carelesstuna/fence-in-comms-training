@@ -1,30 +1,45 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
+import { t } from '../core/i18n'
 import { useApp } from '../state/store'
-import { checkrideStatus, rankFor } from '../core/progress/progress'
+import { newerStoredState } from '../state/persisted'
+import { rankFor, rankNotice } from '../core/progress/progress'
 import { currentStreak } from '../core/progress/review'
 import { AchievementToasts } from './Achievements'
 import { content } from '../ui/run'
+import { rich } from '../ui/rich'
 import { useStepKeys } from '../ui/step-keys'
 
-export function RankBar({ compact = false }: { compact?: boolean }) {
+/** Rangname im Satz. */
+const rank = (s: string) => <span className="text-text">{s}</span>
+
+/**
+ * Dienstgrad und XP. `notice`: den Hinweis zum Checkride des nächsten Rangs zeigen – in Debriefings nur, wenn er durch
+ * den Durchgang neu ist oder sich geändert hat (`rankNoticeChanged`), auf dem Ausbildungsweg immer.
+ */
+export function RankBar({
+  compact = false,
+  notice: showNotice = true,
+}: {
+  compact?: boolean
+  notice?: boolean
+}) {
   const p = useApp((s) => s.progress)
   const xp = p.xp
   const { current, next, progress, checkrideDue } = rankFor(content, p)
   // „Jetzt fehlt nur noch der Checkride“ nur, wenn er wirklich offen ist – sonst sagen, was fehlt
-  const status = next && checkrideDue ? checkrideStatus(content, p, next.id) : null
-  const ready = status?.state === 'available'
+  const notice = showNotice ? rankNotice(content, p) : null
   if (compact) {
     const streak = currentStreak(p.daily, new Date())
     return (
       <div className="flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-xs whitespace-nowrap">
         {streak > 0 && (
-          <span className="text-amber-hud" title={`Funk-Drill: ${streak} ${streak === 1 ? 'Tag' : 'Tage'} in Folge`}>
+          <span className="text-amber-hud" title={t('app.rank.streak', streak)}>
             🔥 {streak}
           </span>
         )}
         <span className="font-semibold text-amber-hud">{current.name}</span>
-        <span className="font-mono text-muted">{xp} XP</span>
+        <span className="font-mono text-muted">{t('app.rank.xp', xp)}</span>
       </div>
     )
   }
@@ -32,48 +47,62 @@ export function RankBar({ compact = false }: { compact?: boolean }) {
     <div className="rounded-xl border border-line bg-panel p-4">
       <div className="flex items-baseline justify-between gap-2">
         <div>
-          <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">Dienstgrad</div>
+          <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+            {t('app.rank.heading')}
+          </div>
           <div className="text-xl font-semibold text-amber-hud">{current.name}</div>
         </div>
         <div className="text-right font-mono text-sm text-muted">
           <div>
-            {xp} XP{next && !checkrideDue && <span> / {next.xp}</span>}
+            {t('app.rank.xp', xp)}
+            {next && !checkrideDue && <span> / {next.xp}</span>}
           </div>
           {content.achievements.length > 0 && (
-            <Link to="/fortschritt#abzeichen" className="text-xs hover:text-amber-hud" title="Abzeichen ansehen">
-              🏅 {Object.keys(p.achievements ?? {}).filter((id) => content.achievements.some((a) => a.id === id)).length}/
-              {content.achievements.length}
+            <Link
+              to="/fortschritt#abzeichen"
+              className="text-xs hover:text-amber-hud"
+              title={t('app.rank.achievementsTitle')}
+            >
+              🏅{' '}
+              {
+                Object.keys(p.achievements ?? {}).filter((id) =>
+                  content.achievements.some((a) => a.id === id),
+                ).length
+              }
+              /{content.achievements.length}
             </Link>
           )}
         </div>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5">
-        <div className="h-full rounded-full bg-amber-hud transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+        <div
+          className="h-full rounded-full bg-amber-hud transition-all"
+          style={{ width: `${Math.round(progress * 100)}%` }}
+        />
       </div>
       <p className="mt-2 text-sm text-muted">
         {current.description}
         {next && !checkrideDue && (
+          <> {rich(t('app.rank.next', next.name, !!next.checkride), { rank })}</>
+        )}
+        {notice?.kind === 'ready' && (
           <>
             {' '}
-            Nächster Rang: <span className="text-text">{next.name}</span>
-            {next.checkride ? ' – mit Checkride' : ''}.
+            {rich(t('app.rank.ready', notice.rank.name), {
+              rank,
+              link: (s) => (
+                <Link
+                  to={`/checkride/${notice.rank.id}`}
+                  className="text-amber-hud underline-offset-2 hover:underline"
+                >
+                  {s}
+                </Link>
+              ),
+            })}
           </>
         )}
-        {next && checkrideDue && ready && (
-          <>
-            {' '}
-            Die XP für <span className="text-text">{next.name}</span> hast du – jetzt fehlt nur noch der{' '}
-            <Link to={`/checkride/${next.id}`} className="text-amber-hud underline-offset-2 hover:underline">
-              Checkride
-            </Link>
-            .
-          </>
-        )}
-        {next && checkrideDue && !ready && (
-          <>
-            {' '}
-            Die XP für <span className="text-text">{next.name}</span> hast du. Für den Checkride fehlt noch: {status?.missing.join(', ')}.
-          </>
+        {notice?.kind === 'missing' && (
+          <> {rich(t('app.rank.missing', notice.rank.name, notice.missing), { rank })}</>
         )}
       </p>
     </div>
@@ -94,39 +123,76 @@ export function Layout({ children }: { children: ReactNode }) {
   useStepKeys()
   const nav = ({ isActive }: { isActive: boolean }) =>
     `rounded-md px-2.5 py-1.5 text-sm transition ${isActive ? 'bg-phosphor/10 text-phosphor' : 'text-muted hover:text-text'}`
+  // Schmale Fenster (oder starker Zoom): Kopfzeile und Navigation brechen um statt quer zu scrollen; der Dienstgrad
+  // fällt unter 30rem weg (er steht auch auf dem Ausbildungsweg und unter Fortschritt).
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-line bg-ink/85 backdrop-blur">
-        <div className={`mx-auto flex ${CONTENT_WIDTH} items-center gap-3 px-4 py-2.5`}>
-          <Link to="/" className="flex items-center gap-2">
+        <div
+          className={`mx-auto flex ${CONTENT_WIDTH} flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5`}
+        >
+          <Link to="/" className="flex items-center gap-2" aria-label={t('app.nav.homeLabel')}>
             <img src="/icon.svg" alt="" className="h-7 w-7" />
-            <span className="hidden font-mono text-sm font-semibold tracking-[0.14em] whitespace-nowrap text-phosphor md:inline">FENCE IN COMMS TRAINING</span>
+            <span className="hidden font-mono text-sm font-semibold tracking-[0.14em] whitespace-nowrap text-phosphor md:inline">
+              {'FENCE IN COMMS TRAINING'}
+            </span>
           </Link>
-          <nav className="ml-2 flex gap-1">
+          <nav
+            className="flex min-w-0 flex-1 flex-wrap gap-1 sm:ml-2"
+            aria-label={t('app.nav.label')}
+          >
             <NavLink to="/" end className={nav}>
-              Ausbildung
+              {t('app.nav.training')}
             </NavLink>
             <NavLink to="/hangar" className={nav}>
-              Hangar
+              {t('app.nav.hangar')}
             </NavLink>
             <NavLink to="/glossary" className={nav}>
-              Glossar
+              {t('app.nav.glossary')}
             </NavLink>
             <NavLink to="/fortschritt" className={nav}>
-              Fortschritt
+              {t('app.nav.progress')}
             </NavLink>
-            <NavLink to="/einstellungen" className={nav} title="Einstellungen">
+            <NavLink to="/einstellungen" className={nav} title={t('app.nav.settings')}>
               <span aria-hidden="true">⚙</span>
-              <span className="sr-only sm:not-sr-only sm:ml-1">Einstellungen</span>
+              <span className="sr-only sm:not-sr-only sm:ml-1">{t('app.nav.settings')}</span>
             </NavLink>
           </nav>
-          <div className="ml-auto">
+          <div className="ml-auto hidden min-[30rem]:block">
             <RankBar compact />
           </div>
         </div>
       </header>
+      <NewerStateNote />
       <main className={`mx-auto ${CONTENT_WIDTH} px-4 py-6`}>{children}</main>
       <AchievementToasts />
+    </div>
+  )
+}
+
+/**
+ * Hinweis auf jeder Seite, solange ein Stand aus einer neueren Version nur gelesen wird: Sonst gingen Fortschritte
+ * unbemerkt verloren. Entscheiden lässt es sich unter Fortschritt → Fortschritt sichern.
+ */
+function NewerStateNote() {
+  // Ändert sich nur beim Einlesen, Zurücksetzen oder „weiterspeichern“; dabei rendert die App ohnehin neu
+  useApp((s) => s.progress)
+  const newer = newerStoredState()
+  if (!newer) return null
+  return (
+    <div className={`mx-auto ${CONTENT_WIDTH} px-4 pt-4`}>
+      <p
+        role="status"
+        className="rounded-lg border border-amber-hud/40 bg-amber-hud/5 px-3 py-2 text-sm"
+      >
+        {rich(t('app.newerState.note', newer.appVersion), {
+          link: (s) => (
+            <Link to="/fortschritt" className="text-phosphor underline">
+              {s}
+            </Link>
+          ),
+        })}
+      </p>
     </div>
   )
 }

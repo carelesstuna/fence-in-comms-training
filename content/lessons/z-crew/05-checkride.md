@@ -7,6 +7,11 @@ summary: Vom Intercom-Check bis zum AWACS – mal vorn, mal hinten. Funk und Int
 minutes: 14
 xp: 160
 layer: community
+goals:
+  - text: "Du hältst Funk und Intercom auseinander, vorn wie hinten."
+    steps: [z-crew-s1-vorn]
+  - text: "Du fliegst vom Intercom-Check bis zum AWACS mit klarer Aufteilung im Cockpit."
+    steps: [z-crew-s1-vorn]
 sources:
   - title: "Heatblur F-14 Manual (liegt DCS bei), S. 307–309 (ICS), S. 543–546 (Pre-Start), S. 749 (V/UHF 2 beim RIO)"
   - title: "Heatblur F-4E Manual (liegt DCS bei), S. 405–407 (Intercom, COMM CMD), S. 845 (Before Takeoff)"

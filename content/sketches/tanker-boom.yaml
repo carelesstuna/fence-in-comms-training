@@ -1,0 +1,25 @@
+# Positionen am Boom-Tanker von oben (::sketch{kind=tanker-boom}, Modul Z3): Beobachtung, Wartestellung, Kontakt, Reform.
+# Quellen: Korea-BEM 6.8–6.14, TO 1F-16CM/AM-1 BMS 37.12.13, BMS Training Manual 4D.2–4D.3.
+# Je Position: Name deutsch (de) und englisch (en, Beschriftung in der Skizze), Erklärung (text) und was dort gefunkt wird
+# (radio). Die Lage in der Skizze zeichnet der Code (src/components/BullseyeSketch.tsx); die ids müssen zu SKETCH_SPOTS
+# in src/core/content/schema.ts passen, die Reihenfolge hier ist die der Knöpfe.
+- id: observation
+  de: Beobachtung
+  en: observation
+  text: Links neben dem Tanker, knapp hinter seinem Flügel und mindestens eine Spannweite seitlich. Hier warten die Wingmen, bis sie dran sind.
+  radio: Der Lead schickt seine Wingmen hierher („cleared observation“, Wortlaut Praxis).
+- id: precontact
+  de: Pre-contact
+  en: pre-contact
+  text: Etwa 50 Fuß hinter und leicht unter dem Boom, ohne Annäherung. Hier stabilisierst du und wartest auf die Freigabe.
+  radio: "Boomer: „cleared pre-contact“. Du, wenn du stillstehst: Rufzeichen, „stabilized and ready“."
+- id: contact
+  de: Contact
+  en: contact
+  text: Unter dem Boom, ausgerichtet an der Linie am Tankerbauch. Der Boomer fliegt den Boom in deine Tanköffnung, die Lichter unter dem Tanker zeigen dir die Korrektur.
+  radio: "Boomer: „cleared contact“, „stabilize“, „contact“. Zum Schluss du: „disconnect now“."
+- id: reform
+  de: Reform
+  en: reform
+  text: Rechts neben dem Tanker. Wer fertig getankt hat, sammelt sich hier, bis alle durch sind.
+  radio: Meist kein Funk – wohin es danach geht, steht im Briefing.

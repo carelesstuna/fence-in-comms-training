@@ -1,6 +1,6 @@
-# Prüfungsfragen zu den Lektionen m3-l1 bis m3-l7 (Am Boden & Bodencrew) – Pool der Modulprüfung (S-15) des Moduls, in
+# Prüfungsfragen zu den Lektionen m3-l1 bis m3-l7 (Am Boden & Bodencrew) – Pool der Modulprüfung des Moduls, in
 # dem die Lektion heute steht (m3-l1 bis m3-l6: Modul 2, m3-l7: Modul 1). Am Ende zwei Fragen zu Modul 1, deren Stoff
-# früher in m3-l7 stand und heute in m1-l1 bzw. m1-l2 steht.
+# früher in m3-l7 stand und heute in m1-l1 bzw. g1-rollen steht.
 # Jede Frage trägt `exam: true`, steht in keiner Lektion und keiner Einstufung. Die Lektion ergibt sich aus der ID
 # (m3-l4-x-… gehört zu m3-l4). Weitere Prüfungsfragen stehen als `exam: true` in m3.yaml und m3-ohne-atc.yaml:
 #   m3-l1: m3-l1-atis-runway, m3-l1-why-letter, m3-l1-anatomy-instruction
@@ -11,8 +11,8 @@
 #   m3-l6: m3-l6-flight-level
 # Die Fragen zu Startintervall, Quittung im Flight und Squawk im Verband stehen als g4-boden-x-… in exam-m4.yaml.
 #   m3-l7: m3-l7-please-advise, m3-l7-order
-# Funkspruch produzieren (U2-01, getippt oder gebaut): m3-l1-x-build-initial, m3-l3-x-giving-way,
-# m3-l5-x-lineup-readback, m3-l5-x-takeoff-readback, m3-l6-x-fl-readback.
+# Funkspruch selbst tippen: m3-l1-x-call-startup, m3-l3-x-giving-way, m3-l6-x-fl-readback und die Pflichtfragen
+# (`<lektion>-pflicht-…`, in jeder Prüfung des Moduls) m3-l5-pflicht-line-up und m3-l5-pflicht-takeoff.
 
 # ------------------------------------------------------------ m3-l1 (Modul 2): ATIS
 - id: m3-l1-x-attention-all
@@ -27,29 +27,21 @@
   options:
     - Es gibt eine neue Ausgabe. Du übernimmst die neuen Werte, vor allem den Luftdruck.
     - Nichts – deine Ausgabe {atisOld} gilt weiter, bis du den Platz verlässt.
-    - Nichts, solange du am Boden stehst – die neue Ausgabe gilt erst für Piloten in der Luft.
-    - Du vergleichst die Buchstaben im Alphabet. Nur wenn {atisNew} hinter {atisOld} steht, ist deine Ausgabe veraltet.
+    - Nichts, solange du am Boden stehst – sie gilt erst in der Luft.
+    - Nur wenn {atisNew} im Alphabet hinter {atisOld} steht, ist deine veraltet.
   answer: 0
   explain: >-
     „information {atisNew} current“ heißt: Aktuell ist jetzt Ausgabe {atisNew}, deine Ausgabe {atisOld} ist veraltet. Du
     übernimmst die neuen Werte, besonders Bahn und Luftdruck. Wo der Buchstabe im Alphabet steht, spielt keine Rolle: Nach
     Zulu kommt wieder Alfa, verglichen wird nur auf gleich oder ungleich.
 
-- id: m3-l1-x-build-initial
-  type: build
+- id: m3-l1-x-call-startup
+  type: call
   exam: true
   call: m3-atis
   transmission: 1
   situation: Du stehst kalt auf dem Vorfeld und hast eben die ATIS gehört.
   prompt: Ruf Ground und bitte ums Anlassen.
-  distractors:
-    - "{airfield.name} Tower"
-    - request takeoff
-    - "information {atis} received"
-    - request taxi
-    - startup approved
-    - "{airfield.name} information {atis}"
-  pick: 3
   explain: >-
     Adressat Ground, dein Rufzeichen, der ATIS-Buchstabe und die Anfrage. Das Anlassen gehört zu Ground, nicht zum
     Tower – und vom Start bist du noch weit entfernt.
@@ -91,7 +83,7 @@
     - "Nein – es fehlt die Rollfreigabe von Ground. Das Zeichen heißt nur: Der Weg ist frei."
     - Ja – der Crew Chief ist für alles am Boden zuständig, auch für die Rollfreigabe.
     - Nein – du brauchst noch die Startfreigabe vom Tower.
-    - Ja – nach dem Abziehen des Kabels ist das Flugzeug ausdrücklich zum Rollen freigegeben.
+    - Ja – nach dem Abziehen des Kabels bist du zum Rollen freigegeben.
   answer: 0
   explain: >-
     Die Rollfreigabe gibt Ground, nicht der Crew Chief. Sein Zeichen sagt nur, dass der Weg aus der Parkposition frei ist.
@@ -122,7 +114,7 @@
     gilt für deine Hände?
   options:
     - Die Crew entwaffnet das Flugzeug (De-Arm). Solange sie arbeitet, hältst du die Hände sichtbar.
-    - Du entwaffnest das Flugzeug selbst und hältst die Hände frei, die Crew prüft nur Fahrwerk und Reifen.
+    - Du entwaffnest selbst, die Crew prüft nur Fahrwerk und Reifen.
     - Nichts – entwaffnet wird erst nach dem Abstellen, die Hände darfst du bis dahin frei bewegen.
     - Du meldest dem Tower „arming complete“ und rollst gleich zur Parkposition weiter.
   answer: 0
@@ -158,8 +150,8 @@
     Du stehst am Rollhalt von {af.name} und meldest dich beim Tower. Warum sagst du „ready for departure“ und nicht „ready
     for takeoff“?
   options:
-    - Das Wort „takeoff“ gehört nur in die Startfreigabe, damit nichts verwechselt wird.
-    - Weil „departure“ die Reservierung der Bahn schon einschließt.
+    - „takeoff“ fällt nur in der Startfreigabe – gegen Verwechslungen.
+    - Weil „departure“ zugleich die Abflugfreigabe von Departure anfordert.
     - Bei „ready for takeoff“ müsste der Tower sofort die Startfreigabe geben.
     - Es gibt keinen Unterschied, beides ist üblich und gleich gut.
   answer: 0
@@ -167,7 +159,7 @@
     Seit Teneriffa 1977 bleibt das Wort „takeoff“ der Startfreigabe vorbehalten („cleared for takeoff“). Bei der Meldung am
     Rollhalt sagst du deshalb „ready for departure“.
 
-- id: m3-l5-x-lineup-readback
+- id: m3-l5-pflicht-line-up
   type: call
   exam: true
   call: m3-ready-departure
@@ -178,7 +170,7 @@
     Bahn und Anweisung wörtlich, dann dein Rufzeichen. „line up and wait“ ist keine Startfreigabe, zurücklesen musst du es
     trotzdem: Wer auf eine Bahn rollt, liest die Bahn immer mit.
 
-- id: m3-l5-x-takeoff-readback
+- id: m3-l5-pflicht-takeoff
   type: call
   exam: true
   call: m3-takeoff-clearance
@@ -219,7 +211,7 @@
   prompt: >-
     Departure sagt: „{callsign|spoken}, squawk standby.“ Was tust du?
   options:
-    - Den Transponder auf STBY stellen. Er bleibt an, antwortet dem Radar aber nicht.
+    - Den Transponder auf STBY stellen – er antwortet dann nicht mehr.
     - Warten. „standby“ heißt, dass Departure sich gleich noch einmal meldet.
     - Den Transponder auf 7600 stellen, den Code für Funkausfall.
     - Die Ident-Taste drücken, damit dein Punkt auf dem Schirm aufleuchtet.
@@ -233,7 +225,7 @@
   type: choice
   exam: true
   prompt: >-
-    Du fliegst in den USA und steigst nach dem Start. Ab welcher Höhe über dem Meer stellst du den Standard-Luftdruck (29.92
+    Du fliegst in den USA und steigst nach dem Start. Ab welcher Höhe über dem Meer stellst du den Standard-Luftdruck (29,92
     inHg) ein und sprichst Flight Levels?
   options:
     - 18.000 ft
@@ -242,10 +234,11 @@
     - 5.000 ft
   answer: 0
   explain: >-
-    In den USA liegt die Übergangshöhe einheitlich bei 18.000 ft (14 CFR 91.121). Darunter stellst du den Luftdruck vom Platz
-    ein (Altimeter aus der ATIS) und sprichst Höhen in Fuß. In Europa ist die Übergangshöhe von Platz zu Platz verschieden.
+    In den USA liegt die Übergangshöhe einheitlich bei 18.000 ft (14 CFR 91.121). Darunter stellst du das altimeter
+    setting aus der ATIS ein (den QNH, auf Meereshöhe umgerechnet) und sprichst Höhen in Fuß. In Europa ist die
+    Übergangshöhe von Platz zu Platz verschieden.
 
-# ------------------------------------------------------------ Modul 1: Selbstansage (m1-l1) und Rollen (m1-l2), früher m3-l7
+# ------------------------------------------------------------ Modul 1: Selbstansage (m1-l1) und Rollen (g1-rollen), früher m3-l7
 - id: m1-l1-x-parts
   type: match
   exam: true
@@ -260,7 +253,7 @@
     So beschreibt das FAA AIM (4-1-9) die Selbstansage: Platzname und „Traffic“, Rufzeichen, Position und Absicht, Platzname
     noch einmal am Ende. Niemand antwortet, es ist eine Information und keine Frage.
 
-- id: m1-l2-x-cloze-taxi
+- id: g1-rollen-x-cloze-taxi
   type: cloze
   exam: true
   layer: community

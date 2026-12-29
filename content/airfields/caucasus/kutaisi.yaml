@@ -15,6 +15,13 @@ charts:
   - { sim: dcs, name: "Visual Operation Chart RWY 07/25 (VAD 05), Seite 1", path: "Mods/terrains/Caucasus/Kneeboard/05_VAD_UGKO_Kutaisi_Kopitnari_P1.png" }
   - { sim: dcs, name: "Visual Operation Chart RWY 07/25 (VAD 05), Seite 2", path: "Mods/terrains/Caucasus/Kneeboard/05_VAD_UGKO_Kutaisi_Kopitnari_P2.png" }
   - { sim: dcs, name: "Aerodrome Chart (GND 05)", path: "Mods/terrains/Caucasus/Kneeboard/05_GND_UGKO_Kutaisi_Kopitnari_18.png" }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 42.17844, lon: 42.47921, source: "DCS Mods/terrains/Caucasus/Beacons.lua, TACAN des Platzes (positionGeo)" }
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "25": [November, Delta]
+  "07": [November, Alfa]
+taxiwaySource: "DCS-Kneeboard Aerodrome Chart (GND 05) – Mods/terrains/Caucasus/Kneeboard/05_GND_UGKO_Kutaisi_Kopitnari_18.png"
 verified: dcs-data
 notes:
   - Typischer NATO-Hauptstützpunkt in Kaukasus-Missionen, großes Vorfeld.
@@ -22,3 +29,4 @@ notes:
   - TACAN, ILS und VOR (113.60, KT) laut DCS-Funkfeuerdaten (Mods/terrains/Caucasus/Beacons.lua) bestätigt.
   - Platzhöhe 148 ft (45 m), ILS auf RWY 07 und Tower 134.000 laut mitgelieferter Karte VAD 05; die Höhe der Funkfeuer in Beacons.lua (45 m) passt dazu.
   - "HF und tiefes VHF (Flugplatzfenster der F10-Karte) laut DCS-Funkdaten (radio.lua der Karte)."
+  - "Rollwege laut GND 05: vom Ramp North über N und A zum Bahnanfang 07, über N und D zum Bahnende 25. B und C führen zu Rollhalten in Bahnmitte, E vom Ramp East zum Bahnende 25."

@@ -10,13 +10,7 @@ import { scenarioSchema } from './content/schema'
 import { resolveDrill, resolveScenario } from './drills/resolve'
 import { createRng } from './random/rng'
 import { findPlaceholders } from './random/template'
-
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
-const files = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k.replace(/^\//, ''), v]))
+import { miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
 const run = (seed: string) => ({
@@ -83,8 +77,9 @@ describe('Rahmen, Lage und Auftrag', () => {
 
   it('der Validator meldet Doppelungen zum Rufzeichen, fehlende Lage, Ort, Funk und Auftrag', () => {
     const you = { speaker: '{callsign}', you: true, segments: [{ text: 'hello', role: 'info' }] }
+    // Kleiner Testinhalt (test-fixtures/mini-content.ts) mit zusätzlichen Dateien
     const test = {
-      ...files,
+      ...miniContentFiles(),
       'content/calls/zz-frame.yaml': stringify([{ id: 'zz-x', title: 'T', transmissions: [you] }]),
       'content/drills/zz-frame.yaml': stringify([
         {

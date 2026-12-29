@@ -7,8 +7,8 @@
  * auch keine Zahlen (außer der festen Ziffernreihe, wenn ausgeschriebene Ziffern gewünscht sind).
  *
  * Whisper verträgt etwa 224 Tokens Prompt. Ausgewählt wird nach Vorrang: Ziffern (falls gewünscht),
- * Stationen, Begriffe des Moduls, Standardwörter, Rufzeichen, Alphabet. Gruppen, in denen eine Auswahl einzelne
- * Möglichkeiten bevorzugen würde (Rufzeichen, Alphabet), kommen ganz oder gar nicht hinein.
+ * Stationen samt eigenem Rufzeichen-Wort, Begriffe des Moduls, Standardwörter, Rufzeichen, Alphabet. Gruppen, in denen
+ * eine Auswahl einzelne Möglichkeiten bevorzugen würde (Rufzeichen, Alphabet), kommen ganz oder gar nicht hinein.
  */
 import type { ContentIndex } from '../content/index'
 import type { Transmission, VarSpec } from '../content/schema'
@@ -30,6 +30,11 @@ export interface HintContext {
    * (`hintStations`).
    */
   stations?: readonly string[]
+  /**
+   * Eigenes Rufzeichen, wie es in der Rahmenleiste steht („Viper 1-1“; die Zahl fällt weg). Der Name verrät nichts,
+   * was nicht schon zu sehen ist – ohne ihn im Prompt schreibt Whisper gern „Piper“ für Viper.
+   */
+  callsign?: string
 }
 
 export interface HintOptions {
@@ -37,6 +42,13 @@ export interface HintOptions {
   /** Obergrenze in (geschätzten) Tokens. */
   maxTokens?: number
 }
+
+/**
+ * Obergrenze des Prompts in geschätzten Tokens. Whisper nimmt höchstens 224 und schneidet sonst den Anfang ab (die
+ * Stationen). Gemessen mit dem Tokenizer von Whisper an allen Prompts der Inhalte: echt/geschätzt 0,92–1,03, also
+ * höchstens rund 211 echte Tokens.
+ */
+export const PROMPT_BUDGET = 205
 
 /** Die feste Ziffernreihe im Prompt, wenn ausgeschriebene Ziffern gewünscht sind. */
 export const DIGIT_PHRASE = 'zero, one, two, three, four, five, six, seven, eight, niner'
@@ -47,8 +59,15 @@ const NUMBER_WORDS =
 export const hasNumber = (s: string): boolean => /\d/.test(s) || NUMBER_WORDS.test(s)
 
 /**
- * Grobe Schätzung der Whisper-Tokens (GPT-2-BPE): kurze, häufige Wörter sind ein Token,
- * lange oder seltene mehrere, jedes Satzzeichen eins. Lieber etwas zu hoch als zu niedrig.
+ * Die Rohzählung unten (vier Buchstaben je Token, jedes Satzzeichen eins) liegt an den Prompts der Inhalte 18–27 % zu
+ * hoch: Häufige Wörter wie „roger“ oder „runway“ sind samt Leerzeichen davor ein einziges Token. Gemessen mit dem
+ * Tokenizer von Whisper (base.en, derselbe GPT-2-BPE wie bei small.en).
+ */
+const TOKEN_FACTOR = 0.8
+
+/**
+ * Schätzung der Whisper-Tokens (GPT-2-BPE): je Wort ein Token pro angefangene vier Buchstaben, jedes Satzzeichen eins,
+ * das Ganze mal `TOKEN_FACTOR`. An den Prompts der Inhalte trifft das im Mittel (echt/geschätzt 0,92–1,03).
  */
 export function estimateTokens(text: string): number {
   let n = 0
@@ -58,7 +77,7 @@ export function estimateTokens(text: string): number {
     n += core ? Math.max(1, Math.ceil(core.length / 4)) : 0
     n += w.length - core.length
   }
-  return n
+  return Math.ceil(n * TOKEN_FACTOR)
 }
 
 // ---------------------------------------------------------------------------
@@ -81,7 +100,11 @@ function transmissionText(ts: readonly Transmission[]): string[] {
  * Glossarbegriffe („Platzrunde“) auf die geschriebene Form und landeten im Prompt.
  */
 function oneOfTexts(vars: Record<string, VarSpec> | undefined): string[] {
-  return Object.values(vars ?? {}).flatMap((spec) => ('oneOf' in spec ? spec.oneOf.map((item) => (typeof item === 'string' ? item : item.spoken)) : []))
+  return Object.values(vars ?? {}).flatMap((spec) =>
+    'oneOf' in spec
+      ? spec.oneOf.map((item) => (typeof item === 'string' ? item : item.spoken))
+      : [],
+  )
 }
 
 /** Welche Funksprüche und Szenarien gehören zu welchem Modul (über die Lektionen)? Mit Cache. */
@@ -96,7 +119,8 @@ function moduleMap(index: ContentIndex): ModuleMap {
         const call = (index.drills.get(step.drillId) as { call?: string } | undefined)?.call
         if (call && !exchange.has(call)) exchange.set(call, lesson.module)
       } else if (step.kind === 'scenario') {
-        for (const id of step.pick ?? [step.scenarioId]) if (!scenario.has(id)) scenario.set(id, lesson.module)
+        for (const id of step.pick ?? [step.scenarioId])
+          if (!scenario.has(id)) scenario.set(id, lesson.module)
       }
     }
   }
@@ -110,7 +134,11 @@ function moduleMap(index: ContentIndex): ModuleMap {
   for (const [id, m] of scenario) {
     const sc = index.scenarios.get(id)
     if (!sc) continue
-    const ts = sc.steps.flatMap((st) => [...st.hear, ...(st.you ? [st.you.transmission] : []), ...st.reply])
+    const ts = sc.steps.flatMap((st) => [
+      ...st.hear,
+      ...(st.you ? [st.you.transmission] : []),
+      ...st.reply,
+    ])
     add(m, [...transmissionText(ts), ...oneOfTexts(sc.vars)])
   }
   const texts = new Map([...parts].map(([m, list]) => [m, ` ${list.join(' \n ').toLowerCase()} `]))
@@ -120,9 +148,17 @@ function moduleMap(index: ContentIndex): ModuleMap {
 }
 
 /** Modul eines Funkspruchs oder Szenarios; undefined, wenn es in keiner Lektion vorkommt. */
-export function moduleOf(index: ContentIndex, ref: { exchangeId?: string; scenarioId?: string; drillId?: string }): string | undefined {
+export function moduleOf(
+  index: ContentIndex,
+  ref: { exchangeId?: string; scenarioId?: string; drillId?: string },
+): string | undefined {
   const m = moduleMap(index)
-  return (ref.exchangeId && m.exchange.get(ref.exchangeId)) || (ref.scenarioId && m.scenario.get(ref.scenarioId)) || (ref.drillId && drillModule(index, ref.drillId)) || undefined
+  return (
+    (ref.exchangeId && m.exchange.get(ref.exchangeId)) ||
+    (ref.scenarioId && m.scenario.get(ref.scenarioId)) ||
+    (ref.drillId && drillModule(index, ref.drillId)) ||
+    undefined
+  )
 }
 
 /**
@@ -133,16 +169,20 @@ function drillModule(index: ContentIndex, drillId: string): string | undefined {
   let prefix: { len: number; module: string } | undefined
   for (const lesson of index.lessons.values()) {
     if (lesson.steps.some((s) => s.kind === 'drill' && s.drillId === drillId)) return lesson.module
-    if (drillId.startsWith(`${lesson.id}-`) && lesson.id.length > (prefix?.len ?? 0)) prefix = { len: lesson.id.length, module: lesson.module }
+    if (drillId.startsWith(`${lesson.id}-`) && lesson.id.length > (prefix?.len ?? 0))
+      prefix = { len: lesson.id.length, module: lesson.module }
   }
   return prefix?.module
 }
 
-/** Stationsnamen ohne Zahlen: „Viper 1-1“ → „Viper“, „Batumi Ground“ bleibt. Doppelte fallen weg. */
+/**
+ * Stationsnamen ohne Zahlen und ohne Klammerzusatz: „Viper 1-1“ → „Viper“, „Darkstar (AWACS)“ → „Darkstar“, „Batumi
+ * Ground“ bleibt. Doppelte fallen weg.
+ */
 export function stationNames(speakers: readonly string[]): string[] {
   const out: string[] = []
   for (const s of speakers) {
-    const name = s
+    const name = promptTerm(s)
       .replace(/[\d-]+/g, ' ')
       .split(/\s+/)
       .filter((w) => w && !NUMBER_WORDS.test(w))
@@ -162,9 +202,12 @@ export function placeNames(index: ContentIndex, texts: readonly (string | undefi
   const text = ` ${texts.filter(Boolean).join(' \n ').toLowerCase()} `
   const out: string[] = []
   // Längere Namen zuerst, damit in „Senaki-Kolkhi“ nicht noch ein kürzerer Name einzeln dazukommt
-  const names = [...new Set(index.airfields.map((a) => a.name))].sort((a, b) => b.length - a.length || a.localeCompare(b))
+  const names = [...new Set(index.airfields.map((a) => a.name))].sort(
+    (a, b) => b.length - a.length || a.localeCompare(b),
+  )
   for (const name of names) {
-    if (occurrences(text, name) > 0 && !out.some((o) => occurrences(o.toLowerCase(), name) > 0)) out.push(name)
+    if (occurrences(text, name) > 0 && !out.some((o) => occurrences(o.toLowerCase(), name) > 0))
+      out.push(name)
   }
   return out
 }
@@ -189,7 +232,10 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Wie oft kommt der Begriff (als ganzes Wort) im Text vor? */
 function occurrences(text: string, term: string): number {
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(term.toLowerCase())}(?![\\p{L}\\p{N}])`, 'gu')
+  const re = new RegExp(
+    `(?<![\\p{L}\\p{N}])${escapeRe(term.toLowerCase())}(?![\\p{L}\\p{N}])`,
+    'gu',
+  )
   return text.match(re)?.length ?? 0
 }
 
@@ -247,20 +293,72 @@ function moduleTerms(index: ContentIndex, moduleId: string | undefined): string[
  * („Kunsan“ zu Gunsan) und die Rufzeichen-Namen aus den Pools.
  */
 export function knownNames(index: ContentIndex): string[] {
-  return [...new Set([...index.airfields.flatMap((a) => [a.name, ...a.aliases]), ...Object.values(index.callsigns).flat()])]
+  return [
+    ...new Set([
+      ...index.airfields.flatMap((a) => [a.name, ...a.aliases]),
+      ...Object.values(index.callsigns).flat(),
+    ]),
+  ]
 }
 
 function callsignNames(index: ContentIndex): string[] {
   return [...new Set(Object.values(index.callsigns).flat())].filter((n) => !hasNumber(n))
 }
 
+const SPOKEN_WORDS = new WeakMap<ContentIndex, Set<string>>()
+const wordsOf = (s: string) =>
+  s
+    .toLowerCase()
+    .split(/[^\p{L}']+/u)
+    .filter(Boolean)
+
 /**
- * Prompt und Vokabular für einen Funkspruch – nur aus Modul und Stationen, nie aus der Lösung.
+ * Alle Wörter, die im Funk vorkommen können: Funksprüche aller Austausche und Szenarien samt Varianten und Würfelwerten,
+ * Platz- und Rufzeichen-Namen, Alphabet und Glossar. Mit Cache.
  */
-export function buildHints(index: ContentIndex, ctx: HintContext = {}, opts: HintOptions = {}): RecognitionHints {
+function spokenWords(index: ContentIndex): Set<string> {
+  const hit = SPOKEN_WORDS.get(index)
+  if (hit) return hit
+  const words = new Set<string>()
+  const add = (texts: readonly string[]) =>
+    texts.forEach((t) => wordsOf(t).forEach((w) => words.add(w)))
+  for (const x of index.exchanges.values())
+    add([...transmissionText(x.transmissions), ...oneOfTexts(x.vars)])
+  for (const sc of index.scenarios.values()) {
+    const ts = sc.steps.flatMap((st) => [
+      ...st.hear,
+      ...(st.you ? [st.you.transmission] : []),
+      ...st.reply,
+    ])
+    add([...transmissionText(ts), ...oneOfTexts(sc.vars)])
+  }
+  add(index.airfields.flatMap((a) => [a.name, ...a.aliases]))
+  add(Object.values(index.callsigns).flat())
+  add(index.phonetic.letters.map((l) => l.word))
+  add(glossaryTerms(index))
+  SPOKEN_WORDS.set(index, words)
+  return words
+}
+
+/**
+ * Nur Stationen, deren Wörter im Funk vorkommen. Sprecher-Bezeichnungen der Oberfläche sind deutsch („Hinterer Sitz“,
+ * „zwei Stationen gleichzeitig“) – im Prompt zögen sie Whisper aus der englischen Erkennung.
+ */
+function onAir(index: ContentIndex, names: readonly string[]): string[] {
+  const spoken = spokenWords(index)
+  return names.filter((n) => wordsOf(n).every((w) => spoken.has(w)))
+}
+
+/**
+ * Prompt und Vokabular für einen Funkspruch – nur aus Modul, Stationen und eigenem Rufzeichen, nie aus der Lösung.
+ */
+export function buildHints(
+  index: ContentIndex,
+  ctx: HintContext = {},
+  opts: HintOptions = {},
+): RecognitionHints {
   const spellDigits = opts.spellDigits ?? false
-  // Etwas Abstand zu den 224 Tokens, weil die Schätzung bei seltenen Namen zu niedrig liegen kann
-  const budget = opts.maxTokens ?? 180
+  const budget = opts.maxTokens ?? PROMPT_BUDGET
   let used = 0
   const fits = (items: readonly string[]) => estimateTokens(items.join(', ')) + 2 <= budget - used
   const take = (items: readonly string[]): string[] => {
@@ -280,7 +378,10 @@ export function buildHints(index: ContentIndex, ctx: HintContext = {}, opts: Hin
 
   // Die Ziffernreihe zuerst: Ohne sie schreibt Whisper Ziffern, auch wenn sie unterdrückt werden
   const digits = spellDigits ? all([DIGIT_PHRASE]) : []
-  const stations = take(stationNames(ctx.stations ?? []))
+  // Das eigene Rufzeichen hinter den Stationen, wie im Funkspruch: „Darkstar, Viper …“. Es kommt aus dem Profil oder
+  // einem Pool und steht nicht unbedingt in den Texten – deshalb ohne die Prüfung auf Funkwörter.
+  const self = stationNames(ctx.callsign ? [ctx.callsign] : [])
+  const stations = take(stationNames([...onAir(index, stationNames(ctx.stations ?? [])), ...self]))
   const taken = new Set(stations.map((s) => s.toLowerCase()))
   const fresh = (list: string[]) => {
     const out = list.filter((t) => !taken.has(t.toLowerCase()))
@@ -288,7 +389,9 @@ export function buildHints(index: ContentIndex, ctx: HintContext = {}, opts: Hin
     return out
   }
   const terms = take(fresh(moduleTerms(index, ctx.moduleId)))
-  const core = new Set(index.prowords.filter((p) => p.layer === 'core').map((p) => promptTerm(p.word).toLowerCase()))
+  const core = new Set(
+    index.prowords.filter((p) => p.layer === 'core').map((p) => promptTerm(p.word).toLowerCase()),
+  )
   const prowords = take(fresh([...core].filter((w) => w && !hasNumber(w))))
   const callsigns = all(fresh(callsignNames(index)))
   const alphabet = all(index.phonetic.letters.map((l) => l.word))

@@ -3,10 +3,13 @@ import { buildGlossary, topicForEntry, type GlossaryEntry } from '../core/glossa
 import { content } from './run'
 
 // content fehlt nur, wenn die Inhalte Fehler haben – dann zeigt die App ohnehin die Fehlerliste
-export const glossary = content ? buildGlossary(content.brevity, content.prowords, content.basics) : []
+export const glossary = content
+  ? buildGlossary(content.brevity, content.prowords, content.basics)
+  : []
 
 /** Link auf den Eintrag in der Glossar-Seite. */
-export const glossaryLink = (e: GlossaryEntry) => `/glossary?q=${encodeURIComponent(e.word.toLowerCase())}`
+export const glossaryLink = (e: GlossaryEntry) =>
+  `/glossary?q=${encodeURIComponent(e.word.toLowerCase())}`
 
 /** Themenseite zu einem Eintrag („Ausführlich lesen“) – oder null, wenn es keine gibt. */
 export function topicOf(e: GlossaryEntry): { id: string; title: string; to: string } | null {

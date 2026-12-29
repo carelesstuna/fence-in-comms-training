@@ -7,13 +7,11 @@ title: Kaltstart in {af.name}
 summary: Intercom-Check mit dem Crew Chief, ATIS, Anlassfreigabe, Anlassen, Bremsklötze – bis zur Rollfreigabe.
 layer: community
 vars:
-  af: { pool: airfields }
+  af: { pool: airfields, require: [taxiways] }
   wx: { weather: true, airfield: af, sky: vmc }
   info: { letter: true }
   t: { number: time }
   cp: { commplan: true, airfield: af }
-  twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel] }
-  twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel], distinctFrom: [twA] }
 place: "{af.name}"
 sketch: { airfield: af, weather: wx }
 kneeboard:
@@ -93,9 +91,17 @@ steps:
         segments:
           - { text: "{af.name} Ground", role: addressee, alt: ["{af.alias} Ground"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info, optional: true, note: "Ground weiß dann gleich, für wie viele Flugzeuge du sprichst." }
+          - { text: "flight of {flightSize|spoken}", role: info, optional: true, note: "Ground weiß dann gleich, für wie viele Flugzeuge du sprichst.", alt: ["{flightSize|spoken} ship"] }
           - { text: "information {info}", role: info, critical: true, free: true, alt: ["with {info}", "with information {info}"] }
-          - { text: request startup, role: request, critical: true, alt: ["request start up"] }
+          - { text: request startup, role: request, critical: true, alt: ["request start up"], when: "!af.bms" }
+          # Falcon BMS kennt keine Anlassfreigabe: Der Lead ruft nach dem Anlassen Ground und bittet ums Rollen
+          # (Comms & Nav Book 4.38.2, Abschn. 1.3.3). An einem BMS-Platz zählt darum auch die Rollanfrage.
+          - text: request startup
+            role: request
+            critical: true
+            alt: ["request start up", "request taxi", "request taxi for departure"]
+            note: "In Falcon BMS gibt es keine Anlassfreigabe – dort meldet sich der Lead erst nach dem Anlassen bei Ground und bittet ums Rollen. An einem BMS-Platz zählt darum auch „request taxi“."
+            when: af.bms
     reply:
       - speaker: "{af.name} Ground"
         segments:
@@ -123,7 +129,7 @@ steps:
           - { text: "{callsign|spoken}", role: callsign, critical: true }
     explain: >-
       Den Höhenmesser liest du immer zurück (Modul 2, Lektion 8) – mit einem Zahlendreher stimmt später jede
-      Höhenangabe nicht. Die Freigabe selbst darfst du mitlesen, Pflicht ist der Wert.
+      Höhenangabe nicht. Die Freigabe selbst darfst du mitlesen, Pflicht sind das Wort für den Luftdruck („{wx.pressure.word}“) und der Wert.
 
   - stage: Anlassen
     pos: parking
@@ -181,7 +187,7 @@ steps:
     pos: parking
     freq: "Crew Chief · Intercom getrennt"
     situation: Das Kabel ist ab, der Crew Chief steht vor dem Flugzeug und salutiert.
-    task: Reagiere auf den Crew Chief.
+    task: Was tust du jetzt?
     silence: true
     explain: >-
       Nichts sagen – ihr seid nicht mehr verbunden. Ab jetzt läuft alles per Handzeichen. Du erwiderst den
@@ -199,14 +205,14 @@ steps:
         segments:
           - { text: "{af.name} Ground", role: addressee, alt: ["{af.alias} Ground"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info, optional: true }
-          - { text: request taxi, role: request, critical: true, alt: ["ready to taxi"] }
+          - { text: "flight of {flightSize|spoken}", role: info, optional: true, alt: ["{flightSize|spoken} ship"] }
+          - { text: request taxi, role: request, critical: true, alt: ["ready to taxi", "taxi"] }
     reply:
       - speaker: "{af.name} Ground"
         segments:
           - { text: "{callsign|spoken}", role: addressee }
           - { text: "runway {wx.runway|spoken}", role: value }
-          - { text: "taxi via {twA}, {twB}", role: instruction, note: "Die Rollfreigabe mit Weg: erst {twA}, dann {twB} (FAA JO 7110.65, 3-7-2)." }
+          - { text: "taxi via {af.taxi}", role: instruction, note: "Die Rollfreigabe mit Weg über {af.taxi} (FAA JO 7110.65, 3-7-2)." }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction, note: "Rollen bis vor die Bahn und dort halten. Wie es weitergeht, übst du im Szenario „Rollen und Abflug“." }
 
   - stage: Ground
@@ -220,11 +226,11 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
-          - { text: "via {twA}, {twB}", role: instruction, alt: ["taxi via {twA}, {twB}"] }
+          - { text: "via {af.taxi}", role: instruction, alt: ["taxi via {af.taxi}"] }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
     explain: >-
       „hold short“ liest du immer zurück, mit der Bahn – ein „hold short“ ohne Bahn reicht nicht. Den Rollweg
-      liest du mit, damit Ground einen Fehler sofort hört. Geschafft: vom kalten Cockpit bis zur Rollfreigabe.
-      Mit dem Crew Chief über Kabel-Intercom, mit Ground über Funk – und dazwischen Schweigen, sobald das
-      Kabel ab ist.
+      liest du mit, damit Ground einen Fehler sofort hört. Damit ist der Weg vom kalten Cockpit bis zur
+      Rollfreigabe durch: mit dem Crew Chief über Kabel-Intercom, mit Ground über Funk – und dazwischen
+      Schweigen, sobald das Kabel ab ist.

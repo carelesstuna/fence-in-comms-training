@@ -36,10 +36,10 @@
     Du fliegst einen Jet und bleibst in der Platzrunde von {af.name}. Der Platz liegt {af.elevation} hoch. Auf welcher
     Höhe fliegst du die Runde?
   options:
-    - "Mindestens 1.500 ft über dem Platz – auf dem Höhenmesser etwa {patJet} ft"
-    - "1.000 ft über dem Platz – wie die Propellerflugzeuge"
-    - "500 ft über dem Platz – je tiefer, desto besser sieht man die Piste"
-    - "Genau 1.500 ft auf dem Höhenmesser, ganz egal, wie hoch der Platz liegt"
+    - Mindestens 1.500 ft über dem Platz, also etwa {patJet} ft
+    - 1.000 ft über dem Platz – wie die Propellerflugzeuge
+    - 500 ft über dem Platz – je tiefer, desto besser sieht man die Piste
+    - Genau 1.500 ft auf dem Höhenmesser, ganz egal, wie hoch der Platz liegt
   answer: 0
   explain: >-
     Große und Turbinenflugzeuge fliegen die Runde mindestens 1.500 ft über dem Platz, Propellerflugzeuge auf 1.000 ft
@@ -64,7 +64,7 @@
     - Bis hinter das Pistenende geradeaus, auf Rundenhöhe dann geradeaus oder 45° nach links
     - Gleich nach dem Abheben 90° nach rechts, um möglichst schnell aus der Runde zu kommen
     - Über Querabflug und Gegenanflug noch einmal ganz herum, dann über dem Platz abfliegen
-    - Über dem Platz kreisen, bis du die Höhe für den Abflug erreicht hast, dann auf Kurs gehen
+    - Über dem Platz kreisen, bis du die Abflughöhe erreicht hast, dann auf Kurs gehen
   answer: 0
   explain: >-
     So beschreiben es das FAA AIM (4-3-3) und das Rundschreiben AC 90-66C: erst geradeaus hinter das Pistenende, dann –
@@ -90,7 +90,7 @@
   type: call
   call: g1-traffic-inbound
   situation: >-
-    Kein Tower besetzt. Du kommst von außen zurück: etwa **10 NM {dir}** vom Platz, auf **{alt} ft**, im Sinkflug. Du
+    Kein Tower besetzt. Du kommst von außen zurück: etwa **10 NM {dir.lich}** vom Platz, auf **{alt} ft**, im Sinkflug. Du
     willst landen.
   prompt: Sag dich auf der Platzfrequenz an.
   hint: Platz Traffic – Rufzeichen – wo – Höhe – (sinkend) – was du vorhast – Platzname
@@ -102,7 +102,7 @@
   type: choice
   prompt: Wie fliegst du ohne Tower in die Platzrunde ein?
   options:
-    - Auf Rundenhöhe unter 45° in den Gegenanflug, etwa querab der Pistenmitte
+    - Auf Rundenhöhe unter 45° in den Gegenanflug, querab der Pistenmitte
     - Im Sinkflug direkt in den Queranflug – das spart Zeit und Treibstoff
     - Von oben über der Piste in Kreisen herunter, bis Rundenhöhe erreicht ist
     - Gerade von hinten in den Endanflug – wer so kommt, hat immer Vorrang
@@ -172,21 +172,21 @@
     Du bist im Gegenanflug und hast „touch-and-go“ angesagt. {oth} {othNum}-1 fragt: „{callsign|spoken}, {oth}
     {othNum|spoken} one, confirm full stop?“ Was antwortest du?
   options:
-    - "negative, touch-and-go, {callsign|spoken}"
-    - "roger, touch-and-go, {callsign|spoken}"
-    - "affirm, touch-and-go, {callsign|spoken}"
-    - "wilco, full stop, {callsign|spoken}"
+    - negative, touch-and-go, {callsign|spoken}
+    - roger, touch-and-go, {callsign|spoken}
+    - affirmative, touch-and-go, {callsign|spoken}
+    - wilco, full stop, {callsign|spoken}
   answer: 0
   explain: >-
     Die Frage ist falsch, also „negative“ – und gleich danach das Richtige. „roger“ hieße nur „verstanden“ und
-    beantwortet die Frage nicht. „affirm“ hieße „ja, full stop“ und widerspräche dem touch-and-go dahinter. „wilco“ ist
-    eine Zusage, eine Anweisung auszuführen – er hat dich aber nur gefragt.
+    beantwortet die Frage nicht. „affirmative“ (ICAO: „affirm“) hieße „ja, full stop“ und widerspräche dem touch-and-go
+    dahinter. „wilco“ ist eine Zusage, eine Anweisung auszuführen – er hat dich aber nur gefragt.
 
 - id: g1-einflug-build-correction
   type: build
   call: g1-correction-altitude
   situation: >-
-    Kein Tower besetzt. Du bist etwa 10 NM {dir} vom Platz auf **{a2} ft** und sagst dich an. Dabei sagst du aus
+    Kein Tower besetzt. Du bist etwa 10 NM {dir.lich} vom Platz auf **{a2} ft** und sagst dich an. Dabei sagst du aus
     Versehen „{a1|spoken}“.
   prompt: Korrigiere dich im selben Funkspruch.
   distractors: [sorry, disregard, I say again, negative, "{af.name} Tower", request landing]
@@ -207,7 +207,7 @@
     - "{callsign|spoken}, standby"
     - "{callsign|spoken}, negative"
     - "{callsign|spoken}, roger"
-    - Nichts – er merkt schon, dass du beschäftigt bist.
+    - Nichts – er merkt es schon.
   answer: 0
   explain: >-
     „standby“ heißt: Moment, ich melde mich gleich. Es ist weder ja noch nein – und du schuldest danach eine Antwort.

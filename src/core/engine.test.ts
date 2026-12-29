@@ -5,18 +5,30 @@ import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
 import { createRng } from './random/rng'
 import { resolveVars } from './random/vars'
-import { aspectAngle, aspectOf, bearingDeg, buildPicture, distNm, groupCount, inAspectGap, pictureValue } from './random/geo'
+import {
+  aspectAngle,
+  aspectOf,
+  bearingDeg,
+  buildPicture,
+  distNm,
+  groupCount,
+  inAspectGap,
+  pictureValue,
+} from './random/geo'
 import { PICTURE_LABELS, type PictureLabel } from './content/schema'
 import { spokenContactAltitude, spokenWholeNumber } from './phraseology/spoken'
 import { scoreCall, toItems, type ScoreSegment } from './scoring/score'
 import { resolveDrill, resolveExchange, resolveScenario } from './drills/resolve'
 import { findPlaceholders } from './random/template'
 import { buildContentIndex } from './content/index'
-
-const rawFiles = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+import { miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
-const env = (seed: string) => ({ rng: createRng(seed), content: index, self: { name: 'Uzi', flight: 2, position: 1 } })
+const env = (seed: string) => ({
+  rng: createRng(seed),
+  content: index,
+  self: { name: 'Uzi', flight: 2, position: 1 },
+})
 
 describe('Lagegeometrie', () => {
   it('Peilungen und Entfernungen', () => {
@@ -30,7 +42,15 @@ describe('Lagegeometrie', () => {
 
   it('Aspekt: hot, flank, beam, drag – mit Haupt- oder Nebenhimmelsrichtung, hot ohne', () => {
     const own = { x: 0, y: 0 }
-    const g = (heading: number) => ({ name: 'g', x: 0, y: 30, heading, altFt: 20000, size: 2, id: 'hostile' as const })
+    const g = (heading: number) => ({
+      name: 'g',
+      x: 0,
+      y: 30,
+      heading,
+      altFt: 20000,
+      size: 2,
+      id: 'hostile' as const,
+    })
     expect(aspectOf(g(180), own)).toBe('hot')
     expect(aspectOf(g(200), own)).toBe('hot')
     expect(aspectOf(g(225), own)).toBe('flank southwest')
@@ -52,7 +72,8 @@ describe('Lagegeometrie', () => {
       for (let i = 0; i < 30; i++) {
         const p = buildPicture(createRng(`${label}${i}`), { label })
         expect(p.groups).toHaveLength(groupCount(label))
-        for (const g of [...p.groups, p.own]) expect(distNm({ x: 0, y: 0 }, g)).toBeLessThanOrEqual(80)
+        for (const g of [...p.groups, p.own])
+          expect(distNm({ x: 0, y: 0 }, g)).toBeLessThanOrEqual(80)
         // Kein Aspektwinkel in einer Lücke zwischen zwei Klassen
         for (const g of p.groups) expect(inAspectGap(aspectAngle(g, p.own))).toBe(false)
         const dists = p.groups.map((g) => distNm(p.own, g))
@@ -83,12 +104,18 @@ describe('Lagegeometrie', () => {
     expect(label('wall').fields!.label.text).toMatch(/^three groups wall \d+ wide$/)
     expect(label('ladder').fields!.label.text).toMatch(/^three groups ladder \d+ deep$/)
     expect(label('vic').fields!.label.text).toMatch(/^three groups vic \d+ deep, \d+ wide$/)
-    expect(label('champagne').fields!.label.text).toMatch(/^three groups champagne \d+ wide, \d+ deep$/)
-    expect(label('vic').fields!.label.spoken).toMatch(/^three groups vic [a-z-]+ deep, [a-z-]+ wide$/)
+    expect(label('champagne').fields!.label.text).toMatch(
+      /^three groups champagne \d+ wide, \d+ deep$/,
+    )
+    expect(label('vic').fields!.label.spoken).toMatch(
+      /^three groups vic [a-z-]+ deep, [a-z-]+ wide$/,
+    )
 
     const range = label('range').fields!
     // Track je Gruppe nur, wenn die Gruppen verschiedene Richtungen haben (ATP 3-52.4 IV-13.d, Tests in random/geo.test.ts)
-    expect(range.g1.text).toMatch(/^lead group bullseye \d{3}\/\d+, \d+ thousand, (track [a-z]+, )?hostile/)
+    expect(range.g1.text).toMatch(
+      /^lead group bullseye \d{3}\/\d+, \d+ thousand, (track [a-z]+, )?hostile/,
+    )
     expect(range.g2.text).toMatch(/^trail group \d+ thousand, (track [a-z]+, )?hostile/)
     expect(range.g2.fields!.bulls.text).toMatch(/^\d{3}\/\d+$/) // Felder bleiben verfügbar
     const champagne = label('champagne').fields!
@@ -103,7 +130,10 @@ describe('Lagegeometrie', () => {
   })
 
   it('Picture als Core Information: Gesamtzahl, jede Gruppe „group bullseye …“', () => {
-    const v = resolveVars({ pic: { geo: true, groups: 2, id: 'hostile', labelled: false } }, env('core'))
+    const v = resolveVars(
+      { pic: { geo: true, groups: 2, id: 'hostile', labelled: false } },
+      env('core'),
+    )
     const p = v.pic.fields!
     expect(p.label.text).toBe('two groups')
     expect(p.labelKind.text).toBe('core')
@@ -164,7 +194,10 @@ describe('derive', () => {
   })
 
   it('Kurs bricht bei 360 um', () => {
-    const v = resolveVars({ h: { number: 'heading', range: [350, 350] }, h2: { derive: 'offset', from: 'h', add: 30 } }, env('wrap'))
+    const v = resolveVars(
+      { h: { number: 'heading', range: [350, 350] }, h2: { derive: 'offset', from: 'h', add: 30 } },
+      env('wrap'),
+    )
     expect(v.h2.text).toBe('020')
   })
 
@@ -215,7 +248,11 @@ describe('derive', () => {
   })
 })
 
-const seg = (text: string, role = 'info', extra: Partial<ScoreSegment> = {}): ScoreSegment => ({ text, role, ...extra })
+const seg = (text: string, role = 'info', extra: Partial<ScoreSegment> = {}): ScoreSegment => ({
+  text,
+  role,
+  ...extra,
+})
 
 describe('Bewertung getippter Funksprüche', () => {
   const radioCheck = [
@@ -248,16 +285,30 @@ describe('Bewertung getippter Funksprüche', () => {
   })
 
   it('Zahlentoleranz bei BRAA', () => {
-    const braa = [seg('BRAA', 'brevity'), seg('two seven zero', 'value', { tolerance: 3 }), seg('twenty five', 'value', { tolerance: 2 })]
+    const braa = [
+      seg('BRAA', 'brevity'),
+      seg('two seven zero', 'value', { tolerance: 3 }),
+      seg('twenty five', 'value', { tolerance: 2 }),
+    ]
     expect(scoreCall('BRAA 272, 26', braa).correct).toBe(true)
     expect(scoreCall('BRAA two seven zero, two five', braa).correct).toBe(true)
     expect(scoreCall('BRAA 280, 25', braa).correct).toBe(false)
     // 359 vs 001 liegen nah beieinander
-    expect(scoreCall('BRAA 001, 25', [seg('BRAA'), seg('three five niner', 'value', { tolerance: 3 }), seg('25', 'value')]).correct).toBe(true)
+    expect(
+      scoreCall('BRAA 001, 25', [
+        seg('BRAA'),
+        seg('three five niner', 'value', { tolerance: 3 }),
+        seg('25', 'value'),
+      ]).correct,
+    ).toBe(true)
   })
 
   it('Kontakthöhe: ganzes Zahlwort, ziffernweise und als Zahl sind gleich', () => {
-    const declare = [seg('declare', 'brevity'), seg('bullseye zero four five, sixty', 'position', { tolerance: 3 }), seg('twenty-five thousand', 'value', { tolerance: 2 })]
+    const declare = [
+      seg('declare', 'brevity'),
+      seg('bullseye zero four five, sixty', 'position', { tolerance: 3 }),
+      seg('twenty-five thousand', 'value', { tolerance: 2 }),
+    ]
     expect(scoreCall('declare bullseye 045/60, twenty-five thousand', declare).correct).toBe(true)
     expect(scoreCall('declare bullseye 045/60, two five thousand', declare).correct).toBe(true)
     expect(scoreCall('declare bullseye 045/60, 25 thousand', declare).correct).toBe(true)
@@ -272,13 +323,25 @@ describe('Bewertung getippter Funksprüche', () => {
     ]) {
       const segs = [seg('declare', 'brevity'), seg(spoken, 'value')]
       expect(scoreCall(`declare ${typed}`, segs).correct, `${typed} = ${spoken}`).toBe(true)
-      expect(scoreCall(`declare ${spoken}`, [seg('declare', 'brevity'), seg(typed, 'value')]).correct, `${spoken} = ${typed}`).toBe(true)
+      expect(
+        scoreCall(`declare ${spoken}`, [seg('declare', 'brevity'), seg(typed, 'value')]).correct,
+        `${spoken} = ${typed}`,
+      ).toBe(true)
     }
-    expect(scoreCall('declare fifteen thousand', [seg('declare', 'brevity'), seg('one six thousand', 'value')]).correct).toBe(false)
+    expect(
+      scoreCall('declare fifteen thousand', [
+        seg('declare', 'brevity'),
+        seg('one six thousand', 'value'),
+      ]).correct,
+    ).toBe(false)
   })
 
   it('blind mit Hunderterstelle oder angels', () => {
-    const blind = [seg('Colt one two', 'callsign'), seg('blind', 'brevity'), seg('one six point niner', 'value', { alt: ['angels one seven'] })]
+    const blind = [
+      seg('Colt one two', 'callsign'),
+      seg('blind', 'brevity'),
+      seg('one six point niner', 'value', { alt: ['angels one seven'] }),
+    ]
     expect(scoreCall('Colt 1-2, blind, 16.9', blind).correct).toBe(true)
     expect(scoreCall('Colt one two blind one six point nine', blind).correct).toBe(true)
     expect(scoreCall('Colt 1-2, blind, angels 17', blind).correct).toBe(true)
@@ -286,23 +349,42 @@ describe('Bewertung getippter Funksprüche', () => {
   })
 
   it('Alternativen und freie Segmente', () => {
-    const reply = [seg('Viper one one', 'addressee'), seg('loud and clear', 'info', { alt: ['five by five'] })]
+    const reply = [
+      seg('Viper one one', 'addressee'),
+      seg('loud and clear', 'info', { alt: ['five by five'] }),
+    ]
     expect(scoreCall('Viper 1-1, five by five', reply).correct).toBe(true)
-    const free = [seg('Darkstar', 'addressee'), seg('Viper one one', 'callsign'), seg('as fragged', 'info', { free: true }), seg('angels two five', 'value')]
+    const free = [
+      seg('Darkstar', 'addressee'),
+      seg('Viper one one', 'callsign'),
+      seg('as fragged', 'info', { free: true }),
+      seg('angels two five', 'value'),
+    ]
     expect(scoreCall('Darkstar, Viper 1-1, angels 25, as fragged', free).correct).toBe(true)
   })
 
   it('Kommas trennen Zahlengruppen', () => {
-    expect(toItems('Viper 1-1, 260.0').filter((i) => i.kind === 'num').map((i) => (i.kind === 'num' ? i.n : 0))).toEqual([11, 260])
+    expect(
+      toItems('Viper 1-1, 260.0')
+        .filter((i) => i.kind === 'num')
+        .map((i) => (i.kind === 'num' ? i.n : 0)),
+    ).toEqual([11, 260])
   })
 })
 
 describe('Perspektive, call, plot und Szenarien', () => {
-  const run = (seed: string, size = 4) => ({ rng: createRng(seed), content: index, self: { name: 'Colt', flight: 3, position: 1, size } })
+  const run = (seed: string, size = 4) => ({
+    rng: createRng(seed),
+    content: index,
+    self: { name: 'Colt', flight: 3, position: 1, size },
+  })
 
   it('Perspektive macht die gewählte Station zu „du“ und passt die Position an', () => {
     for (let i = 0; i < 40; i++) {
-      const d = resolveDrill(index.drills.get('beispiel-checkin-tippen')!, run(`p${i}`, i % 2 ? 2 : 4))
+      const d = resolveDrill(
+        index.drills.get('beispiel-checkin-tippen')!,
+        run(`p${i}`, i % 2 ? 2 : 4),
+      )
       if (d.kind !== 'call') throw new Error('falscher Typ')
       const you = d.exchange.transmissions[d.transmission!]
       expect(you.you).toBe(true)
@@ -328,7 +410,11 @@ describe('Perspektive, call, plot und Szenarien', () => {
   })
 
   it('Lagebild-Übungen liefern eine Lage mit der gefragten Gruppe', () => {
-    for (const id of ['beispiel-lagebild-setzen', 'beispiel-lagebild-bullseye', 'beispiel-lagebild-braa']) {
+    for (const id of [
+      'beispiel-lagebild-setzen',
+      'beispiel-lagebild-bullseye',
+      'beispiel-lagebild-braa',
+    ]) {
       const d = resolveDrill(index.drills.get(id)!, run(id))
       if (d.kind !== 'plot') throw new Error('falscher Typ')
       expect(d.picture.groups[d.group]).toBeDefined()
@@ -341,14 +427,28 @@ describe('Perspektive, call, plot und Szenarien', () => {
         const r = resolveScenario(sc, run(`${sc.id}${i}`))
         const texts = [r.title, r.summary]
         for (const st of r.steps) {
-          texts.push(st.stage, st.situation ?? '', st.task ?? '', st.place ?? '', st.freq ?? '', st.explain ?? '', ...st.hear.flatMap((t) => t.segments.map((s) => s.text)))
-          if (st.you) texts.push(...st.you.transmission.segments.map((s) => s.text), ...st.you.options, ...st.you.tiles.map((t) => t.text))
+          texts.push(
+            st.stage,
+            st.situation ?? '',
+            st.task ?? '',
+            st.place ?? '',
+            st.freq ?? '',
+            st.explain ?? '',
+            ...st.hear.flatMap((t) => t.segments.map((s) => s.text)),
+          )
+          if (st.you)
+            texts.push(
+              ...st.you.transmission.segments.map((s) => s.text),
+              ...st.you.options,
+              ...st.you.tiles.map((t) => t.text),
+            )
         }
         for (const t of texts) expect(findPlaceholders(t), `${sc.id}: ${t}`).toEqual([])
         if (r.sketch) {
           expect(r.sketch.airfield.runways.join('/')).toContain(r.sketch.runway!)
         }
-        for (const st of r.steps) if (st.you?.mode === 'choice') expect(st.you.options[st.you.correct]).toBeDefined()
+        for (const st of r.steps)
+          if (st.you?.mode === 'choice') expect(st.you.options[st.you.correct]).toBeDefined()
       }
     }
   })
@@ -361,11 +461,17 @@ describe('Perspektive, call, plot und Szenarien', () => {
   })
 
   it('::scenario in Lektionen wird erkannt und geprüft', () => {
-    const files = { ...rawFiles }
-    files['content/lessons/zz/zz.md'] = '---\nid: zz-l1\nmodule: m1\norder: 9\ntitle: T\nsummary: S\nminutes: 1\nxp: 1\n---\n\n::scenario{id=beispiel-abflug}\n\n---\n\n::scenario{id=gibt-es-nicht}\n'
+    // Kleiner Testinhalt (test-fixtures/mini-content.ts) mit einer zusätzlichen Datei
+    const files = miniContentFiles()
+    files['content/lessons/zz/zz.md'] =
+      '---\nid: zz-l1\nmodule: ziel\norder: 9\ntitle: T\nsummary: S\nminutes: 1\nxp: 1\n---\n\n::scenario{id=platz-s1}\n\n---\n\n::scenario{id=gibt-es-nicht}\n'
     const r = buildContentIndex(files)
     const msgs = r.errors.map((e) => e.message).join('\n')
     expect(msgs).toContain('Szenario "gibt-es-nicht" existiert nicht')
-    expect(r.index!.lessons.get('zz-l1')!.steps[0]).toEqual({ kind: 'scenario', scenarioId: 'beispiel-abflug' })
+    expect(msgs).not.toContain('"platz-s1"')
+    expect(r.index!.lessons.get('zz-l1')!.steps[0]).toEqual({
+      kind: 'scenario',
+      scenarioId: 'platz-s1',
+    })
   })
 })

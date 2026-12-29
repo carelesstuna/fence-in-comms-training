@@ -24,7 +24,10 @@ export type WorkerResponse =
   | { type: 'result'; id: number; text: string; ms: number }
   | { type: 'error'; id?: number; message: string; missingModel?: boolean }
 
-type Asr = (audio: Float32Array, options?: Record<string, unknown>) => Promise<{ text: string } | { text: string }[]>
+type Asr = (
+  audio: Float32Array,
+  options?: Record<string, unknown>,
+) => Promise<{ text: string } | { text: string }[]>
 
 let asr: Asr | null = null
 let model = ''
@@ -37,7 +40,8 @@ async function load(id: string, device: TransformersDevice): Promise<void> {
       device: d,
       dtype: dtypeFor(id, d) as never,
       progress_callback: (p: { status: string; progress?: number }) => {
-        if (p.status === 'progress_total' && typeof p.progress === 'number') post({ type: 'progress', fraction: p.progress / 100 })
+        if (p.status === 'progress_total' && typeof p.progress === 'number')
+          post({ type: 'progress', fraction: p.progress / 100 })
       },
     }) as unknown as Promise<Asr>
   let used = device
@@ -59,18 +63,29 @@ self.onmessage = (e: MessageEvent<WorkerRequest>) => {
     if (asr && model === msg.model) return post({ type: 'loaded', device: msg.device })
     load(msg.model, msg.device).catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err)
-      post({ type: 'error', message, missingModel: /local|not found|404|could not locate|fetch/i.test(message) })
+      post({
+        type: 'error',
+        message,
+        missingModel: /local|not found|404|could not locate|fetch/i.test(message),
+      })
     })
     return
   }
   if (msg.type === 'transcribe') {
-    if (!asr) return post({ type: 'error', id: msg.id, message: 'Das Modell ist noch nicht geladen.' })
+    if (!asr)
+      return post({ type: 'error', id: msg.id, message: 'Das Modell ist noch nicht geladen.' })
     const t0 = performance.now()
     asr(msg.pcm, generateOptions(model))
       .then((out) => {
         const text = Array.isArray(out) ? out.map((o) => o.text).join(' ') : out.text
         post({ type: 'result', id: msg.id, text, ms: performance.now() - t0 })
       })
-      .catch((err: unknown) => post({ type: 'error', id: msg.id, message: err instanceof Error ? err.message : String(err) }))
+      .catch((err: unknown) =>
+        post({
+          type: 'error',
+          id: msg.id,
+          message: err instanceof Error ? err.message : String(err),
+        }),
+      )
   }
 }

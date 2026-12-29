@@ -7,6 +7,13 @@ summary: Kurz sprechen, dem Funk den Vortritt lassen, „standby“ im Cockpit, 
 minutes: 11
 xp: 100
 layer: community
+goals:
+  - text: "Du kennst die Stellungen am Intercom und merkst, wenn das Bordgespräch auf dem Funk landet."
+    steps: [z-crew-disziplin-match-mic, z-crew-disziplin-hotmic-srs, z-crew-disziplin-hot-cause, z-crew-disziplin-f14-feet]
+  - text: "Du sprichst kurz und lässt dem Funk den Vortritt."
+    steps: [z-crew-disziplin-concise, z-crew-disziplin-call-standby, z-crew-disziplin-order]
+  - text: "Du schweigst, wenn der andere sendet."
+    steps: [z-crew-disziplin-silent]
 sources:
   - title: "Heatblur F-14 Manual (liegt DCS bei), S. 307–309 – ICS: HOT MIC, COLD MIC, RADIO OVERRIDE, Fußtasten des RIO"
   - title: "Heatblur F-4E Manual (liegt DCS bei), S. 112 und 403–405 – Intercom-Taste dämpft den übrigen Ton wie RADIO OVERRIDE"
@@ -23,7 +30,7 @@ sources:
 ## Hot Mic: Alles, was du sagst
 
 Die drei Stellungen am Intercom – :term[Hot Mic], :term[Cold Mic] und :term[Radio Override] – kennst du aus Modul 4,
-Lektion 3. Für die Disziplin an Bord zählt vor allem eine Frage:
+Lektion 4. Für die Disziplin an Bord zählt vor allem eine Frage:
 **Hört der andere mich gerade, ohne dass ich drücke?**
 
 | Stellung | Im Cockpit | Was das für dich heißt |
@@ -109,7 +116,7 @@ dem Intercom, solange hinten sendet. Wer dazwischenredet, lenkt den ab, der gera
 ::call{id=z-crew-one-answer}
 
 Warum nicht beide antworten? Weil in F-14 und F-4E beide senden können. Drücken beide gleichzeitig, überlagern sich die
-Sendungen, und der AWACS hört nur Pfeifen (Modul 2, Lektion 12). Die Absprache aus Lektion 1 ist deshalb keine Höflichkeit,
+Sendungen, und der AWACS hört nur Pfeifen (Modul 2, Lektion 13). Die Absprache aus Lektion 1 ist deshalb keine Höflichkeit,
 sondern Technik.
 
 ---

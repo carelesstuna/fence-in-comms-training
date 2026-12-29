@@ -16,7 +16,12 @@ import {
   skipsLessonSteps,
   targetStep,
 } from './progress/mistakes'
-import { exitPath, explainUrl, MISTAKES_PATH, practiceMistakesUrl } from '../features/mistakes/links'
+import {
+  exitPath,
+  explainUrl,
+  MISTAKES_PATH,
+  practiceMistakesUrl,
+} from '../features/mistakes/links'
 import { readSavedRun } from '../features/lesson/savedRun'
 
 const index = contentResult.index!
@@ -217,7 +222,12 @@ describe('Sprung zur Erklärung', () => {
     expect(explanationStep(steps, { kind: 'drill', id: 'd' })).toBe(4)
     expect(explanationStep(steps, { kind: 'scenario', id: 's' })).toBe(4)
     // Ohne Leseseite davor: die nächste Hangar-Karte
-    expect(explanationStep([drill('x'), { kind: 'hangar', cardId: 'k' }, drill('a')], { kind: 'drill', id: 'a' })).toBe(1)
+    expect(
+      explanationStep([drill('x'), { kind: 'hangar', cardId: 'k' }, drill('a')], {
+        kind: 'drill',
+        id: 'a',
+      }),
+    ).toBe(1)
   })
 
   it('kommt die Übung nicht (mehr) vor: null; ohne Erklärung davor: der Anfang', () => {
@@ -249,7 +259,10 @@ describe('Sprung zur Erklärung', () => {
       const first = l.steps.findIndex((s) => s.kind === 'drill')
       if (first < 0 || l.steps.slice(0, first).some((s) => s.kind !== 'read')) continue
       if (l.steps.slice(0, first).filter((s) => s.kind === 'read').length !== 1) continue
-      const played: PlayStep[] = [{ kind: 'practice', mode: 'warmup', drillIds: ['w1', 'w2'] }, ...l.steps]
+      const played: PlayStep[] = [
+        { kind: 'practice', mode: 'warmup', drillIds: ['w1', 'w2'] },
+        ...l.steps,
+      ]
       const target = { kind: 'drill' as const, id: (l.steps[first] as { drillId: string }).drillId }
       expect(explanationStep(played, target), l.id).toBe(1)
       expect(skipsLessonSteps(played, 1), l.id).toBe(false)
@@ -270,7 +283,10 @@ describe('Sprung zur Erklärung', () => {
         const hasRead = before.some((x) => x.kind === 'read')
         const want = hasRead ? 'read' : before.some((x) => x.kind === 'hangar') ? 'hangar' : null
         expect(want ? l.steps[j].kind : j, `${l.id} ${s.drillId}`).toBe(want ?? 0)
-        expect(l.steps.slice(j + 1, k).some((x) => x.kind === 'read'), `${l.id} ${s.drillId}`).toBe(false)
+        expect(
+          l.steps.slice(j + 1, k).some((x) => x.kind === 'read'),
+          `${l.id} ${s.drillId}`,
+        ).toBe(false)
         checked++
       }
     }
@@ -308,9 +324,13 @@ describe('Adressen', () => {
 
   it('„Abbrechen“ führt dorthin zurück, woher die Lektion geöffnet wurde', () => {
     const from = (url: string) => new URLSearchParams(url.split('?')[1]).get('von')
-    expect(exitPath(from(explainUrl('m1-l1', { kind: 'drill', id: 'x' }, undefined, 'nacharbeiten')))).toBe(MISTAKES_PATH)
+    expect(
+      exitPath(from(explainUrl('m1-l1', { kind: 'drill', id: 'x' }, undefined, 'nacharbeiten'))),
+    ).toBe(MISTAKES_PATH)
     // Aus dem Debriefing (und ohne Angabe): zum Ausbildungsweg
-    expect(exitPath(from(explainUrl('m1-l1', { kind: 'drill', id: 'x' }, '42', 'debriefing')))).toBe('/')
+    expect(
+      exitPath(from(explainUrl('m1-l1', { kind: 'drill', id: 'x' }, '42', 'debriefing'))),
+    ).toBe('/')
     expect(exitPath(from(explainUrl('m1-l1', { kind: 'drill', id: 'x' })))).toBe('/')
     expect(exitPath('irgendwas')).toBe('/')
   })

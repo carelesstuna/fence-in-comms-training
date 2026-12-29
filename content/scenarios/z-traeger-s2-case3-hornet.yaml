@@ -80,7 +80,7 @@ steps:
           - text: "mother's {rad|spoken} for {dme|spoken}"
             role: position
             critical: true
-            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
           - { text: "angels {ang|spoken}", role: value, critical: true }
           - { text: "state {st0|spoken}", role: value, critical: true, alt: ["low state {st0|spoken}"] }
     reply:
@@ -107,10 +107,10 @@ steps:
     form:
       prompt: Was hat Marshal dir zugewiesen?
       fields:
-        - { label: Radial, accept: ["{mrad}", "{mrad|spoken}"], placeholder: z. B. 175 }
-        - { label: "Entfernung (DME)", accept: ["{mdme}", "{mdme|spoken}", "{mdme.digits|spoken}"], placeholder: z. B. 24 }
-        - { label: "Höhe (angels)", accept: ["{mang}", "{mang|spoken}"], placeholder: z. B. 9 }
-        - { label: "Anflugzeit (Minute)", accept: ["{eat}", "{eat|spoken}"], placeholder: z. B. 35 }
+        - { label: Radial, accept: ["{mrad}", "{mrad|spoken}"], placeholder: Radial eintippen … }
+        - { label: "Entfernung (DME)", accept: ["{mdme}", "{mdme|spoken}", "{mdme.digits|spoken}"], placeholder: Entfernung eintippen … }
+        - { label: "Höhe (angels)", accept: ["{mang}", "{mang|spoken}"], placeholder: Höhe eintippen … }
+        - { label: "Anflugzeit (Minute)", accept: ["{eat}", "{eat|spoken}"], placeholder: Minute eintippen … }
     explain: Radial {mrad}, {mdme} DME, angels {mang}, Anflugzeit xx:{eat}. Die DME passt zur Höhe – angels plus 15.
 
   - stage: Marshal
@@ -130,7 +130,7 @@ steps:
             alt: ["marshal on the {mrad|spoken}", "{mrad|spoken} radial", "marshal mother's {mrad|spoken} radial"]
           - { text: "{mdme|spoken} DME", role: instruction, critical: true, alt: ["for {mdme|spoken} DME", "{mdme.digits|spoken} DME"] }
           - { text: "angels {mang|spoken}", role: instruction, critical: true }
-          - { text: "expected approach time {eat|spoken}", role: value, critical: true, alt: ["approach time {eat|spoken}", "EAT {eat|spoken}"] }
+          - { text: "expected approach time {eat|spoken}", role: value, critical: true, alt: ["approach time {eat|spoken}", "EAT {eat|spoken}", "push time {eat|spoken}"] }
           - { text: "approach button {btn|spoken}", role: value, optional: true, alt: ["approach button is {btn|spoken}", "button {btn|spoken}"] }
           - { text: "final bearing {fb|spoken}", role: value, optional: true, free: true, alt: ["expected final bearing {fb|spoken}"] }
           - { text: "altimeter {altim|spoken}", role: value, optional: true, free: true }
@@ -243,7 +243,7 @@ steps:
   - stage: Approach
     place: Endanflug
     situation: Du bist auf dem Final Bearing und sinkst auf 1.200 ft. Den ICLS-Kanal hast du am UFC eingestellt.
-    task: Reagiere auf Approach.
+    task: Was tust du jetzt?
     hear:
       - speaker: Approach
         segments:
@@ -261,7 +261,7 @@ steps:
     situation: >-
       {d} NM vor dem Schiff, waagerecht in 1.200 ft, in Landekonfiguration. Laut deinen Instrumenten liegst du **{gs}** und
       **{crs}**.
-    task: Antworte Approach.
+    task: Was tust du jetzt?
     hear:
       - speaker: Approach
         segments:
@@ -285,7 +285,7 @@ steps:
   - stage: Ball
     place: Im Groove
     situation: Auf dem Gleitpfad, ¾ NM vor dem Heck. Jetzt siehst du den Ball. Treibstoff **{st3}** (Tausend Pfund).
-    task: Antworte Approach.
+    task: Was tust du jetzt?
     hear:
       - speaker: Approach
         segments:
@@ -310,7 +310,7 @@ steps:
 
   - stage: Bolter
     situation: Du setzt auf, volle Leistung – aber der Haken springt über die Seile.
-    task: Reagiere.
+    task: Was tust du jetzt?
     hear:
       - speaker: Paddles
         segments:
@@ -342,7 +342,7 @@ steps:
   - stage: Ball
     place: Im Groove
     situation: Zweiter Anflug, wieder ¾ NM vor dem Heck, den Ball in Sicht. Treibstoff **{st5}** (Tausend Pfund).
-    task: Antworte Approach.
+    task: Was tust du jetzt?
     hear:
       - speaker: Approach
         segments:

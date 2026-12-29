@@ -6,6 +6,11 @@ title: "Checkride: Am Tanker"
 summary: Als Lead vom Briefing bis zurück zum AWACS – Tankerkarte lesen, Frequenz finden, Erstanruf, Rendezvous, Boom oder Korb je nach Flugzeug, ein Breakaway und der Weg zurück in den Einsatz.
 minutes: 15
 xp: 160
+goals:
+  - text: "Du bereitest das Tanken aus dem Briefing vor und findest die Frequenz."
+    steps: [z-tanker-s1-boom]
+  - text: "Du führst den Flight durch Rendezvous, Tanken und einen Breakaway."
+    steps: [z-tanker-s1-boom]
 sources:
   - title: "Korea-BEM Vol. 5 (Korean AF TTP 3-3, 2005), Kap. 6 (liegt Falcon BMS bei, Ordner Docs/Real Manuals)"
   - title: "TO 1F-16CM/AM-1 BMS (Falcon BMS 4.38), Kap. 37 – Air Refueling Procedures"

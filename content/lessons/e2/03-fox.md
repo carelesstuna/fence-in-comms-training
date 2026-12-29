@@ -6,6 +6,13 @@ title: Fox, Crank, Pitbull – Waffen und Zeitleiste
 summary: Welcher Fox-Call zu welcher Rakete gehört, wie ein Schuss im Funk aussieht, was nach dem Start kommt – und wie du meldest, was noch übrig ist.
 minutes: 13
 xp: 110
+goals:
+  - text: "Du ordnest jeder Rakete ihren Fox-Call zu und machst ihn."
+    steps: [e2-fox-match, e2-fox-guidance, e2-fox-call-shot, e2-fox-build, e2-fox-two-ship, e2-fox-call-combined]
+  - text: "Du kennst die Zeitleiste nach dem Schuss."
+    steps: [e2-fox-timeline-order, e2-fox-call-crank, e2-fox-pitbull, e2-fox-call-timeout, e2-fox-skate, e2-fox-call-shoot]
+  - text: "Du meldest deinen Waffenstand."
+    steps: [e2-fox-call-state, e2-fox-call-weapons, e2-fox-state-match]
 sources:
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021), S. 17 (BANZAI), S. 26 (CRANK), S. 32 (FOX, FOX … SHIP), S. 49 (PITBULL), S. 56 (SHOOT, SHOTGUN), S. 57 (SKATE, SKOSH), S. 66 (TIMEOUT), S. 70 (WHAT STATE, WINCHESTER)"
     url: https://www.alssa.mil/MTTPs/Brevity/
@@ -150,7 +157,7 @@ seine eigene Gruppe verantwortlich (ATP 3-52.4).
 ## Was noch übrig ist
 
 Nach den ersten Schüssen muss der Lead wissen, was der Flight noch kann. Er fragt mit :term[WHAT STATE] – die Antwort kennst
-du aus Modul 4, Lektion 8: aktive, halbaktive, Infrarot-Raketen, „by“, Treibstoff.
+du aus Modul 4, Lektion 9: aktive, halbaktive, Infrarot-Raketen, „by“, Treibstoff.
 
 ::call{id=e2-what-state-fight}
 

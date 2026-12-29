@@ -22,11 +22,11 @@ sources:
 Wenn etwas schiefgeht, brauchst du drei Dinge: eine Frequenz, auf der jemand zuhört, einen Notruf, den jeder versteht,
 und einen Plan, wenn dich niemand hört.
 
-## Guard: 243.0 und 121.5
+## Guard: 243,0 und 121,5
 
-**Guard** sind die beiden internationalen Notfrequenzen: **243.0 MHz** im UHF-Band (militärisch) und **121.5 MHz** im
-VHF-Band (zivil). Sie reichen nur so weit wie die Sichtlinie. Nach der AIM hören 121.5 MHz Peilstationen und manche
-zivile und militärische Flugzeuge, 243.0 MHz Militärflugzeuge, und beide hören Militärtürme, die meisten zivilen Türme
+**Guard** sind die beiden internationalen Notfrequenzen: **243,0 MHz** im UHF-Band (militärisch) und **121,5 MHz** im
+VHF-Band (zivil). Sie reichen nur so weit wie die Sichtlinie. Nach der AIM hören 121,5 MHz Peilstationen und manche
+zivile und militärische Flugzeuge, 243,0 MHz Militärflugzeuge, und beide hören Militärtürme, die meisten zivilen Türme
 und Radarstellen. Antwortet das Center auf Guard nicht, ruf den nächsten Tower.
 
 - Viele Militärgeräte haben dafür einen **zweiten Empfänger** (an der F/A-18C die Taste **GRCV**, in BMS die Stellung
@@ -79,17 +79,18 @@ und Lichtzeichen, siehe [Wenn etwas schiefgeht](/lesson/m4-l7). Nach der AIM fli
 ## Nach dem Absturz: SAR und ELT
 
 **SAR** (Search And Rescue) ist die Suche und Rettung. Ein **ELT** (Emergency Locator Transmitter) ist ein Sender, der
-nach einem Absturz ein Notsignal funkt. Er sendet auf 121.5, 243.0 oder 406 MHz. Seit 2009 wertet das Satellitensystem
+nach einem Absturz ein Notsignal funkt. Er sendet auf 121,5, 243,0 oder 406 MHz. Seit 2009 wertet das Satellitensystem
 Cospas-Sarsat nur noch 406 MHz aus, die älteren Sender muss ein Flugzeug oder eine Station in der Nähe hören. Wer sieht,
 dass ein Kamerad aussteigt, meldet es nach einer inoffiziellen Sim-Aufbereitung der F-14-SAR-Checkliste auf Guard (Modul 3, Guard).
 
 ## Wo dir das begegnet
 
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): der Guard-Empfänger im Kasten (GRCV).
+- [Funkgeräte im Cockpit – mehrere Geräte und Intercom](/lesson/g4-cockpit-funk) (Modul 4): der Guard-Empfänger im Kasten (GRCV).
 - [Guard – die Frequenz, die alle hören](/lesson/m2-l3) (Modul 3): Guard, Mayday und Pan Pan, Abfangen.
 - [Mayday, Pan-Pan und der Treibstoff](/lesson/g3-notruf) (Modul 3): der vollständige Notruf, 7700, Entwarnung,
   minimum fuel, mayday fuel und emergency fuel.
 - [Verirrt – um Hilfe bitten](/lesson/g3-verirrt) (Modul 3): Pan-Pan, wenn du dich verflogen hast, Vektoren und Guard.
-- [Funkausfall unter VFR](/lesson/g3-funkausfall) (Modul 3): erst prüfen, 7600, blind senden, Lichtzeichen des Towers.
+- [Funkausfall unter VFR](/lesson/g3-funkausfall) (Modul 3): erst prüfen, 7600, blind senden.
+- [Lichtzeichen – landen ohne Funk](/lesson/g3-lichtzeichen) (Modul 3): die Lichtzeichen des Towers.
 - [Wenn etwas schiefgeht](/lesson/m4-l7) (Modul 4): beide blind, NORDO mit 7600.
 - [Durchstarten und Funkausfall unter IFR](/lesson/g5-lost-comms) (Modul 5): Funkausfall in den Wolken nach 14 CFR 91.185.

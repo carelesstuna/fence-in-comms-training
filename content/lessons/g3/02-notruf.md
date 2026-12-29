@@ -6,6 +6,13 @@ title: Mayday, Pan-Pan und der Treibstoff
 summary: Der vollständige Notruf auf der Frequenz, auf der du bist, Squawk 7700 und Entwarnung – und warum „minimum fuel“ kein Notfall ist, „mayday fuel“ und „emergency fuel“ aber schon.
 minutes: 12
 xp: 110
+goals:
+  - text: "Du setzt einen vollständigen Notruf auf der Frequenz ab, auf der du schon bist."
+    steps: [g3-notruf-build-mayday, g3-notruf-squawk-readback]
+  - text: "Du wählst „mayday“ oder „pan pan“ passend zur Lage."
+    steps: [g3-notruf-call-pan]
+  - text: "Du weißt, warum „minimum fuel“ kein Notfall ist."
+    steps: [g3-notruf-match-fuel]
 sources:
   - title: "ICAO Annex 10, Volume II (7. Ausgabe 2016), 5.3 – Distress and urgency radiotelephony communication procedures (Aufbau, Funkstille, Aufheben, DISTRESS TRAFFIC ENDED)"
   - title: "FAA AIM 6-3-1 Distress and Urgency Communications, 6-3-2 Obtaining Emergency Assistance"
@@ -139,6 +146,8 @@ Der Aufbau ist derselbe wie beim Mayday:
 
 Fehlt das Signal, soll ein US-Lotse eine erkennbare Notlage trotzdem als Notfall behandeln (JO 7110.65, 10-1-1). Verlass
 dich nicht darauf – die Hangar-Karte am Ende dieser Lektion zeigt, warum.
+
+In der folgenden Serie ist mal eine Notlage dran, mal eine Dringlichkeit. Welches Signal passt, entscheidest du.
 
 ---
 

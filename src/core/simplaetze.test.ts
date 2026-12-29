@@ -15,7 +15,10 @@ function roll(sims: Sim[], n = 200): Set<string> {
   const maps = new Set<string>()
   for (let i = 0; i < n; i++) {
     const rng = createRng(`sim-${sims.join('+')}-${i}`)
-    const vars = resolveVars({ af: { pool: 'airfields' } }, { rng, content: index, self: randomSelf(rng, index), sims })
+    const vars = resolveVars(
+      { af: { pool: 'airfields' } },
+      { rng, content: index, self: randomSelf(rng, index), sims },
+    )
     maps.add((vars.af.data as { map: string }).map)
   }
   return maps

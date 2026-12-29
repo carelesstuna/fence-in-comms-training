@@ -7,6 +7,11 @@ summary: Ein 2-ship auf Sweep, du führst – vom Commit über Zielaufteilung, S
 minutes: 15
 xp: 170
 layer: community
+goals:
+  - text: "Du führst ein 2-ship vom Commit über Zielaufteilung und Schuss bis „splash“."
+    steps: [e2-s1-zwei-gegen-picture]
+  - text: "Du reagierst auf einen Spike und bringst den Flight mit „bugout“ heraus."
+    steps: [e2-s1-zwei-gegen-picture]
 sources:
   - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), Kap. V-3, V-5, V-7, V-13 (S. 48–51, 59)"
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021)"

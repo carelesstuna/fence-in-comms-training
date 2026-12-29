@@ -58,4 +58,6 @@ export const LEXICON_EXTRA: Readonly<Record<string, { us: string; gb?: string }>
   acls: { us: 'ˈA sˈi ˈɛl ˈɛs', gb: 'ˈA sˈiː ˈɛl ˈɛs' },
   // „Clara“: kein Ball in Sicht (Ball Call am Träger)
   clara: { us: 'klˈɛɹə', gb: 'klˈeəɹə' },
+  // Abfangen (Modul E4): „ID“ wird buchstabiert; im Lexikon steht es wie die Silbe „id“
+  id: { us: 'ˈI dˈi', gb: 'ˈI dˈiː' },
 }

@@ -34,6 +34,7 @@
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
+          alt: ["{flight|spoken}"]
           note: Du sprichst als Lead für den ganzen Flight.
         - text: "mission number {mn|spoken}"
           role: info
@@ -72,6 +73,7 @@
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
+          alt: ["{flight|spoken}"]
           note: >-
             Bestätigt wird nur mit dem Rufzeichen – auch die Beispiele der ATP 3-52.4 zeigen es so. Ob die
             Position stimmt (innerhalb von 3 NM), prüfst du selbst.
@@ -97,7 +99,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - { text: "mission number {mn|spoken}", role: info, critical: true }
         - text: checking in with exceptions
           role: intent
@@ -119,7 +121,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - text: "{exc}"
           role: info
           critical: true
@@ -141,7 +143,7 @@
     ac: { pool: aircraft, where: { role: multirole, era: modern } }
     af: { pool: airfields }
     pdist: { oneOf: [{ text: "10", spoken: ten }, { text: "15", spoken: fifteen }, { text: "20", spoken: twenty }, { text: "25", spoken: twenty-five }, { text: "30", spoken: thirty }] }
-    pcard: { oneOf: [north, east, south, west, northeast, northwest, southeast, southwest] }
+    pcard: { number: cardinal }
     ang: { number: angels, range: [15, 30] }
     pt: { number: playtime, range: [30, 90] }
   transmissions:
@@ -152,6 +154,7 @@
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
+          alt: ["{flight|spoken}"]
           note: Du sprichst als Lead für den ganzen Flight.
         - text: "flight of {flightSize|spoken}"
           role: info
@@ -197,6 +200,7 @@
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
+          alt: ["{flight|spoken}"]
           note: Bestätigt wird nur mit dem Rufzeichen. Kein roger, kein Zurücklesen.
 
 - id: m5-relay
@@ -226,7 +230,7 @@
           role: callsign
           critical: true
           note: >-
-            Das Rufzeichen des **ursprünglichen** Senders. Dein eigenes Rufzeichen lässt du weg – sonst
+            Das Rufzeichen des ursprünglichen Senders. Dein eigenes Rufzeichen lässt du weg – sonst
             hält der AWACS die Meldung für deine.
         - { text: "{rmsg}", role: info, critical: true, note: "Die Meldung selbst, unverändert." }
 
@@ -248,7 +252,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - { text: bingo, role: brevity, optional: true, note: "Der Grund – darf fehlen, RTB genügt." }
         - { text: RTB, role: intent, critical: true, note: „Return to base“ – du fliegst nach Hause. }
         - text: request pigeons
@@ -271,7 +275,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Bestätigung – danach wechselst du zu Approach bzw. Marshal (der Anflugkontrolle des Trägers). }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: Bestätigung – danach wechselst du zu Approach bzw. Marshal (der Anflugkontrolle des Trägers). }
 
 # ------------------------------------------------------------ m5-l2: Bullseye
 - id: m5-alpha-check
@@ -292,7 +296,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - text: request alpha check bullseye
           role: request
           critical: true
@@ -313,6 +317,7 @@
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
+          alt: ["{flight|spoken}"]
           note: >-
             Bestätigung. Zeigt dein Bullseye-Cursor dasselbe (Toleranz laut ATP 3-52.4: 3 NM), kannst du dich
             auf deine Navigation verlassen. Passt es nicht, löst du das selbst – der Check-in-Flug ist dafür
@@ -372,7 +377,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - text: bogey dope
           role: brevity
           critical: true
@@ -398,7 +403,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Bestätigung mit dem Rufzeichen – nicht zurücklesen. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: Bestätigung mit dem Rufzeichen – nicht zurücklesen. }
 
 - id: m5-bogey-dope-group
   title: Bogey Dope zu einer genannten Gruppe
@@ -418,10 +423,12 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - text: bogey dope
           role: brevity
           critical: true
+          alt: [braa]
+          note: Statt „bogey dope“ geht auch „BRAA“ mit dem Gruppennamen – beides fragt nach Peilung und Entfernung von dir aus.
         - text: "{pic.g1.name}"
           role: info
           critical: true
@@ -440,7 +447,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
 - id: m5-bogey-clean
   title: Bogey Dope – nichts da
@@ -455,7 +462,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee }
-        - { text: "{callsign|spoken}", role: callsign }
+        - { text: "{callsign|spoken}", role: callsign, alt: ["{flight|spoken}"] }
         - { text: bogey dope, role: brevity }
     - speaker: "{awacs}"
       segments:
@@ -502,6 +509,7 @@
         - text: "{callsign|spoken}"
           role: callsign
           critical: true
+          alt: ["{flight|spoken}"]
           note: Bestätigung. Was du dann tust – übernehmen oder ausweichen –, steht in Modul E2, Lektion 2 und 4.
 
 - id: m5-threat-bullseye
@@ -533,7 +541,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true, note: "Antwort mit dem eigenen Rufzeichen – so weiß der AWACS, dass du es gehört hast." }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: "Antwort mit dem eigenen Rufzeichen – so weiß der AWACS, dass du es gehört hast." }
 
 # ------------------------------------------------------------ m5-l4: Picture
 - id: m5-picture-core
@@ -554,7 +562,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - text: picture
           role: request
           critical: true
@@ -568,17 +576,17 @@
         - text: "{pic.g1.call|spoken}"
           role: value
           note: >-
-            Erste Gruppe, immer in dieser Reihenfolge: Position, Höhe, Track, Identität – {pic.g1.call}. Die
+            Erste Gruppe, immer in dieser Reihenfolge: Position, Höhe, Track, Identität – „{pic.g1.call}“. Die
             wichtigste Gruppe wird zuerst genannt.
         - text: "{pic.g2.call|spoken}"
           role: value
           note: >-
-            Zweite Gruppe im selben Muster, mit eigenem Bullseye – {pic.g2.call}. Ohne Label heißt jede Gruppe
+            Zweite Gruppe im selben Muster, mit eigenem Bullseye – „{pic.g2.call}“. Ohne Label heißt jede Gruppe
             einfach „group“.
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Bestätigung mit dem Rufzeichen. ⚠ Manche bestätigen ein Picture gar nicht. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: Bestätigung mit dem Rufzeichen. ⚠ Manche bestätigen ein Picture gar nicht. }
 
 - id: m5-picture-two
   title: Picture mit zwei Gruppen (Label)
@@ -597,7 +605,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - text: picture
           role: request
           critical: true
@@ -608,25 +616,25 @@
         - text: "{pic.head|spoken}"
           role: brevity
           note: >-
-            Erst die Anzahl, dann das Label, dann der Abstand in Meilen – {pic.head}. azimuth heißt nebeneinander
+            Erst die Anzahl, dann das Label, dann der Abstand in Meilen – „{pic.head}“. azimuth heißt nebeneinander
             aus Sicht der Jäger, range hintereinander. Fliegen alle Gruppen in dieselbe Richtung und nicht auf die
             Jäger zu, folgt hier einmal „track …“ für das ganze Picture; kommen alle heiß auf die Jäger zu, entfällt
             der Track.
         - text: "{pic.g1.call|spoken}"
           role: value
           note: >-
-            Die erste Gruppe: Name aus dem Label, Bullseye, Höhe, Identität – {pic.g1.call}. Einen eigenen Track
+            Die erste Gruppe: Name aus dem Label, Bullseye, Höhe, Identität – „{pic.g1.call}“. Einen eigenen Track
             bekommt eine Gruppe nur, wenn die Gruppen in verschiedene Richtungen fliegen.
         - text: "{pic.g2.call|spoken}"
           role: value
           note: >-
-            Die zweite Gruppe – {pic.g2.call}. Steht sie daneben (azimuth), bekommt sie ihren eigenen Bullseye.
+            Die zweite Gruppe – „{pic.g2.call}“. Steht sie daneben (azimuth), bekommt sie ihren eigenen Bullseye.
             Steht sie dahinter (range), nennt der AWACS nur Name, Höhe und Identität: Wo sie ist, sagt das
             Label – so viele Meilen hinter der lead group.
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Bestätigung mit dem Rufzeichen. ⚠ Manche bestätigen ein Picture gar nicht. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: Bestätigung mit dem Rufzeichen. ⚠ Manche bestätigen ein Picture gar nicht. }
 
 - id: m5-picture-three
   title: Picture mit drei Gruppen (Label)
@@ -644,15 +652,15 @@
         - text: "{pic.head|spoken}"
           role: brevity
           note: >-
-            Anzahl, Label und Maße – {pic.head}. Bei drei Gruppen heißen die Maße „wide“ (Breite) und „deep“
+            Anzahl, Label und Maße – „{pic.head}“. Bei drei Gruppen heißen die Maße „wide“ (Breite) und „deep“
             (Tiefe): wall nur wide, ladder nur deep, vic erst deep, dann wide, champagne erst wide, dann deep. Ein
             gemeinsamer Track steht einmal dahinter; sind alle Gruppen heiß auf die Jäger, fehlt er.
-        - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
-        - { text: "{pic.g2.call|spoken}", role: value, note: "{pic.g2.call}" }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "„{pic.g1.call}“" }
+        - { text: "{pic.g2.call|spoken}", role: value, note: "„{pic.g2.call}“" }
         - text: "{pic.g3.call|spoken}"
           role: value
           note: >-
-            {pic.g3.call}. Gruppen hinter dem vorderen Rand (bei ladder, vic und champagne) nennt der AWACS ohne
+            „{pic.g3.call}“. Gruppen hinter dem vorderen Rand (bei ladder, vic und champagne) nennt der AWACS ohne
             Bullseye – ihre Lage folgt aus Label und Maßen.
 
 - id: m5-faded
@@ -673,12 +681,12 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - { text: picture, role: request, critical: true }
     - speaker: "{awacs}"
       segments:
         - { text: "{awacs}", role: callsign }
-        - { text: "{pic.g1.call|spoken}", role: value, note: "Die Gruppe, die er noch sieht – {pic.g1.call}." }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "Die Gruppe, die er noch sieht – „{pic.g1.call}“." }
         - { text: single contact, role: info, note: Wie viele Kontakte aus der verlorenen Gruppe fehlen. }
         - text: faded last known
           role: brevity
@@ -690,7 +698,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
 # ------------------------------------------------------------ m5-l5: Declare
 - id: m5-declare
@@ -711,7 +719,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - text: declare
           role: brevity
           critical: true
@@ -745,7 +753,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true, note: "Bestätigung. Was daraus folgt, regeln Einsatzregeln und Briefing." }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: "Bestätigung. Was daraus folgt, regeln Einsatzregeln und Briefing." }
 
 - id: m5-declare-group
   title: DECLARE nach einem Label
@@ -764,7 +772,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, critical: true }
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - { text: declare, role: brevity, critical: true, free: true }
         - { text: "{pic.g1.name}", role: info, critical: true, note: Der Gruppenname aus dem Picture ersetzt die Bullseye-Position. }
     - speaker: "{awacs}"
@@ -777,7 +785,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
 # ------------------------------------------------------------ m5-l6: Auf CAP-Station
 - id: m5-anchor
@@ -811,4 +819,4 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true, note: Bestätigung mit dem Rufzeichen. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: Bestätigung mit dem Rufzeichen. }

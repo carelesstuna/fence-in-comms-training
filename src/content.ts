@@ -1,21 +1,14 @@
 /**
- * Lädt alle Inhaltsdateien zur Build-Zeit (Vite) und baut den Inhaltsindex.
+ * Der Inhaltsindex der App. Gebaut und geprüft wird er beim Build (scripts/content-plugin.ts, virtuelles Modul
+ * `virtual:content-index`); hier wird er nur noch eingelesen. Im Dev-Server kann er Fehler enthalten – dann zeigt
+ * die App die Fehlerliste.
  */
-import { buildContentIndex, type BuildResult } from './core/content/index'
+import compiled from 'virtual:content-index'
+import type { BuildResult } from './core/content/index'
+import { deserializeIndex, type CompiledContent } from './core/content/serialize'
 
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
-
-/** Ein unerwarteter Fehler beim Aufbau landet in der Fehlerliste statt in einer weißen Seite. */
-function build(): BuildResult {
-  try {
-    return buildContentIndex(raw)
-  } catch (e) {
-    return { index: null, errors: [{ file: '(Inhaltsindex)', message: e instanceof Error ? e.message : String(e) }] }
-  }
+function read(data: CompiledContent): BuildResult {
+  return { index: data.index ? deserializeIndex(data.index) : null, errors: data.errors }
 }
 
-export const contentResult = build()
+export const contentResult: BuildResult = read(compiled as CompiledContent)

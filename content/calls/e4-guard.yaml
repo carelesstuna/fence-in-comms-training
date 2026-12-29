@@ -1,0 +1,471 @@
+# Funksprüche für Modul E4 (Luftpolizei und Abfangen), Lektionen e4-guard (Ansprechen auf Guard) und e4-abgefangen (Selbst
+# abgefangen).
+#
+# Grundlage (zusammengefasst, in eigenen Worten):
+# - ICAO Annex 2, Anhang 2, über AIP Finnland ENR 1.12 und EASA SERA.11015 mit GM2: Rufnamen INTERCEPTOR, INTERCEPT CONTROL
+#   und INTERCEPTED AIRCRAFT, 121,5 zuerst, dann 243,0; feste Wörter ohne gemeinsame Sprache, jedes zweimal; Pflichten des
+#   Abgefangenen in der Reihenfolge folgen – Flugsicherung informieren – rufen – 7700; bei Widerspruch sofort Klärung
+#   verlangen und weiter dem Jäger folgen.
+# - FAA AIM 5-6-13: Anruf auf Guard mit Kennung, Position und Art des Fluges; folgen, bis man ausdrücklich entlassen ist.
+# - Für den Anruf des Jägers ist kein amtlicher Mustersatz veröffentlicht. Belegt sind Rufnamen, Frequenzen und Inhalt;
+#   der Satz ist ein typischer Aufbau und als solcher gekennzeichnet (layer: community).
+# - Vor der Grenze hinweisen und fragen, innerhalb warnen und anweisen: Defense of Japan 2020, S. 250 (Stufen gegen fremde
+#   Militärflugzeuge); Rechte im eigenen und im internationalen Luftraum: NWP 1-14M (2022), 2.7.1 und 2.7.2.
+# - Höhen gegenüber fremden Flugzeugen als Flight Level, nie als angels (Brevity kennt ein ziviler Pilot nicht).
+# Die Rufzeichen der Verkehrsflugzeuge sind erfunden. Länder nur als gewürfelter Name des Luftraums.
+
+# ------------------------------------------------------------ e4-guard: der Jäger spricht an
+- id: e4-guard-call-outside
+  title: Anruf auf Guard – vor der Grenze
+  layer: community
+  context: >-
+    Ein unbekanntes Flugzeug fliegt auf den {land} Luftraum zu, ist aber noch im internationalen Luftraum. Der Lead sitzt
+    links neben ihm und spricht es auf Guard an. Hier darf er fragen, nicht befehlen.
+  freq: Guard · 121.5 VHF
+  place: Links neben dem Flugzeug
+  perspective: [lead, two]
+  vars:
+    hdg: { number: heading }
+    fl: { int: [24, 38] }
+    # text = Beugung für deutsche Sätze („im deutschen Luftraum“), spoken = im Funk
+    land:
+      oneOf:
+        - { text: deutschen, spoken: German }
+        - { text: dänischen, spoken: Danish }
+        - { text: norwegischen, spoken: Norwegian }
+        - { text: niederländischen, spoken: Dutch }
+        - { text: georgischen, spoken: Georgian }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      radio: vhf
+      segments:
+        - text: unidentified aircraft
+          role: addressee
+          critical: true
+          alt: [unknown aircraft]
+          note: >-
+            Wen meinst du? Das Rufzeichen kennst du nicht, also „unidentified aircraft“. Allein reicht das nicht – auf Guard
+            fühlt sich sonst jeder oder niemand gemeint.
+        - text: "heading {hdg|spoken}"
+          role: value
+          critical: true
+          alt: ["on heading {hdg|spoken}"]
+          note: >-
+            Kurs {hdg}. Mit Kurs und Höhe erkennt der Pilot, dass er gemeint ist: Er schaut auf seine Instrumente und liest
+            dieselben Zahlen.
+        - text: "flight level {fl|spoken} zero"
+          role: value
+          critical: true
+          alt: ["at flight level {fl|spoken} zero"]
+          free: true
+          note: >-
+            Seine Höhe, als Flight Level oder in Fuß. „Angels“ wäre Brevity – das kennt ein ziviler Pilot nicht.
+        - text: "this is interceptor {lead|spoken} on guard"
+          role: callsign
+          critical: true
+          alt: ["interceptor {lead|spoken} on guard", "this is interceptor {lead|spoken}", "interceptor {lead|spoken}"]
+          weak: ["this is {lead|spoken} on guard", "this is {lead|spoken}"]
+          weakNote: "Der Jäger nennt sich „interceptor“ mit Rufzeichen (ICAO) – so weiß jeder, wer da ruft"
+          note: >-
+            Wer ruft? „Interceptor“ ist der Rufname des Jägers nach ICAO, dahinter dein Rufzeichen. „On guard“ sagt, auf welcher
+            Frequenz du rufst.
+        - text: "you are approaching {land|spoken} airspace"
+          role: position
+          critical: true
+          alt: ["approaching {land|spoken} airspace"]
+          note: >-
+            Die Lage. „Approaching“ heißt: Er ist noch draußen. Im internationalen Luftraum darf er fliegen, deshalb
+            folgt gleich eine Frage und kein Befehl.
+        - text: identify yourself
+          role: request
+          critical: true
+          alt: ["identify yourself now", "please identify yourself"]
+          note: Wer bist du? Rufzeichen und Art des Fluges.
+        - text: and state your intentions
+          role: request
+          critical: true
+          alt: ["state your intentions", "and say your intentions", "say your intentions", "and say intentions", "say intentions"]
+          note: Was hast du vor? Oft klärt schon diese Antwort alles.
+
+- id: e4-guard-call-inside
+  title: Anruf auf Guard – im eigenen Luftraum
+  layer: community
+  context: >-
+    Das Flugzeug hat die Grenze überflogen und ist ohne Freigabe im {land} Luftraum. Jetzt darf der Staat anweisen. Kurs und
+    Zeitpunkt kommen von der Leitstelle, der Lead spricht sie auf Guard.
+  freq: Guard · 121.5 VHF
+  place: Links neben dem Flugzeug
+  perspective: [lead]
+  vars:
+    hdg: { number: heading }
+    out: { derive: reciprocal, from: hdg }
+    fl: { int: [24, 38] }
+    land:
+      oneOf:
+        - { text: deutschen, spoken: German }
+        - { text: dänischen, spoken: Danish }
+        - { text: norwegischen, spoken: Norwegian }
+        - { text: niederländischen, spoken: Dutch }
+        - { text: georgischen, spoken: Georgian }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      radio: vhf
+      segments:
+        - text: unidentified aircraft
+          role: addressee
+          critical: true
+          alt: [unknown aircraft]
+          note: Weiter ohne Rufzeichen – also wieder mit Kurs und Höhe dahinter.
+        - text: "heading {hdg|spoken}"
+          role: value
+          critical: true
+          alt: ["on heading {hdg|spoken}"]
+          note: "Kurs {hdg} – daran erkennt er, dass er gemeint ist."
+        - text: "flight level {fl|spoken} zero"
+          role: value
+          critical: true
+          alt: ["at flight level {fl|spoken} zero"]
+          free: true
+          note: Seine Höhe als Flight Level.
+        - text: "this is interceptor {lead|spoken} on guard"
+          role: callsign
+          critical: true
+          alt: ["interceptor {lead|spoken} on guard", "this is interceptor {lead|spoken}", "interceptor {lead|spoken}"]
+          weak: ["this is {lead|spoken} on guard", "this is {lead|spoken}"]
+          weakNote: "Der Jäger nennt sich „interceptor“ mit Rufzeichen (ICAO) – so weiß jeder, wer da ruft"
+          note: Wer ruft – wie beim ersten Anruf.
+        - text: "you are in {land|spoken} airspace without clearance"
+          role: position
+          critical: true
+          alt: ["you are inside {land|spoken} airspace without clearance", "you have entered {land|spoken} airspace without clearance"]
+          note: >-
+            Der Unterschied steckt in einem Wort: „in“ statt „approaching“. Er hat die Grenze überflogen und keine Freigabe
+            dafür.
+        - text: "turn right heading {out|spoken}"
+          role: instruction
+          critical: true
+          note: >-
+            Eine Anweisung mit Drehrichtung und Kurs – auf Kurs {out} geht es auf dem Weg hinaus, den er gekommen ist. Ohne
+            Richtung könnte er in dich hineindrehen.
+        - text: immediately
+          role: instruction
+          critical: true
+          alt: [now]
+          note: Sofort. In der Flugsicherung ist „immediately“ das Wort für „jetzt, nicht gleich“.
+
+- id: e4-guard-reaktion
+  title: Drei Reaktionen auf deinen Anruf
+  layer: community
+  context: >-
+    Dein erster Anruf auf Guard ist raus. Manchmal kommt eine klare Antwort, manchmal eine missverstandene und manchmal gar
+    keine – dann steht hier nur, was du als Nächstes sendest. Würfle ein paar Mal.
+  freq: Guard · 121.5 VHF
+  place: Links neben dem Flugzeug
+  perspective: [lead]
+  vars:
+    hdg: { number: heading }
+    fl: { int: [24, 38] }
+    # Erfundene Verkehrsflugzeuge, keine echten Fluggesellschaften
+    cs:
+      oneOf:
+        - { text: "Sandstone 482", spoken: Sandstone four eight two }
+        - { text: "Riverside 417", spoken: Riverside four one seven }
+        - { text: "Moonlight 263", spoken: Moonlight two six three }
+        - { text: "Rosewood 735", spoken: Rosewood seven three five }
+    ctrf: { number: vhf, range: [118.5, 136.0], step: 0.25 }
+    # still gesetzt = keine Antwort (ein Drittel der Würfe); wirr gesetzt = missverstanden oder gebrochen
+    still: { oneOf: ["", "", "Eine halbe Minute später ist noch keine Antwort da."] }
+    wirr: { oneOf: ["", "yes"] }
+  transmissions:
+    - speaker: Fremdes Flugzeug
+      when: "!still"
+      radio: vhf
+      segments:
+        - { text: "interceptor {lead|spoken}", role: addressee, when: "!wirr", note: "Er hat dein Rufzeichen verstanden und spricht dich so an." }
+        - { text: "{cs|spoken}", role: callsign, when: "!wirr", note: "Sein Rufzeichen – ab jetzt nennst du ihn so." }
+        - { text: civil cargo flight, role: info, when: "!wirr", note: "Die Art des Fluges: zivil, Fracht." }
+        - { text: we had the wrong frequency, role: info, when: "!wirr", note: "Der häufigste Grund: Der Funk war falsch eingestellt." }
+        - { text: "okay, okay", role: info, when: wirr, note: "Er hat gemerkt, dass jemand mit ihm spricht. Verstanden hat er deine Frage nicht." }
+        - { text: "flight level {fl|spoken} zero", role: value, when: wirr, note: "Nur die Zahl aus deinem Anruf ist angekommen. Wer er ist, weißt du immer noch nicht." }
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      when: still
+      radio: vhf
+      note: Keine Antwort – der ganze Anruf noch einmal.
+      segments:
+        - { text: unidentified aircraft, role: addressee, critical: true, alt: [unknown aircraft], note: "Noch einmal derselbe Aufbau. Vielleicht war gerade jemand anders auf der Frequenz." }
+        - { text: "heading {hdg|spoken}", role: value, critical: true, alt: ["on heading {hdg|spoken}"] }
+        - { text: "flight level {fl|spoken} zero", role: value, critical: true, alt: ["at flight level {fl|spoken} zero"], free: true }
+        - text: "this is interceptor {lead|spoken} on guard"
+          role: callsign
+          critical: true
+          alt: ["interceptor {lead|spoken} on guard", "this is interceptor {lead|spoken}", "interceptor {lead|spoken}"]
+          weak: ["this is {lead|spoken} on guard", "this is {lead|spoken}"]
+          weakNote: "Der Jäger nennt sich „interceptor“ mit Rufzeichen (ICAO)"
+        - { text: identify yourself, role: request, critical: true, alt: ["please identify yourself"], note: "Beim zweiten Mal reicht die Hauptsache. Bleibt es still, rufst du auf 243,0 und gibst Zeichen." }
+        - { text: and state your intentions, role: request, optional: true, alt: ["state your intentions", "say your intentions", "say intentions"] }
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      when: "!still"
+      radio: vhf
+      segments:
+        - { text: "{cs|spoken}", role: addressee, critical: true, when: "!wirr", note: "Jetzt mit Rufzeichen – alle anderen auf Guard wissen, dass sie nicht gemeint sind." }
+        - text: "contact Center on {ctrf|spoken}"
+          role: instruction
+          critical: true
+          when: "!wirr"
+          alt: ["contact Center {ctrf|spoken}"]
+          note: "Weg von Guard, zurück zur Flugsicherung auf {ctrf}. Alles Weitere wird dort besprochen."
+        - text: "call sign, call sign"
+          role: request
+          critical: true
+          when: wirr
+          weak: ["call sign"]
+          weakNote: "Nach ICAO wird jedes der festen Wörter zweimal gesendet"
+          note: >-
+            Kein zweiter langer Satz, sondern das ICAO-Wort für „Wie ist dein Rufzeichen?“, zweimal gesprochen. Diese Wörter
+            lernt jeder Pilot.
+
+- id: e4-guard-icao-words
+  title: Führen und entlassen mit ICAO-Wörtern
+  layer: community
+  context: >-
+    Der fremde Pilot spricht kaum Englisch. Mit den festen Wörtern der ICAO geht es trotzdem: jedes kurz, jedes zweimal.
+    Dazwischen meldet sich auf dem anderen Funkgerät die Leitstelle.
+  freq: Guard · 121.5 VHF
+  place: Links neben dem Flugzeug
+  perspective: [lead]
+  vars:
+    gci: { pool: callsigns.gci }
+    cs:
+      oneOf:
+        - { text: "Sandstone 482", spoken: Sandstone four eight two }
+        - { text: "Riverside 417", spoken: Riverside four one seven }
+        - { text: "Moonlight 263", spoken: Moonlight two six three }
+        - { text: "Rosewood 735", spoken: Rosewood seven three five }
+  transmissions:
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      radio: vhf
+      segments:
+        - { text: "call sign, call sign", role: request, critical: true, note: "„Wie ist dein Rufzeichen?“ Gesprochen etwa KOL SA-IN." }
+    - speaker: "{cs}"
+      radio: vhf
+      segments:
+        - { text: "call sign {cs|spoken}, call sign {cs|spoken}", role: callsign, note: "Auch seine Antwort ist festgelegt: „call sign“ und das Rufzeichen, zweimal." }
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      radio: vhf
+      segments:
+        - { text: "follow, follow", role: instruction, critical: true, note: "„Folge mir.“ Dazu wackelst du mit den Flügeln und drehst flach auf den neuen Kurs." }
+    - speaker: "{cs}"
+      radio: vhf
+      segments:
+        - { text: "wilco, wilco", role: proword, note: "„Verstanden, mache ich.“ Er wackelt zurück und fliegt dir nach." }
+    - speaker: "{gci}"
+      radio: uhf
+      note: Auf der taktischen Frequenz, nicht auf Guard.
+      segments:
+        - { text: "{lead|spoken}", role: addressee }
+        - { text: "{gci}", role: callsign }
+        - { text: "identification complete", role: info, note: "Die Leitstelle weiß genug. ⚠ Der Wortlaut ist ein Beispiel." }
+        - { text: "release the aircraft", role: instruction, note: "Lass ihn weiterfliegen. Das entscheidet nicht der Lead, sondern die Stelle, die führt." }
+    - speaker: "{lead}"
+      station: lead
+      you: true
+      radio: vhf
+      note: Wieder auf Guard.
+      segments:
+        - text: "proceed, proceed"
+          role: instruction
+          critical: true
+          alt: ["{cs|spoken}, proceed, proceed", "you may proceed, you may proceed"]
+          weak: ["proceed", "you may proceed", "{cs|spoken}, proceed", "{cs|spoken}, you may proceed"]
+          weakNote: "Nach ICAO wird jedes der festen Wörter zweimal gesendet"
+          note: >-
+            „Du darfst weiterfliegen.“ Das Zeichen dazu: abrupt wegdrehen und steigen, um 90 Grad oder mehr, ohne seine
+            Flugbahn zu kreuzen.
+
+# ------------------------------------------------------------ e4-abgefangen: der Abgefangene antwortet
+- id: e4-intercepted-call
+  title: Abgefangen – dein Anruf auf Guard
+  layer: core
+  context: >-
+    Neben dir fliegt ein Jäger und wackelt mit den Flügeln. Auf deiner Frequenz antwortet niemand. Du folgst ihm und rufst
+    auf 121,5: wer du bist, wo du bist und was das für ein Flug ist.
+  freq: Guard · 121.5 VHF
+  place: "Unterwegs nach {dest.name}"
+  vars:
+    # af = nächster Platz unterwegs (nicht der Startplatz – der liegt weiter weg)
+    af: { pool: airfields, neighbor: true }
+    dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+    nm: { number: distance, range: [20, 60], step: 5 }
+    dir: { number: cardinal }
+    turn: { number: heading }
+    ic: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    icn: { int: [1, 8] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      radio: vhf
+      segments:
+        - text: interceptor
+          role: addressee
+          critical: true
+          alt: [intercept control, "interceptor, interceptor"]
+          note: >-
+            Der Rufname des Jägers. Sein Rufzeichen kennst du noch nicht. Eine Bodenstelle, die den Abfang führt, hieße
+            „intercept control“.
+        - text: this is intercepted aircraft
+          role: callsign
+          optional: true
+          alt: [intercepted aircraft]
+          note: Dein Rufname nach ICAO in dieser Lage. Damit ist sofort klar, wer spricht.
+        - text: "{callsign|spoken}"
+          role: callsign
+          critical: true
+          alt: ["this is {callsign|spoken}"]
+          note: Deine Kennung – dasselbe Rufzeichen, das im Flugplan steht. Danach sucht die Leitstelle gerade.
+        - text: "{nm|spoken} miles {dir} of {af.name}"
+          role: position
+          critical: true
+          alt: ["{nm.digits|spoken} miles {dir} of {af.name}", "position {nm|spoken} miles {dir} of {af.name}", "{nm|spoken} miles {dir} of {af.alias}"]
+          note: Deine Position. Die FAA verlangt sie ausdrücklich, und sie zeigt, dass du weißt, wo du bist.
+        - text: "military ferry flight to {dest.name}"
+          role: info
+          critical: true
+          free: true
+          alt: ["ferry flight to {dest.name}", "military ferry flight to {dest.alias}", "ferry flight to {dest.alias}", "military ferry flight, destination {dest.name}", "ferry flight, destination {dest.name}"]
+          note: >-
+            Die Art des Fluges: ein Überführungsflug, mit Ziel. Das ist die Frage, wegen der die Jäger da sind.
+    - speaker: "{ic} {icn}-1"
+      radio: vhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "interceptor {ic} {icn|spoken} one", role: callsign, note: "Jetzt hast du sein Rufzeichen." }
+        - { text: "turn left heading {turn|spoken}", role: instruction, note: "Eine Anweisung des Jägers. Du befolgst sie, bis er dich entlässt." }
+        - { text: follow me, role: instruction, note: "Bei gemeinsamer Sprache reicht ein normaler Satz. Ohne sie hieße es „follow, follow“." }
+
+- id: e4-intercepted-conflict
+  title: Zwei Stimmen, zwei Anweisungen
+  layer: core
+  context: >-
+    Du folgst dem Jäger. Da meldet sich auf Guard die Flugsicherung und gibt dir einen anderen Kurs. Du bleibst beim Jäger
+    und verlangst sofort Klärung.
+  freq: Guard · 121.5 VHF
+  place: Hinter dem Jäger
+  vars:
+    ic: { pool: callsigns.fighter, distinctFrom: [flightName] }
+    icn: { int: [1, 8] }
+    turn: { number: heading }
+    other: { derive: offset, from: turn, add: 120 }
+  transmissions:
+    - speaker: "{ic} {icn}-1"
+      radio: vhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "interceptor {ic} {icn|spoken} one", role: callsign }
+        - { text: "turn left heading {turn|spoken}", role: instruction, note: "Der Jäger will Kurs {turn}. Den fliegst du." }
+        - { text: follow me, role: instruction }
+    - speaker: Center
+      radio: vhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: Center on guard, role: callsign, note: "Die Flugsicherung ruft dich ebenfalls auf Guard. Vom Abfang weiß dieser Lotse vielleicht noch nichts." }
+        - { text: "turn right heading {other|spoken}", role: instruction, note: "Kurs {other} – das passt nicht zur Anweisung des Jägers." }
+    - speaker: "{callsign}"
+      you: true
+      radio: vhf
+      segments:
+        - { text: Center, role: addressee, critical: true, note: "Die Stelle, deren Anweisung nicht passt." }
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: unable
+          role: proword
+          critical: true
+          alt: [negative, unable to comply, cannot comply]
+          note: Kann ich nicht. Ein klares Wort, bevor der Lotse glaubt, du drehst.
+        - text: following interceptor
+          role: info
+          critical: true
+          alt: ["following the interceptor", "I am following interceptor", "I am following the interceptor", "following interceptor {ic} {icn|spoken} one", "being intercepted", "intercepted", "following fighter", "following the fighter"]
+          note: Der Grund in zwei Wörtern. Damit weiß der Lotse, dass du abgefangen bist.
+        - text: request clarification
+          role: request
+          critical: true
+          alt: ["request immediate clarification", "request clarification immediately", "requesting clarification"]
+          note: >-
+            Klärung verlangen – das schreibt die ICAO vor. Einen festen Wortlaut dafür gibt sie nicht. Bis zur Klärung folgst
+            du dem Jäger.
+    - speaker: Center
+      radio: vhf
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: Center, role: callsign }
+        - { text: roger, role: proword }
+        - { text: follow the interceptor, role: instruction, note: "Geklärt. Lotse und Leitstelle sprechen sich über ihre eigene Leitung ab." }
+
+- id: e4-intercepted-words
+  title: Antworten mit ICAO-Wörtern
+  layer: core
+  context: >-
+    Der Jägerpilot und du habt keine gemeinsame Sprache. Er sendet eines der festen Wörter, du antwortest mit einem anderen –
+    auch du sprichst es zweimal.
+  freq: Guard · 121.5 VHF
+  place: Hinter dem Jäger
+  vars:
+    # ruf gesetzt = er fragt nach dem Rufzeichen; sonst folg gesetzt = „follow“, nicht gesetzt = „you land“
+    ruf: { oneOf: ["", "", "yes"] }
+    folg: { oneOf: ["", "yes"] }
+  transmissions:
+    - speaker: Abfangjäger
+      when: ruf
+      radio: vhf
+      segments:
+        - { text: "call sign, call sign", role: request, note: "„Wie ist dein Rufzeichen?“" }
+    - speaker: Abfangjäger
+      when: "!ruf"
+      radio: vhf
+      segments:
+        - { text: "follow, follow", role: instruction, when: folg, note: "„Folge mir.“" }
+        - { text: "you land, you land", role: instruction, when: "!folg", note: "„Lande auf diesem Platz.“" }
+    - speaker: "{callsign}"
+      you: true
+      when: ruf
+      radio: vhf
+      segments:
+        - text: "call sign {callsign|spoken}, call sign {callsign|spoken}"
+          role: callsign
+          critical: true
+          weak: ["call sign {callsign|spoken}", "{callsign|spoken}", "{callsign|spoken}, {callsign|spoken}"]
+          weakNote: "Nach ICAO: „call sign“ und dein Rufzeichen, zweimal"
+          note: „Mein Rufzeichen ist …“ – das aus dem Flugplan.
+    - speaker: "{callsign}"
+      you: true
+      when: "!ruf"
+      radio: vhf
+      segments:
+        - text: "wilco, wilco"
+          role: proword
+          critical: true
+          when: folg
+          weak: [wilco]
+          weakNote: "Nach ICAO wird jedes der festen Wörter zweimal gesendet"
+          note: „Verstanden, mache ich.“ Dazu wackelst du mit den Flügeln und folgst.
+        - text: "can not, can not"
+          role: info
+          critical: true
+          when: "!folg"
+          alt: ["cannot, cannot"]
+          weak: ["can not", "cannot", "unable", "unable, unable"]
+          weakNote: "Nach ICAO: „can not“, zweimal gesendet"
+          note: >-
+            „Kann ich nicht.“ Am Platz zeigst du es auch: Fahrwerk einfahren, Landelicht blinken und in 1.000 bis 2.000 ft
+            über dem Platz weiter kreisen.

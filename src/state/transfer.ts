@@ -12,6 +12,8 @@ import {
   STORE_VERSION,
   type PersistedState,
 } from './persisted'
+import { t } from '../core/i18n'
+import { APP_VERSION } from '../core/version'
 
 const APP = 'fence-in-comms-training'
 /** Größer wird eine echte Sicherung nicht annähernd. */
@@ -23,6 +25,8 @@ export interface ExportFile {
   kind: 'fortschritt'
   /** Version des gespeicherten Formats (wie im Browserspeicher). */
   version: number
+  /** Version der App, die die Sicherung geschrieben hat (z. B. „0.6.0“) – damit sich ein gemeldeter Stand nachbauen lässt. */
+  appVersion: string
   exportedAt: string
   state: PersistedState
 }
@@ -32,6 +36,7 @@ export function buildExport(state: PersistedState, now = new Date()): ExportFile
     app: APP,
     kind: 'fortschritt',
     version: STORE_VERSION,
+    appVersion: APP_VERSION,
     exportedAt: now.toISOString(),
     state: { onboarded: state.onboarded, profile: state.profile, progress: state.progress },
   }
@@ -51,36 +56,46 @@ export type ImportResult =
       repaired: string[]
       exportedAt?: string
       version: number
+      /** Version der App, die die Datei geschrieben hat (fehlt bei älteren Sicherungen). */
+      appVersion?: string
+      /**
+       * Aus einer neueren Version der App: Was diese Version nicht kennt, bleibt zwar stehen, kann aber verloren gehen
+       * oder anders gelesen werden – vor dem Einlesen warnen.
+       */
+      newer: boolean
     }
   | { ok: false; error: string }
 
 /**
  * Sicherungsdatei prüfen. Angenommen werden eigene Sicherungen und die Rohdaten aus dem
- * Browserspeicher ({ state, version }); ältere Versionen werden migriert.
+ * Browserspeicher ({ state, version }); ältere Versionen werden migriert, neuere mit Warnung (`newer`) übernommen.
  */
 export function parseImport(text: string, defaults: PersistedState = STORE_DEFAULTS): ImportResult {
   let data: unknown
   try {
     data = parseJson(text)
   } catch {
-    return { ok: false, error: 'Die Datei ist keine gültige JSON-Datei.' }
+    return { ok: false, error: t('app.import.invalidJson') }
   }
   if (!isRecord(data) || (data.app !== undefined && data.app !== APP)) {
-    return { ok: false, error: 'Die Datei ist keine Sicherung von Fence In Comms Training.' }
+    return { ok: false, error: t('app.import.notABackup') }
   }
   const raw = data.state
   if (!isRecord(raw) || (!isRecord(raw.progress) && !isRecord(raw.profile))) {
-    return { ok: false, error: 'In der Datei steht kein Fortschritt.' }
+    return { ok: false, error: t('app.import.noProgress') }
   }
   const version = typeof data.version === 'number' ? data.version : STORE_VERSION
   const migrated = version < STORE_VERSION ? migratePersisted(raw, version, defaults) : raw
   const { state, repaired } = sanitizePersisted(migrated, defaults)
+  const appVersion = typeof data.appVersion === 'string' ? data.appVersion.slice(0, 40) : undefined
   return {
     ok: true,
     state,
     repaired,
     version,
     exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : undefined,
+    ...(appVersion ? { appVersion } : {}),
+    newer: version > STORE_VERSION,
   }
 }
 
@@ -106,7 +121,10 @@ export function downloadProgress(now = new Date()): boolean {
     downloadFile(exportFilename(now), JSON.stringify(buildExport(s, now), null, 2))
     return true
   } catch (e) {
-    console.warn('Fence In Comms Training: Export aus dem Zustand fehlgeschlagen, sichere Rohdaten.', e)
+    console.warn(
+      'Fence In Comms Training: Export aus dem Zustand fehlgeschlagen, sichere Rohdaten.',
+      e,
+    )
   }
   try {
     const raw = browserStore().getItem(STORE_KEY)

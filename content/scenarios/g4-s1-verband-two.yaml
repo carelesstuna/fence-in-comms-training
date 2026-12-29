@@ -10,10 +10,11 @@
 # 11-2F-16 V3, Abs. 3.12.2.1) und alle Segmente mit critical: true. Funken nach „push“ oder auf eine Freigabe an den Lead
 # kostet Punkte, ist aber kein K.-o.: Die ATP 1-02.1 sagt bei PUSH „keine Bestätigung nötig“, nicht „verboten“.
 # Wer mit den Lotsen spricht, steht auf der Comm Card (laut Missionsbriefing nur der Lead) – nach dem Korea-BEM quittieren
-# sonst alle die Freigaben auf die Bahn (Modul 4, Lektion 6).
-# Gewürfelt: beide Plätze (Karte mit mindestens zwei Plätzen), Wetter, Comm Plans, Rollwege, Reiseflughöhe (x.500 ft,
-# mindestens 2.000 ft über beiden Plätzen), Squawk, Treibstoff, Kurswechsel, Position des Leads. Two ist der Niedrigste im
-# Flight (Wingmen regeln ständig nach und verbrauchen mehr). Im 2-ship entfallen Three und Four automatisch.
+# sonst alle die Freigaben auf die Bahn (Modul 4, Lektion 7).
+# Gewürfelt: beide Plätze (Karte mit mindestens zwei Plätzen), Wetter, Comm Plans, Rollwege, Reiseflughöhe (x.500 ft nach
+# der VFR-Halbkreisregel, mindestens 2.000 ft über beiden Plätzen), Squawk, Treibstoff, Kurswechsel, Position des Leads.
+# Two ist der Niedrigste im Flight (Wingmen regeln ständig nach und verbrauchen mehr). Im 2-ship entfallen Three und Four
+# automatisch.
 # Grundlage: FAA JO 7110.65 2-1-13 (Formation als ein Verkehr, nur der Lead squawkt), 3-10-5; AIM 4-1-15;
 # AFMAN 11-2F-16 V3 3.12.2, 3.30, 3.30.2, 3.30.4; ATP 1-02.1 (PUSH, CHECK, BLIND, VISUAL, JOKER).
 id: g4-s1-verband-two
@@ -31,22 +32,17 @@ sources:
   - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025)"
     url: https://en.wikipedia.org/wiki/Multiservice_tactical_brevity_code
 vars:
-  af: { pool: airfields, neighbor: true }
-  dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+  af: { pool: airfields, neighbor: true, require: [taxiways] }
+  dest: { pool: airfields, sameMap: af, distinctFrom: [af], require: [taxiways] }
   wx: { weather: true, airfield: af, sky: vmc, wind: light }
   wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
   info: { letter: true }
   cp: { commplan: true, airfield: af }
   cpd: { commplan: true, airfield: dest }
-  twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
-  twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot], distinctFrom: [twA] }
-  twC: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
-  # Reiseflughöhe nach Sicht (x.500 ft) mindestens 2.000 ft über beiden Plätzen – im Format `thousands` (5.5 = 5.500 ft),
-  # damit die blind-Meldung darauf aufbauen kann
-  crA: { int: [4, 8], above: { airfield: af, add: 1500, unit: 1000 } }
-  crB: { int: [4, 8], above: { airfield: dest, add: 1500, unit: 1000 } }
-  crMax: { derive: max, of: [crA, crB] }
-  cruise: { derive: offset, from: crMax, add: 0.5, kind: thousands }
+  # Reiseflughöhe nach der VFR-Halbkreisregel für den Kurs zum Zielplatz (x.500 ft), mindestens 2.000 ft über beiden
+  # Plätzen – als `cruise` im Format `thousands` (5.5 = 5.500 ft), damit die blind-Meldung darauf aufbauen kann
+  crAlt: { number: altitude, range: [4500, 8500], step: 1000, above: { airfield: af, add: 2000 }, vfr: { from: af, to: dest } }
+  cruise: { derive: offset, from: crAlt.thousands, add: 0 }
   sq: { number: squawk }
   bingo: { number: fuel, range: [2.5, 3.5] }
   jadd: { oneOf: ["1.0", "1.5", "2.0"] }
@@ -65,7 +61,6 @@ vars:
   a2: { derive: sum, of: [cruise, up], kind: thousands }
   clk: { oneOf: [left ten o'clock, left eight o'clock, right two o'clock, right four o'clock] }
   dist: { oneOf: [{ text: "1 mile", spoken: one mile }, { text: "2 miles", spoken: two miles }] }
-  p: { number: pressure, airfield: dest }
   nm: { oneOf: [{ text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
   dir: { number: cardinal }
   # Höhe beim Erstanruf am Zielplatz (x.500 ft, mindestens 1.500 ft über dem Platz), ebenfalls im Format `thousands`
@@ -77,7 +72,8 @@ sketch: { airfield: af, weather: wx }
 kneeboard:
   title: "Comm Card {flight}: {af.name} → {dest.name}"
   commplan: cp
-  stations: [flight, atis, ground, tower, departure]
+  # In BMS stehen die Stellen des Zielplatzes mit auf der Comm Card (Presets 7/8/9, ATIS auf VHF 7)
+  stations: [flight, atis, ground, tower, departure, arrivalApproach, arrivalTower, arrivalGround]
   airfield: af
   rows:
     - { label: Route, value: "{af.name} → {dest.name}, VFR, cruise {cruise.ft} ft" }
@@ -90,7 +86,7 @@ kneeboard:
     - { label: Ops check, value: "number and fuel" }
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Die Flight-Frequenz legt der Missionsersteller fest; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte. Die Frequenzen des Zielplatzes stehen unten auf der Comm Card."
-    bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard. In BMS gilt am Startplatz: UHF-Preset 2 Ground, 3 Tower, 4 Departure, die ATIS auf VHF 2 und die Flight-Frequenz auf VHF 15. Die Frequenzen des Zielplatzes stehen unten auf der Comm Card."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard – so auch die Comm Card hier. Am Startplatz UHF-Preset 2 Ground, 3 Tower, 4 Departure, die ATIS auf VHF 2, die Flight-Frequenz auf VHF 15; am Zielplatz UHF 7 Approach, 8 Tower, 9 Ground."
     srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
 steps:
   # ------------------------------------------------------------ Vorfeld
@@ -100,12 +96,12 @@ steps:
     situation: >-
       Dein Flight hat **{flightSize}** Flugzeuge und steht angelassen auf dem Vorfeld. Laut Missionsbriefing meldet sich
       der Flight nach dem Anlassen zuerst auf der Flight-Frequenz.
-    task: Stell die Flight-Frequenz ein und reagiere auf den Lead.
+    task: Stell die Flight-Frequenz ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -131,14 +127,14 @@ steps:
     pos: parking
     tune: { name: "{af.name} Ground", freq: "{cp.ground.freq}", channel: "{cp.ground.channel}" }
     situation: Alle haben sich gemeldet. Der Lead holt jetzt bei Ground die Rollfreigabe für den Flight.
-    task: Stell Ground auf deinem ersten Funkgerät ein und reagiere auf den Funkverkehr.
+    task: Stell Ground auf deinem ersten Funkgerät ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
           - { text: "{af.name} Ground", role: addressee }
           - { text: "{lead|spoken}", role: callsign }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "VFR to {dest.name}", role: intent }
           - { text: "information {info}", role: info }
           - { text: request taxi, role: request }
@@ -146,30 +142,30 @@ steps:
         segments:
           - { text: "{lead|spoken}", role: addressee }
           - { text: "runway {wx.runway|spoken}", role: value }
-          - { text: "taxi via {twA}, {twB}", role: instruction }
+          - { text: "taxi via {af.taxi}", role: instruction }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
       - speaker: "{lead}"
         station: lead
         segments:
           - { text: "runway {wx.runway|spoken}", role: value }
-          - { text: "via {twA}, {twB}", role: instruction }
+          - { text: "via {af.taxi}", role: instruction }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
           - { text: "{lead|spoken}", role: callsign }
     silence: true
     explain: >-
       Nichts sagen. Ground spricht mit dem Lead, und der Lead liest für alle zurück – laut Comm Card spricht nur er mit
       den Lotsen. Spätere Anweisungen quittieren Wingmen nur, wenn der Lead es verlangt (AFMAN 11-2F-16 V3, Abs. 3.30.2).
-      Mithören musst du trotzdem: Du rollst hinter ihm über {twA} und {twB} und hältst vor Runway {wx.runway}.
+      Mithören musst du trotzdem: Du rollst hinter ihm über {af.taxi} und hältst vor Runway {wx.runway}.
 
   - stage: Tower
     pos: holdshort
     situation: Ihr steht am Rollhalt von Runway **{wx.runway}**, alle Checks sind durch.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity }
           - { text: "{cp.tower.name}", role: info }
     silence: true
@@ -182,12 +178,12 @@ steps:
     pos: holdshort
     tune: { name: "{af.name} Tower", freq: "{cp.tower.freq}", channel: "{cp.tower.channel}" }
     situation: Der Lead hat den Flight auf eine andere Frequenz geschickt.
-    task: Stell die genannte Frequenz ein und reagiere auf den Lead.
+    task: Stell die genannte Frequenz ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -209,14 +205,14 @@ steps:
   - stage: Start
     pos: holdshort
     situation: Der Flight ist komplett auf der Tower-Frequenz. Der Lead meldet euch abflugbereit.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
           - { text: "{af.name} Tower", role: addressee }
           - { text: "{lead|spoken}", role: callsign }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "holding short runway {wx.runway|spoken}", role: position }
           - { text: ready for departure, role: request }
       - speaker: "{af.name} Tower"
@@ -242,7 +238,7 @@ steps:
     pos: airborne
     place: Im Steigflug
     situation: Der Flight ist in der Luft und steigt vom Platz weg.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Tower"
         segments:
@@ -256,7 +252,7 @@ steps:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity }
           - { text: "{cp.departure.name}", role: info }
     silence: true
@@ -268,12 +264,12 @@ steps:
     pos: airborne
     tune: { name: "{af.name} Departure", freq: "{cp.departure.freq}", channel: "{cp.departure.channel}" }
     situation: Der Lead hat den Flight zu Departure geschickt.
-    task: Stell die genannte Frequenz ein und reagiere auf den Lead.
+    task: Stell die genannte Frequenz ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -301,7 +297,7 @@ steps:
         segments:
           - { text: "{af.name} Departure", role: addressee }
           - { text: "{lead|spoken}", role: callsign }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "climbing {cruise.feet|spoken}", role: value }
           - { text: "VFR to {dest.name}", role: intent }
           - { text: request flight following, role: request }
@@ -335,12 +331,12 @@ steps:
     situation: >-
       Ihr seid auf Reiseflughöhe, Departure begleitet euch auf dem ersten Funkgerät. Auf der Flight-Frequenz ruft der
       Lead. Dein Treibstoff zeigt **{f2}** (Tausend Pfund).
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: ops check, role: request }
     you:
       mode: type
@@ -370,12 +366,12 @@ steps:
     pos: airborne
     freq: "{cp.flight.name} · {cp.flight.freq}"
     situation: Laut Missionsbriefing übt der Flight unterwegs Kurswechsel im Verband. Du hältst deine Position am Lead.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: "check {lr|spoken} {chk|spoken}", role: brevity }
     you:
       mode: type
@@ -402,7 +398,7 @@ steps:
     task: Melde das dem Lead.
     you:
       mode: type
-      hint: Rufzeichen – Brevity – Höhe auf hundert Fuß (z. B. 5.8)
+      hint: Rufzeichen – Brevity – Höhe auf hundert Fuß (z. B. 5,8)
       transmission:
         speaker: "{callsign}"
         segments:
@@ -465,7 +461,7 @@ steps:
   - stage: Approach
     pos: airborne
     situation: Ihr nähert euch {dest.name}. Departure ruft den Lead.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Departure"
         segments:
@@ -479,7 +475,7 @@ steps:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity }
           - { text: Approach, role: info }
     silence: true
@@ -487,14 +483,14 @@ steps:
 
   - stage: Approach
     pos: airborne
-    tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}" }
+    tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}", channel: "{cpd.approach.preset}" }
     situation: Der Lead hat den Flight zu Approach am Zielplatz geschickt.
-    task: Stell die genannte Frequenz ein und reagiere auf den Lead.
+    task: Stell die genannte Frequenz ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -516,20 +512,20 @@ steps:
         segments:
           - { text: "{dest.name} Approach", role: addressee }
           - { text: "{lead|spoken}", role: callsign }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "{cruise.feet|spoken}", role: value }
       - speaker: "{dest.name} Approach"
         segments:
           - { text: "{lead|spoken}", role: addressee }
           - { text: "{dest.name} Approach", role: callsign }
-          - { text: "{p.word} {p|spoken}", role: value }
+          - { text: "{wxd.pressure.word} {wxd.pressure|spoken}", role: value }
 
   - stage: Tower Ziel
     sketch: { airfield: dest, weather: wxd, kind: pattern, side: left, variant: rect, atc: tower }
     pos: inbound
     place: "Im Anflug auf {dest.name}"
     situation: Ihr sinkt Richtung {dest.name}. Approach ruft den Lead.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{dest.name} Approach"
         segments:
@@ -543,7 +539,7 @@ steps:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity }
           - { text: Tower, role: info }
     silence: true
@@ -551,14 +547,14 @@ steps:
 
   - stage: Tower Ziel
     pos: inbound
-    tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}" }
+    tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}", channel: "{cpd.tower.preset}" }
     situation: Der Lead hat den Flight zum Tower am Zielplatz geschickt.
-    task: Stell die genannte Frequenz ein und reagiere auf den Lead.
+    task: Stell die genannte Frequenz ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -580,7 +576,7 @@ steps:
         segments:
           - { text: "{dest.name} Tower", role: addressee }
           - { text: "{lead|spoken}", role: callsign }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "{nm|spoken} miles {dir}", role: position }
           - { text: "{altd.feet|spoken}", role: value }
           - { text: inbound for landing, role: intent }
@@ -597,7 +593,7 @@ steps:
   - stage: Landung
     pos: downwind
     situation: Ihr seid unter 45° in den Gegenanflug eingeflogen, du hältst deine Position am Lead.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
@@ -625,7 +621,7 @@ steps:
   - stage: Landung
     pos: landed
     situation: Aufgesetzt – ihr rollt hintereinander auf der Piste aus. Der Tower ruft den Lead.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{dest.name} Tower"
         segments:
@@ -641,7 +637,7 @@ steps:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity }
           - { text: Ground, role: info }
     silence: true
@@ -650,14 +646,14 @@ steps:
   - stage: Ground Ziel
     pos: clear
     place: "{dest.name}"
-    tune: { name: "{dest.name} Ground", freq: "{cpd.ground.freq}" }
+    tune: { name: "{dest.name} Ground", freq: "{cpd.ground.freq}", channel: "{cpd.ground.preset}" }
     situation: Du bist hinter dem Lead von der Piste abgerollt und stehst hinter der Haltelinie.
-    task: Stell die genannte Frequenz ein und reagiere auf den Lead.
+    task: Stell die genannte Frequenz ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -679,14 +675,14 @@ steps:
         segments:
           - { text: "{dest.name} Ground", role: addressee }
           - { text: "{lead|spoken}", role: callsign }
-          - { text: "flight of {flightSize|spoken}", role: info }
-          - { text: "clear of runway {wxd.runway|spoken}", role: position }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
+          - { text: "clear of runway {wxd.runway|spoken}", role: position, weak: ["runway {wxd.runway|spoken} vacated"], weakNote: "„vacated“ ist die ICAO-Form – hier gilt die FAA-Form „clear of runway …“" }
           - { text: request taxi to parking, role: request }
       - speaker: "{dest.name} Ground"
         segments:
           - { text: "{lead|spoken}", role: addressee }
-          - { text: "taxi to parking via {twC}", role: instruction }
+          - { text: "taxi to parking via {dest.taxiIn}", role: instruction }
     explain: >-
-      Angekommen. Von der Flight-Frequenz am Start bis zu Ground am Ziel hast du jeden Wechsel mitgemacht, nur gesprochen,
-      wenn du gefragt warst oder der Lead etwas wissen musste – und den Rest dem Lead überlassen. Genau das ist
-      Funkdisziplin im Verband.
+      Angekommen. Von der Flight-Frequenz am Start bis zu Ground am Ziel: jeden Wechsel mitmachen, nur sprechen, wenn du
+      gefragt bist oder der Lead etwas wissen muss – und den Rest dem Lead überlassen. Genau das ist Funkdisziplin im
+      Verband.

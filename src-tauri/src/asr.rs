@@ -1,22 +1,31 @@
-//! Spracherkennung mit whisper.cpp: `whisper-cli` als Begleitprogramm, ein Aufruf pro Funkspruch.
+//! Spracherkennung mit whisper.cpp, im App-Prozess (`whisper_dll`): Das Modell lädt einmal und bleibt geladen.
 //! Bewusst kein `whisper-server` – der lauscht ohne Zugangsschutz an einem Port.
 //!
-//! - Programm: `whisper\whisper-cli.exe` im Programmordner, die DLLs daneben. Liegt dort
-//!   `ggml-vulkan.dll`, rechnet die Grafikkarte; scheitert sie, rechnet die CPU.
+//! - Programm: `whisper\` im Programmordner mit `whisper.dll`, den ggml-DLLs und `whisper-cli.exe`. Die App lädt
+//!   `whisper.dll` selbst. `whisper-cli` (ein Aufruf pro Funkspruch) bleibt der Rückfall: wenn die DLL nicht lädt, die
+//!   App beim letzten Mal während der Erkennung abgestürzt ist, whisper.cpp nicht mehr antwortet oder die Aufnahme ein
+//!   unerwartetes Format hat.
+//! - Liegt `ggml-vulkan.dll` dabei, kann die Grafikkarte rechnen. Ob sie es tut, meldet whisper.cpp selbst – ohne
+//!   Vulkan-Gerät rechnet es still auf der CPU. Scheitert die Grafikkarte, rechnet die CPU.
 //! - Modelle liegen getrennt von der App unter `%LOCALAPPDATA%\<Kennung>\modelle` (überstehen Updates
 //!   und Deinstallation). Die App lädt sie auf Klick von der Originalquelle nach oder man legt sie
-//!   selbst dorthin. Ein Modell erkennt sie an Dateiname und genauer Größe.
-//! - Die Aufnahme kommt als WAV aus der App, liegt nur während der Erkennung in einer temporären
-//!   Datei und wird danach gelöscht.
+//!   selbst dorthin. Ein Modell erkennt sie an Dateiname, genauer Größe und SHA-256; geprüft wird
+//!   einmal je Dateistand, das Ergebnis steht in `geprueft.json` im Modell-Ordner.
+//! - Die Aufnahme kommt als WAV aus der App und geht als Abtastwerte an whisper.cpp (im Rückfall über stdin an
+//!   whisper-cli) – auf der Platte entsteht keine Datei.
+
+mod whisper_dll;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 use tauri::ipc::{Channel, InvokeBody, Request};
 use tauri::Manager;
 
@@ -75,19 +84,38 @@ const MAX_WAV_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PROMPT_CHARS: usize = 2000;
 /// Der allererste Lauf auf der Grafikkarte übersetzt die Shader (rund 12 s), danach 1–3 s.
 const TIMEOUT: Duration = Duration::from_secs(90);
+/// Die Aufnahme: 16 kHz mono, 16 Bit.
+const WAV_BYTES_PER_SEC: f64 = 16_000.0 * 2.0;
+/// Geprüfte Prüfsummen der Modelle (im eigenen Modell-Ordner).
+const CHECKS_FILE: &str = "geprueft.json";
+/// So hießen die Aufnahmen in `%TEMP%`, solange sie als Datei an whisper-cli gingen.
+const OLD_RECORDING_PREFIX: &str = "fence-in-comms-training-";
+/// Steht, solange whisper.cpp im App-Prozess lädt oder rechnet (`whisper_dll::CrashGuard`); im eigenen Datenordner.
+const CRASH_FILE: &str = "erkennung-laeuft.txt";
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+#[derive(Clone)]
 pub struct Asr {
     bin: Option<PathBuf>,
     /// Hier sucht die App nach Modellen; der erste ist der eigene Ordner (übersteht App-Updates).
     model_dirs: Vec<PathBuf>,
+    checks: Arc<Checks>,
+    /// Hat whisper.cpp beim letzten Lauf auf der Grafikkarte ein Vulkan-Gerät gefunden? `None`: noch kein Lauf.
+    gpu_device: Arc<Mutex<Option<bool>>>,
+    /// Modelle, die schon einmal auf der Grafikkarte gerechnet haben (ihre Shader sind übersetzt).
+    warm: Arc<Mutex<HashSet<&'static str>>>,
+    /// Jede Erhöhung bricht die laufende Erkennung ab (`cancel_transcribe`).
+    cancel: Arc<AtomicU64>,
+    /// whisper.cpp im App-Prozess, geladen beim ersten Funkspruch; `None`: Es rechnet `whisper-cli`.
+    engine: Arc<OnceLock<Option<Arc<whisper_dll::Engine>>>>,
+    guard: Arc<whisper_dll::CrashGuard>,
 }
 
 impl Asr {
     pub fn new(app: &tauri::AppHandle) -> Self {
-        let user = app.path().app_local_data_dir().map(|d| d.join("modelle")).unwrap_or_else(|_| PathBuf::from("modelle"));
-        let mut model_dirs = vec![user];
+        let local = app.path().app_local_data_dir().unwrap_or_else(|_| PathBuf::from("."));
+        let mut model_dirs = vec![local.join("modelle")];
         let mut bins = Vec::new();
         if let Ok(res) = app.path().resource_dir() {
             bins.push(res.join("whisper").join(BIN));
@@ -96,15 +124,58 @@ impl Asr {
         #[cfg(debug_assertions)]
         if let Some(asr) = dev_asr_dir() {
             model_dirs.push(asr.join("ggml"));
-            bins.push(asr.join("whisper.cpp").join("v1.9.5-vulkan").join(BIN));
-            bins.push(asr.join("whisper.cpp").join("v1.9.5").join("Release").join(BIN));
+            bins.extend(dev_bins(&asr));
         }
         model_dirs.dedup();
-        Self { bin: bins.into_iter().find(|b| b.is_file()), model_dirs }
+        // Liegen gebliebene Aufnahmen älterer Versionen (Absturz während der Erkennung) wegräumen
+        std::thread::spawn(|| remove_stale_recordings(&std::env::temp_dir()));
+        Self {
+            bin: bins.into_iter().find(|b| b.is_file()),
+            checks: Arc::new(Checks::load(model_dirs[0].join(CHECKS_FILE))),
+            model_dirs,
+            gpu_device: Arc::default(),
+            warm: Arc::default(),
+            cancel: Arc::default(),
+            engine: Arc::default(),
+            guard: Arc::new(whisper_dll::CrashGuard::new(local.join(CRASH_FILE))),
+        }
     }
 
+    /// whisper.cpp im App-Prozess – beim ersten Aufruf geladen (DLL, Rechenwerke, Vulkan). `None`, wenn das nicht geht
+    /// oder die App beim letzten Mal dabei abgestürzt ist; dann rechnet `whisper-cli`.
+    fn engine(&self, bin: &Path) -> Option<Arc<whisper_dll::Engine>> {
+        self.engine
+            .get_or_init(|| {
+                if self.guard.tripped() {
+                    eprintln!("Fence In Comms Training: Beim letzten Mal ist die Erkennung abgestürzt – es rechnet whisper-cli.");
+                    return None;
+                }
+                let dir = bin.parent()?;
+                whisper_dll::Engine::load(dir, self.guard.clone())
+                    .map_err(|e| eprintln!("Fence In Comms Training: whisper.dll nicht geladen, es rechnet whisper-cli: {e}"))
+                    .ok()
+                    .map(Arc::new)
+            })
+            .clone()
+    }
+
+    /// Die App endet geordnet: Modell freigeben und die Absturz-Markierung entfernen.
+    pub fn shutdown(&self) {
+        if let Some(Some(engine)) = self.engine.get() {
+            engine.shutdown();
+        }
+        self.guard.release();
+    }
+
+    /// Datei mit passendem Namen, passender Größe und passender Prüfsumme. Kann beim ersten Mal dauern
+    /// (SHA-256 über die ganze Datei) – nie auf dem Hauptthread aufrufen.
     fn find(&self, m: &ModelFile) -> Option<PathBuf> {
-        self.model_dirs.iter().map(|d| d.join(m.file)).find(|p| p.metadata().is_ok_and(|md| md.is_file() && md.len() == m.size))
+        self.candidates(m).find(|p| self.checks.verified(p, m))
+    }
+
+    /// Dateien mit passendem Namen und passender Größe (noch ohne Prüfsumme).
+    fn candidates<'a>(&'a self, m: &'a ModelFile) -> impl Iterator<Item = PathBuf> + 'a {
+        self.model_dirs.iter().map(|d| d.join(m.file)).filter(|p| stamp(p).is_some_and(|(size, _)| size == m.size))
     }
 
     /// Modell und – falls es eins braucht – das VAD-Modell; `None`, wenn etwas fehlt.
@@ -120,6 +191,158 @@ impl Asr {
     fn gpu_available(&self) -> bool {
         self.bin.as_ref().and_then(|b| b.parent()).is_some_and(|d| d.join(GPU_DLL).is_file())
     }
+
+    fn gpu_device(&self) -> Option<bool> {
+        self.gpu_device.lock().ok().and_then(|g| *g)
+    }
+
+    fn status(&self) -> AsrStatus {
+        AsrStatus {
+            available: self.bin.is_some(),
+            gpu: self.gpu_available(),
+            gpu_device: self.gpu_device(),
+            model_dir: shown(&self.model_dirs[0]),
+            models: MODELS
+                .iter()
+                .map(|m| {
+                    let missing: Vec<&'static ModelFile> = files_of(m).filter(|f| self.find(f).is_none()).collect();
+                    ModelStatus {
+                        id: m.id,
+                        file: m.file,
+                        size: m.size,
+                        path: self.model_paths(m.id).map(|(p, _)| shown(&p)),
+                        download: missing.iter().map(|f| f.size).sum(),
+                        invalid: missing.iter().filter(|f| self.candidates(f).next().is_some()).map(|f| f.file).collect(),
+                        missing: missing.iter().map(|f| f.file).collect(),
+                    }
+                })
+                .collect(),
+        }
+    }
+
+    fn transcribe(&self, options: Options, wav: &[u8]) -> Result<Transcript, String> {
+        // Zuerst merken, damit ein Abbrechen schon während der Vorbereitung greift
+        let cancel = Cancel { counter: self.cancel.clone(), start: self.cancel.load(Ordering::SeqCst) };
+        let bin = self.bin.clone().ok_or("Die Spracherkennung ist in dieser Version nicht enthalten.")?;
+        let missing = || format!("Modell „{}“ fehlt.", options.model);
+        let id = MODELS.iter().find(|m| m.id == options.model).map(|m| m.id).ok_or_else(missing)?;
+        let (model, vad) = self.model_paths(id).ok_or_else(missing)?;
+        // Ohne Vulkan-Gerät gleich auf der CPU: Der Versuch kostet nur Zeit
+        let gpu = options.gpu && self.gpu_available() && self.gpu_device() != Some(false);
+        let warm = self.warm.lock().is_ok_and(|w| w.contains(id));
+        let opts = RunOptions { prompt: options.prompt, vad, gpu, gpu_timeout: gpu_timeout(warm, wav.len()), cancel };
+        let t = match (whisper_dll::pcm_from_wav(wav), self.engine(&bin)) {
+            (Some(pcm), Some(engine)) => run_in_process(&engine, &bin, &model, wav, pcm, &opts)?,
+            _ => run(&bin, &model, wav, &opts)?,
+        };
+        // Nach einem Rückfall bleibt offen, ob es ein Gerät gibt (Treiber, Speicher …)
+        if gpu && !t.fallback {
+            if let Ok(mut g) = self.gpu_device.lock() {
+                *g = Some(t.gpu);
+            }
+            if t.gpu {
+                if let Ok(mut w) = self.warm.lock() {
+                    w.insert(id);
+                }
+            }
+        }
+        Ok(t)
+    }
+}
+
+/// Größe und Änderungszeit (ns seit 1970) einer Datei; `None`, wenn es keine Datei ist.
+fn stamp(path: &Path) -> Option<(u64, u64)> {
+    let md = path.metadata().ok().filter(|m| m.is_file())?;
+    let modified = u64::try_from(md.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos()).ok()?;
+    Some((md.len(), modified))
+}
+
+fn file_sha256(path: &Path) -> std::io::Result<String> {
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 1024 * 1024];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            return Ok(to_hex(&hasher.finalize()));
+        }
+        hasher.update(&buf[..n]);
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Check {
+    size: u64,
+    modified: u64,
+    sha256: String,
+}
+
+/// Prüfsummen der Modelldateien, je Pfad mit Größe und Änderungszeit gemerkt. Von Hand abgelegte oder später
+/// veränderte Dateien gehen so nie ungeprüft an den Parser von whisper.cpp; geprüft wird trotzdem nur einmal.
+struct Checks {
+    file: PathBuf,
+    known: Mutex<HashMap<String, Check>>,
+}
+
+impl Checks {
+    fn load(file: PathBuf) -> Self {
+        let known = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        Self { file, known: Mutex::new(known) }
+    }
+
+    /// Stimmt die Prüfsumme? Rechnet nur, wenn sich Größe oder Änderungszeit seit der letzten Prüfung geändert haben.
+    fn verified(&self, path: &Path, m: &ModelFile) -> bool {
+        let Some((size, modified)) = stamp(path) else { return false };
+        if size != m.size {
+            return false;
+        }
+        let key = path.display().to_string();
+        // Während der Rechnung gesperrt: Zwei Anfragen rechnen dieselbe Datei nicht doppelt
+        let Ok(mut known) = self.known.lock() else { return false };
+        if let Some(c) = known.get(&key).filter(|c| c.size == size && c.modified == modified) {
+            return c.sha256 == m.sha256;
+        }
+        let Ok(sha256) = file_sha256(path) else { return false };
+        let ok = sha256 == m.sha256;
+        known.insert(key, Check { size, modified, sha256 });
+        self.save(&known);
+        ok
+    }
+
+    /// Eben geladen und beim Laden geprüft: nicht noch einmal rechnen.
+    fn record(&self, path: &Path, sha256: &str) {
+        let Some((size, modified)) = stamp(path) else { return };
+        if let Ok(mut known) = self.known.lock() {
+            known.insert(path.display().to_string(), Check { size, modified, sha256: sha256.into() });
+            self.save(&known);
+        }
+    }
+
+    /// Nur ein Zwischenspeicher: Scheitert das Schreiben, wird beim nächsten Start eben neu gerechnet.
+    fn save(&self, known: &HashMap<String, Check>) {
+        let Ok(json) = serde_json::to_vec_pretty(known) else { return };
+        if let Some(dir) = self.file.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let tmp = self.file.with_extension("json.tmp");
+        if std::fs::write(&tmp, json).is_ok() {
+            let _ = std::fs::rename(&tmp, &self.file);
+        }
+    }
+}
+
+/// Aufnahmen älterer Versionen löschen, die ein Absturz oder Abschuss während der Erkennung in `dir` (`%TEMP%`)
+/// hinterlassen hat (`panic = "abort"`: Dann räumt kein Destruktor mehr auf). Gibt die Anzahl zurück.
+fn remove_stale_recordings(dir: &Path) -> usize {
+    let Ok(entries) = std::fs::read_dir(dir) else { return 0 };
+    entries
+        .flatten()
+        .filter(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            name.starts_with(OLD_RECORDING_PREFIX) && name.ends_with(".wav") && e.file_type().is_ok_and(|t| t.is_file())
+        })
+        .filter(|e| std::fs::remove_file(e.path()).is_ok())
+        .count()
 }
 
 #[cfg(debug_assertions)]
@@ -129,6 +352,14 @@ pub(crate) fn dev_asr_dir() -> Option<PathBuf> {
     }
     // Im Worktree liegt `.asr` im Haupt-Checkout weiter oben
     Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().map(|p| p.join(".asr")).find(|p| p.is_dir())
+}
+
+/// whisper-cli in `.asr` (`npm run fetch-asr` bzw. selbst gebaut): erst die Vulkan-Version, dann das CPU-Release.
+#[cfg(any(debug_assertions, test))]
+fn dev_bins(asr: &Path) -> [PathBuf; 2] {
+    let v = format!("v{}", whisper_dll::WHISPER_VERSION);
+    let dir = asr.join("whisper.cpp");
+    [dir.join(format!("{v}-vulkan")).join(BIN), dir.join(v).join("Release").join(BIN)]
 }
 
 /// Pfad für die Anzeige: ohne das Präfix `\\?\`, mit dem Tauri den Programmordner meldet.
@@ -150,6 +381,8 @@ pub struct ModelStatus {
     path: Option<String>,
     /// Fehlende Dateien (Modell, VAD-Modell), die in den Modell-Ordner gehören.
     missing: Vec<&'static str>,
+    /// Davon liegen mit passendem Namen und passender Größe, aber falscher Prüfsumme da (ungenutzt; „Laden“ ersetzt sie).
+    invalid: Vec<&'static str>,
     /// So viele Bytes lädt „Laden“ (die fehlenden Dateien).
     download: u64,
 }
@@ -157,45 +390,64 @@ pub struct ModelStatus {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AsrStatus {
-    /// whisper-cli ist dabei.
+    /// whisper.cpp ist dabei (whisper-cli, daneben whisper.dll).
     available: bool,
-    /// Die Vulkan-Version ist dabei (rechnet auf der Grafikkarte, sonst CPU).
+    /// Die Vulkan-Version ist dabei (kann auf der Grafikkarte rechnen).
     gpu: bool,
+    /// Hat whisper.cpp beim letzten Lauf auf der Grafikkarte ein Vulkan-Gerät gefunden? `None`: noch kein Lauf.
+    gpu_device: Option<bool>,
     /// Hierhin gehören weitere Modelle.
     model_dir: String,
     models: Vec<ModelStatus>,
 }
 
-/// Was ist da? Für die Einstellungen und vor dem ersten Funkspruch.
+/// Was ist da? Für die Einstellungen und vor dem ersten Funkspruch. Beim ersten Mal rechnet es die Prüfsummen
+/// vorhandener Modelle (einige Sekunden), deshalb nicht auf dem Hauptthread.
 #[tauri::command]
-pub fn asr_status(asr: tauri::State<Asr>) -> AsrStatus {
-    AsrStatus {
-        available: asr.bin.is_some(),
-        gpu: asr.gpu_available(),
-        model_dir: shown(&asr.model_dirs[0]),
-        models: MODELS
-            .iter()
-            .map(|m| {
-                let missing: Vec<&'static ModelFile> = files_of(m).filter(|f| asr.find(f).is_none()).collect();
-                ModelStatus {
-                    id: m.id,
-                    file: m.file,
-                    size: m.size,
-                    path: asr.model_paths(m.id).map(|(p, _)| shown(&p)),
-                    download: missing.iter().map(|f| f.size).sum(),
-                    missing: missing.iter().map(|f| f.file).collect(),
-                }
-            })
-            .collect(),
-    }
+pub async fn asr_status(asr: tauri::State<'_, Asr>) -> Result<AsrStatus, String> {
+    let asr = asr.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || asr.status()).await.map_err(|e| format!("Prüfung abgebrochen: {e}"))
 }
 
 /// Den eigenen Modell-Ordner im Explorer öffnen (legt ihn bei Bedarf an).
 #[tauri::command]
 pub fn open_model_dir(asr: tauri::State<Asr>) -> Result<(), String> {
     let dir = &asr.model_dirs[0];
-    std::fs::create_dir_all(dir).map_err(|e| format!("Ordner nicht angelegt: {e}"))?;
-    Command::new("explorer.exe").arg(dir).spawn().map(|_| ()).map_err(|e| format!("Explorer startet nicht: {e}"))
+    std::fs::create_dir_all(dir).map_err(|e| masked(&format!("Ordner nicht angelegt: {e}")))?;
+    Command::new("explorer.exe").arg(dir).spawn().map(|_| ()).map_err(|e| masked(&format!("Explorer startet nicht: {e}")))
+}
+
+/// Benutzerordner in Fehlermeldungen als `%LOCALAPPDATA%` usw. statt mit dem Windows-Benutzernamen (Meldungen landen
+/// in Screenshots und Fehlerberichten).
+fn masked(msg: &str) -> String {
+    let dirs = ["LOCALAPPDATA", "APPDATA", "TEMP", "USERPROFILE"].into_iter().filter_map(|k| std::env::var(k).ok().map(|v| (k, v)));
+    masked_with(msg, dirs)
+}
+
+/// Jeden Ordner aus `dirs` (Name, Pfad; in dieser Reihenfolge) durch `%Name%` ersetzen, Groß-/Kleinschreibung egal.
+fn masked_with<'a>(msg: &str, dirs: impl IntoIterator<Item = (&'a str, String)>) -> String {
+    let mut out = msg.to_string();
+    for (name, dir) in dirs {
+        let dir = dir.trim_end_matches('\\');
+        // Kein Laufwerk allein („C:“), nichts Leeres
+        if dir.len() < 4 {
+            continue;
+        }
+        // ASCII-Kleinschreibung ändert keine Längen: Fundstellen gelten auch im Original
+        let needle = dir.to_ascii_lowercase();
+        let mut result = String::with_capacity(out.len());
+        let mut rest = out.as_str();
+        while let Some(i) = rest.to_ascii_lowercase().find(&needle) {
+            result.push_str(&rest[..i]);
+            result.push('%');
+            result.push_str(name);
+            result.push('%');
+            rest = &rest[i + needle.len()..];
+        }
+        result.push_str(rest);
+        out = result;
+    }
+    out
 }
 
 /// Dateien eines Modells: das Modell selbst und – falls nötig – das VAD-Modell.
@@ -255,13 +507,22 @@ pub async fn download_model(
     on_event: Channel<DownloadEvent>,
 ) -> Result<(), String> {
     let model = MODELS.iter().find(|m| m.id == id).ok_or("Unbekanntes Modell.")?;
-    let todo: Vec<&'static ModelFile> = files_of(model).filter(|f| asr.find(f).is_none()).collect();
-    let dir = asr.model_dirs[0].clone();
+    let asr = asr.inner().clone();
     let cancel = Arc::new(AtomicBool::new(false));
     let _slot = Slot::claim(&downloads, cancel.clone())?;
-    tauri::async_runtime::spawn_blocking(move || todo.into_iter().try_for_each(|f| fetch(f, &dir, &cancel, &on_event)))
-        .await
-        .map_err(|e| format!("Download abgebrochen: {e}"))?
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = asr.model_dirs[0].clone();
+        // Auch Dateien mit falscher Prüfsumme gelten als fehlend: Der Download ersetzt sie
+        let todo: Vec<&'static ModelFile> = files_of(model).filter(|f| asr.find(f).is_none()).collect();
+        todo.into_iter().try_for_each(|f| {
+            fetch(f, &dir, &cancel, &on_event)?;
+            asr.checks.record(&dir.join(f.file), f.sha256);
+            Ok(())
+        })
+    })
+    .await
+    .map_err(|e| format!("Download abgebrochen: {e}"))?
+    .map_err(|e: String| masked(&e))
 }
 
 /// Laufenden Download abbrechen (die halbe Datei wird gelöscht).
@@ -348,7 +609,11 @@ impl Transfer<'_> {
         if self.done > 0 {
             request = request.header("Range", format!("bytes={}-", self.done));
         }
-        let response = request.call().map_err(|e| Stop::Lost(format!("Quelle nicht erreichbar: {e}")))?;
+        let response = request.call().map_err(|e| match e {
+            // Adresse oder Weiterleitung ohne HTTPS: Ein neuer Versuch ändert daran nichts
+            ureq::Error::RequireHttpsOnly(url) => Stop::Fatal(format!("Quelle nicht über HTTPS: {url}")),
+            e => Stop::Lost(format!("Quelle nicht erreichbar: {e}")),
+        })?;
         if self.done > 0 {
             let resumed = response.status().as_u16() == 206
                 && response.headers().get("content-range").and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with(&format!("bytes {}-", self.done)));
@@ -368,22 +633,32 @@ impl Transfer<'_> {
 /// Eine Datei laden: erst als `.part`, Größe und SHA-256 prüfen, dann umbenennen. Reißt die Verbindung
 /// ab, geht es an derselben Stelle weiter (bis zu `RETRIES`-mal); die Prüfsumme läuft durch.
 pub(crate) fn fetch(f: &'static ModelFile, dir: &Path, cancel: &AtomicBool, events: &Channel<DownloadEvent>) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("Modell-Ordner nicht angelegt: {e}"))?;
-    let part = dir.join(format!("{}.part", f.file));
-    let agent: ureq::Agent = ureq::Agent::config_builder()
+    fetch_with(&agent(true), f, dir, cancel, events)
+}
+
+/// Verbindung für die Downloads. `https_only`: nur HTTPS, auch bei Weiterleitungen (die Adressen von Hugging Face
+/// leiten auf deren CDN weiter). Ohne nur in den Tests mit einem lokalen Server.
+fn agent(https_only: bool) -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .https_only(https_only)
         .timeout_connect(Some(Duration::from_secs(20)))
         .timeout_recv_response(Some(Duration::from_secs(30)))
         // Hängt die Verbindung, merkt man es hieran; die Gesamtdauer ist offen (große Dateien)
         .timeout_per_read(Some(Duration::from_secs(30)))
         .user_agent("fence-in-comms-training")
         .build()
-        .into();
+        .into()
+}
+
+fn fetch_with(agent: &ureq::Agent, f: &'static ModelFile, dir: &Path, cancel: &AtomicBool, events: &Channel<DownloadEvent>) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("Modell-Ordner nicht angelegt: {e}"))?;
+    let part = dir.join(format!("{}.part", f.file));
     let file = std::fs::File::create(&part).map_err(|e| format!("Datei nicht angelegt: {e}"))?;
     let mut t = Transfer { f, out: std::io::BufWriter::new(file), hasher: Sha256::new(), done: 0, events, shown_at: Instant::now() };
     let result = (|| -> Result<(), String> {
         let mut retries = 0;
         loop {
-            match t.attempt(&agent, cancel) {
+            match t.attempt(agent, cancel) {
                 Ok(()) => break,
                 Err(Stop::Cancelled) => return Err("Abgebrochen.".into()),
                 Err(Stop::Fatal(e)) => return Err(e),
@@ -430,16 +705,18 @@ struct Options {
     gpu: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Transcript {
     text: String,
-    /// Dauer samt Start von whisper-cli und Laden des Modells.
+    /// Dauer samt Laden des Modells, falls es erst geladen werden musste (whisper-cli: samt Programmstart).
     ms: u64,
     /// Hat die Grafikkarte gerechnet?
     gpu: bool,
     /// Die Grafikkarte ist gescheitert, die CPU hat übernommen.
     fallback: bool,
+    /// whisper.cpp im App-Prozess (sonst whisper-cli).
+    in_process: bool,
 }
 
 /// Eine Aufnahme erkennen. Rohdaten: 4 Byte Länge (little endian), JSON mit Modell, Prompt und
@@ -450,14 +727,19 @@ pub async fn transcribe(asr: tauri::State<'_, Asr>, request: Request<'_>) -> Res
         return Err("Aufnahme fehlt.".into());
     };
     let (options, wav) = split_body(body)?;
-    let bin = asr.bin.clone().ok_or("Die Spracherkennung ist in dieser Version nicht enthalten.")?;
-    let (model, vad) = asr.model_paths(&options.model).ok_or_else(|| format!("Modell „{}“ fehlt.", options.model))?;
-    let gpu = options.gpu && asr.gpu_available();
     let wav = wav.to_vec();
-    let run_opts = RunOptions { prompt: options.prompt, vad, gpu };
-    tauri::async_runtime::spawn_blocking(move || run(&bin, &model, &wav, &run_opts))
+    let asr = asr.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || asr.transcribe(options, &wav))
         .await
         .map_err(|e| format!("Erkennung abgebrochen: {e}"))?
+        .map_err(|e| masked(&e))
+}
+
+/// Die laufende Erkennung abbrechen (meldet sofort zurück; whisper.cpp hört nach dem laufenden Rechenschritt auf,
+/// whisper-cli wird beendet). Es folgt kein zweiter Versuch auf der CPU.
+#[tauri::command]
+pub fn cancel_transcribe(asr: tauri::State<Asr>) {
+    asr.cancel.fetch_add(1, Ordering::SeqCst);
 }
 
 fn split_body(body: &[u8]) -> Result<(Options, &[u8]), String> {
@@ -478,14 +760,16 @@ fn split_body(body: &[u8]) -> Result<(Options, &[u8]), String> {
     Ok((options, wav))
 }
 
-static COUNTER: AtomicU64 = AtomicU64::new(0);
+/// Abbruch-Schalter einer Erkennung: abgebrochen, sobald der Zähler nicht mehr auf dem Stand vom Start steht.
+#[derive(Clone)]
+struct Cancel {
+    counter: Arc<AtomicU64>,
+    start: u64,
+}
 
-/// Temporäre Datei, die beim Verlassen gelöscht wird – auch bei Fehlern.
-struct TempFile(PathBuf);
-
-impl Drop for TempFile {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
+impl Cancel {
+    fn requested(&self) -> bool {
+        self.counter.load(Ordering::SeqCst) != self.start
     }
 }
 
@@ -493,20 +777,59 @@ struct RunOptions {
     prompt: String,
     vad: Option<PathBuf>,
     gpu: bool,
+    /// Zeitlimit eines Laufs auf der Grafikkarte (`gpu_timeout`); auf der CPU gilt `TIMEOUT`.
+    gpu_timeout: Duration,
+    cancel: Cancel,
 }
 
-fn run(bin: &Path, model: &Path, wav: &[u8], opts: &RunOptions) -> Result<Transcript, String> {
-    let name = format!("fence-in-comms-training-{}-{}.wav", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed));
-    let tmp = TempFile(std::env::temp_dir().join(name));
-    std::fs::write(&tmp.0, wav).map_err(|e| format!("Aufnahme nicht zwischengespeichert: {e}"))?;
+/// Zeitlimit auf der Grafikkarte. Der erste Lauf eines Modells übersetzt die Shader (rund 12 s), danach braucht ein
+/// Funkspruch 1–3 s. Hängt die Grafikkarte dann, übernimmt nach 15 s plus doppelter Aufnahmedauer die CPU – statt nach
+/// 90 s. `wav_bytes`: Länge der WAV-Datei.
+fn gpu_timeout(warm: bool, wav_bytes: usize) -> Duration {
+    if !warm {
+        return TIMEOUT;
+    }
+    let secs = wav_bytes.saturating_sub(44) as f64 / WAV_BYTES_PER_SEC;
+    (Duration::from_secs(15) + Duration::from_secs_f64(2.0 * secs)).min(TIMEOUT)
+}
+
+const CANCELLED: &str = "Erkennung abgebrochen.";
+const TOO_LONG: &str = "Erkennung dauert zu lange – abgebrochen.";
+
+/// Erst die Grafikkarte (falls gewünscht), scheitert sie, die CPU – außer es wurde abgebrochen. `attempt(gpu)` ist ein
+/// Versuch auf dem jeweiligen Rechengerät.
+fn with_fallback(gpu: bool, cancel: &Cancel, mut attempt: impl FnMut(bool) -> Result<Output, String>) -> Result<Transcript, String> {
     let start = Instant::now();
-    let (text, used_gpu, fallback) = match whisper(bin, model, &tmp.0, opts, opts.gpu) {
-        Ok(text) => (text, opts.gpu, false),
-        // Grafikkarte gescheitert (Treiber, Speicher …): dann eben die CPU
-        Err(e) if opts.gpu => (whisper(bin, model, &tmp.0, opts, false).map_err(|cpu| format!("{cpu} (Grafikkarte: {e})"))?, false, true),
-        Err(e) => return Err(e),
+    let (out, fallback) = if gpu {
+        match attempt(true) {
+            Ok(out) => (out, false),
+            Err(e) if cancel.requested() => return Err(e),
+            // Grafikkarte gescheitert (Treiber, Speicher, Zeitlimit …): dann eben die CPU
+            Err(e) => (attempt(false).map_err(|cpu| format!("{cpu} (Grafikkarte: {e})"))?, true),
+        }
+    } else {
+        (attempt(false)?, false)
     };
-    Ok(Transcript { text, ms: start.elapsed().as_millis() as u64, gpu: used_gpu, fallback })
+    Ok(Transcript { text: out.text, ms: start.elapsed().as_millis() as u64, gpu: out.gpu, fallback, in_process: out.in_process })
+}
+
+/// Mit whisper-cli: ein Prozess je Versuch.
+fn run(bin: &Path, model: &Path, wav: &[u8], opts: &RunOptions) -> Result<Transcript, String> {
+    with_fallback(opts.gpu, &opts.cancel, |gpu| whisper(bin, model, wav, opts, gpu))
+}
+
+/// Mit whisper.cpp im App-Prozess. Antwortet es nicht mehr, übernimmt whisper-cli auf der CPU (ein eigener Prozess
+/// lässt sich beenden, ein hängender Thread nicht).
+fn run_in_process(engine: &whisper_dll::Engine, bin: &Path, model: &Path, wav: &[u8], pcm: Vec<f32>, opts: &RunOptions) -> Result<Transcript, String> {
+    let job = Arc::new(whisper_dll::Job { model: model.to_path_buf(), vad: opts.vad.clone(), prompt: opts.prompt.clone(), pcm: pcm.into(), threads: threads() });
+    with_fallback(opts.gpu, &opts.cancel, |gpu| {
+        let timeout = if gpu { opts.gpu_timeout } else { TIMEOUT };
+        match engine.run(&job, gpu, &opts.cancel, timeout) {
+            Ok(out) => Ok(out),
+            Err(whisper_dll::Failure::Stuck) if !gpu => whisper(bin, model, wav, opts, false),
+            Err(e) => Err(e.message()),
+        }
+    })
 }
 
 /// Threads für die CPU: alle Kerne bis auf einen, höchstens 8 (mehr bringt bei whisper.cpp kaum etwas).
@@ -514,50 +837,145 @@ fn threads() -> usize {
     std::thread::available_parallelism().map(|n| n.get().saturating_sub(1)).unwrap_or(4).clamp(1, 8)
 }
 
-fn whisper(bin: &Path, model: &Path, wav: &Path, opts: &RunOptions, gpu: bool) -> Result<String, String> {
+/// Diese Umgebungsvariablen bekommt whisper-cli – die Grundausstattung von Windows. Alles andere bleibt draußen, vor
+/// allem `GGML_BACKEND_PATH` (ggml lädt daraus eine beliebige DLL als Rechenwerk) und die `VK_*`-Variablen des
+/// Vulkan-Loaders (zusätzliche Layer und Treiber, ebenfalls DLLs).
+const CHILD_ENV: &[&str] = &[
+    "SystemRoot",
+    "SystemDrive",
+    "windir",
+    "ComSpec",
+    "PATH",
+    "PATHEXT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "USERNAME",
+    "USERDOMAIN",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "ProgramData",
+    "ALLUSERSPROFILE",
+    "ProgramFiles",
+    "ProgramFiles(x86)",
+    "ProgramW6432",
+    "CommonProgramFiles",
+    "CommonProgramFiles(x86)",
+    "CommonProgramW6432",
+    "COMPUTERNAME",
+    "OS",
+    "NUMBER_OF_PROCESSORS",
+    "PROCESSOR_ARCHITECTURE",
+    "PROCESSOR_IDENTIFIER",
+    "PROCESSOR_LEVEL",
+    "PROCESSOR_REVISION",
+];
+
+/// Die Umgebung für whisper-cli: nur die Variablen aus `CHILD_ENV` (Groß-/Kleinschreibung egal wie unter Windows).
+fn child_env(vars: impl IntoIterator<Item = (OsString, OsString)>) -> Vec<(OsString, OsString)> {
+    vars.into_iter().filter(|(k, _)| k.to_str().is_some_and(|k| CHILD_ENV.iter().any(|w| w.eq_ignore_ascii_case(k)))).collect()
+}
+
+fn command(bin: &Path, model: &Path, opts: &RunOptions, gpu: bool) -> Command {
     let mut cmd = Command::new(bin);
-    cmd.arg("-m").arg(model).arg("-f").arg(wav).args(["-l", "en", "-nt", "-np", "-t"]).arg(threads().to_string());
+    // whisper-cli bekommt seine Argumente in der ANSI-Codepage, whisper.cpp liest Modellpfade aber als UTF-8 und bricht
+    // bei Umlauten ab (0xC0000409) – etwa bei einem Benutzerordner „Jürgen“. Dann startet es im Modell-Ordner und
+    // bekommt nur den Dateinamen (immer ASCII).
+    let model_dir = model.parent().filter(|_| !is_ascii(model) || opts.vad.as_deref().is_some_and(|v| !is_ascii(v)));
+    let arg = |p: &Path| match p.file_name() {
+        Some(name) if model_dir.is_some() && p.parent() == model_dir => PathBuf::from(name),
+        _ => p.to_path_buf(),
+    };
+    // Die Aufnahme kommt über stdin („-f -“). „-of“ nur, damit whisper-cli den Text auf stdout schreibt; eine Datei
+    // legt es erst mit einem der Schalter „-otxt“, „-osrt“ … an.
+    cmd.arg("-m").arg(arg(model)).args(["-f", "-", "-of", "stdin", "-l", "en", "-nt", "-t"]).arg(threads().to_string());
     if !opts.prompt.is_empty() {
         cmd.arg("--prompt").arg(&opts.prompt);
     }
     if let Some(vad) = &opts.vad {
-        cmd.arg("--vad").arg("-vm").arg(vad);
+        cmd.arg("--vad").arg("-vm").arg(arg(vad));
     }
+    // Auf der Grafikkarte ohne „-np“: Nur dann meldet whisper-cli, ob es ein Vulkan-Gerät gefunden hat (`gpu_in_use`)
     if !gpu {
-        cmd.arg("-ng");
+        cmd.args(["-np", "-ng"]);
     }
-    if let Some(dir) = bin.parent() {
+    // ggml sucht seine Rechenwerke (ggml-vulkan.dll, ggml-cpu-*.dll) neben dem Programm und im aktuellen Ordner. Der
+    // Programmordner (oder der Modell-Ordner der App) als aktueller Ordner: So lädt es keine fremde DLL aus dem Ordner,
+    // aus dem die App gestartet wurde.
+    if let Some(dir) = model_dir.or(bin.parent()) {
         cmd.current_dir(dir);
     }
-    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.env_clear().envs(child_env(std::env::vars_os()));
+    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = cmd.spawn().map_err(|e| format!("whisper-cli startet nicht: {e}"))?;
+    cmd
+}
+
+fn is_ascii(path: &Path) -> bool {
+    path.to_str().is_some_and(str::is_ascii)
+}
+
+/// Hat whisper.cpp auf der Grafikkarte gerechnet? Findet der Vulkan-Teil kein Gerät, meldet es „no GPU found“ und
+/// rechnet still auf der CPU – mit Erfolg als Ergebnis. Dieselben Zeilen schreibt whisper-cli nach stderr und
+/// whisper.dll an den Log-Rückruf der App.
+fn gpu_in_use(stderr: &str) -> bool {
+    let lines = || stderr.lines().filter_map(|l| l.trim().strip_prefix("whisper_backend_init_gpu: "));
+    lines().any(|l| l.starts_with("using ")) && !lines().any(|l| l.starts_with("no GPU found") || l.starts_with("failed"))
+}
+
+struct Output {
+    text: String,
+    /// Hat die Grafikkarte gerechnet?
+    gpu: bool,
+    /// whisper.cpp im App-Prozess (sonst whisper-cli).
+    in_process: bool,
+}
+
+fn whisper(bin: &Path, model: &Path, wav: &[u8], opts: &RunOptions, gpu: bool) -> Result<Output, String> {
+    if opts.cancel.requested() {
+        return Err(CANCELLED.into());
+    }
+    let mut child = command(bin, model, opts, gpu).spawn().map_err(|e| format!("whisper-cli startet nicht: {e}"))?;
     let stdout = drain(child.stdout.take());
     let stderr = drain(child.stderr.take());
-    let deadline = Instant::now() + TIMEOUT;
+    // Aufnahme schreiben und stdin schließen (whisper-cli liest bis zum Ende). Im eigenen Thread, damit Zeitlimit und
+    // Abbrechen auch greifen, wenn whisper-cli nicht liest.
+    let stdin = child.stdin.take();
+    let data = wav.to_vec();
+    let writer = std::thread::spawn(move || {
+        if let Some(mut pipe) = stdin {
+            let _ = pipe.write_all(&data);
+        }
+    });
+    let deadline = Instant::now() + if gpu { opts.gpu_timeout } else { TIMEOUT };
+    let stop = |child: &mut std::process::Child, msg: &str| {
+        let _ = child.kill();
+        let _ = child.wait();
+        Err(msg.to_string())
+    };
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break status,
+            Ok(None) if opts.cancel.requested() => return stop(&mut child, CANCELLED),
             Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(10)),
-            Ok(None) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err("Erkennung dauert zu lange – abgebrochen.".into());
-            }
+            Ok(None) => return stop(&mut child, TOO_LONG),
             Err(e) => return Err(format!("whisper-cli: {e}")),
         }
     };
+    let _ = writer.join();
     let out = stdout.join().unwrap_or_default();
     let err = stderr.join().unwrap_or_default();
     if !status.success() {
         let last = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim();
         return Err(format!("whisper-cli beendet ({status}): {last}"));
     }
-    Ok(out.split_whitespace().collect::<Vec<_>>().join(" "))
+    Ok(Output { text: out.split_whitespace().collect::<Vec<_>>().join(" "), gpu: gpu && gpu_in_use(&err), in_process: false })
 }
 
 /// Ausgabe in einem eigenen Thread lesen, damit eine volle Pipe den Prozess nie blockiert.
@@ -676,7 +1094,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("fence-in-comms-training-asr-test-{}-{honor_range}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let events = Channel::new(|_| Ok(()));
-        fetch(f, &dir, &AtomicBool::new(false), &events).unwrap();
+        // Der lokale Testserver spricht nur http
+        fetch_with(&agent(false), f, &dir, &AtomicBool::new(false), &events).unwrap();
         assert_eq!(std::fs::read(dir.join(f.file)).unwrap(), data);
         assert!(!dir.join("test-modell.bin.part").exists());
         let requests = server.join().unwrap();
@@ -696,10 +1115,488 @@ mod tests {
     }
 
     #[test]
+    fn nachladen_nur_ueber_https() {
+        use std::net::TcpListener;
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let url: &'static str = Box::leak(format!("http://{}/modell.bin", listener.local_addr().unwrap()).into_boxed_str());
+        let f: &'static ModelFile = Box::leak(Box::new(ModelFile { id: "test", file: "test-modell.bin", size: 10, sha256: "", url, vad: false }));
+        let dir = test_dir("https");
+        let started = Instant::now();
+        let err = fetch(f, &dir, &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap_err();
+        assert!(err.contains("HTTPS"), "{err}");
+        // Abgelehnt, bevor eine Verbindung entsteht – und ohne neue Versuche
+        assert!(started.elapsed() < Duration::from_secs(2), "{:?}", started.elapsed());
+        assert!(listener.accept().is_err(), "Verbindung über http aufgebaut");
+        assert!(!dir.join("test-modell.bin.part").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn fehlermeldungen_ohne_benutzernamen() {
+        let dirs = || {
+            [
+                ("LOCALAPPDATA", r"C:\Profile\Max Muster\AppData\Local".to_string()),
+                ("APPDATA", r"C:\Profile\Max Muster\AppData\Roaming".to_string()),
+                ("USERPROFILE", r"C:\Profile\Max Muster".to_string()),
+            ]
+        };
+        let msg = r"whisper-cli beendet (exit code: 1): failed to open 'c:\profile\max muster\AppData\Local\io.github.carelesstuna.fence-in-comms-training\modelle\ggml-small.en-q5_1.bin'";
+        assert_eq!(
+            masked_with(msg, dirs()),
+            r"whisper-cli beendet (exit code: 1): failed to open '%LOCALAPPDATA%\io.github.carelesstuna.fence-in-comms-training\modelle\ggml-small.en-q5_1.bin'"
+        );
+        assert_eq!(masked_with(r"C:\Profile\Max Muster\Desktop\x.wav und C:\Profile\Max Muster\AppData\Roaming\y", dirs()), r"%USERPROFILE%\Desktop\x.wav und %APPDATA%\y");
+        assert_eq!(masked_with("Modell „small.en“ fehlt.", dirs()), "Modell „small.en“ fehlt.");
+        // Leere oder zu kurze Werte ersetzen nichts
+        assert_eq!(masked_with(r"C:\x", [("USERPROFILE", r"C:\".to_string()), ("TEMP", String::new())]), r"C:\x");
+        // Nicht-ASCII im Namen
+        assert_eq!(masked_with(r"C:\Profile\Jürgen\AppData\Local\a", [("LOCALAPPDATA", r"C:\Profile\Jürgen\AppData\Local".to_string())]), r"%LOCALAPPDATA%\a");
+    }
+
+    fn out(text: &str, gpu: bool) -> Output {
+        Output { text: text.into(), gpu, in_process: true }
+    }
+
+    #[test]
+    fn grafikkarte_gescheitert_dann_rechnet_die_cpu() {
+        let c = Cancel { counter: Arc::default(), start: 0 };
+        let mut tried = Vec::new();
+        let t = with_fallback(true, &c, |gpu| {
+            tried.push(gpu);
+            if gpu {
+                Err("Vulkan weg".to_string())
+            } else {
+                Ok(out("tower", false))
+            }
+        })
+        .unwrap();
+        assert_eq!(tried, [true, false]);
+        assert!(t.fallback && !t.gpu && t.in_process);
+        assert_eq!(t.text, "tower");
+        // Beide gescheitert: beide Meldungen
+        let e = with_fallback(true, &c, |gpu| Err::<Output, _>(if gpu { "GPU kaputt".to_string() } else { "CPU kaputt".to_string() })).unwrap_err();
+        assert_eq!(e, "CPU kaputt (Grafikkarte: GPU kaputt)");
+        // Grafikkarte nicht gewünscht: nur die CPU
+        let mut tried = Vec::new();
+        let t = with_fallback(false, &c, |gpu| {
+            tried.push(gpu);
+            Ok(out("x", false))
+        })
+        .unwrap();
+        assert_eq!(tried, [false]);
+        assert!(!t.fallback);
+    }
+
+    #[test]
+    fn abgebrochen_folgt_kein_zweiter_versuch() {
+        let c = Cancel { counter: Arc::default(), start: 0 };
+        let mut tried = Vec::new();
+        let e = with_fallback(true, &c, |gpu| {
+            tried.push(gpu);
+            c.counter.fetch_add(1, Ordering::SeqCst);
+            Err(CANCELLED.to_string())
+        })
+        .unwrap_err();
+        assert_eq!(e, CANCELLED);
+        assert_eq!(tried, [true]);
+    }
+
+    #[test]
     fn pfade_ohne_praefix_anzeigen() {
         assert_eq!(shown(Path::new(r"\\?\C:\Programme\Fence In Comms Training\modelle")), r"C:\Programme\Fence In Comms Training\modelle");
         assert_eq!(shown(Path::new(r"C:\daten\modelle")), r"C:\daten\modelle");
         assert_eq!(shown(Path::new(r"\\?\UNC\server\freigabe")), r"\\?\UNC\server\freigabe");
+    }
+
+    fn test_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("fic-asr-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn opts(gpu: bool) -> RunOptions {
+        RunOptions { prompt: "Darkstar, Viper.".into(), vad: None, gpu, gpu_timeout: TIMEOUT, cancel: Cancel { counter: Arc::default(), start: 0 } }
+    }
+
+    fn args(cmd: &Command) -> Vec<String> {
+        cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect()
+    }
+
+    #[test]
+    fn die_aufnahme_geht_ueber_stdin_nicht_als_datei() {
+        let cmd = command(Path::new(r"C:\app\whisper\whisper-cli.exe"), Path::new(r"C:\modelle\ggml-small.en-q5_1.bin"), &opts(false), false);
+        let a = args(&cmd);
+        let f = a.iter().position(|x| x == "-f").expect("-f");
+        assert_eq!(a[f + 1], "-");
+        // ohne „-of“ schriebe whisper-cli bei „-f -“ nichts auf stdout
+        assert!(a.iter().any(|x| x == "-of"));
+        assert!(!a.iter().any(|x| x.ends_with(".wav")), "{a:?}");
+        assert!(!a.iter().any(|x| x.starts_with("-o") && x != "-of"), "keine Ausgabedatei: {a:?}");
+        assert_eq!(cmd.get_current_dir(), Some(Path::new(r"C:\app\whisper")));
+    }
+
+    #[test]
+    fn bei_umlauten_im_modellpfad_nur_der_dateiname_im_modell_ordner() {
+        let dir = Path::new(r"C:\Profile\Jürgen\modelle");
+        let o = RunOptions { vad: Some(dir.join("ggml-silero-v6.2.0.bin")), ..opts(false) };
+        let cmd = command(Path::new(r"C:\Profile\Jürgen\whisper\whisper-cli.exe"), &dir.join("ggml-small.en-q5_1.bin"), &o, false);
+        let a = args(&cmd);
+        let after = |flag: &str| a[a.iter().position(|x| x == flag).expect(flag) + 1].clone();
+        assert_eq!(after("-m"), "ggml-small.en-q5_1.bin");
+        assert_eq!(after("-vm"), "ggml-silero-v6.2.0.bin");
+        assert!(a.iter().all(|x| x.is_ascii()), "{a:?}");
+        assert_eq!(cmd.get_current_dir(), Some(dir));
+    }
+
+    #[test]
+    fn auf_der_grafikkarte_ohne_np_damit_das_geraet_erkennbar_ist() {
+        let model = Path::new("m.bin");
+        let gpu = args(&command(Path::new("whisper-cli.exe"), model, &opts(true), true));
+        assert!(!gpu.iter().any(|x| x == "-np" || x == "-ng"), "{gpu:?}");
+        let cpu = args(&command(Path::new("whisper-cli.exe"), model, &opts(false), false));
+        assert!(cpu.iter().any(|x| x == "-np") && cpu.iter().any(|x| x == "-ng"), "{cpu:?}");
+    }
+
+    #[test]
+    fn whisper_cli_bekommt_nur_die_noetigen_umgebungsvariablen() {
+        let os = |k: &str, v: &str| (OsString::from(k), OsString::from(v));
+        let env = child_env([
+            os("SYSTEMROOT", r"C:\Windows"),
+            os("Path", r"C:\Windows\system32"),
+            os("TEMP", r"C:\Temp"),
+            os("GGML_BACKEND_PATH", r"C:\Temp\Downloads\boese.dll"),
+            os("GGML_VK_VISIBLE_DEVICES", "7"),
+            os("VK_INSTANCE_LAYERS", "VK_LAYER_boese"),
+            os("VK_ADD_LAYER_PATH", r"C:\Temp\layer"),
+            os("VK_ICD_FILENAMES", r"C:\Temp\icd.json"),
+            os("RT_ASR_DIR", r"C:\Daten\.asr"),
+            os("HF_TOKEN", "hf_geheim"),
+        ]);
+        let keys: Vec<String> = env.iter().map(|(k, _)| k.to_string_lossy().into_owned()).collect();
+        assert_eq!(keys, ["SYSTEMROOT", "Path", "TEMP"]);
+    }
+
+    #[test]
+    fn vulkan_geraet_wird_aus_der_ausgabe_erkannt() {
+        // Ausschnitte echter Ausgaben von whisper-cli 1.9.5 (Vulkan-Build)
+        let with_device = "ggml_vulkan: Found 1 Vulkan devices:\nwhisper_model_load:      Vulkan0 total size =   189.49 MB\nwhisper_backend_init_gpu: device 0: Vulkan0 (type: 1)\nwhisper_backend_init_gpu: found GPU device 0: Vulkan0 (type: 1, cnt: 0)\nwhisper_backend_init_gpu: using Vulkan0 backend\n";
+        let no_device = "ggml_vulkan: Invalid device index 7 in GGML_VK_VISIBLE_DEVICES.\nwhisper_init_with_params_no_state: use gpu    = 1\nwhisper_model_load:          CPU total size =   189.49 MB\nwhisper_backend_init_gpu: device 0: CPU (type: 0)\nwhisper_backend_init_gpu: no GPU found\n";
+        let failed = "whisper_backend_init_gpu: using Vulkan0 backend\nwhisper_backend_init_gpu: failed to initialize Vulkan0 backend\n";
+        assert!(gpu_in_use(with_device));
+        assert!(!gpu_in_use(no_device));
+        assert!(!gpu_in_use(failed));
+        assert!(!gpu_in_use(""));
+    }
+
+    #[test]
+    fn zeitlimit_nach_dem_aufwaermen_an_die_aufnahme_gekoppelt() {
+        // Erster Lauf eines Modells: Shader übersetzen, volles Zeitlimit
+        assert_eq!(gpu_timeout(false, 44 + 32_000 * 5), TIMEOUT);
+        // Danach 15 s plus doppelte Aufnahmedauer: 5 s Aufnahme → 25 s
+        assert_eq!(gpu_timeout(true, 44 + 32_000 * 5), Duration::from_secs(25));
+        assert_eq!(gpu_timeout(true, 44), Duration::from_secs(15));
+        // nie mehr als das volle Zeitlimit
+        assert_eq!(gpu_timeout(true, MAX_WAV_BYTES), TIMEOUT);
+    }
+
+    #[test]
+    fn liegen_gebliebene_aufnahmen_werden_geloescht() {
+        let dir = test_dir("temp");
+        for f in ["fence-in-comms-training-1234-0.wav", "fence-in-comms-training-1234-17.wav"] {
+            std::fs::write(dir.join(f), b"RIFF").unwrap();
+        }
+        for f in ["fremde-aufnahme.wav", "fence-in-comms-training-notiz.txt"] {
+            std::fs::write(dir.join(f), b"x").unwrap();
+        }
+        std::fs::create_dir(dir.join("fence-in-comms-training-ordner.wav")).unwrap();
+        assert_eq!(remove_stale_recordings(&dir), 2);
+        let mut left: Vec<String> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        left.sort();
+        assert_eq!(left, ["fence-in-comms-training-notiz.txt", "fence-in-comms-training-ordner.wav", "fremde-aufnahme.wav"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn model_file(content: &[u8]) -> &'static ModelFile {
+        let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+        Box::leak(Box::new(ModelFile { id: "test", file: "test-modell.bin", size: content.len() as u64, sha256: leak(to_hex(&Sha256::digest(content))), url: "", vad: false }))
+    }
+
+    #[test]
+    fn modelle_gelten_nur_mit_passender_pruefsumme() {
+        let dir = test_dir("checks");
+        let good = b"echtes Modell .....".to_vec();
+        let m = model_file(&good);
+        let path = dir.join(m.file);
+        std::fs::write(&path, &good).unwrap();
+        let checks = Checks::load(dir.join(CHECKS_FILE));
+        assert!(checks.verified(&path, m));
+        // gemerkt, mit Größe und Änderungszeit
+        let saved: HashMap<String, Check> = serde_json::from_slice(&std::fs::read(dir.join(CHECKS_FILE)).unwrap()).unwrap();
+        assert_eq!(saved[&path.display().to_string()].sha256, m.sha256);
+
+        // Gleich groß, anderer Inhalt (z. B. umbenannt und aufgefüllt): nicht mehr gültig
+        let mut bad = good.clone();
+        bad[0] ^= 0xff;
+        std::fs::write(&path, &bad).unwrap();
+        let later = std::time::SystemTime::now() + Duration::from_secs(5);
+        std::fs::File::options().write(true).open(&path).unwrap().set_modified(later).unwrap();
+        assert!(!checks.verified(&path, m));
+        // auch nach einem Neustart (aus der Datei gelesen)
+        assert!(!Checks::load(dir.join(CHECKS_FILE)).verified(&path, m));
+        // falsche Größe: gar nicht erst gerechnet
+        std::fs::write(&path, b"zu kurz").unwrap();
+        assert!(!checks.verified(&path, m));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn gemerkte_pruefung_spart_das_rechnen() {
+        let dir = test_dir("record");
+        let content = b"frisch geladen".to_vec();
+        let m = model_file(&content);
+        let path = dir.join(m.file);
+        std::fs::write(&path, &content).unwrap();
+        let checks = Checks::load(dir.join(CHECKS_FILE));
+        // Nach dem Download gemerkt: Ein absichtlich falsch eingetragener Wert zeigt, dass nicht neu gerechnet wird
+        checks.record(&path, "0000");
+        assert!(!checks.verified(&path, m));
+        checks.record(&path, m.sha256);
+        assert!(checks.verified(&path, m));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Mit dem echten whisper-cli aus `.asr` (nur beim Entwickeln vorhanden, sonst übersprungen): Aufnahme über
+    /// stdin, keine Datei in `%TEMP%`, Abbrechen beendet den Prozess.
+    #[test]
+    fn echte_erkennung_ueber_stdin() {
+        let Some(asr) = dev_asr_dir() else { return };
+        let bin = dev_bins(&asr).into_iter().find(|b| b.is_file());
+        let model = asr.join("ggml").join("ggml-base.en-q5_1.bin");
+        let wav = asr.join("klangproben").join("00-tower-trocken-cpu.wav");
+        let (Some(bin), true, true) = (bin, model.is_file(), wav.is_file()) else {
+            eprintln!("whisper-cli, base.en oder Klangprobe fehlt – übersprungen");
+            return;
+        };
+        let wav = std::fs::read(wav).unwrap();
+        let before = std::fs::read_dir(std::env::temp_dir()).unwrap().count();
+        let t = run(&bin, &model, &wav, &opts(false)).unwrap();
+        assert!(t.text.to_lowercase().contains("tower"), "{}", t.text);
+        assert!(!t.gpu && !t.fallback);
+        let leftovers = std::fs::read_dir(std::env::temp_dir())
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with(OLD_RECORDING_PREFIX) && e.file_name().to_string_lossy().ends_with(".wav"))
+            .count();
+        assert_eq!(leftovers, 0, "Aufnahme in %TEMP% (vorher {before} Einträge)");
+        // Abbrechen während der Erkennung: whisper-cli wird beendet, kein zweiter Versuch auf der CPU
+        let o = opts(true);
+        let counter = o.cancel.counter.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(150));
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        let started = Instant::now();
+        assert_eq!(run(&bin, &model, &wav, &o).err().as_deref(), Some(CANCELLED));
+        assert!(started.elapsed() < Duration::from_secs(1), "{:?}", started.elapsed());
+        // vorher abgebrochen: startet gar nicht erst
+        assert_eq!(run(&bin, &model, &wav, &o).err().as_deref(), Some(CANCELLED));
+    }
+
+    /// Eine Klangprobe aus `.asr` so, wie die App Aufnahmen schickt: WAV, 16 kHz mono, 16 Bit (die Proben haben
+    /// 24 kHz; linear umgerechnet, beide Wege bekommen dieselben Daten).
+    fn app_wav(path: &Path) -> Option<Vec<u8>> {
+        let w = std::fs::read(path).ok()?;
+        let rate = f64::from(u32::from_le_bytes(w.get(24..28)?.try_into().ok()?));
+        let at = w.windows(4).position(|c| c == b"data")? + 8;
+        let src: Vec<f64> = w[at..].as_chunks::<2>().0.iter().map(|s| f64::from(i16::from_le_bytes(*s)) / 32768.0).collect();
+        let n = (src.len() as f64 * 16_000.0 / rate) as usize;
+        let pcm: Vec<u8> = (0..n)
+            .flat_map(|i| {
+                let x = i as f64 * rate / 16_000.0;
+                let (j, f) = (x as usize, x.fract());
+                let a = src[j];
+                let b = src.get(j + 1).copied().unwrap_or(a);
+                (((a * (1.0 - f) + b * f) * 32767.0).round() as i16).to_le_bytes()
+            })
+            .collect();
+        let mut out = wav(44);
+        out[12..16].copy_from_slice(b"fmt ");
+        out[16..20].copy_from_slice(&16u32.to_le_bytes());
+        out[20..22].copy_from_slice(&1u16.to_le_bytes());
+        out[22..24].copy_from_slice(&1u16.to_le_bytes());
+        out[24..28].copy_from_slice(&16_000u32.to_le_bytes());
+        out[28..32].copy_from_slice(&32_000u32.to_le_bytes());
+        out[32..34].copy_from_slice(&2u16.to_le_bytes());
+        out[34..36].copy_from_slice(&16u16.to_le_bytes());
+        out[36..40].copy_from_slice(b"data");
+        out[40..44].copy_from_slice(&(pcm.len() as u32).to_le_bytes());
+        out[4..8].copy_from_slice(&(36 + pcm.len() as u32).to_le_bytes());
+        out.extend_from_slice(&pcm);
+        Some(out)
+    }
+
+    /// whisper-cli mit DLL daneben, Modell und Aufnahme aus `.asr` – nur beim Entwickeln vorhanden.
+    fn dev_setup(model: &str, sample: &str) -> Option<(PathBuf, PathBuf, Vec<u8>)> {
+        let asr = dev_asr_dir()?;
+        let bin = dev_bins(&asr).into_iter().find(|b| b.is_file() && b.with_file_name("whisper.dll").is_file());
+        let model = asr.join("ggml").join(model);
+        let wav = app_wav(&asr.join("klangproben").join(sample));
+        match (bin, model.is_file(), wav) {
+            (Some(bin), true, Some(wav)) => Some((bin, model, wav)),
+            _ => {
+                eprintln!("whisper.dll, Modell oder Klangprobe fehlt – übersprungen");
+                None
+            }
+        }
+    }
+
+    fn cancel_never() -> Cancel {
+        Cancel { counter: Arc::default(), start: 0 }
+    }
+
+    fn job(model: &Path, prompt: &str, wav: &[u8]) -> Arc<whisper_dll::Job> {
+        let pcm = whisper_dll::pcm_from_wav(wav).expect("WAV wie aus der App");
+        Arc::new(whisper_dll::Job { model: model.to_path_buf(), vad: None, prompt: prompt.into(), pcm: pcm.into(), threads: threads() })
+    }
+
+    /// Mit whisper.dll aus `.asr` (nur beim Entwickeln vorhanden, sonst übersprungen): gleiches Ergebnis wie
+    /// whisper-cli, das Modell bleibt geladen, Abbrechen und Zeitlimit greifen, danach rechnet es weiter.
+    /// Ein einziger Test, weil die DLL einmal je Prozess lädt und die Log-Ausgabe prozessweit ist.
+    #[test]
+    fn echte_erkennung_im_app_prozess() {
+        let Some((bin, base, wav)) = dev_setup("ggml-base.en-q5_1.bin", "00-tower-trocken-cpu.wav") else { return };
+        let dir = test_dir("dll");
+        let guard = Arc::new(whisper_dll::CrashGuard::new(dir.join(CRASH_FILE)));
+        let engine = whisper_dll::Engine::load(bin.parent().unwrap(), guard.clone()).expect("whisper.dll lädt");
+        assert!(!dir.join(CRASH_FILE).exists(), "Markierung nach dem Laden weg");
+        let prompt = "Kutaisi Tower, Viper 11, runway 25.";
+        let j = job(&base, prompt, &wav);
+
+        // CPU: erster Lauf lädt das Modell, der zweite nicht
+        let started = Instant::now();
+        let first = engine.run(&j, false, &cancel_never(), TIMEOUT).unwrap();
+        let with_load = started.elapsed();
+        assert!(first.text.to_lowercase().contains("tower"), "{}", first.text);
+        assert!(first.in_process && !first.gpu);
+        let started = Instant::now();
+        let second = engine.run(&j, false, &cancel_never(), TIMEOUT).unwrap();
+        let loaded = started.elapsed();
+        assert_eq!(second.text, first.text);
+        eprintln!("im App-Prozess, CPU, base.en: {with_load:?} mit Laden, {loaded:?} geladen");
+        assert!(!dir.join(CRASH_FILE).exists(), "Markierung nach dem Lauf weg");
+
+        // Dieselben Parameter wie whisper-cli: derselbe Text
+        let opts = |gpu| RunOptions { prompt: prompt.into(), vad: None, gpu, gpu_timeout: TIMEOUT, cancel: cancel_never() };
+        let cli = run(&bin, &base, &wav, &opts(false)).unwrap();
+        assert!(!cli.in_process);
+        assert_eq!(cli.text, first.text);
+
+        // Grafikkarte (falls die Vulkan-Version da ist): ehrlich gemeldet, gleich wie bei whisper-cli
+        if bin.with_file_name(GPU_DLL).is_file() {
+            let gpu = engine.run(&j, true, &cancel_never(), TIMEOUT).unwrap();
+            let cli_gpu = run(&bin, &base, &wav, &opts(true)).unwrap();
+            eprintln!("Grafikkarte: im App-Prozess {} („{}“), whisper-cli {}", gpu.gpu, gpu.text, cli_gpu.gpu);
+            assert!(gpu.text.to_lowercase().contains("tower"), "{}", gpu.text);
+            assert_eq!(gpu.gpu, cli_gpu.gpu);
+            // Zurück zur CPU: neuer Kontext, wieder das CPU-Ergebnis
+            assert_eq!(engine.run(&j, false, &cancel_never(), TIMEOUT).unwrap().text, first.text);
+        }
+
+        // Zeitlimit mitten in whisper_full: whisper.cpp hört nach dem laufenden Rechenschritt auf
+        let atis = app_wav(&dev_asr_dir().unwrap().join("klangproben").join("07-atis-am-cpu.wav")).unwrap();
+        let long = job(&base, "", &atis);
+        let started = Instant::now();
+        assert_eq!(engine.run(&long, false, &cancel_never(), Duration::from_millis(150)).err(), Some(whisper_dll::Failure::Failed(TOO_LONG.into())));
+        assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
+
+        // Abbrechen: meldet sofort zurück, whisper.cpp hört von selbst auf
+        let c = cancel_never();
+        let counter = c.counter.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        let started = Instant::now();
+        assert_eq!(engine.run(&long, false, &c, TIMEOUT).err(), Some(whisper_dll::Failure::Cancelled));
+        assert!(started.elapsed() < Duration::from_millis(500), "{:?}", started.elapsed());
+        // vorher abgebrochen: rechnet gar nicht erst
+        assert_eq!(engine.run(&j, false, &c, TIMEOUT).err(), Some(whisper_dll::Failure::Cancelled));
+
+        // Danach geht es normal weiter (wartet auf den abgebrochenen Lauf)
+        assert_eq!(engine.run(&j, false, &cancel_never(), TIMEOUT).unwrap().text, first.text);
+
+        // Benutzerordner mit Umlaut: Beide Wege lesen das Modell und das VAD-Modell von dort
+        let umlaut = dir.join("Jürgen Müller");
+        std::fs::create_dir_all(&umlaut).unwrap();
+        let copy = |from: &Path| {
+            let to = umlaut.join(from.file_name().unwrap());
+            std::fs::copy(from, &to).unwrap();
+            to
+        };
+        let model = copy(&base);
+        let vad = Some(base.with_file_name(VAD.file)).filter(|p| p.is_file()).map(|p| copy(&p));
+        let there = Arc::new(whisper_dll::Job { model: model.clone(), vad: vad.clone(), prompt: prompt.into(), pcm: j.pcm.clone(), threads: threads() });
+        let dll = engine.run(&there, false, &cancel_never(), TIMEOUT).unwrap();
+        assert!(dll.text.to_lowercase().contains("tower"), "{}", dll.text);
+        let cli = run(&bin, &model, &wav, &RunOptions { vad, ..opts(false) }).unwrap();
+        assert!(cli.text.to_lowercase().contains("tower"), "{}", cli.text);
+
+        // Modellwechsel lädt neu
+        let small = dev_asr_dir().unwrap().join("ggml").join("ggml-small.en-q5_1.bin");
+        if small.is_file() {
+            let s = engine.run(&job(&small, prompt, &wav), false, &cancel_never(), TIMEOUT).unwrap();
+            assert!(s.text.to_lowercase().contains("tower"), "{}", s.text);
+        }
+        engine.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Zeit pro Erkennung: whisper-cli (ein Prozess je Funkspruch) gegen whisper.cpp im App-Prozess, je fünf Läufe
+    /// nach einem Aufwärmlauf, mit derselben Aufnahme und demselben Prompt. Nur von Hand:
+    /// `cargo test --release messung -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn messung_zeit_pro_erkennung() {
+        let prompt = "Darkstar, Viper 11, checking in as fragged, mission number 2161, flight of two F-16s, angels two zero, \
+                      bullseye 045 for 25, picture clean, Kutaisi Tower, Batumi Approach, runway 25, wilco, unable, say again.";
+        let Some((bin, _, wav)) = dev_setup("ggml-base.en-q5_1.bin", "02-awacs-am-cpu.wav") else { return };
+        let dir = test_dir("messung");
+        let engine = whisper_dll::Engine::load(bin.parent().unwrap(), Arc::new(whisper_dll::CrashGuard::new(dir.join(CRASH_FILE)))).unwrap();
+        let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+        let stats = |mut v: Vec<f64>| {
+            v.sort_by(f64::total_cmp);
+            format!("Median {:>6.0} ms (min {:>5.0}, max {:>5.0})", v[v.len() / 2], v[0], v[v.len() - 1])
+        };
+        for model in ["ggml-small.en-q5_1.bin", "ggml-base.en-q5_1.bin"] {
+            let model = dev_asr_dir().unwrap().join("ggml").join(model);
+            if !model.is_file() {
+                continue;
+            }
+            let j = job(&model, prompt, &wav);
+            for gpu in [true, false] {
+                let opts = RunOptions { prompt: prompt.into(), vad: None, gpu, gpu_timeout: TIMEOUT, cancel: cancel_never() };
+                let timed = |f: &dyn Fn() -> String| {
+                    let started = Instant::now();
+                    let text = f();
+                    (ms(started.elapsed()), text)
+                };
+                let cli_run = || run(&bin, &model, &wav, &opts).unwrap().text;
+                let dll_run = || engine.run(&j, gpu, &cancel_never(), TIMEOUT).unwrap().text;
+                let (cli_first, cli_text) = timed(&cli_run);
+                let cli: Vec<f64> = (0..5).map(|_| timed(&cli_run).0).collect();
+                let (dll_first, dll_text) = timed(&dll_run);
+                let dll: Vec<f64> = (0..5).map(|_| timed(&dll_run).0).collect();
+                let name = model.file_name().unwrap().to_string_lossy();
+                let device = if gpu { "GPU" } else { "CPU" };
+                eprintln!("{name} {device} whisper-cli:   erster {cli_first:>6.0} ms, danach {}", stats(cli));
+                eprintln!("{name} {device} im Prozess:    erster {dll_first:>6.0} ms, danach {}", stats(dll));
+                eprintln!("    gleicher Text: {} – „{dll_text}“", cli_text == dll_text);
+            }
+        }
+        engine.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

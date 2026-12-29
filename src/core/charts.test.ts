@@ -7,18 +7,27 @@ import { contentResult } from '../content'
 import { buildContentIndex } from './content/index'
 import { createRng } from './random/rng'
 import { resolveVars } from './random/vars'
-import { buildChart, parseIls, type ChartData } from './charts/chart'
+import {
+  buildChart,
+  chartFooter,
+  chartValue,
+  NOT_FOR_NAVIGATION,
+  parseIls,
+  type ChartData,
+} from './charts/chart'
 import { resolveDrill } from './drills/resolve'
 import { resolveChartBlock } from './charts/block'
 import { formatFrequency } from './phraseology/spoken'
+import { airfieldSchema } from './content/schema'
+import { miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
-const env = (seed: string) => ({ rng: createRng(seed), content: index, self: { name: 'Pontiac', flight: 5, position: 1 } })
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
+const env = (seed: string) => ({
+  rng: createRng(seed),
+  content: index,
+  self: { name: 'Pontiac', flight: 5, position: 1 },
+})
+// Validator-Tests bauen den kleinen Testinhalt (test-fixtures/mini-content.ts) mit einer zusätzlichen Datei
 
 describe('Karten', () => {
   it('liest ILS-Angaben', () => {
@@ -76,14 +85,17 @@ describe('Karten', () => {
     const f = v.apc.fields!
     expect(f.faf.fields!.alt.text).toMatch(/^\d{1,2},?\d{3}$/)
     expect(f.da.num).toBeGreaterThan(0)
-    expect(f.navaid.text).toMatch(/^(ILS|TACAN|RNAV)/)
+    expect(f.navaid.text).toMatch(/^(ILS|TACAN|RNAV|VOR\/DME)/)
     expect(f.tower.text).toMatch(/^\d{3}\.\d+$/)
   })
 
   it('echte Frequenzen (KA2) und Pool-Filter require', () => {
     for (let i = 0; i < 20; i++) {
       const v = resolveVars(
-        { af: { pool: 'airfields', require: ['realFreqs'] }, apc: { chart: 'approach', airfield: 'af', freqs: 'real' } },
+        {
+          af: { pool: 'airfields', require: ['realFreqs'] },
+          apc: { chart: 'approach', airfield: 'af', freqs: 'real' },
+        },
         env(`r${i}`),
       )
       // require filtert auf Plätze mit echten Frequenzen – egal, wie viele es inzwischen gibt
@@ -101,7 +113,10 @@ describe('Karten', () => {
   it('Pool-Filter sameMap: Zielplatz auf derselben Karte', () => {
     for (let i = 0; i < 40; i++) {
       const v = resolveVars(
-        { af: { pool: 'airfields' }, dest: { pool: 'airfields', sameMap: 'af', distinctFrom: ['af'] } },
+        {
+          af: { pool: 'airfields' },
+          dest: { pool: 'airfields', sameMap: 'af', distinctFrom: ['af'] },
+        },
         env(`sm${i}`),
       )
       const a = index.airfields.find((x) => x.name === v.af.text)!
@@ -111,29 +126,50 @@ describe('Karten', () => {
       const onMap = index.airfields.filter((x) => x.map === a.map).length
       if (onMap > 1) expect(d.name).not.toBe(a.name)
     }
-    const files = { ...raw }
+    const files = miniContentFiles()
     files['content/drills/zz-same.yaml'] = stringify([
-      { id: 'zz-s1', type: 'choice', prompt: 'x', options: ['a', 'b'], answer: 0, vars: { dest: { pool: 'airfields', sameMap: 'af' } } },
+      {
+        id: 'zz-s1',
+        type: 'choice',
+        prompt: 'x',
+        options: ['a', 'b'],
+        answer: 0,
+        vars: { dest: { pool: 'airfields', sameMap: 'af' } },
+      },
     ])
-    const msgs = buildContentIndex(files).errors.map((e) => e.message).join('\n')
+    const msgs = buildContentIndex(files)
+      .errors.map((e) => e.message)
+      .join('\n')
     expect(msgs).toContain('sameMap "af" braucht pool: airfields')
   })
 
   it('Pool-Filter neighbor: nur Plätze mit einem zweiten Platz auf der Karte', () => {
     for (let i = 0; i < 40; i++) {
       const v = resolveVars(
-        { af: { pool: 'airfields', neighbor: true }, dest: { pool: 'airfields', sameMap: 'af', distinctFrom: ['af'] } },
+        {
+          af: { pool: 'airfields', neighbor: true },
+          dest: { pool: 'airfields', sameMap: 'af', distinctFrom: ['af'] },
+        },
         env(`nb${i}`),
       )
       const a = index.airfields.find((x) => x.name === v.af.text)!
       expect(index.airfields.filter((x) => x.map === a.map).length).toBeGreaterThan(1)
       expect(v.dest.text).not.toBe(v.af.text)
     }
-    const files = { ...raw }
+    const files = miniContentFiles()
     files['content/drills/zz-nb.yaml'] = stringify([
-      { id: 'zz-n1', type: 'choice', prompt: 'x', options: ['a', 'b'], answer: 0, vars: { cs: { pool: 'callsigns.fighter', neighbor: true } } },
+      {
+        id: 'zz-n1',
+        type: 'choice',
+        prompt: 'x',
+        options: ['a', 'b'],
+        answer: 0,
+        vars: { cs: { pool: 'callsigns.fighter', neighbor: true } },
+      },
     ])
-    const msgs = buildContentIndex(files).errors.map((e) => e.message).join('\n')
+    const msgs = buildContentIndex(files)
+      .errors.map((e) => e.message)
+      .join('\n')
     expect(msgs).toContain('neighbor gibt es nur bei pool: airfields')
   })
 
@@ -153,20 +189,184 @@ describe('Karten', () => {
   })
 
   it('Validator prüft Karten-Variablen, Ziele und ::chart', () => {
-    const files = { ...raw }
+    const files = miniContentFiles()
     files['content/drills/zz-test.yaml'] = stringify([
-      { id: 'zz-c1', type: 'chart-tap', prompt: 'x', vars: { af: { pool: 'airfields' }, apd: { chart: 'airport', airfield: 'af' } }, chart: 'apd', target: 'faf' },
-      { id: 'zz-c2', type: 'chart-tap', prompt: 'x', vars: { apd: { chart: 'airport', airfield: 'nope' } }, chart: 'apd', target: 'tower' },
-      { id: 'zz-c3', type: 'chart-tap', prompt: 'x', vars: { af: { pool: 'airfields' } }, chart: 'af', target: 'tower' },
-      { id: 'zz-c4', type: 'chart-tap', prompt: 'x', vars: { af: { pool: 'airfields' }, apc: { chart: 'approach', airfield: 'af' } }, chart: 'apc', target: 'banana' },
+      {
+        id: 'zz-c1',
+        type: 'chart-tap',
+        prompt: 'x',
+        vars: { af: { pool: 'airfields' }, apd: { chart: 'airport', airfield: 'af' } },
+        chart: 'apd',
+        target: 'faf',
+      },
+      {
+        id: 'zz-c2',
+        type: 'chart-tap',
+        prompt: 'x',
+        vars: { apd: { chart: 'airport', airfield: 'nope' } },
+        chart: 'apd',
+        target: 'tower',
+      },
+      {
+        id: 'zz-c3',
+        type: 'chart-tap',
+        prompt: 'x',
+        vars: { af: { pool: 'airfields' } },
+        chart: 'af',
+        target: 'tower',
+      },
+      {
+        id: 'zz-c4',
+        type: 'chart-tap',
+        prompt: 'x',
+        vars: { af: { pool: 'airfields' }, apc: { chart: 'approach', airfield: 'af' } },
+        chart: 'apc',
+        target: 'banana',
+      },
     ])
-    files['content/hangar/zz.md'] = '---\nid: zz\ntitle: T\ncategory: technik\nteaser: T\n---\n\n::chart{kind=plan}\n\n::chart{kind=airport airfield=atlantis}\n'
-    const msgs = buildContentIndex(files).errors.map((e) => e.message).join('\n')
+    files['content/hangar/zz.md'] =
+      '---\nid: zz\ntitle: T\ncategory: technik\nteaser: T\n---\n\n::chart{kind=plan}\n\n::chart{kind=airport airfield=atlantis}\n'
+    const msgs = buildContentIndex(files)
+      .errors.map((e) => e.message)
+      .join('\n')
     expect(msgs).toContain('"faf" gibt es nur auf der Anflugkarte')
     expect(msgs).toContain('chart braucht airfield')
     expect(msgs).toContain('"af" ist keine Karten-Variable')
     expect(msgs).toContain('unbekanntes Kartenelement "banana"')
     expect(msgs).toContain('kind muss airport oder approach sein')
     expect(msgs).toContain('Flugplatz "atlantis" existiert nicht')
+  })
+})
+
+/** Zeilenumbruch wie im Kopf der Anflugkarte (Fehlanflug: 26 Zeichen je Zeile, Platz für 6 Zeilen). */
+function wrapLines(text: string, max: number): string[] {
+  const lines: string[] = []
+  let cur = ''
+  for (const w of text.split(' ')) {
+    if ((cur + ' ' + w).trim().length > max) {
+      lines.push(cur.trim())
+      cur = w
+    } else cur += ' ' + w
+  }
+  if (cur.trim()) lines.push(cur.trim())
+  return lines
+}
+
+describe('Veröffentlichte Anflüge (KTO-Karten)', () => {
+  const af = (id: string) => index.airfields.find((a) => a.id === id)!
+  const kto = index.airfields.filter((a) => a.map === 'kto')
+
+  it('Gwangju 04R: Werte aus der KTO-Karte statt erfundener', () => {
+    const ap = buildChart('approach', af('gwangju'), {
+      rng: createRng('g04r'),
+      runway: '04R',
+    }).approach!
+    expect(ap).toMatchObject({
+      type: 'ILS',
+      navaid: 'ILS 04R 111.1',
+      course: 38,
+      fafAlt: 2000,
+      fafNm: 6,
+      iafAlt: 4000,
+      minimumFt: 246,
+      missedAlt: 7000,
+      origin: 'published',
+    })
+    expect(ap.missedText).toContain('7,000')
+    expect(ap.source).toContain('RKJJ AD CHART 2-20')
+  })
+
+  it('jeder KTO-Platz bekommt für jede Bahn einen veröffentlichten Anflug (sonst den der Parallelbahn)', () => {
+    expect(kto.length).toBe(6)
+    for (const a of kto) {
+      expect(a.approaches?.length, a.id).toBeGreaterThan(0)
+      for (const end of a.runways.flatMap((r) => r.split('/'))) {
+        const ap = buildChart('approach', a, {
+          rng: createRng(`${a.id}${end}`),
+          runway: end,
+        }).approach!
+        expect(ap.origin, `${a.id} ${end}`).toBe('published')
+        expect(ap.runway.replace(/[LRC]$/, ''), `${a.id} ${end}`).toBe(end.replace(/[LRC]$/, ''))
+      }
+    }
+    // Osan 09R hat keine eigene Karte: Anflug zur Parallelbahn 09L
+    expect(
+      buildChart('approach', af('osan'), { rng: createRng('o'), runway: '09R' }).approach!.runway,
+    ).toBe('09L')
+  })
+
+  it('ohne Wetter bevorzugt die Anflugkarte einen veröffentlichten ILS', () => {
+    for (const a of kto) {
+      for (let i = 0; i < 12; i++) {
+        const rng = createRng(`${a.id}-ils-${i}`)
+        const ends = a.runways.flatMap((r) => r.split('/'))
+        const ap = buildChart('approach', a, { rng, fallbackRunway: rng.pick(ends) }).approach!
+        expect(ap.type, a.id).toBe('ILS')
+        expect(ap.origin).toBe('published')
+      }
+    }
+  })
+
+  it('Plätze ohne Vorlage: erfundene Werte sind als erfunden gekennzeichnet', () => {
+    const c = buildChart('approach', af('batumi'), { rng: createRng('bat'), runway: '13' })
+    expect(c.approach!.origin).toBe('invented')
+    const v = chartValue(c).fields!
+    expect(v.invented.text).toBe('yes')
+    expect(v.origin.text).toBe('invented')
+    expect(chartFooter('sim', 'invented')).toBe(
+      `${NOT_FOR_NAVIGATION} · FREQS: SIM / COMM PLAN · APCH DATA: INVENTED`,
+    )
+    expect(chartFooter('real', 'published')).toContain('APCH DATA: PUBLISHED CHART')
+    // Ohne Angabe bleibt die Fußzeile wie bisher (Platzkarte)
+    expect(chartFooter('sim')).toBe(`${NOT_FOR_NAVIGATION} · FREQS: SIM / COMM PLAN`)
+    const pub = chartValue(
+      buildChart('approach', af('kunsan'), { rng: createRng('k'), runway: '18' }),
+    ).fields!
+    expect(pub.invented.text).toBe('')
+    expect(pub.faf.fields!.fix.text).toBe('LUKKI KUZ D5.1')
+  })
+
+  it('VOR/DME-Anflug: Art geschrieben mit, gesprochen ohne Schrägstrich', () => {
+    const v = chartValue(
+      buildChart('approach', af('gwangju'), { rng: createRng('g22'), runway: '22L' }),
+    ).fields!
+    expect(v.type.text).toBe('VOR/DME')
+    expect(v.type.spoken).toBe('VOR DME')
+    expect(v.navaid.text).toBe('VOR/DME KWA 114.4')
+    expect(v.minimum.text).toBe('MDA 740')
+  })
+
+  it('Fehlanflugtexte veröffentlichter Anflüge sind englisch und passen in den Kopf der Karte', () => {
+    for (const a of index.airfields) {
+      for (const p of a.approaches ?? []) {
+        expect(
+          wrapLines(p.missed.text.toUpperCase(), 26).length,
+          `${a.id} ${p.runway}`,
+        ).toBeLessThanOrEqual(6)
+        expect(p.missed.text, `${a.id} ${p.runway}`).not.toMatch(/[äöüß]|steigen|dann/i)
+        expect(p.missed.text).toContain(p.missed.alt.toLocaleString('en-US'))
+      }
+    }
+  })
+
+  it('Schema prüft veröffentlichte Anflüge gegen Bahnen und Höhen', () => {
+    const base = af('kunsan')
+    const ap = base.approaches![0]
+    expect(airfieldSchema.safeParse(base).success).toBe(true)
+    expect(
+      airfieldSchema.safeParse({ ...base, approaches: [{ ...ap, runway: '09' }] }).success,
+    ).toBe(false)
+    expect(
+      airfieldSchema.safeParse({ ...base, approaches: [{ ...ap, minimum: ap.faf.alt }] }).success,
+    ).toBe(false)
+    expect(
+      airfieldSchema.safeParse({
+        ...base,
+        approaches: [{ ...ap, faf: { ...ap.faf, alt: ap.iaf.alt + 100 } }],
+      }).success,
+    ).toBe(false)
+    expect(
+      airfieldSchema.safeParse({ ...base, approaches: [{ ...ap, minimum: 10 }] }).success,
+    ).toBe(false)
   })
 })

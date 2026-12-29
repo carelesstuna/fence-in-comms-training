@@ -11,7 +11,7 @@
 
 export type RadioSound = 'am' | 'fm' | 'intercom'
 
-/** Gerät einer Übertragung, wie es die Inhalte angeben (Format-Wunsch C-F6). */
+/** Gerät einer Übertragung, wie es die Inhalte angeben (`radio` einer Übertragung). */
 export type RadioKind = 'uhf' | 'vhf' | 'fm' | 'intercom'
 
 /** Was `soundFor` von einer Übertragung braucht – eine `ResolvedTransmission` passt direkt. */
@@ -72,7 +72,13 @@ export type Interference = 'none' | 'light' | 'heavy'
  * Lesbarkeit (ICAO-Skala 1–5) in Signalstärke 0–1. 5 = einwandfrei, 4 = gut lesbar, 3 = nur mit Mühe,
  * 2 = zeitweise lesbar, 1 = unlesbar.
  */
-export const READABILITY_STRENGTH: Record<number, number> = { 5: 1, 4: 0.75, 3: 0.5, 2: 0.28, 1: 0.1 }
+export const READABILITY_STRENGTH: Record<number, number> = {
+  5: 1,
+  4: 0.75,
+  3: 0.5,
+  2: 0.28,
+  1: 0.1,
+}
 
 export function strengthOf(readability: number): number {
   return READABILITY_STRENGTH[Math.min(5, Math.max(1, Math.round(readability)))]

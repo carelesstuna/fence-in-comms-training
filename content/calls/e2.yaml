@@ -38,9 +38,9 @@
     - speaker: "{awacs}"
       segments:
         - { text: "{awacs}", role: callsign, note: "Nach dem Commit wechselt der AWACS zum Picture mit Label." }
-        - { text: "{pic.head|spoken}", role: brevity, note: "Zwei Gruppen hintereinander – {pic.head}." }
-        - { text: "{pic.g1.call|spoken}", role: value, note: "Die vordere Gruppe mit Bullseye – {pic.g1.call}." }
-        - { text: "{pic.g2.call|spoken}", role: value, note: "Die hintere Gruppe ohne eigenen Bullseye – {pic.g2.call}." }
+        - { text: "{pic.head|spoken}", role: brevity, note: "Zwei Gruppen hintereinander – „{pic.head}“." }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "Die vordere Gruppe mit Bullseye – „{pic.g1.call}“." }
+        - { text: "{pic.g2.call|spoken}", role: value, note: "Die hintere Gruppe ohne eigenen Bullseye – „{pic.g2.call}“." }
     - speaker: "{lead}"
       station: lead
       you: true
@@ -99,7 +99,7 @@
     - speaker: "{awacs}"
       segments:
         - { text: "{awacs}", role: callsign, note: Der AWACS beginnt mit seinem eigenen Rufzeichen – die Meldung gilt allen. }
-        - { text: "{pic.g1.call|spoken}", role: value, note: "Die Gruppe im Bullseye-Format: {pic.g1.call}." }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "Die Gruppe im Bullseye-Format: „{pic.g1.call}“." }
         - text: "recommend {flightName} commit"
           role: brevity
           note: >-
@@ -142,10 +142,10 @@
         - text: "{pic.head|spoken}"
           role: brevity
           note: >-
-            Nach dem Commit nennt der AWACS das Label – {pic.head}. Vorher gab es nur Core Information (Gesamtzahl, je Gruppe
+            Nach dem Commit nennt der AWACS das Label – „{pic.head}“. Vorher gab es nur Core Information (Gesamtzahl, je Gruppe
             Bullseye).
-        - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
-        - { text: "{pic.g2.call|spoken}", role: value, note: "{pic.g2.call}" }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "„{pic.g1.call}“" }
+        - { text: "{pic.g2.call|spoken}", role: value, note: "„{pic.g2.call}“" }
 
 - id: e2-commit-directed
   title: Der AWACS befiehlt den Commit
@@ -164,7 +164,7 @@
     - speaker: "{awacs}"
       segments:
         - { text: "{awacs}", role: callsign }
-        - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
+        - { text: "{pic.g1.call|spoken}", role: value, note: "„{pic.g1.call}“" }
         - text: "{flightName} commit"
           role: brevity
           note: Ohne „recommend“ – das ist der Befehl. Er kommt vom AWACS, weil nur er die Befugnis hat.
@@ -272,7 +272,7 @@
           role: instruction
           critical: true
           note: >-
-            TARGET: die Zuweisung einer Gruppe. Gemeint ist die Gruppe aus dem Picture, über ihren Namen ({pic.g2.call}).
+            TARGET: die Zuweisung einer Gruppe. Gemeint ist die Gruppe aus dem Picture, über ihren Namen („{pic.g2.call}“).
     - speaker: "{wingman}"
       station: two
       segments:
@@ -290,7 +290,7 @@
         - text: targeted lead group
           role: brevity
           critical: true
-          note: Der Lead übernimmt die vordere Gruppe ({pic.g1.call}) – die nächste, wie gebrieft.
+          note: Der Lead übernimmt die vordere Gruppe („{pic.g1.call}“) – die nächste, wie gebrieft.
 
 - id: e2-targeted-bulls
   title: Targeted ohne Datenlink – mit Bullseye
@@ -520,6 +520,12 @@
           role: value
           tolerance: 2
           note: Die Höhe der Gruppe – sie hilft beim Zuordnen, wenn zwei Gruppen übereinander liegen.
+        - text: hostile
+          role: brevity
+          optional: true
+          note: >-
+            HOSTILE gehört laut ATP 3-52.4 (S. 51) mit Bullseye und Höhe in den Schuss-Funkspruch – so können die anderen
+            Jäger und der AWACS den Schuss der Gruppe zuordnen.
 
 - id: e2-fox-targeted
   title: Targeted und Fox in einem Ruf
@@ -728,7 +734,7 @@
           alt: ["spiked {spkDir}"]
           note: >-
             SPIKED: Der RWR zeigt ein Jägerradar, das dich verfolgt oder auf dich schießt. Dazu die Richtung – als Peilung
-            ziffernweise ({spk}) oder als Himmelsrichtung ({spkDir}). Ohne Richtung kann der AWACS nichts zuordnen.
+            ziffernweise ({spk}) oder als Himmelsrichtung („{spkDir}“). Ohne Richtung kann der AWACS nichts zuordnen.
     - speaker: "{awacs}"
       segments:
         - { text: "{callsign|spoken}", role: addressee, note: Die Antwort gilt nur dir. }
@@ -784,6 +790,8 @@
     spkDir: { derive: offset, from: pic.threat.braa.bearing, add: 0, kind: cardinal }
     nR: { derive: offset, from: pic.threat.braa.bearing, add: 90, kind: heading }
     nL: { derive: offset, from: pic.threat.braa.bearing, add: -90, kind: heading }
+    nRDir: { derive: offset, from: pic.threat.braa.bearing, add: 90, kind: cardinal }
+    nLDir: { derive: offset, from: pic.threat.braa.bearing, add: -90, kind: cardinal }
   transmissions:
     - speaker: "{lead}"
       station: lead
@@ -793,12 +801,14 @@
         - text: "spiked {spkDir}"
           role: brevity
           critical: true
-          note: Woher die Bedrohung kommt – hier {spkDir} (Peilung {pic.threat.braa.bearing}).
+          note: Woher die Bedrohung kommt – hier aus {spkDir.de} (Peilung {pic.threat.braa.bearing}).
         - text: "notch {nR|spoken}"
           role: brevity
           critical: true
           tolerance: 20
           alt: ["notch {nL|spoken}", "notching {nR|spoken}", "notching {nL|spoken}"]
+          weak: ["notching {nRDir}", "notching {nLDir}", "notch {nRDir}", "notch {nLDir}"]
+          weakNote: "ATP 1-02.1 erlaubt „notching“ mit Himmelsrichtung – mit dem Kurs weiß Two aber genau, wohin du fliegst"
           note: >-
             NOTCH: defensives Manöver gegen die Bedrohung – üblich quer zu ihr, sodass sie dich von der Seite sieht. Bei
             Peilung {pic.threat.braa.bearing} ist das Kurs {nR} oder {nL}. Den Kurs sagst du dazu, damit Two weiß, wohin du
@@ -897,7 +907,7 @@
           alt: ["spiked {brg|spoken}"]
           tolerance: 20
           note: >-
-            Kurs {hdg}, Bedrohung auf {clk.oclock}: Sie steht in Richtung {dir} (Peilung {brg}). „{clk.oclock}“ hilft dem AWACS
+            Kurs {hdg}, Bedrohung auf {clk.oclock}: Sie steht in Richtung {dir.de} (Peilung {brg}). „{clk.oclock}“ hilft dem AWACS
             nicht – er kennt euren Kurs nicht.
 
 - id: e2-break-intercom
@@ -1066,7 +1076,7 @@
   place: Im Merge
   perspective: [lead, two]
   vars:
-    ed: { oneOf: [northeast, southeast, southwest, northwest] }
+    ed: { number: cardinal, range: [45, 315], step: 90 }
     hl: { oneOf: [high, low] }
   transmissions:
     - speaker: "{lead}"

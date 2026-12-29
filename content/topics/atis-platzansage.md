@@ -98,7 +98,7 @@ und rechts.
 
 ## Wo dir das begegnet
 
-- [Rollen zur Piste](/lesson/m1-l2) (Modul 1): das Alphabet, durch das der Kennbuchstabe läuft.
+- [Rollwege und Pisten benennen](/lesson/m1-l2) (Modul 1): das Alphabet, durch das der Kennbuchstabe läuft.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): Die ATIS steht am Anfang des Frequenzfahrplans.
 - [Platzkarten lesen](/lesson/m2-l7) (Modul 2): die ATIS-Frequenz im Funkblock der Karte.
 - [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 2): Werte mitschreiben, Erstanruf, veraltete Ausgabe.

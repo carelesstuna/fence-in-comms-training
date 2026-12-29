@@ -50,7 +50,11 @@ export interface MatchGrade {
  * Bewertung: Zeile i stimmt, wenn daneben die Karte `solution[i]` liegt. Mit `texts` (die rechte Spalte) zählt auch eine
  * Karte mit gleichem Text – nach dem Einsetzen der Platzhalter könnten zwei Karten gleich lauten.
  */
-export function gradeMatch(order: readonly number[], solution: readonly number[], texts?: readonly string[]): MatchGrade {
+export function gradeMatch(
+  order: readonly number[],
+  solution: readonly number[],
+  texts?: readonly string[],
+): MatchGrade {
   const rows = solution.map((want, i) => {
     const got = order[i]
     return got === want || (texts !== undefined && got !== undefined && texts[got] === texts[want])
@@ -101,7 +105,12 @@ export function matchStep(s: MatchUi, a: MatchAction): MatchUi {
       if (a.row < 0 || a.row >= n) return s
       if (s.picked === null) return { ...base, picked: a.row, cursor: a.row }
       if (s.picked === a.row) return { ...base, picked: null, cursor: a.row }
-      return { order: swap(s.order, s.picked, a.row), picked: null, cursor: a.row, swapped: [s.picked, a.row] }
+      return {
+        order: swap(s.order, s.picked, a.row),
+        picked: null,
+        cursor: a.row,
+        swapped: [s.picked, a.row],
+      }
     }
     case 'move': {
       if (n === 0) return s
@@ -115,8 +124,14 @@ export function matchStep(s: MatchUi, a: MatchAction): MatchUi {
     case 'cancel':
       return s.picked === null ? s : { ...base, picked: null }
     case 'drop': {
-      if (a.from === a.to || a.from < 0 || a.to < 0 || a.from >= n || a.to >= n) return { ...base, picked: null }
-      return { order: swap(s.order, a.from, a.to), picked: null, cursor: a.to, swapped: [a.from, a.to] }
+      if (a.from === a.to || a.from < 0 || a.to < 0 || a.from >= n || a.to >= n)
+        return { ...base, picked: null }
+      return {
+        order: swap(s.order, a.from, a.to),
+        picked: null,
+        cursor: a.to,
+        swapped: [a.from, a.to],
+      }
     }
   }
 }
@@ -125,7 +140,10 @@ export function matchStep(s: MatchUi, a: MatchAction): MatchUi {
  * Taste auf einer fokussierten Karte → Aktion. Enter und Leertaste lösen die Karte als Knopf aus (Klick → `activate`)
  * und stehen deshalb nicht hier. Esc nur, solange eine Karte aufgenommen ist – sonst bleibt es anderen Elementen.
  */
-export function matchKey(e: { key: string; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean }, picked: boolean): MatchAction | null {
+export function matchKey(
+  e: { key: string; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean },
+  picked: boolean,
+): MatchAction | null {
   if (e.ctrlKey || e.altKey || e.metaKey) return null
   switch (e.key) {
     case 'ArrowUp':

@@ -1,0 +1,291 @@
+# Modul E4, Lektion 6 (e4-abgefangen): selbst abgefangen. Überführungsflug allein, beim letzten Wechsel zwei Ziffern vertauscht.
+# Ablauf: Zeichen des Jägers deuten → Center erfolglos informieren → Guard 121,5 → folgen → 7700 → widersprüchliche Anweisung
+# klären → schweigen, während Center und Jäger sich einigen → Grund nennen → entlassen → richtige Frequenz, wieder anmelden.
+# Regeln: ICAO Annex 2, Anhang 2 (über AIP Finnland ENR 1.12), EASA SERA.11015 mit GM2, FAA AIM 5-6-13. Der Wortlaut des Jägers ist
+# ein typischer Aufbau; belegt sind Rufnamen, Frequenzen, Reihenfolge und die festen Wörter.
+# Gewürfelt: Plätze, Flight Level, Position, Kurse, Jäger, Squawk und die Frequenz von Center 2ab,d – eingestellt ist 2ba,d.
+id: e4-s3-abgefangen
+title: "Abgefangen auf dem Weg nach {dest.name}"
+summary: Ein Überführungsflug, zu lange Stille im Funk und ein Jäger neben dir. Du folgst, klärst und meldest dich zurück.
+sources:
+  - title: "ICAO Annex 2, Anhang 2 – Interception of civil aircraft (über AIP Finnland, ENR 1.12)"
+    url: https://www.ais.fi/eaip/001-2026_2026_01_22/eAIP/EF-ENR%201.12-en-GB.html
+  - title: "EASA SERA.11015 Interception (Fassung der UK CAA)"
+    url: https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/02770_SERA11015_Interception.htm
+  - title: "FAA Aeronautical Information Manual 5-6-13 – Interception Procedures"
+    url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_6.html
+vars:
+  # af = nächster Platz unterwegs, für die Position (der Startplatz liegt weit weg und kommt nicht vor)
+  af: { pool: airfields, neighbor: true }
+  dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+  fl: { int: [24, 36] }
+  nm: { number: distance, range: [20, 60], step: 5 }
+  dir: { number: cardinal }
+  ic: { pool: callsigns.fighter, distinctFrom: [flightName] }
+  icn: { int: [1, 8] }
+  turn: { number: heading }
+  other: { derive: offset, from: turn, add: 130 }
+  sq: { number: squawk }
+  # Richtig 2ab,d – falsch gerastet 2ba,d (beide liegen im UHF-Band)
+  za: { oneOf: [{ text: "5", spoken: five }, { text: "6", spoken: six }, { text: "7", spoken: seven }] }
+  zb: { oneOf: [{ text: "3", spoken: three }, { text: "8", spoken: eight }, { text: "9", spoken: niner }] }
+  zd: { oneOf: [{ text: "1", spoken: one }, { text: "4", spoken: four }, { text: "6", spoken: six }, { text: "7", spoken: seven }] }
+  f: { oneOf: [{ text: "2{za}{zb}.{zd}", spoken: "two {za|spoken} {zb|spoken} point {zd|spoken}" }] }
+  fw: { oneOf: [{ text: "2{zb}{za}.{zd}", spoken: "two {zb|spoken} {za|spoken} point {zd|spoken}" }] }
+place: "Unterwegs nach {dest.name}"
+kneeboard:
+  title: "Ferry Flight to {dest.name}"
+  rows:
+    - { label: Destination, value: "{dest.name}, IFR, FL {fl}0" }
+    - { label: Flight type, value: "Military ferry flight, single ship" }
+    - { label: Center, value: "{f} UHF" }
+    - { label: Guard, value: "121.5 VHF / 243.0 UHF" }
+  where:
+    dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Guard ist überall gleich."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard. VHF-Guard: COM 2 auf GD."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
+steps:
+  - stage: Besuch
+    freq: "Center · {fw} UHF"
+    situation: >-
+      Überführungsflug auf **FL {fl}0**, allein. Seit gut einer halben Stunde hast du auf der Frequenz kein Wort gehört. Links, etwas vor
+      und über dir, taucht ein Jäger auf. Er wackelt mit den Flügeln, seine Positionslichter blinken unregelmäßig, dann geht er in
+      eine flache Linkskurve.
+    task: Übersetze das Zeichen in das passende ICAO-Wort (englisch).
+    form:
+      prompt: "Welches Wort würde der Jäger dazu senden?"
+      fields:
+        - { label: ICAO-Wort (englisch), accept: ["follow", "follow, follow", "follow me"] }
+    explain: >-
+      „follow“: Du bist abgefangen, folge mir. Du wackelst zurück und drehst hinter ihm ein. Erst fliegen, dann funken.
+
+  - stage: Besuch
+    situation: >-
+      Du folgst dem Jäger in die Kurve. Am Funkgerät steht noch die Frequenz, auf der du Center vermutest.
+    task: Sag Center, was los ist.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – was passiert – was du tust
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: Center, role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: being intercepted, role: info, critical: true, alt: ["intercepted", "intercepted by fighter", "I am being intercepted", "being intercepted by fighter", "being intercepted by a fighter", "intercepted by a fighter", "have been intercepted"] }
+          - { text: following interceptor, role: intent, optional: true, alt: ["following the interceptor", "following fighter", "following the fighter", "following"] }
+    explain: >-
+      Keine Antwort. Trotzdem war es richtig: Die Flugsicherung zu informieren kommt nach dem Folgen an zweiter Stelle. Geht es
+      nicht, rufst du auf Guard.
+
+  - stage: Guard
+    tune: { name: Guard (VHF), freq: "121.5" }
+    situation: >-
+      Center schweigt weiter. Der Jäger fliegt links vor dir. Laut Navigation bist du **{nm} NM {dir.lich}** von {af.name}.
+    task: Stell VHF-Guard ein und ruf den Jäger. Sag ihm, wer du bist, wo du bist und was das für ein Flug ist.
+    you:
+      mode: type
+      hint: Rufname des Jägers – Rufzeichen – Position – Art des Fluges mit Ziel
+      transmission:
+        speaker: "{callsign}"
+        radio: vhf
+        segments:
+          - { text: interceptor, role: addressee, critical: true, alt: [intercept control, "interceptor, interceptor"] }
+          - { text: this is intercepted aircraft, role: callsign, optional: true, alt: [intercepted aircraft] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["this is {callsign|spoken}"] }
+          - { text: "{nm|spoken} miles {dir} of {af.name}", role: position, critical: true, alt: ["{nm.digits|spoken} miles {dir} of {af.name}", "position {nm|spoken} miles {dir} of {af.name}", "{nm|spoken} miles {dir} of {af.alias}"] }
+          - { text: "military ferry flight to {dest.name}", role: info, critical: true, free: true, alt: ["ferry flight to {dest.name}", "military ferry flight to {dest.alias}", "ferry flight to {dest.alias}", "military ferry flight, destination {dest.name}", "ferry flight, destination {dest.name}"] }
+    reply:
+      - speaker: "{ic} {icn}-1"
+        radio: vhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "interceptor {ic} {icn|spoken} one", role: callsign, note: "Jetzt kennst du sein Rufzeichen." }
+          - { text: "turn left heading {turn|spoken}", role: instruction }
+          - { text: follow me, role: instruction }
+    explain: Kennung, Position, Art des Fluges. Der Jäger hat dich verstanden und gibt dir einen Kurs.
+
+  - stage: Guard
+    situation: Der Jäger wartet auf deine Bestätigung.
+    task: Lies seine Anweisung zurück.
+    you:
+      mode: type
+      hint: Drehrichtung und Kurs – folgen – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        radio: vhf
+        segments:
+          - { text: "left heading {turn|spoken}", role: instruction, critical: true, alt: ["turn left heading {turn|spoken}", "turning left heading {turn|spoken}", "left {turn|spoken}"] }
+          - { text: following, role: intent, optional: true, alt: ["wilco", "following you", "will follow"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: Zurücklesen wie bei einem Lotsen – Richtung, Kurs, Rufzeichen. Und dann fliegen.
+
+  - stage: Guard
+    situation: >-
+      Du folgst dem Jäger auf Kurs **{turn}**. Von der Flugsicherung ist immer noch nichts zu hören.
+    task: Stell den Transponder auf den Code, der jetzt passt.
+    form:
+      prompt: "Welcher Code kommt in den Transponder?"
+      fields:
+        - { label: Transponder-Code, accept: ["7700", "seven seven zero zero"], placeholder: vierstellig }
+    explain: >-
+      7700, solange die Flugsicherung nichts anderes sagt. Jetzt leuchtest du auf jedem Radarschirm in der Gegend auf – auch bei
+      Center.
+
+  - stage: Zwei Stimmen
+    situation: Der Code wirkt. Eine neue Stimme meldet sich auf Guard, während der Jäger ruhig auf Kurs **{turn}** weiterfliegt.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: Center
+        radio: vhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: Center on guard, role: callsign }
+          - { text: "turn right heading {other|spoken}", role: instruction, note: "Kurs {other} – der Jäger fliegt {turn}." }
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – geht nicht – Grund – Bitte
+      transmission:
+        speaker: "{callsign}"
+        radio: vhf
+        segments:
+          - { text: Center, role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: unable, role: proword, critical: true, alt: [negative, unable to comply, cannot comply] }
+          - { text: following interceptor, role: info, critical: true, alt: ["following the interceptor", "I am following interceptor", "I am following the interceptor", "following interceptor {ic} {icn|spoken} one", "being intercepted", "intercepted", "following fighter", "following the fighter"] }
+          - { text: request clarification, role: request, critical: true, alt: ["request immediate clarification", "request clarification immediately", "requesting clarification"] }
+    reply:
+      - speaker: Center
+        radio: vhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: Center, role: callsign }
+          - { text: roger, role: proword }
+          - { text: standby, role: proword, note: "Warte – der Lotse klärt das." }
+    explain: >-
+      Nicht drehen, sondern Klärung verlangen und beim Jäger bleiben. So wollen es ICAO, EASA und FAA.
+
+  - stage: Zwei Stimmen
+    situation: Du bleibst hinter dem Jäger. Auf Guard geht es ohne Pause weiter.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: Center
+        radio: vhf
+        segments:
+          - { text: "interceptor {ic} {icn|spoken} one", role: addressee }
+          - { text: Center on guard, role: callsign }
+          - { text: confirm intercept in progress, role: request }
+      - speaker: "{ic} {icn}-1"
+        radio: vhf
+        segments:
+          - { text: Center, role: addressee }
+          - { text: "interceptor {ic} {icn|spoken} one", role: callsign }
+          - { text: affirm, role: proword }
+          - { text: aircraft is following me, role: info }
+    silence: true
+    explain: >-
+      Nichts sagen. Die beiden klären gerade genau das, worum du gebeten hast. Jeder Funkspruch von dir würde sie nur stören.
+
+  - stage: Klärung
+    situation: >-
+      Du nutzt die Pause und vergleichst dein UHF-Gerät mit dem Kneeboard. Zwei Ziffern sind vertauscht. Da wendet sich der Jäger an
+      dich.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{ic} {icn}-1"
+        radio: vhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "interceptor {ic} {icn|spoken} one", role: callsign }
+          - { text: say reason for loss of communication, role: request, note: "Warum warst du nicht erreichbar?" }
+    you:
+      mode: type
+      hint: Rufzeichen – Grund
+      transmission:
+        speaker: "{callsign}"
+        radio: vhf
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: wrong frequency, role: info, critical: true, alt: ["wrong frequency set", "I had the wrong frequency", "we had the wrong frequency", "had the wrong frequency", "wrong Center frequency", "wrong frequency selected", "incorrect frequency", "on the wrong frequency", "I was on the wrong frequency"] }
+    explain: >-
+      Zwei Wörter, und die häufigste Ursache ist geklärt. Eine lange Entschuldigung gehört nicht auf Guard.
+
+  - stage: Klärung
+    situation: Der Jäger spricht noch kurz auf seinem anderen Funkgerät. Dann kommt die nächste Meldung auf Guard.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{ic} {icn}-1"
+        radio: vhf
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: identification complete, role: info }
+          - { text: you may proceed, role: instruction, note: "Du bist entlassen. Gleich dreht er steil weg und steigt – das Zeichen dafür." }
+          - { text: "contact Center {f|spoken}", role: instruction }
+    you:
+      mode: type
+      hint: Stelle und Frequenz – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        radio: vhf
+        segments:
+          - { text: proceeding, role: intent, optional: true, alt: ["wilco", "roger", "proceed"] }
+          - { text: "Center {f|spoken}", role: value, critical: true, alt: ["contact Center {f|spoken}", "{f|spoken}", "contacting Center {f|spoken}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: >-
+      Erst jetzt bist du entlassen. Wackle noch einmal mit den Flügeln und lies die Frequenz zurück – diesmal Ziffer für Ziffer.
+
+  - stage: Zurück bei Center
+    tune: { name: Center, freq: "{f}" }
+    situation: Der Jäger ist steil nach oben weggedreht. Du bist wieder allein auf **FL {fl}0**, mit dem Kneeboard auf dem Knie.
+    task: Stell Center ein und melde dich dort an.
+    you:
+      mode: type
+      hint: Adressat – Rufzeichen – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: Center, role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "level flight level {fl|spoken} zero", role: value, critical: true, alt: ["flight level {fl|spoken} zero", "maintaining flight level {fl|spoken} zero", "at flight level {fl|spoken} zero"] }
+    reply:
+      - speaker: Center
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: Center, role: callsign }
+          - { text: radar contact, role: info }
+          - { text: "squawk {sq|spoken}", role: instruction }
+          - { text: "proceed direct {dest.name}", role: instruction }
+    explain: Die richtige Frequenz, und sofort kommt eine Antwort. Genau diese Antwort hat dir vorhin gefehlt.
+
+  - stage: Zurück bei Center
+    situation: Center hat dich wieder auf dem Schirm.
+    task: Lies die Anweisung zurück.
+    you:
+      mode: type
+      hint: Code – Weg – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "squawk {sq|spoken}", role: value, critical: true, alt: ["{sq|spoken}", "squawking {sq|spoken}"] }
+          - { text: "direct {dest.name}", role: instruction, critical: true, alt: ["proceed direct {dest.name}", "proceeding direct {dest.name}", "direct {dest.alias}"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: 7700 ist weg, der neue Code steht. Für alle Radarschirme ist das wieder ein ganz normaler Flug.
+
+  - stage: Zurück bei Center
+    situation: Center hat noch eine Frage. Auf deinem VHF-Gerät steht weiter Guard.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: Center
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: confirm you are monitoring guard, role: request, note: "Hörst du die Notfrequenz mit?" }
+    you:
+      mode: type
+      hint: Ja – Rufzeichen
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: affirm, role: proword, critical: true, alt: [affirmative, "affirm, monitoring guard", "affirmative, monitoring guard", "monitoring guard"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true }
+    explain: >-
+      Hättest du Guard schon vorher mitgehört, wäre der Jäger am Boden geblieben: Center hätte dich dort gerufen, und du hättest nur
+      die Frequenz wechseln müssen.

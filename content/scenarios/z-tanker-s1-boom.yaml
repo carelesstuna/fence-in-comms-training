@@ -61,7 +61,7 @@ steps:
       fields:
         - { label: Rufzeichen des Tankers, accept: ["{tanker} {tkn}", "{tanker} {tkn|spoken}"], placeholder: Name und Nummer }
         - { label: Deine Höhe bis Sichtkontakt, accept: ["FL {rfl}0", "FL{rfl}0", "{rfl}0", "flight level {rfl|spoken} zero"], placeholder: Höhe eintippen … }
-        - { label: Menge je Flugzeug (Tausend Pfund), accept: ["{off}", "{off|spoken}"], placeholder: z. B. 3.5 }
+        - { label: Menge je Flugzeug (Tausend Pfund), accept: ["{off}", "{off|spoken}"], placeholder: Menge eintippen … }
     explain: >-
       {tanker} {tkn} wartet auf FL {tfl}0 – du fliegst bis zum Sichtkontakt 1.000 Fuß darunter, auf FL {rfl}0 (Korea-BEM
       6.5.1). Jeder bekommt {off}.
@@ -75,12 +75,12 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity, critical: true }
           - text: "{cp.tanker.name}"
             role: info
             critical: true
-            alt: ["tanker", "tanker frequency", "channel {cp.tanker.channel|spoken}", "button {cp.tanker.channel|spoken}"]
+            alt: ["tanker", "tanker frequency", "channel {cp.tanker.channel|spoken}", "{cp.tanker.channel|spoken}", "button {cp.tanker.channel|spoken}"]
     explain: >-
       „push“ und das Ziel – keiner antwortet, alle wechseln. Den Kanal kennt jeder von der Comm Card.
 
@@ -93,7 +93,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: check, role: request, critical: true }
     reply:
       - speaker: "{two}"
@@ -122,8 +122,8 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "flight of {flightSize|spoken}", role: info, critical: true, alt: ["{flightSize|spoken} ship"] }
           - { text: approaching ARIP, role: position, alt: ["at the ARIP", "approaching the ARIP"] }
           - { text: "flight level {rfl|spoken} zero", role: value, critical: true }
           - { text: "{timing|spoken}", role: info, optional: true }
@@ -150,7 +150,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, optional: true }
+          - { text: "{callsign|spoken}", role: callsign, optional: true, alt: ["{flight|spoken}"] }
           - { text: push it up, role: request, critical: true }
     explain: >-
       „push it up“ – der Tanker beschleunigt auf Tankgeschwindigkeit, du nimmst Leistung raus und drehst leicht von ihm weg
@@ -166,7 +166,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: visual, role: brevity, critical: true, weak: [tally], weakNote: "Ein eigenes Flugzeug in Sicht heißt VISUAL – TALLY meint einen Gegner (ATP 1-02.1)" }
     reply:
       - speaker: "{tanker} {tkn} (Boomer)"
@@ -187,7 +187,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: stabilized and ready, role: info, critical: true, alt: ["stabilized, ready", "stable and ready"] }
     reply:
       - speaker: "{tanker} {tkn} (Boomer)"
@@ -205,7 +205,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: cleared contact, role: instruction, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true, free: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, free: true, alt: ["{flight|spoken}"] }
     reply:
       - speaker: "{tanker} {tkn} (Boomer)"
         segments:
@@ -218,8 +218,8 @@ steps:
       Treibstoff.
 
   - stage: Boom
-    situation: Du hängst am Boom und tankst. Der Boomer meldet sich.
-    task: Leite die Trennung ein.
+    situation: Du hängst am Boom und tankst – geplant sind **{off}** (Tausend Pfund). Der Boomer meldet sich.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{tanker} {tkn} (Boomer)"
         segments:
@@ -230,7 +230,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: disconnect now, role: intent, critical: true }
     reply:
       - speaker: "{tanker} {tkn} (Boomer)"
@@ -245,7 +245,7 @@ steps:
   - stage: Two am Boom
     place: Rechts neben dem Tanker
     situation: Du stehst rechts neben dem Tanker in der Reform-Position, Tanköffnung zu. Jetzt ist Two dran.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{tanker} {tkn} (Boomer)"
         segments:
@@ -274,7 +274,7 @@ steps:
     situation: >-
       Two schiebt sich viel zu schnell nach vorn, unter den Tanker – die Annäherung stoppt nicht, der Boom kommt auf seine
       Kabine zu.
-    task: Reagiere sofort.
+    task: Was tust du jetzt?
     you:
       mode: type
       transmission:
@@ -299,7 +299,7 @@ steps:
 
   - stage: Two am Boom
     situation: Two hat sich wieder stabilisiert und tankt.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{two}"
         station: two
@@ -337,12 +337,12 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity, critical: true }
           - text: "{cp.awacs.name}"
             role: info
             critical: true
-            alt: ["AWACS", "channel {cp.awacs.channel|spoken}", "button {cp.awacs.channel|spoken}"]
+            alt: ["AWACS", "channel {cp.awacs.channel|spoken}", "{cp.awacs.channel|spoken}", "button {cp.awacs.channel|spoken}"]
     explain: >-
       Getankt, zurück in den Einsatz. Wann und wohin ihr den Tanker verlasst, steht im Briefing (Korea-BEM 6.14.2:
       „proceed as briefed“). Auf der AWACS-Frequenz folgt wie immer der Check.

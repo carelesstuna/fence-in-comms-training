@@ -24,7 +24,7 @@
   fields:
     - { label: Rufzeichen des Tankers, accept: ["{tanker} {tkn}", "{tanker} {tkn|spoken}"], placeholder: Name und Nummer }
     - { label: Deine Höhe bis Sichtkontakt, accept: ["FL {rfl}0", "FL{rfl}0", "{rfl}0", "flight level {rfl|spoken} zero"], placeholder: Höhe eintippen … }
-    - { label: Menge je Flugzeug (Tausend Pfund), accept: ["{off}", "{off|spoken}"], placeholder: z. B. 3.5 }
+    - { label: Menge je Flugzeug (Tausend Pfund), accept: ["{off}", "{off|spoken}"], placeholder: Menge eintippen … }
   explain: >-
     Den Tanker rufst du mit Name und Nummer, {tanker} {tkn}. Bis du ihn siehst, bleibst du **1.000 Fuß darunter** – also FL
     {rfl}0, wenn er auf FL {tfl}0 wartet (Korea-BEM 6.5.1). Die Menge, {off}, steht schon im Briefing; im Erstanruf
@@ -68,10 +68,10 @@
     Dein Flight ist am Tanker angekommen, alle haben ihn in Sicht. Der Boomer hat den Lead hinter den Boom geholt. Wohin
     fliegt Two – und wann?
   options:
-    - An den linken Flügel des Tankers (observation) – sobald der Lead ihn schickt.
+    - An den linken Flügel des Tankers, sobald der Lead ihn schickt.
     - Sofort hinter den Lead in die Wartestellung am Boom.
-    - An den rechten Flügel, zu den Fertigen.
-    - 1.000 Fuß unter den Tanker, bis der Boomer ihn ruft.
+    - An den rechten Flügel, sobald der Boomer ihn ruft.
+    - 1.000 Fuß unter den Tanker, bis der Lead fertig ist.
   answer: 0
   explain: >-
     Die Wingmen warten links neben dem Tanker, knapp hinter seinem Flügel – und gehen dorthin, wenn der Lead sie schickt
@@ -149,10 +149,10 @@
     Du wartest am linken Flügel des Tankers in der Beobachtungsposition, dein Lead hängt am Boom. Plötzlich ruft der
     Tanker: „…, breakaway, breakaway, breakaway.“ Was tust du?
   options:
-    - Am Tanker bleiben und die Position halten – die Trennung gilt dem Receiver am Boom.
+    - Position am Tanker halten – der Ruf gilt dem Receiver am Boom.
     - Leistung raus und nach unten wegfallen, wie der Lead.
-    - Den Tanker fragen, wem der Ruf gilt.
-    - "„Two, breakaway“ bestätigen, damit der Tanker weiß, dass du es gehört hast."
+    - Den Tanker fragen, ob der Ruf auch dir gilt, und so lange halten.
+    - „Two, breakaway“ bestätigen, damit der Tanker weiß, dass du es gehört hast.
   answer: 0
   explain: >-
     Wer in der Beobachtung ist, bleibt beim Tanker – es sei denn, mit dem Tanker selbst stimmt etwas offensichtlich nicht.
@@ -166,14 +166,15 @@
     Du fliegst eine F-16 mit Außentanks zum Tanker und willst bis zum Rand tanken. Wann öffnest du die Tankklappe (AIR
     REFUEL auf OPEN)?
   options:
-    - Etwa 3–5 Minuten vor dem Tanken, damit die Außentanks Druck ablassen
+    - Etwa 3–5 Minuten vor dem ersten Kontakt
     - Erst wenn der Boomer „cleared contact“ sagt
-    - Schon am Boden vor dem Start, und sie bleibt bis zur Landung offen
-    - Erst wenn der Boom eingerastet ist
+    - Schon vor dem Start – sie bleibt bis zur Landung offen
+    - Wenn du stabil in pre-contact stehst
   answer: 0
   explain: >-
-    Mit Außentanks 3–5 Minuten vorher – sonst füllen sie sich nicht (Korea-BEM 6.9). Länger offen lassen hat einen Haken:
-    Bei offener Klappe fließt kein Sprit aus den Außentanks nach (BMS Training Manual 4D.1). Nach dem Tanken wieder zu.
+    Mit Außentanks 3–5 Minuten vorher – sonst können sie den Druck nicht ablassen und füllen sich nicht (Korea-BEM 6.9).
+    Bei „cleared contact“ oder in pre-contact ist es dafür zu spät. Länger offen lassen hat einen Haken: Bei offener
+    Klappe fließt kein Sprit aus den Außentanks nach (BMS Training Manual 4D.1). Nach dem Tanken wieder zu.
 
 - id: z-tanker-boom-a10-receptacle
   type: choice
@@ -199,7 +200,7 @@
     - „Ready pre-contact“
     - „Intent to refuel“ noch einmal
     - „Abort refuel“
-    - Nichts – der Tanker merkt von selbst, dass du bereit bist
+    - Nichts – der Tanker merkt es von selbst
   answer: 0
   explain: >-
     „Ready pre-contact“ ist im DCS-Menü der Ruf „stabilized and ready“. Danach antwortet der Boomer mit „cleared contact“.
@@ -283,7 +284,7 @@
   options:
     - ALL EXTD – Sonde raus, alle Tanks werden betankt
     - FUS EXTD – Sonde raus, nur die Rumpftanks
-    - RET – die Sonde fährt beim Kontakt von selbst aus
+    - RET – die Sonde fährt am Korb von selbst aus
     - Gar nicht – die Sonde ist fest eingebaut
   answer: 0
   explain: >-
@@ -296,10 +297,10 @@
   prompt: >-
     Falcon BMS, Korb-Tanker: Du hast zu weit vorgeschoben, der Korb trennt, das Licht am Behälter wird rot. Was tust du?
   options:
-    - Zurück in die Wartestellung hinter dem Korb und im Tanker-Menü „Back in Pre-Contact Position“
+    - Zurück in pre-contact und im Menü „Back in Pre-Contact Position“
     - Sofort wieder nach vorn, solange der Korb noch in der Nähe ist
     - Im Tanker-Menü „Done Refueling“ – getankt ist getankt
-    - Breakaway rufen
+    - „Breakaway“ rufen und nach hinten unten wegfallen
   answer: 0
   explain: >-
     Erst zurück in pre-contact, dann „Back in Pre-Contact Position“ – der Operator fährt den Korb für den nächsten Versuch
@@ -326,7 +327,7 @@
   situation: >-
     Laut Briefing tankt der Flight unter **EMCON 3**. Der Boomer hat dich hinter den Boom geholt, und jetzt stehst du
     stabil in pre-contact, ohne Annäherung.
-  prompt: Was funkst du jetzt?
+  prompt: Was tust du jetzt?
   explain: >-
     Nichts. In EMCON 3 wird nur gefunkt, wenn es wirklich nötig ist – dass du bereit bist, sieht der Boomer. Freigegeben
     wirst du dann mit dem stetigen „F“-Licht unter dem Tanker (Korea-BEM 6.6 und 6.10).
@@ -336,10 +337,10 @@
   prompt: >-
     Laut Briefing EMCON 2. Du stehst stabil hinter dem Boom. Unter dem Tanker leuchtet das „F“ jetzt stetig. Was heißt das?
   options:
-    - Freigabe in die Kontaktposition – langsam nach vorn
+    - Freigabe zum Kontakt – langsam nach vorn
     - Breakaway – sofort nach hinten unten
-    - Du bist zu weit vorn – zurück
-    - Der Treibstoff fließt
+    - Du bist zu weit vorn – zurück in pre-contact
+    - Der Boom ist eingerastet, der Treibstoff fließt
   answer: 0
   explain: >-
     In EMCON gibt der Boomer die Kontaktfreigabe mit einem stetigen „F“ (geh vor), statt „cleared contact“ zu sagen
@@ -351,7 +352,7 @@
   situation: >-
     Laut Briefing tankt der Flight unter **EMCON 3**. Du hängst am Boom von **{tanker} {tkn}** – da sackt deine
     Triebwerksdrehzahl ab, du fällst aus der Position und hängst nur noch am Boom.
-  prompt: Reagiere sofort.
+  prompt: Was tust du jetzt?
   hint: Tanker – der Ruf, dreimal
   explain: >-
     „{tanker} {tkn|spoken}, breakaway, breakaway, breakaway“ – auch in EMCON 3. Ein Triebwerksproblem ist einer der Fälle,
@@ -393,10 +394,10 @@
     Tanker und Receiver sind auf der Tankerstrecke, und beide haben Funkausfall. Wie verlassen sie nach FAA JO 7110.65
     die Strecke?
   options:
-    - Der Tanker am oberen, der Receiver am unteren Ende des Blocks – beide mit 7600 mindestens zwei Minuten vorher
-    - Beide in der Mitte des Blocks, dicht beieinander, damit der Tanker den Receiver führen kann
-    - Der Receiver steigt über den Tanker, weil er schneller ist
-    - Sie bleiben auf der Strecke, bis der Funk wieder geht
+    - Tanker am oberen, Receiver am unteren Ende des Blocks, mit 7600
+    - Beide in der Mitte des Blocks, damit der Tanker den Receiver führen kann
+    - Receiver am oberen, Tanker am unteren Ende des Blocks, mit 7600
+    - Sie bleiben mit 7600 auf der Strecke, bis der Funk wieder geht
   answer: 0
   explain: >-
     Oben der Tanker, unten der Receiver, 7600 mindestens zwei Minuten vorher (JO 7110.65, 9-2-13). So hat jeder seine
@@ -422,9 +423,9 @@
     Auf dem Weg zum Tanker meldet er sich nicht, und auf dem Radar ist nichts zu sehen. Was legt das Briefing für genau
     diesen Fall fest?
   options:
-    - Ein Bingo für den Tankpunkt und einen Ausweichplatz, falls die Betankung ausfällt
+    - Ein Bingo für den Tankpunkt und einen Ausweichplatz
     - Dass du auf jeden Fall bis zum ARCP fliegst und dort kreist, bis er kommt
-    - Dass du über Guard nach dem Tanker rufst
+    - Dass du über Guard nach dem Tanker rufst, bis er antwortet
     - Nichts – ohne Tanker endet die Mission automatisch am Heimatplatz
   answer: 0
   explain: >-

@@ -11,7 +11,10 @@ sources:
     url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html
   - title: "ICAO Annex 10, Volume II, 5.2.2.7 – Transmitting blind"
 vars:
-  dest: { pool: airfields }
+  # Gestartet bist du an einem anderen Platz derselben Karte – der Comm Plan des Zielplatzes hat darum in BMS die Presets
+  # des Zielplatzes (7/8/9)
+  af: { pool: airfields, neighbor: true }
+  dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
   wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
   cpd: { commplan: true, airfield: dest }
   alt: { number: altitude, range: [2500, 4500], step: 500, above: { airfield: dest, add: 1500 } }
@@ -25,10 +28,10 @@ kneeboard:
   stations: [atis, approach, tower, ground]
   airfield: dest
   rows:
-    - { label: Route, value: "VFR to {dest.name}, left traffic" }
+    - { label: Route, value: "{af.name} → {dest.name}, VFR, left traffic" }
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte."
-    bms: "Comm Plan im Briefing bzw. Line-up-Card. Am Zielplatz: UHF-Preset 2 Ground, 3 Tower, 4 Approach, ATIS auf VHF 2."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card – so auch die Comm Card hier. Am Zielplatz UHF-Preset 7 Approach, 8 Tower, 9 Ground, die ATIS auf VHF 7 (2/3/4 gelten am Startplatz)."
     srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
 steps:
   - stage: Stille
@@ -67,7 +70,7 @@ steps:
     pos: inbound
     tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}", channel: "{cpd.tower.channel}" }
     situation: >-
-      Rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft**. Vielleicht geht dein Sender noch – dann hört dich der
+      Rund **{nm} NM {dir.lich}** von {dest.name} auf **{alt} ft**. Vielleicht geht dein Sender noch – dann hört dich der
       Tower, auch wenn du ihn nicht hörst.
     task: Stell den Tower ein und sende blind, was du vorhast.
     you:

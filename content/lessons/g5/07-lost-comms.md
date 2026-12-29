@@ -6,6 +6,13 @@ title: Durchstarten und Funkausfall unter IFR
 summary: Fehlanflug fliegen und melden, und wenn der Funk in den Wolken ausfällt – Route, Höhe und Zeitpunkt nach der FAA-Regel, Squawk 7600 und was der Lotse dann tut.
 minutes: 12
 xp: 110
+goals:
+  - text: "Du meldest einen Fehlanflug und fliegst ihn nach Verfahren."
+    steps: [g5-lost-comms-call-missed, g5-lost-comms-missed-what]
+  - text: "Du weißt bei Funkausfall in den Wolken Route, Höhe und Zeitpunkt."
+    steps: [g5-lost-comms-route, g5-lost-comms-altitude, g5-lost-comms-leave-hold]
+  - text: "Du handelst richtig, wenn nur der Sender schweigt oder du klare Sicht hast."
+    steps: [g5-lost-comms-ident-silence, g5-lost-comms-vfr]
 sources:
   - title: "FAA AIM 5-4-21 Missed Approach, 5-4-3 Approach Control"
     url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_4.html
@@ -64,7 +71,7 @@ Die Merkwörter **AVEF** und **MEA** sind Eselsbrücken aus der Pilotenausbildun
 sich, warum du „expect …“ aus Freigabe und Warteschleife immer zurückliest: Ohne Funk sind das deine Anweisungen.
 
 Dazu kommen zwei Handgriffe: den Transponder auf **7600** stellen (AIM 6-4-2) und weiter versuchen, jemanden zu erreichen
-– auf der letzten Frequenz, über eine andere Stelle oder auf der Notfrequenz 121.5 (AIM 6-4-3). Was unter Sichtflug bei
+– auf der letzten Frequenz, über eine andere Stelle oder auf der Notfrequenz 121,5 (AIM 6-4-3). Was unter Sichtflug bei
 Funkausfall gilt – Lichtzeichen vom Tower und Landung über die Platzrunde –, ist Thema in Modul 3 (Guard & Notfälle).
 
 ---
@@ -93,7 +100,7 @@ Du sagst nichts – du drückst die Ident-Taste oder fliegst die verlangte Kurve
 ihr könnt euch so weiter verständigen.
 
 :::tip
-Auch im Verband kann der Funk ausfallen. Wie man sich im Flight ohne Worte verständigt, steht in Modul 4, Lektion 9.
+Auch im Verband kann der Funk ausfallen. Wie man sich im Flight ohne Worte verständigt, steht in Modul 4, Lektion 10.
 :::
 
 ---

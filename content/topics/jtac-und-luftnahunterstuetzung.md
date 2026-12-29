@@ -73,7 +73,8 @@ es einen KI-JTAC im Funkmenü unter F4 und auf Servern oft einen menschlichen.
 
 ## Wo dir das begegnet
 
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): JTAC im Bänderkasten, der A-10C mit drei Geräten.
+- [Funkgeräte – Bänder und Modulation](/lesson/m2-l1) (Modul 4): der JTAC im Bänderkasten (VHF-FM).
+- [Funkgeräte im Cockpit – mehrere Geräte und Intercom](/lesson/g4-cockpit-funk) (Modul 4): die A-10C mit drei Geräten.
 - [Kanäle, Comm Card und „push“](/lesson/m2-l2) (Modul 4): der JTAC auf dem Tactical-Preset.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): JTAC im Frequenzfahrplan.
 - [Check-in beim JTAC](/lesson/track-c-l1) (Modul E3): Check-in auf fox mike, Situation Update, Game Plan.

@@ -5,30 +5,56 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CheckrideRule } from '../core/content/schema'
-import type { BuildDrill, ChoiceDrill, FormDrill, FormField, ResolvedScenario, ResolvedScenarioStep } from '../core/drills/types'
+import type {
+  BuildDrill,
+  ChoiceDrill,
+  FormDrill,
+  FormField,
+  ResolvedScenario,
+  ResolvedScenarioStep,
+} from '../core/drills/types'
 import { checkTune, type TuneResult } from '../core/scoring/tune'
-import { evaluateCheckride, type CheckrideResult, type StepOutcome } from '../core/scoring/checkride'
+import { matchAny } from '../core/phraseology/normalize'
+import {
+  copyStep,
+  criticalOverview,
+  evaluateCheckride,
+  SAY_AGAIN_PENALTY,
+  withoutLogHint,
+  type CheckrideResult,
+  type StepOutcome,
+} from '../core/scoring/checkride'
+import { t } from '../core/i18n'
+import { rich } from '../ui/rich'
 import { InlineMarkdown } from './Markdown'
 import { DrillView } from './Drills'
-import { CallFeedback, CallInput, type CallResult } from './CallInput'
-import { SegmentDetail, TransmissionLine } from './CallAnatomy'
+import { CallFeedback, CallInput } from './CallInput'
+import type { CallResult } from '../ui/scoring'
+import { RadioLegend, SegmentDetail, TransmissionLine } from './CallAnatomy'
 import { ExchangeAudio, PlayAllButton, PrefetchAudio } from './audio/ExchangeAudio'
 import { AirfieldSketch } from './AirfieldSketch'
 import { PatternSketch } from './PatternSketch'
 import { isPatternPos } from '../core/charts/pattern'
 import { Kneeboard, WhereHint } from './Kneeboard'
-import { ScoreRing } from '../features/lesson/Stepper'
+import { ScoreRing } from './Stepper'
 import { scenarioScore } from '../ui/scoring'
 import { hintContextForScenario, typedDigitsFor } from '../ui/speech'
 import { useApp } from '../state/store'
-import { scenarioLog } from '../ui/scenarioLog'
+import { asksAnswer, scenarioLog, visibleLog } from '../ui/scenarioLog'
+import { scrollBehavior } from '../ui/motion'
+import { checkrideRules, debriefClosing, modelText, ownText } from '../ui/debriefing'
+import { roleInfo } from '../ui/roles'
 import { NineLineForm, NineLineResultList } from './NineLine'
 import { RefTag } from './RefTag'
 import { KeyHint } from './KeyHint'
 import { focusStepStart, useFocusWhenReady } from '../ui/step-keys'
 
 /** „Weiter“ im Szenario: bekommt den Fokus, sobald der Schritt beantwortet ist – dann führt Enter direkt weiter. */
-function StepNextButton({ ready, children, ...rest }: { ready: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+function StepNextButton({
+  ready,
+  children,
+  ...rest
+}: { ready: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const ref = useRef<HTMLButtonElement>(null)
   useFocusWhenReady(ref, ready)
   return (
@@ -44,6 +70,9 @@ interface Radio {
   name: string
   freq: string
 }
+
+/** Frequenz oder Kanal in Sätzen aus dem Katalog. */
+const mono = (s: string) => <span className="font-mono">{s}</span>
 
 // ---------------------------------------------------------------------------
 // Funkgerät einstellen
@@ -74,12 +103,14 @@ function TunePanel({
     setResult(r)
     onDone(r)
   }
-  const target = `${tune.channel ? `Kanal ${tune.channel} · ` : ''}${tune.freq}`
+  const target = t('scenario.tune.target', tune.channel, tune.freq)
   return (
     <div>
-      <div className="mb-2 font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">Funkgerät einstellen</div>
+      <div className="mb-2 font-mono text-xs tracking-[0.2em] text-amber-hud uppercase">
+        {t('scenario.tune.heading')}
+      </div>
       <p className="text-[0.95rem]">
-        Stell dein Funkgerät auf <b>{tune.name}</b>. Kanal oder Frequenz stehen auf deinem Kneeboard.
+        {rich(t('scenario.tune.instruction', tune.name), { b: (s) => <b>{s}</b> })}
       </p>
       {(!result || result.unreadable) && (
         <form
@@ -90,36 +121,50 @@ function TunePanel({
           className="mt-3 flex flex-col gap-2 sm:flex-row"
         >
           <div className="flex flex-1 items-center gap-2 rounded-lg border border-line bg-black/30 px-3 focus-within:border-phosphor">
-            <span className="font-mono text-xs text-phosphor">◉</span>
+            <span aria-hidden className="font-mono text-xs text-phosphor">
+              ◉
+            </span>
             <input
               autoFocus
+              aria-label={t('scenario.tune.inputLabel')}
               value={text}
               onChange={(e) => {
                 setText(e.target.value)
                 setResult(null)
               }}
-              placeholder="z. B. Kanal 4, Kanal A oder 251.25"
+              placeholder={t('scenario.tune.placeholder')}
               spellCheck={false}
               autoComplete="off"
               className="min-w-0 flex-1 bg-transparent py-2 font-mono text-text outline-none"
             />
           </div>
-          <button type="submit" disabled={!text.trim()} className="rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink disabled:opacity-40">
-            Einstellen
+          <button
+            type="submit"
+            disabled={!text.trim()}
+            className="rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink disabled:opacity-40"
+          >
+            {t('scenario.tune.submit')}
           </button>
         </form>
       )}
-      {result?.unreadable && <p className="mt-2 text-sm text-amber-hud">Das kann ich nicht lesen – gib einen Kanal („Kanal 4“, „Kanal A“) oder eine Frequenz („251.25“) ein.</p>}
+      {result?.unreadable && (
+        <p className="mt-2 text-sm text-amber-hud">{t('scenario.tune.unreadable')}</p>
+      )}
       {result && !result.unreadable && blind && (
-        <div role="status" className="mt-3 rounded-lg border border-line bg-black/20 px-4 py-2.5 text-sm">
+        <div
+          role="status"
+          className="mt-3 rounded-lg border border-line bg-black/20 px-4 py-2.5 text-sm"
+        >
           {result.correct ? (
             <span>
               ◉ <span className="font-mono">{result.tuned}</span> – {tune.name}
             </span>
           ) : (
             <span>
-              {result.reached ? `Auf ${result.tuned} meldet sich ${result.reached.name} – nicht ${tune.name}.` : `Auf ${result.tuned} ist es still.`}{' '}
-              <span className="text-muted">Du suchst die richtige Frequenz und stellst um.</span>
+              {result.reached
+                ? t('scenario.tune.wrongStation', result.tuned, result.reached.name, tune.name)
+                : t('scenario.tune.silent', result.tuned)}{' '}
+              <span className="text-muted">{t('scenario.tune.blindRetune')}</span>
             </span>
           )}
         </div>
@@ -133,12 +178,12 @@ function TunePanel({
             {result.correct
               ? `✓ ${result.tuned} – ${tune.name}`
               : result.reached
-                ? `✗ Auf ${result.tuned} meldet sich ${result.reached.name} – nicht ${tune.name}.`
-                : `✗ Auf ${result.tuned} ist es still – niemand antwortet.`}
+                ? `✗ ${t('scenario.tune.wrongStation', result.tuned, result.reached.name, tune.name)}`
+                : `✗ ${t('scenario.tune.silentNoAnswer', result.tuned)}`}
           </div>
           {!result.correct && (
             <p className="mt-1 text-sm">
-              Richtig wäre <span className="font-mono">{target}</span>. Du stellst um – erst jetzt hörst du {tune.name}.
+              {rich(t('scenario.tune.correction', target, tune.name), { freq: mono })}
             </p>
           )}
           <WhereHint where={tune.where} />
@@ -174,7 +219,11 @@ export function ScenarioPlayer({
   /** Was vor der Szenario-ID in der Referenz für Feedback steht (z. B. Lektion und Schritt). */
   refParts?: string[]
   /** Im Lektionsplayer: wird mit dem Ergebnis (0–1) aufgerufen, wenn alles durch ist. */
-  onComplete?: (score: number) => void
+  /** Ergebnis melden (Lektion): Gesamtwert und je Schritt Wert und Ergebnis – mit der eigenen Eingabe (`text`, `shown`). */
+  onComplete?: (
+    score: number,
+    detail: { results: Record<number, number>; outcomes: Record<number, StepOutcome> },
+  ) => void
   /** Checkride: Ergebnis samt Urteil, sobald abgeschlossen. */
   onCheckride?: (r: CheckrideResult) => void
   onRestart?: () => void
@@ -187,11 +236,15 @@ export function ScenarioPlayer({
   const [tunes, setTunes] = useState<Record<number, number>>({})
   const [tuneResults, setTuneResults] = useState<Record<number, TuneResult>>({})
   const [decodes, setDecodes] = useState<Record<number, NineLineResult>>({})
+  /** Was du in Baukasten, Auswahl und Formular eingegeben hast – fürs Debriefing. */
+  const [answers, setAnswers] = useState<Record<number, string[]>>({})
   const [verdict, setVerdict] = useState<CheckrideResult | null>(null)
   const [radio, setRadio] = useState<Radio | null>(null)
   const [showKneeboard, setShowKneeboard] = useState(false)
   const [finished, setFinished] = useState(false)
   const [sel, setSel] = useState<[string, number] | null>(null)
+  /** Checkride: Schritte, in denen du „say again“ gesagt hast (Funk-Log wieder offen, kleiner Abzug). */
+  const [sayAgain, setSayAgain] = useState<Record<number, true>>({})
   // Nach jedem Schritt beginnt Tab wieder oben im Szenario (Enter/→ = Weiter, siehe ui/step-keys.ts)
   const stepTop = useRef<HTMLDivElement>(null)
   useEffect(() => focusStepStart(stepTop.current), [step, briefed])
@@ -199,19 +252,46 @@ export function ScenarioPlayer({
   // Position in der Skizze: die des Schritts, sonst die zuletzt genannte
   const sketchPos = st?.pos ?? [...scenario.steps.slice(0, step)].reverse().find((s) => s.pos)?.pos
   // Skizze: die zuletzt (bis zu diesem Schritt) genannte, sonst die des Szenarios – z. B. die Platzrunde am Zielplatz
-  const sketch = [...scenario.steps.slice(0, step + 1)].reverse().find((s) => s.sketch)?.sketch ?? scenario.sketch
+  const sketch =
+    [...scenario.steps.slice(0, step + 1)].reverse().find((s) => s.sketch)?.sketch ??
+    scenario.sketch
   const hintContext = useMemo(() => hintContextForScenario(scenario), [scenario])
   const typedDigits = typedDigitsFor({ scenarioId: scenario.id })
   const tuned = !st?.tune || tunes[step] !== undefined
-  const interactive = !!st?.you || !!st?.silence || !!st?.decode || !!st?.form
+  const interactive = !!st && asksAnswer(st)
   const answered = tuned && (!interactive || results[step] !== undefined)
 
   // Im Log steht, was du wirklich gesagt hast – die Musterlösung gekennzeichnet daneben (im Checkride gar nicht)
-  const log = useMemo(() => scenarioLog(scenario, { step, tuned, answered, blind, calls, results }), [scenario, step, answered, tuned, blind, calls, results])
+  const log = useMemo(
+    () => scenarioLog(scenario, { step, tuned, answered, blind, calls, results }),
+    [scenario, step, answered, tuned, blind, calls, results],
+  )
+  // Checkride: Beim Mitschreiben und beim Readback ist das Log zugeklappt – bis zur Antwort oder bis „say again“
+  const copy = blind ? copyStep(scenario, step) : null
+  const logClosed = !!copy && !answered && !sayAgain[step]
+  const { shown: shownLog, hidden: hiddenLog } = visibleLog(log, step, logClosed)
+  const copySteps = useMemo(
+    () => (checkride ? scenario.steps.filter((_, i) => copyStep(scenario, i)).length : 0),
+    [scenario, checkride],
+  )
   // Ton: das Log als ein Funkspruch (gleiche Stimmen im ganzen Szenario); was gleich kommt, wird vorab gerechnet
   const logTransmissions = useMemo(() => log.map((e) => e.t), [log])
+  // Schwierigkeit „Mittel“/„Schwer“: Text einer Gegenstelle frei, sobald du nach ihr geantwortet hast (`unlock`)
+  const unlocked = useMemo(
+    () =>
+      new Set(
+        log.flatMap((e, k) =>
+          e.unlock !== undefined && (e.unlock < step || (e.unlock === step && answered)) ? [k] : [],
+        ),
+      ),
+    [log, step, answered],
+  )
   const upcoming = useMemo(
-    () => [...(tuned ? [] : (st?.hear ?? [])), ...(answered ? [] : (st?.reply ?? [])), ...(scenario.steps[step + 1]?.hear ?? [])],
+    () => [
+      ...(tuned ? [] : (st?.hear ?? [])),
+      ...(answered ? [] : (st?.reply ?? [])),
+      ...(scenario.steps[step + 1]?.hear ?? []),
+    ],
     [scenario, step, st, tuned, answered],
   )
   const castId = `szenario:${scenario.id}:${seed}`
@@ -219,15 +299,25 @@ export function ScenarioPlayer({
   // Funk-Log immer zum neuesten Eintrag scrollen
   const logRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' })
-  }, [log.length])
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: scrollBehavior() })
+  }, [shownLog.length])
 
-  const stages = scenario.steps.reduce<string[]>((acc, s) => (acc[acc.length - 1] === s.stage ? acc : [...acc, s.stage]), [])
+  const stages = scenario.steps.reduce<string[]>(
+    (acc, s) => (acc[acc.length - 1] === s.stage ? acc : [...acc, s.stage]),
+    [],
+  )
   const currentStage = stages.lastIndexOf(st?.stage ?? '')
   // Anzeige: feste Angabe des Schritts (z. B. Intercom) oder das, was du eingestellt hast
-  const display = st?.freq ?? (radio ? `${radio.name} · ${radio.freq}` : scenario.kneeboard ? 'nicht eingestellt' : '—')
-  const selected = sel ? log.find((e) => e.key === sel[0])?.t.segments[sel[1]] ?? null : null
+  const display =
+    st?.freq ??
+    (radio
+      ? `${radio.name} · ${radio.freq}`
+      : scenario.kneeboard
+        ? t('scenario.player.notTuned')
+        : '—')
+  const selected = sel ? (log.find((e) => e.key === sel[0])?.t.segments[sel[1]] ?? null) : null
   const record = (score: number) => setResults((r) => ({ ...r, [step]: score }))
+  const recordValues = (values: string[]) => setAnswers((m) => ({ ...m, [step]: values }))
   const recordCall = (c: CallResult) => {
     setCalls((m) => ({ ...m, [step]: c }))
     record(c.score)
@@ -238,44 +328,58 @@ export function ScenarioPlayer({
     return (
       <div className="space-y-4 rounded-xl border border-line bg-panel p-5">
         <div>
-          <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-            {checkride ? `Checkride ${checkride.label}` : 'Briefing'} · Mission #{seed}
+          <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+            {checkride
+              ? t('scenario.briefing.checkrideKicker', checkride.label, seed)
+              : t('scenario.briefing.kicker', seed)}
           </div>
           <h2 className="mt-1 text-xl font-semibold text-white">{scenario.title}</h2>
           <p className="mt-1 text-muted">{scenario.summary}</p>
         </div>
         {checkride && (
           <div className="rounded-lg border border-amber-hud/40 bg-amber-hud/5 px-4 py-3 text-[0.95rem]">
-            <div className="mb-1 font-semibold text-amber-hud">Prüfungsflug – so läuft er ab</div>
+            <div className="mb-1 font-semibold text-amber-hud">
+              {t('scenario.briefing.checkrideHeading')}
+            </div>
             <ul className="list-disc space-y-0.5 pl-5">
-              <li>Keine Hinweise, keine Farben, keine Bausteine: Jeden Funkspruch tippst du selbst.</li>
-              <li>Ob etwas richtig war, erfährst du erst im Debriefing – wie bei einem echten Checkride.</li>
-              <li>
-                Bestanden ab {Math.round(checkride.rule.passScore * 100)} %
-                {checkride.rule.noCritical &&
-                  ' und ohne kritischen Fehler: Pflichtteile wie Rufzeichen oder „hold short“ müssen sitzen, und besonders wichtige Schritte dürfen nicht danebengehen'}
-                .
-              </li>
-              {scenario.kneeboard && <li>Das Kneeboard darfst du jederzeit benutzen.</li>}
+              <li>{t('scenario.briefing.ruleNoHelp')}</li>
+              <li>{t('scenario.briefing.ruleDebrief')}</li>
+              {checkrideRules(
+                criticalOverview(scenario),
+                checkride.rule,
+                (r) => roleInfo(r).label,
+              ).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+              {copySteps > 0 && (
+                <li>{t('scenario.briefing.ruleSayAgain', Math.round(SAY_AGAIN_PENALTY * 100))}</li>
+              )}
+              {scenario.kneeboard && <li>{t('scenario.briefing.ruleKneeboard')}</li>}
             </ul>
           </div>
         )}
         {scenario.kneeboard && (
           <>
-            <p className="text-[0.95rem]">
-              Das ist dein Kneeboard für diese Mission. Die Frequenzen stellst du gleich selbst ein – du kannst das Kneeboard
-              jederzeit wieder aufklappen.
-            </p>
+            <p className="text-[0.95rem]">{t('scenario.briefing.kneeboardIntro')}</p>
             <div className="max-w-md">
               <Kneeboard kb={scenario.kneeboard} />
             </div>
-            {!checkride && <WhereHint where={scenario.kneeboard.where} title="Wo stehen die Frequenzen in deiner Sim?" />}
+            {!checkride && (
+              <WhereHint
+                where={scenario.kneeboard.where}
+                title={t('scenario.briefing.whereTitle')}
+              />
+            )}
           </>
         )}
         <PrefetchAudio transmissions={scenario.steps[0]?.hear ?? []} cast={castId} />
         <div className="flex items-center gap-2">
-          <button data-step-next onClick={() => setBriefed(true)} className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink">
-            {checkride ? 'Checkride starten →' : 'Los geht’s →'}
+          <button
+            data-step-next
+            onClick={() => setBriefed(true)}
+            className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink"
+          >
+            {t(checkride ? 'scenario.briefing.startCheckride' : 'scenario.briefing.start')}
           </button>
           <KeyHint />
         </div>
@@ -293,9 +397,11 @@ export function ScenarioPlayer({
         mode={checkride}
         verdict={verdict}
         calls={calls}
+        answers={answers}
         tuneResults={tuneResults}
         decodes={decodes}
         results={results}
+        sayAgain={sayAgain}
         onRestart={onRestart}
       />
     )
@@ -310,6 +416,7 @@ export function ScenarioPlayer({
         score={score}
         results={results}
         calls={calls}
+        answers={answers}
         tuneResults={tuneResults}
         decodes={decodes}
         inLesson={!!onComplete}
@@ -323,8 +430,13 @@ export function ScenarioPlayer({
       ? {
           kind: 'build',
           id: `${scenario.id}-${step}`,
-          prompt: 'Bau deinen Funkspruch.',
-          exchange: { id: scenario.id, title: display, layer: 'core', transmissions: [st.you.transmission] },
+          prompt: t('scenario.player.buildPrompt'),
+          exchange: {
+            id: scenario.id,
+            title: display,
+            layer: 'core',
+            transmissions: [st.you.transmission],
+          },
           transmission: 0,
           tiles: st.you.tiles,
           solution: st.you.transmission.segments.map((s) => s.text),
@@ -332,11 +444,27 @@ export function ScenarioPlayer({
         }
       : null
   const formDrill: FormDrill | null = st.form
-    ? { kind: 'form', id: `${scenario.id}-${step}`, prompt: st.form.prompt, chart: st.form.chart, fields: st.form.fields, explain: blind ? undefined : st.explain }
+    ? {
+        kind: 'form',
+        id: `${scenario.id}-${step}`,
+        prompt: st.form.prompt,
+        chart: st.form.chart,
+        fields: st.form.fields,
+        explain: blind ? undefined : st.explain,
+      }
     : null
   const choiceDrill: ChoiceDrill | null =
     st.you?.mode === 'choice'
-      ? { kind: 'choice', id: `${scenario.id}-${step}`, prompt: 'Was funkst du?', options: st.you.options, correct: [st.you.correct], multi: false, mono: true, explain: st.explain }
+      ? {
+          kind: 'choice',
+          id: `${scenario.id}-${step}`,
+          prompt: t('scenario.player.choicePrompt'),
+          options: st.you.options,
+          correct: [st.you.correct],
+          multi: false,
+          mono: true,
+          explain: st.explain,
+        }
       : null
 
   return (
@@ -344,13 +472,17 @@ export function ScenarioPlayer({
     <div ref={stepTop} tabIndex={-1} data-step-busy className="space-y-4 outline-none">
       {/* Stufenleiste und Kneeboard-Knopf */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <ol className="flex flex-wrap gap-1.5" aria-label="Ablauf">
+        <ol className="flex flex-wrap gap-1.5" aria-label={t('scenario.player.stagesLabel')}>
           {stages.map((name, i) => (
             <li
               key={name + i}
-              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] tracking-wide uppercase ${i < currentStage ? 'border-phosphor-dim text-phosphor/70' : i === currentStage ? 'border-phosphor bg-phosphor/10 text-phosphor' : 'border-line text-muted'}`}
+              aria-current={i === currentStage ? 'step' : undefined}
+              className={`rounded-md border px-2 py-0.5 font-mono text-xs tracking-wide uppercase ${i < currentStage ? 'border-phosphor-dim text-phosphor/70' : i === currentStage ? 'border-phosphor bg-phosphor/10 text-phosphor' : 'border-line text-muted'}`}
             >
               {i + 1}. {name}
+              {i < currentStage && (
+                <span className="sr-only">{` ${t('scenario.player.stageDone')}`}</span>
+              )}
             </li>
           ))}
         </ol>
@@ -360,7 +492,7 @@ export function ScenarioPlayer({
             aria-pressed={showKneeboard}
             className={`rounded-md border px-2.5 py-1 text-sm ${showKneeboard ? 'border-amber-hud text-amber-hud' : 'border-line text-muted hover:text-text'}`}
           >
-            📋 Kneeboard
+            {t('scenario.player.kneeboardToggle')}
           </button>
         )}
       </div>
@@ -372,7 +504,10 @@ export function ScenarioPlayer({
 
       {/* Rahmen: Rufzeichen, Ort und Funk – wie in den Funkspruch-Übungen immer an derselben Stelle */}
       <FrameBar
-        self={scenario.selfLabel ?? `${scenario.self.name} ${scenario.self.flight}-${scenario.self.position}`}
+        self={
+          scenario.selfLabel ??
+          `${scenario.self.name} ${scenario.self.flight}-${scenario.self.position}`
+        }
         place={st.place}
         freq={display}
         idle={!radio && !st.freq}
@@ -383,32 +518,87 @@ export function ScenarioPlayer({
         className={`grid gap-4 ${sketch?.kind === 'pattern' ? 'md:grid-cols-[minmax(0,1fr)_300px]' : 'md:grid-cols-[minmax(0,1fr)_260px]'}`}
       >
         <div className="min-w-0 space-y-3">
-          <SituationTask situation={st.situation} task={st.task} />
+          <SituationTask
+            situation={blind ? withoutLogHint(st.situation) : st.situation}
+            task={st.task}
+          />
 
           {/* Funk-Log */}
           <div className="scanlines overflow-hidden rounded-xl border border-line bg-panel">
-            <ExchangeAudio transmissions={logTransmissions} cast={castId} listen autoplay upcoming={upcoming}>
-            <div className="flex items-center justify-between gap-3 border-b border-line bg-panel-2 px-4 py-2">
-              <span className="text-sm font-semibold">Funk-Log</span>
-              <PlayAllButton />
-            </div>
-            <div ref={logRef} className="max-h-[360px] space-y-2.5 overflow-y-auto px-4 py-3">
-              {log.length === 0 && <p className="text-sm text-muted">Noch ist es still auf der Frequenz.</p>}
-              {log.map((e) =>
-                blind || e.neutral ? (
-                  <TransmissionLine key={e.key} t={e.t} neutral label={e.label} model={e.model} />
-                ) : (
-                  <TransmissionLine
-                    key={e.key}
-                    t={e.t}
-                    label={e.label}
-                    model={e.model}
-                    selectedIndex={sel?.[0] === e.key ? sel[1] : null}
-                    onSelect={(i) => setSel([e.key, i])}
-                  />
-                ),
-              )}
-            </div>
+            <ExchangeAudio
+              transmissions={logTransmissions}
+              cast={castId}
+              listen
+              answered={unlocked}
+              autoplay
+              upcoming={upcoming}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-line bg-panel-2 px-4 py-2">
+                <span className="text-sm font-semibold">{t('scenario.player.logTitle')}</span>
+                <PlayAllButton />
+              </div>
+              {/* Neue Übertragungen werden angesagt (role=log), auch wenn der Ton aus ist */}
+              <div
+                ref={logRef}
+                role="log"
+                aria-live="polite"
+                aria-label={t('scenario.player.logTitle')}
+                className="max-h-[360px] space-y-2.5 overflow-y-auto px-4 py-3"
+              >
+                {logClosed && (
+                  <div className="rounded-lg border border-dashed border-amber-hud/50 bg-amber-hud/5 px-3 py-2 text-sm">
+                    <p>
+                      <span className="font-semibold text-amber-hud">
+                        {t('scenario.player.logClosed')}
+                      </span>{' '}
+                      {t(
+                        copy === 'decode'
+                          ? 'scenario.player.logClosedDecode'
+                          : 'scenario.player.logClosedReadback',
+                      )}
+                      {hiddenLog > 0 && (
+                        <span className="text-muted">{` ${t('scenario.player.earlierCalls', hiddenLog)}`}</span>
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSayAgain((m) => ({ ...m, [step]: true }))}
+                      className="mt-1.5 rounded-md border border-amber-hud/60 px-2.5 py-1 text-amber-hud hover:bg-amber-hud/10"
+                    >
+                      {rich(t('scenario.player.sayAgain', Math.round(SAY_AGAIN_PENALTY * 100)), {
+                        phrase: (s) => <span lang="en">{s}</span>,
+                      })}
+                    </button>
+                  </div>
+                )}
+                {log.length === 0 && (
+                  <p className="text-sm text-muted">{t('scenario.player.logEmpty')}</p>
+                )}
+                {shownLog.map((e) => (
+                  <div key={e.key}>
+                    {blind || e.neutral ? (
+                      <TransmissionLine t={e.t} neutral label={e.label} model={e.model} />
+                    ) : (
+                      <TransmissionLine
+                        t={e.t}
+                        label={e.label}
+                        model={e.model}
+                        selectedIndex={sel?.[0] === e.key ? sel[1] : null}
+                        onSelect={(i) => setSel([e.key, i])}
+                      />
+                    )}
+                    {/* Die Lage geht nach Drehbuch weiter – auch nach einer Korrektur */}
+                    {e.corrected && (
+                      <p className="mt-1 text-xs text-muted italic sm:pl-47">
+                        {t('scenario.player.corrected')}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="px-4 pb-2 empty:hidden">
+                <RadioLegend transmissions={shownLog.map((e) => e.t)} />
+              </div>
             </ExchangeAudio>
             {selected && (
               <div className="border-t border-line bg-black/20 px-4 py-2.5">
@@ -418,7 +608,10 @@ export function ScenarioPlayer({
           </div>
 
           {/* Eigener Zug */}
-          <div className="space-y-4 rounded-xl border border-line bg-panel p-4" key={`${seed}-${step}`}>
+          <div
+            className="space-y-4 rounded-xl border border-line bg-panel p-4"
+            key={`${seed}-${step}`}
+          >
             {st.tune && (
               <TunePanel
                 step={st}
@@ -436,46 +629,100 @@ export function ScenarioPlayer({
               <>
                 {st.you && (
                   <div>
-                    <div className="mb-2 font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">Du bist dran</div>
-                    <CallInput blind expected={st.you.transmission} expectSilence={false} hintContext={hintContext} typedDigits={typedDigits} onDone={recordCall} />
+                    <div className="mb-2 font-mono text-xs tracking-[0.2em] text-amber-hud uppercase">
+                      {t('scenario.player.yourTurn')}
+                    </div>
+                    <CallInput
+                      blind
+                      expected={st.you.transmission}
+                      expectSilence={false}
+                      hintContext={hintContext}
+                      typedDigits={typedDigits}
+                      onDone={recordCall}
+                    />
                   </div>
                 )}
                 {st.silence && (
                   <div>
-                    <div className="mb-2 font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">Und jetzt?</div>
-                    <CallInput blind expectSilence hintContext={hintContext} typedDigits={typedDigits} onDone={recordCall} />
+                    <div className="mb-2 font-mono text-xs tracking-[0.2em] text-amber-hud uppercase">
+                      {t('scenario.player.whatNow')}
+                    </div>
+                    <CallInput
+                      blind
+                      expectSilence
+                      hintContext={hintContext}
+                      typedDigits={typedDigits}
+                      onDone={recordCall}
+                    />
                   </div>
                 )}
                 {st.decode && (
-                  <NineLineForm fields={st.decode.fields} ready blind onChecked={(r) => {
-                    setDecodes((m) => ({ ...m, [step]: r }))
-                    record(r.score)
-                  }} />
+                  <NineLineForm
+                    fields={st.decode.fields}
+                    ready
+                    blind
+                    onChecked={(r) => {
+                      setDecodes((m) => ({ ...m, [step]: r }))
+                      record(r.score)
+                    }}
+                  />
                 )}
-                {formDrill && <DrillView key={step} drill={formDrill} onAnswered={(c) => record(c ? 1 : 0)} />}
-                {!interactive && !st.tune && <p className="text-sm text-muted">Hör zu.</p>}
+                {formDrill && (
+                  <DrillView
+                    key={step}
+                    drill={formDrill}
+                    blind
+                    onAnswered={(c) => record(c ? 1 : 0)}
+                    onValues={recordValues}
+                  />
+                )}
+                {!interactive && !st.tune && (
+                  <p className="text-sm text-muted">{t('scenario.player.listen')}</p>
+                )}
               </>
             )}
             {tuned && !blind && (
               <>
                 {st.you?.mode === 'type' && (
                   <div>
-                    <div className="mb-2 font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">Du bist dran</div>
-                    <CallInput expected={st.you.transmission} expectSilence={false} hint={st.you.hint} explain={st.explain} hintContext={hintContext} typedDigits={typedDigits} onDone={recordCall} />
+                    <div className="mb-2 font-mono text-xs tracking-[0.2em] text-amber-hud uppercase">
+                      {t('scenario.player.yourTurn')}
+                    </div>
+                    <CallInput
+                      expected={st.you.transmission}
+                      expectSilence={false}
+                      hint={st.you.hint}
+                      explain={st.explain}
+                      hintContext={hintContext}
+                      typedDigits={typedDigits}
+                      onDone={recordCall}
+                    />
                   </div>
                 )}
                 {st.silence && (
                   <div>
-                    <div className="mb-2 font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">Und jetzt?</div>
-                    <CallInput expectSilence explain={st.explain} hintContext={hintContext} typedDigits={typedDigits} onDone={recordCall} />
+                    <div className="mb-2 font-mono text-xs tracking-[0.2em] text-amber-hud uppercase">
+                      {t('scenario.player.whatNow')}
+                    </div>
+                    <CallInput
+                      expectSilence
+                      explain={st.explain}
+                      hintContext={hintContext}
+                      typedDigits={typedDigits}
+                      onDone={recordCall}
+                    />
                   </div>
                 )}
                 {st.decode && (
                   <div>
-                    <NineLineForm fields={st.decode.fields} ready onChecked={(r) => {
-                      setDecodes((m) => ({ ...m, [step]: r }))
-                      record(r.score)
-                    }} />
+                    <NineLineForm
+                      fields={st.decode.fields}
+                      ready
+                      onChecked={(r) => {
+                        setDecodes((m) => ({ ...m, [step]: r }))
+                        record(r.score)
+                      }}
+                    />
                     {decodes[step] && st.explain && (
                       <div className="mt-2 text-[0.95rem]">
                         <InlineMarkdown text={st.explain} />
@@ -483,12 +730,33 @@ export function ScenarioPlayer({
                     )}
                   </div>
                 )}
-                {buildDrill && <DrillView drill={buildDrill} onAnswered={(c) => record(c ? 1 : 0)} />}
-                {choiceDrill && <DrillView drill={choiceDrill} onAnswered={(c) => record(c ? 1 : 0)} />}
-                {formDrill && <DrillView key={step} drill={formDrill} onAnswered={(c) => record(c ? 1 : 0)} />}
+                {buildDrill && (
+                  <DrillView
+                    drill={buildDrill}
+                    onAnswered={(c) => record(c ? 1 : 0)}
+                    onValues={recordValues}
+                  />
+                )}
+                {choiceDrill && (
+                  <DrillView
+                    drill={choiceDrill}
+                    onAnswered={(c) => record(c ? 1 : 0)}
+                    onValues={recordValues}
+                  />
+                )}
+                {formDrill && (
+                  <DrillView
+                    key={step}
+                    drill={formDrill}
+                    onAnswered={(c) => record(c ? 1 : 0)}
+                    onValues={recordValues}
+                  />
+                )}
                 {!interactive && (
                   <div>
-                    {!st.tune && <p className="text-sm text-muted">Hör zu – hier musst du nichts funken.</p>}
+                    {!st.tune && (
+                      <p className="text-sm text-muted">{t('scenario.player.listenOnly')}</p>
+                    )}
                     {st.explain && (
                       <div className="mt-2 text-[0.95rem]">
                         <InlineMarkdown text={st.explain} />
@@ -505,22 +773,34 @@ export function ScenarioPlayer({
                 onClick={() => {
                   setSel(null)
                   if (step === scenario.steps.length - 1) {
+                    // Je Schritt: Frequenz und Funkspruch – `call` ist das ganze Ergebnis, samt Getipptem bzw. Erkanntem
+                    const outcomes: Record<number, StepOutcome> = {}
+                    scenario.steps.forEach(
+                      (_, i) =>
+                        (outcomes[i] = {
+                          tune: tuneResults[i]?.correct,
+                          call: calls[i],
+                          ...(sayAgain[i] ? { sayAgain: true } : {}),
+                        }),
+                    )
+                    let final = score
                     if (checkride) {
-                      const outcomes: Record<number, StepOutcome> = {}
-                      scenario.steps.forEach((_, i) => (outcomes[i] = { tune: tuneResults[i]?.correct, call: calls[i] }))
                       const v = evaluateCheckride(scenario, score, outcomes, checkride.rule)
+                      final = v.score
                       setVerdict(v)
                       onCheckride?.(v)
                     }
                     setFinished(true)
-                    useApp.getState().track({ kind: 'scenario', score })
+                    useApp.getState().track({ kind: 'scenario', score: final })
                     // In Lektionen: Ergebnis sofort melden – weiter geht es mit dem Knopf der Lektion
-                    onComplete?.(score)
+                    onComplete?.(score, { results, outcomes })
                   } else setStep(step + 1)
                 }}
                 className="rounded-lg bg-phosphor px-5 py-2 font-semibold text-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-30"
               >
-                {step === scenario.steps.length - 1 ? 'Abschließen' : 'Weiter →'}
+                {step === scenario.steps.length - 1
+                  ? t('scenario.player.finish')
+                  : `${t('common.next')} →`}
               </StepNextButton>
             </div>
           </div>
@@ -547,16 +827,21 @@ export function ScenarioPlayer({
                 <div className="text-text">{sketch.airfield.name}</div>
                 {sketch.runway && (
                   <div>
-                    Runway: <span className="text-phosphor">{sketch.runway}</span>
+                    {t('scenario.player.sketchRunway')}{' '}
+                    <span className="text-phosphor">{sketch.runway}</span>
                   </div>
                 )}
-                {sketch.wind && <div>Wind: {sketch.wind.text}</div>}
+                {sketch.wind && <div>{t('scenario.player.sketchWind', sketch.wind.text)}</div>}
               </div>
             )}
           </aside>
         )}
       </div>
-      <RefTag parts={[...refParts, scenario.id, `${step + 1}/${scenario.steps.length}`]} seed={seed} className="" />
+      <RefTag
+        parts={[...refParts, scenario.id, `${step + 1}/${scenario.steps.length}`]}
+        seed={seed}
+        className=""
+      />
     </div>
   )
 }
@@ -565,34 +850,73 @@ export function ScenarioPlayer({
 // Debriefing (Übungsszenario)
 // ---------------------------------------------------------------------------
 
-/** Vorbereitungsschritt im Debriefing: richtig oder die richtigen Werte. */
-function FormResult({ fields, ok, answered }: { fields: FormField[]; ok: boolean; answered: boolean }) {
-  if (ok) return <p className="text-emerald-300">✓ Alles richtig eingetragen</p>
+/** Vorbereitungsschritt im Debriefing: was du eingetragen hast, und wo es falsch war, der richtige Wert. */
+function FormResult({
+  fields,
+  values,
+  ok,
+  answered,
+}: {
+  fields: FormField[]
+  values?: string[]
+  ok: boolean
+  answered: boolean
+}) {
+  const right = (i: number) => (values ? matchAny(values[i] ?? '', fields[i].accept) !== null : ok)
   return (
     <div>
-      <p className="text-red-300">✗ {answered ? 'Nicht alles richtig – richtig wäre:' : 'Nicht ausgefüllt – richtig wäre:'}</p>
-      <ul className="mt-1 grid gap-x-4 font-mono text-xs sm:grid-cols-2">
-        {fields.map((f) => (
-          <li key={f.label}>
-            <span className="text-muted">{f.label}:</span> {f.accept[0]}
-          </li>
-        ))}
-      </ul>
+      <p className={ok ? 'text-emerald-300' : 'text-red-300'}>
+        {t(
+          ok
+            ? 'scenario.form.allCorrect'
+            : answered
+              ? 'scenario.form.notAllCorrect'
+              : 'scenario.form.notFilled',
+        )}
+      </p>
+      {(!ok || values) && (
+        <ul className="mt-1 grid gap-x-4 font-mono text-xs sm:grid-cols-2">
+          {fields.map((f, i) => (
+            <li key={f.label}>
+              <span className="text-muted">{f.label}:</span>{' '}
+              {values ? (
+                <>
+                  {values[i]?.trim() ? `„${values[i]}“` : '—'}{' '}
+                  {right(i) ? (
+                    <span className="text-emerald-300">✓</span>
+                  ) : (
+                    <span className="text-red-300">
+                      {t('scenario.form.fieldCorrect', f.accept[0])}
+                    </span>
+                  )}
+                </>
+              ) : (
+                f.accept[0]
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
 
-const mark = (v: number) => (v >= 0.999 ? ['✓', 'text-emerald-300'] : v > 0 ? ['◐', 'text-amber-hud'] : ['✗', 'text-red-300'])
+const mark = (v: number) =>
+  v >= 0.999 ? ['✓', 'text-emerald-300'] : v > 0 ? ['◐', 'text-amber-hud'] : ['✗', 'text-red-300']
 
-/** Der Funkspruch als Text, ohne optionale Teile (wie in den Fehlerlisten). */
-const spokenText = (t: ResolvedScenarioStep['you']) =>
-  (t?.transmission.segments ?? [])
-    .filter((s) => !s.optional)
-    .map((s) => s.text)
-    .join(', ')
+/** Deine Antwort in einem Funk-Schritt als Text: getippt bzw. erkannt, gebaut oder gewählt; geschwiegen: null. */
+function yourCall(
+  st: ResolvedScenarioStep,
+  call: CallResult | undefined,
+  answer: string[] | undefined,
+): string | null | undefined {
+  if (call) return ownText(call)
+  if (answer?.length) return st.you?.mode === 'choice' ? answer[0] : answer.join(', ')
+  return undefined
+}
 
 /**
- * Debriefing nach einem Übungsszenario (U1-13): je Schritt, was gefragt war – Funkgerät und Funkspruch –, und bei
+ * Debriefing nach einem Übungsszenario: je Schritt, was gefragt war – Funkgerät und Funkspruch –, und bei
  * Fehlern zum Aufklappen, was du gesagt hast und warum es anders gehört.
  */
 function ScenarioDebrief({
@@ -602,6 +926,7 @@ function ScenarioDebrief({
   score,
   results,
   calls,
+  answers,
   tuneResults,
   decodes,
   inLesson,
@@ -613,35 +938,49 @@ function ScenarioDebrief({
   score: number
   results: Record<number, number>
   calls: Record<number, CallResult>
+  answers: Record<number, string[]>
   tuneResults: Record<number, TuneResult>
   decodes: Record<number, NineLineResult>
   inLesson: boolean
   onRestart?: () => void
 }) {
-  const steps = scenario.steps.map((st, i) => ({ st, i })).filter(({ st }) => st.tune || st.you || st.silence || st.decode || st.form)
+  const steps = scenario.steps
+    .map((st, i) => ({ st, i }))
+    .filter(({ st }) => st.tune || st.you || st.silence || st.decode || st.form)
   const perfect = steps.filter(
-    ({ st, i }) => (!st.tune || tuneResults[i]?.correct) && (!(st.you || st.silence || st.decode || st.form) || (results[i] ?? 0) >= 0.999),
+    ({ st, i }) =>
+      (!st.tune || tuneResults[i]?.correct) &&
+      (!(st.you || st.silence || st.decode || st.form) || (results[i] ?? 0) >= 0.999),
   ).length
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-line bg-panel p-5">
-        <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">Debriefing · Szenario #{seed}</div>
+        <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+          {t('scenario.debrief.kicker', seed)}
+        </div>
         <h2 className="mt-1 text-xl font-semibold text-white">{scenario.title}</h2>
         <div className="mt-4 flex flex-wrap items-center gap-6">
           <ScoreRing score={score} />
           <div className="space-y-1">
             <div className="text-lg">
-              {perfect} von {steps.length} Schritten ohne Fehler
+              {t('scenario.debrief.perfectSteps', perfect, steps.length)}
             </div>
-            {perfect < steps.length && <p className="text-sm text-muted">Unten steht Schritt für Schritt, was gefragt war – Fehler zum Aufklappen.</p>}
+            <p className="text-sm text-muted">
+              {debriefClosing({ checkride: false, perfect: perfect === steps.length })}
+            </p>
           </div>
         </div>
         <RefTag parts={[...refParts, scenario.id, 'Debriefing']} seed={seed} />
-        {inLesson && <p className="mt-4 text-sm text-muted">Das Ergebnis zählt für die Lektion – weiter geht es unten.</p>}
+        {inLesson && (
+          <p className="mt-4 text-sm text-muted">{t('scenario.debrief.countsForLesson')}</p>
+        )}
         {onRestart && (
           <div className="mt-5 flex flex-wrap gap-2">
-            <button onClick={onRestart} className="rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim">
-              ⟳ Nochmal (neu gewürfelt)
+            <button
+              onClick={onRestart}
+              className="rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim"
+            >
+              {t('scenario.debrief.again')}
             </button>
           </div>
         )}
@@ -654,9 +993,10 @@ function ScenarioDebrief({
           const value = results[i] ?? 0
           const [icon, cls] = mark(value)
           const talk = !!(st.you || st.silence)
+          const mine = yourCall(st, call, answers[i])
           return (
             <li key={i} className="rounded-xl border border-line bg-panel px-4 py-3 text-sm">
-              <div className="mb-1 font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
+              <div className="mb-1 font-mono text-xs tracking-[0.2em] text-muted uppercase">
                 {i + 1}. {st.stage}
               </div>
               {st.task && (
@@ -666,43 +1006,86 @@ function ScenarioDebrief({
               )}
               {st.tune && (
                 <p className={tr?.correct ? 'text-emerald-300' : 'text-red-300'}>
-                  {tr?.correct ? '✓' : '✗'} Funkgerät {st.tune.name}: {tr ? `eingestellt ${tr.tuned}` : 'nicht eingestellt'}
+                  {tr?.correct ? '✓' : '✗'} {t('scenario.debrief.radio', st.tune.name, tr?.tuned)}
                   {!tr?.correct && (
                     <span className="text-text">
                       {' '}
-                      – richtig: <span className="font-mono">{st.tune.channel ? `Kanal ${st.tune.channel} · ` : ''}{st.tune.freq}</span>
+                      {rich(
+                        t(
+                          'scenario.debrief.radioCorrect',
+                          t('scenario.tune.target', st.tune.channel, st.tune.freq),
+                        ),
+                        { freq: mono },
+                      )}
                     </span>
                   )}
                 </p>
               )}
               {talk && (
-                <p>
-                  <span className={cls}>{icon}</span>{' '}
-                  {st.silence ? (
-                    <span className="text-muted">Richtig war: nichts sagen.</span>
-                  ) : (
-                    <>
-                      <span className="text-muted">{value >= 0.999 ? 'Gefunkt: ' : 'Richtig wäre: '}</span>
-                      <span lang="en" className="font-mono">
-                        „{value >= 0.999 && call && !call.silent ? (call.shown ?? call.text) : spokenText(st.you)}“
-                      </span>
-                    </>
+                <div className="space-y-0.5">
+                  <p>
+                    <span className={cls}>{icon}</span>{' '}
+                    {st.silence ? (
+                      <span className="text-muted">{t('scenario.debrief.silenceWasRight')}</span>
+                    ) : value >= 0.999 ? (
+                      <>
+                        <span className="text-muted">{t('scenario.debrief.called')} </span>
+                        <span lang="en" className="font-mono">
+                          „{mine ?? modelText(st.you!.transmission)}“
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-muted">{t('scenario.debrief.model')} </span>
+                        <span lang="en" className="font-mono">
+                          „{modelText(st.you!.transmission)}“
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  {/* Deine eigene Antwort, so wie getippt bzw. erkannt – neben der Musterlösung */}
+                  {value < 0.999 && mine !== undefined && (
+                    <p className="pl-5">
+                      <span className="text-muted">{t('scenario.debrief.you')} </span>
+                      {mine === null ? (
+                        <span className="text-muted">{t('scenario.debrief.wasSilent')}</span>
+                      ) : (
+                        <span lang="en" className="font-mono">
+                          „{mine}“
+                        </span>
+                      )}
+                    </p>
                   )}
-                </p>
+                </div>
               )}
               {st.decode && (
                 <p>
                   <span className={cls}>{icon}</span>{' '}
                   <span className="text-muted">
-                    Mitgeschrieben:{' '}
-                    {decodes[i] ? `${decodes[i].checks.filter((c) => c.ok).length} von ${st.decode.fields.length} Zeilen richtig` : 'nicht mitgeschrieben'}
+                    {t('scenario.debrief.decodeLabel')}{' '}
+                    {decodes[i]
+                      ? t(
+                          'scenario.debrief.decodeLines',
+                          decodes[i].checks.filter((c) => c.ok).length,
+                          st.decode.fields.length,
+                        )
+                      : t('scenario.debrief.notDecoded')}
                   </span>
                 </p>
               )}
-              {st.form && <FormResult fields={st.form.fields} ok={value >= 0.999} answered={results[i] !== undefined} />}
+              {st.form && (
+                <FormResult
+                  fields={st.form.fields}
+                  values={answers[i]}
+                  ok={value >= 0.999}
+                  answered={results[i] !== undefined}
+                />
+              )}
               {st.decode && decodes[i] && value < 0.999 && (
                 <details className="mt-1.5">
-                  <summary className="cursor-pointer text-muted select-none hover:text-text">Was war los?</summary>
+                  <summary className="cursor-pointer text-muted select-none hover:text-text">
+                    {t('scenario.debrief.whatHappened')}
+                  </summary>
                   <div className="mt-1.5">
                     <NineLineResultList fields={st.decode.fields} result={decodes[i]} />
                   </div>
@@ -710,16 +1093,23 @@ function ScenarioDebrief({
               )}
               {talk && value < 0.999 && (
                 <details className="mt-1.5">
-                  <summary className="cursor-pointer text-muted select-none hover:text-text">Was war los?</summary>
+                  <summary className="cursor-pointer text-muted select-none hover:text-text">
+                    {t('scenario.debrief.whatHappened')}
+                  </summary>
                   <div className="mt-1.5">
                     {call ? (
-                      <CallFeedback result={call} expected={st.you?.transmission} expectSilence={st.silence} explain={st.explain} />
+                      <CallFeedback
+                        result={call}
+                        expected={st.you?.transmission}
+                        expectSilence={st.silence}
+                        explain={st.explain}
+                      />
                     ) : st.explain ? (
                       <div className="text-[0.95rem]">
                         <InlineMarkdown text={st.explain} />
                       </div>
                     ) : (
-                      <p className="text-muted">Bausteine oder Auswahl passten nicht zur Musterlösung oben.</p>
+                      <p className="text-muted">{t('scenario.debrief.buildMismatch')}</p>
                     )}
                   </div>
                 </details>
@@ -743,9 +1133,11 @@ function CheckrideDebrief({
   mode,
   verdict,
   calls,
+  answers,
   tuneResults,
   decodes,
   results,
+  sayAgain,
   onRestart,
 }: {
   scenario: ResolvedScenario
@@ -754,9 +1146,11 @@ function CheckrideDebrief({
   mode: CheckrideMode
   verdict: CheckrideResult
   calls: Record<number, CallResult>
+  answers: Record<number, string[]>
   tuneResults: Record<number, TuneResult>
   decodes: Record<number, NineLineResult>
   results: Record<number, number>
+  sayAgain: Record<number, true>
   onRestart?: () => void
 }) {
   const pct = (x: number) => `${Math.round(x * 100)} %`
@@ -764,33 +1158,70 @@ function CheckrideDebrief({
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-line bg-panel p-5">
-        <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-          Debriefing · Checkride {mode.label} · Mission #{seed}
+        <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+          {t('scenario.checkrideDebrief.kicker', mode.label, seed)}
         </div>
         <h2 className="mt-1 text-xl font-semibold text-white">{scenario.title}</h2>
         <div className="mt-4 flex flex-wrap items-center gap-6">
           <ScoreRing score={verdict.score} />
           <div>
-            <div className={`text-2xl font-semibold ${verdict.passed ? 'text-emerald-300' : 'text-red-300'}`}>
-              {verdict.passed ? '✓ Bestanden' : '✗ Nicht bestanden'}
+            <div
+              className={`text-2xl font-semibold ${verdict.passed ? 'text-emerald-300' : 'text-red-300'}`}
+            >
+              {t(
+                verdict.passed
+                  ? 'scenario.checkrideDebrief.passed'
+                  : 'scenario.checkrideDebrief.failed',
+              )}
             </div>
             <p className="mt-1 text-sm text-muted">
-              Ergebnis {pct(verdict.score)} – nötig {pct(verdict.passScore)}
-              {mode.rule.noCritical && ' und kein kritischer Fehler'}.
+              {t(
+                'scenario.checkrideDebrief.result',
+                pct(verdict.score),
+                pct(verdict.passScore),
+                !!mode.rule.noCritical,
+              )}
             </p>
-            {!verdict.passed && tooLow && <p className="text-sm text-red-300">Das Ergebnis liegt unter der Grenze.</p>}
+            {verdict.sayAgain.length > 0 && (
+              <p className="text-sm text-amber-hud">
+                {rich(
+                  t(
+                    'scenario.checkrideDebrief.sayAgain',
+                    verdict.sayAgain.length,
+                    Math.round(verdict.deduction * 100),
+                    Math.round(SAY_AGAIN_PENALTY * 100),
+                  ),
+                  { phrase: (s) => <span lang="en">{s}</span> },
+                )}
+              </p>
+            )}
+            {!verdict.passed && tooLow && (
+              <p className="text-sm text-red-300">{t('scenario.checkrideDebrief.belowLimit')}</p>
+            )}
+            <p className="mt-1 text-sm">
+              {debriefClosing({
+                checkride: true,
+                passed: verdict.passed,
+                critical: verdict.critical.length,
+              })}
+            </p>
           </div>
         </div>
         <RefTag parts={[...refParts, scenario.id, 'Debriefing']} seed={seed} />
         {verdict.critical.length > 0 && (
           <div className="mt-4 rounded-lg border border-red-400/40 bg-red-500/10 px-4 py-3">
             <div className="font-semibold text-red-300">
-              Kritische Fehler{!mode.rule.noCritical && <span className="font-normal text-muted"> – zählen in diesem Checkride nicht</span>}
+              {rich(t('scenario.checkrideDebrief.criticalHeading', !mode.rule.noCritical), {
+                note: (s) => <span className="font-normal text-muted">{s}</span>,
+              })}
             </div>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
               {verdict.critical.map((c, k) => (
                 <li key={k}>
-                  <span className="text-muted">{c.stage}:</span> {c.reason}
+                  <span className="text-muted">
+                    {t('scenario.checkrideDebrief.stepLabel', c.step + 1, c.stage)}
+                  </span>{' '}
+                  {c.reason}
                 </li>
               ))}
             </ul>
@@ -798,15 +1229,18 @@ function CheckrideDebrief({
         )}
         {onRestart && (
           <div className="mt-5 flex flex-wrap gap-2">
-            <button onClick={onRestart} className="rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim">
-              ⟳ Neuer Versuch (neu gewürfelt)
+            <button
+              onClick={onRestart}
+              className="rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim"
+            >
+              {t('scenario.checkrideDebrief.retry')}
             </button>
           </div>
         )}
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-lg font-semibold">Schritt für Schritt</h3>
+        <h3 className="text-lg font-semibold">{t('scenario.checkrideDebrief.stepsHeading')}</h3>
         {scenario.steps.map((st, i) => {
           const tr = tuneResults[i]
           const call = calls[i]
@@ -814,10 +1248,19 @@ function CheckrideDebrief({
           return (
             <section key={i} className="rounded-xl border border-line bg-panel p-4">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
+                <span className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
                   {i + 1}. {st.stage}
                 </span>
-                {st.critical && <span className="rounded border border-amber-hud/50 px-1.5 text-[11px] text-amber-hud">kritischer Schritt</span>}
+                {st.critical && (
+                  <span className="rounded border border-amber-hud/50 px-1.5 text-xs text-amber-hud">
+                    {t('scenario.checkrideDebrief.criticalStep')}
+                  </span>
+                )}
+                {sayAgain[i] && (
+                  <span className="rounded border border-amber-hud/50 px-1.5 text-xs text-amber-hud">
+                    <span lang="en">{'say again'}</span> (−{Math.round(SAY_AGAIN_PENALTY * 100)} %)
+                  </span>
+                )}
               </div>
               {st.task && (
                 <p className="mb-1 text-sm text-muted">
@@ -826,24 +1269,49 @@ function CheckrideDebrief({
               )}
               {st.tune && (
                 <p className={`text-sm ${tr?.correct ? 'text-emerald-300' : 'text-red-300'}`}>
-                  {tr?.correct ? '✓' : '✗'} Funkgerät {st.tune.name}: {tr ? `eingestellt ${tr.tuned}` : 'nicht eingestellt'}
+                  {tr?.correct ? '✓' : '✗'} {t('scenario.debrief.radio', st.tune.name, tr?.tuned)}
                   {!tr?.correct && (
                     <span className="text-text">
                       {' '}
-                      – richtig: <span className="font-mono">{st.tune.channel ? `Kanal ${st.tune.channel} · ` : ''}{st.tune.freq}</span>
+                      {rich(
+                        t(
+                          'scenario.debrief.radioCorrect',
+                          t('scenario.tune.target', st.tune.channel, st.tune.freq),
+                        ),
+                        { freq: mono },
+                      )}
                     </span>
                   )}
                 </p>
               )}
               {st.tune && !tr?.correct && <WhereHint where={st.tune.where} />}
-              {st.form && <FormResult fields={st.form.fields} ok={(results[i] ?? 0) >= 0.999} answered={results[i] !== undefined} />}
+              {st.form && (
+                <FormResult
+                  fields={st.form.fields}
+                  values={answers[i]}
+                  ok={(results[i] ?? 0) >= 0.999}
+                  answered={results[i] !== undefined}
+                />
+              )}
               {st.decode &&
-                (decodes[i] ? <NineLineResultList fields={st.decode.fields} result={decodes[i]} /> : <p className="text-sm text-red-300">✗ Nicht mitgeschrieben</p>)}
+                (decodes[i] ? (
+                  <NineLineResultList fields={st.decode.fields} result={decodes[i]} />
+                ) : (
+                  <p className="text-sm text-red-300">
+                    {t('scenario.checkrideDebrief.notDecoded')}
+                  </p>
+                ))}
               {(st.you || st.silence) &&
                 (call ? (
-                  <CallFeedback result={call} expected={st.you?.transmission} expectSilence={st.silence} explain={st.explain} />
+                  <CallFeedback
+                    result={call}
+                    expected={st.you?.transmission}
+                    expectSilence={st.silence}
+                    explain={st.explain}
+                    critical
+                  />
                 ) : (
-                  <p className="text-sm text-red-300">✗ Keine Antwort</p>
+                  <p className="text-sm text-red-300">{t('scenario.checkrideDebrief.noAnswer')}</p>
                 ))}
             </section>
           )

@@ -27,14 +27,38 @@ const done = (ids: readonly string[]) => Object.fromEntries(ids.map((id) => [id,
 /** Derselbe Inhalt, nur hat ein Modul eine Lektion mehr (wie m2-l10 in 0.3.0) – hier eine, die umzieht. */
 function withExtraLesson(moduleId: string, lessonId: string): ContentIndex {
   const bigger: Module = { ...mod(moduleId), lessons: [...mod(moduleId).lessons, lessonId] }
-  const modules = index.curriculum.modules.map((m) => (m.id === moduleId ? bigger : m.lessons.includes(lessonId) ? { ...m, lessons: m.lessons.filter((l) => l !== lessonId) } : m))
-  const lessons = new Map(index.lessons).set(lessonId, { ...index.lessons.get(lessonId)!, module: moduleId })
-  return { ...index, curriculum: { ...index.curriculum, modules }, modules: new Map(modules.map((m) => [m.id, m])), lessons }
+  const modules = index.curriculum.modules.map((m) =>
+    m.id === moduleId
+      ? bigger
+      : m.lessons.includes(lessonId)
+        ? { ...m, lessons: m.lessons.filter((l) => l !== lessonId) }
+        : m,
+  )
+  const lessons = new Map(index.lessons).set(lessonId, {
+    ...index.lessons.get(lessonId)!,
+    module: moduleId,
+  })
+  return {
+    ...index,
+    curriculum: { ...index.curriculum, modules },
+    modules: new Map(modules.map((m) => [m.id, m])),
+    lessons,
+  }
 }
 
 /** Lektionen der alten Module 1 und 3 (bis 0.3.0) und von Modul 2 bis 0.2.0 – ohne m2-l10 (Bullseye). */
 const M1_OLD = ['m1-l1', 'm1-l2', 'm1-l3', 'm1-l4', 'm1-l7', 'm1-l5', 'm1-l6']
-const M2_UNTIL_020 = ['m2-l1', 'm2-l2', 'm2-l3', 'm2-l4', 'm2-l5', 'm2-l6', 'm2-l7', 'm2-l8', 'm2-l9']
+const M2_UNTIL_020 = [
+  'm2-l1',
+  'm2-l2',
+  'm2-l3',
+  'm2-l4',
+  'm2-l5',
+  'm2-l6',
+  'm2-l7',
+  'm2-l8',
+  'm2-l9',
+]
 const M3_OLD = ['m3-l1', 'm3-l2', 'm3-l3', 'm3-l4', 'm3-l5', 'm3-l6', 'm3-l7']
 
 /** Stand aus 0.2.0 (STORE_VERSION 4): die alten Module 1–3 über alle Lektionen erledigt. */
@@ -94,7 +118,8 @@ describe('Neue Lektion in einem erledigten Modul', () => {
     const g1Old = g1.filter((id) => [...M1_OLD, ...M2_UNTIL_020, ...M3_OLD].includes(id))
     expect(g1Old.length).toBeGreaterThan(0)
     for (const id of g1Old) expect(lessonState(index, now, id), id).toBe('done')
-    for (const id of g1.filter((l) => !g1Old.includes(l))) expect(lessonState(index, now, id), id).toBe('available')
+    for (const id of g1.filter((l) => !g1Old.includes(l)))
+      expect(lessonState(index, now, id), id).toBe('available')
     expect(moduleState(index, now, 'g4')).toBe('available')
     expect(lessonState(index, now, 'm2-l10')).toBe('done')
   })
@@ -122,8 +147,14 @@ describe('Module im Aufbau (building)', () => {
   const g3 = mod('g3')
   /** Der Lehrplan mit Modul 3 als „im Aufbau“ (seit Etappe 3 ist es fertig ausgebaut) – so bleibt der Mechanismus geprüft. */
   function asBuilding(base: ContentIndex, moduleId: string): ContentIndex {
-    const modules = base.curriculum.modules.map((m) => (m.id === moduleId ? { ...m, building: true } : m))
-    return { ...base, curriculum: { ...base.curriculum, modules }, modules: new Map(modules.map((m) => [m.id, m])) }
+    const modules = base.curriculum.modules.map((m) =>
+      m.id === moduleId ? { ...m, building: true } : m,
+    )
+    return {
+      ...base,
+      curriculum: { ...base.curriculum, modules },
+      modules: new Map(modules.map((m) => [m.id, m])),
+    }
   }
   const building = asBuilding(index, 'g3')
 
@@ -132,7 +163,10 @@ describe('Module im Aufbau (building)', () => {
   })
 
   it('gilt mit allen bisherigen Lektionen als erledigt, kommt aber nicht in modulesDone', () => {
-    const p = recordModulesDone(building, { ...EMPTY_PROGRESS, lessons: done([...mod('g1').lessons, ...mod('g2').lessons, ...g3.lessons]) })
+    const p = recordModulesDone(building, {
+      ...EMPTY_PROGRESS,
+      lessons: done([...mod('g1').lessons, ...mod('g2').lessons, ...g3.lessons]),
+    })
     expect(p.modulesDone).toEqual(['g1', 'g2'])
     expect(isModuleDone(building, building.modules.get('g3')!, p)).toBe(true)
     // Kommt eine Lektion dazu, ist es wieder offen – die neue Lektion zählt
@@ -142,7 +176,11 @@ describe('Module im Aufbau (building)', () => {
   })
 
   it('ein schon gespeichertes g3 in modulesDone fällt heraus und zählt nicht mehr', () => {
-    const stored: ProgressState = { ...EMPTY_PROGRESS, lessons: done(g3.lessons), modulesDone: ['g1', 'g3'] }
+    const stored: ProgressState = {
+      ...EMPTY_PROGRESS,
+      lessons: done(g3.lessons),
+      modulesDone: ['g1', 'g3'],
+    }
     const bigger = asBuilding(withExtraLesson('g3', 'm2-l1'), 'g3')
     // Auch bevor der Store aufräumt: modulesDone zählt für ein Modul im Aufbau nicht
     expect(isModuleDone(bigger, bigger.modules.get('g3')!, stored)).toBe(false)
@@ -153,7 +191,9 @@ describe('Module im Aufbau (building)', () => {
   })
 
   it('ohne Kennzeichnung (fertig ausgebaut) wie jedes andere Modul', () => {
-    expect(recordModulesDone(index, { ...EMPTY_PROGRESS, lessons: done(g3.lessons) }).modulesDone).toEqual(['g3'])
+    expect(
+      recordModulesDone(index, { ...EMPTY_PROGRESS, lessons: done(g3.lessons) }).modulesDone,
+    ).toEqual(['g3'])
   })
 })
 
@@ -166,7 +206,9 @@ describe('Store hält erledigte Module fest', () => {
   })
 
   it('behält Modul 3 beim Start, seit es fertig ausgebaut ist (Aufräumen im Aufbau: siehe oben)', () => {
-    useApp.setState({ progress: { ...EMPTY_PROGRESS, lessons: done(mod('g3').lessons), modulesDone: ['g3'] } })
+    useApp.setState({
+      progress: { ...EMPTY_PROGRESS, lessons: done(mod('g3').lessons), modulesDone: ['g3'] },
+    })
     useApp.getState().refreshAchievements()
     expect(useApp.getState().progress.modulesDone).toEqual(['g3'])
   })

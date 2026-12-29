@@ -2,13 +2,14 @@
  * Funk-Wiedergabe in der Oberfläche:
  *
  * - `ExchangeAudio` umschließt einen Funkspruch (RadioPanel, Funk-Log im Szenario). Seine Zeilen bekommen
- *   ▶, im Hörmodus erscheint ihr Text erst nach dem Hören, im Szenario spielen neue Funksprüche von selbst.
- *   Die Stimmen werden gerechnet, sobald die Zeilen zu sehen sind – nicht erst beim Klick auf ▶.
+ *   ▶, im Szenario spielen neue Funksprüche von selbst. In Übungen (`listen`) gilt die Schwierigkeit aus dem
+ *   Profil: Einfach (Text steht da), Mittel (Text beim Abspielen, kurz danach wieder weg), Schwer (Text erst nach
+ *   der Antwort, `answered`). Die Stimmen werden gerechnet, sobald die Zeilen zu sehen sind – nicht erst beim Klick.
  * - `PlayAllButton` spielt alle sichtbaren Zeilen nacheinander.
  * - `AudioSetup` bietet den einmaligen Download der Sprachausgabe an.
  *
- * Alles bleibt ohne Ton lösbar: ohne Sprachausgabe oder mit „Text immer zeigen“ steht der Text sofort da,
- * und „Text zeigen“ gibt ihn jederzeit frei. Alle Knöpfe sind normale Buttons (Tab, Enter, Leertaste).
+ * Alles bleibt ohne Ton lösbar: ohne Sprachausgabe, nach einem Fehler der Sprachausgabe oder auf „Einfach“ steht der
+ * Text sofort da. Alle Knöpfe sind normale Buttons (Tab, Enter, Leertaste).
  */
 import {
   useCallback,
@@ -19,9 +20,12 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { AFTERGLOW_SECONDS, type ListenDifficulty } from '../../core/audio/reveal'
 import type { ResolvedTransmission } from '../../core/drills/types'
+import { t } from '../../core/i18n'
 import { useRadioAudio } from '../../platform/audio-context'
 import { TTS_DOWNLOAD_MB } from '../../platform/tts-config'
+import { rich } from '../../ui/rich'
 import {
   castKeyFor,
   ExchangeAudioContext,
@@ -32,11 +36,11 @@ import {
 
 let nextPanel = 1
 
-
 export function ExchangeAudio({
   transmissions,
   cast,
   listen = false,
+  answered = false,
   autoplay = false,
   upcoming,
   children,
@@ -44,8 +48,10 @@ export function ExchangeAudio({
   transmissions: readonly ResolvedTransmission[]
   /** Besetzung der Stimmen (Standard: je Funkspruch). */
   cast?: string
-  /** Hörübung: Text erst nach dem Hören. */
+  /** Übung: Es gilt die Schwierigkeit aus dem Profil (sonst steht der Text immer da). */
   listen?: boolean
+  /** Aufgabe beantwortet: Der Text ist frei – alle Zeilen oder nur diese (Szenario). */
+  answered?: boolean | ReadonlySet<number>
   /** Neue Zeilen von selbst abspielen (Szenario). */
   autoplay?: boolean
   /** Was gleich kommt – wird vorab gerechnet. */
@@ -56,14 +62,20 @@ export function ExchangeAudio({
   const [id] = useState(() => `p${nextPanel++}`)
   const castKey = cast ?? castKeyFor(transmissions)
   const [registered, setRegistered] = useState<ReadonlySet<number>>(new Set())
-  const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set())
+  /** „Mittel“: Zeilen kurz nach dem Abspielen. */
+  const [glow, setGlow] = useState<ReadonlySet<number>>(new Set())
+  const glowTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
   const [setup, setSetup] = useState(false)
   const audioRef = useRef(audio)
   useEffect(() => {
     audioRef.current = audio
   }, [audio])
 
-  const listening = listen && audio.listening && audio.engine !== 'error'
+  const mode: ListenDifficulty = listen ? audio.difficulty : 'easy'
+  const isOpen = useCallback(
+    (index: number) => answered === true || (typeof answered === 'object' && answered.has(index)),
+    [answered],
+  )
 
   const register = useCallback((index: number) => {
     setRegistered((s) => new Set(s).add(index))
@@ -74,10 +86,34 @@ export function ExchangeAudio({
         return n
       })
   }, [])
-  const reveal = useCallback(
-    (index: number) => setRevealed((s) => (s.has(index) ? s : new Set(s).add(index))),
-    [],
+  const unglow = useCallback((index: number) => {
+    clearTimeout(glowTimers.current.get(index))
+    glowTimers.current.delete(index)
+    setGlow((s) => {
+      if (!s.has(index)) return s
+      const n = new Set(s)
+      n.delete(index)
+      return n
+    })
+  }, [])
+  // Nach dem Abspielen bleibt der Text noch kurz stehen (wirkt nur auf „Mittel“)
+  const startGlow = useCallback(
+    (index: number) => {
+      clearTimeout(glowTimers.current.get(index))
+      setGlow((s) => (s.has(index) ? s : new Set(s).add(index)))
+      glowTimers.current.set(
+        index,
+        setTimeout(() => unglow(index), AFTERGLOW_SECONDS * 1000),
+      )
+    },
+    [unglow],
   )
+  useEffect(() => {
+    const timers = glowTimers.current
+    return () => {
+      for (const t of timers.values()) clearTimeout(t)
+    }
+  }, [])
   const request = useCallback(
     (index: number, tempo?: number) => ({
       key: `${id}:${index}`,
@@ -96,11 +132,12 @@ export function ExchangeAudio({
         setSetup(true)
         return false
       }
+      unglow(index)
       const ok = await a.play(request(index, tempo))
-      if (ok || audioRef.current.error) reveal(index)
+      if (ok) startGlow(index)
       return ok
     },
-    [request, reveal],
+    [request, unglow, startGlow],
   )
 
   // Szenario: neue Funksprüche nacheinander abspielen, sobald sie im Log stehen
@@ -121,10 +158,7 @@ export function ExchangeAudio({
       let played = false
       while (queue.current.length) {
         const i = queue.current.shift()!
-        if (!audioRef.current.available) {
-          reveal(i)
-          continue
-        }
+        if (!audioRef.current.available) continue
         // Zwischen zwei Funksprüchen eine kurze Pause wie im echten Funk
         if (played && !(await waitGap(() => !mounted.current))) {
           queue.current = []
@@ -139,7 +173,7 @@ export function ExchangeAudio({
     } finally {
       running.current = false
     }
-  }, [playLine, reveal])
+  }, [playLine])
 
   useEffect(() => {
     if (!autoplay || !audio.autoplay) return
@@ -184,27 +218,16 @@ export function ExchangeAudio({
       id,
       transmissions,
       cast: castKey,
-      listening,
-      revealed,
+      mode,
+      isOpen,
+      glow,
       register,
-      reveal,
       playLine,
       request,
       registered,
       askSetup: () => setSetup(true),
     }),
-    [
-      id,
-      transmissions,
-      castKey,
-      listening,
-      revealed,
-      register,
-      reveal,
-      playLine,
-      request,
-      registered,
-    ],
+    [id, transmissions, castKey, mode, isOpen, glow, register, playLine, request, registered],
   )
 
   return (
@@ -237,12 +260,12 @@ export function PrefetchAudio({
 }
 
 const btn =
-  'inline-flex items-center justify-center rounded border font-mono text-[11px] leading-none transition disabled:opacity-40'
+  'inline-flex items-center justify-center rounded border font-mono text-xs leading-none transition disabled:opacity-40'
 
 /** ▶ an einer Zeile: abspielen, während der Wiedergabe ■ (stoppen). */
 export function LinePlayButton({ line }: { line: LineAudio }) {
   const busy = line.state !== 'idle'
-  const label = busy ? `Wiedergabe stoppen` : `Funkspruch von ${line.speaker} abspielen`
+  const label = busy ? t('scenario.audio.stopLabel') : t('scenario.audio.playFrom', line.speaker)
   return (
     <button
       type="button"
@@ -253,9 +276,9 @@ export function LinePlayButton({ line }: { line: LineAudio }) {
       title={
         busy
           ? line.state === 'preparing'
-            ? 'Stimme wird gerechnet … (Klick stoppt)'
-            : 'Stopp'
-          : 'Abspielen'
+            ? t('scenario.audio.preparing')
+            : t('scenario.audio.stop')
+          : t('scenario.audio.play')
       }
       className={`${btn} h-5 w-5 ${busy ? 'border-phosphor bg-phosphor/15 text-phosphor' : 'border-line text-muted hover:border-phosphor-dim hover:text-phosphor'}`}
     >
@@ -264,31 +287,34 @@ export function LinePlayButton({ line }: { line: LineAudio }) {
   )
 }
 
-/** Platzhalter für verborgenen Text (Hörübung). */
+/** Platzhalter für verborgenen Text (Übung auf „Mittel“ oder „Schwer“). */
 export function HiddenLine({ line }: { line: LineAudio }) {
   const busy = line.state !== 'idle'
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-line bg-black/20 px-2.5 py-1.5 text-sm">
       <span className="font-mono text-muted" aria-hidden>
-        {busy ? (line.state === 'preparing' ? '… gleich' : '▮▮▮ ▮▮ ▮▮▮▮ ▮▮▮') : '▯▯▯ ▯▯ ▯▯▯▯ ▯▯▯'}
+        {busy
+          ? line.state === 'preparing'
+            ? t('scenario.audio.soon')
+            : '▮▮▮ ▮▮ ▮▮▮▮ ▮▮▮'
+          : '▯▯▯ ▯▯ ▯▯▯▯ ▯▯▯'}
       </span>
-      <span className="sr-only">Text verborgen, erst anhören.</span>
       {!busy && (
         <button
           type="button"
           onClick={line.play}
           className="rounded-md bg-phosphor/15 px-2 py-0.5 text-phosphor hover:bg-phosphor/25"
         >
-          ▶ Anhören
+          {t('scenario.audio.listen')}
         </button>
       )}
-      <button
-        type="button"
-        onClick={line.reveal}
-        className="rounded-md px-1.5 py-0.5 text-xs text-muted underline-offset-2 hover:text-text hover:underline"
-      >
-        Text zeigen
-      </button>
+      <span className="text-xs text-muted">
+        {t(
+          line.mode === 'hard'
+            ? 'scenario.audio.hiddenUntilAnswer'
+            : 'scenario.audio.hiddenUntilPlay',
+        )}
+      </span>
     </div>
   )
 }
@@ -316,7 +342,7 @@ export function PlayAllButton({
     (i) => ctx.registered.has(i) && !ctx.transmissions[i]?.skip,
   )
   if (lines.length === 0) return null
-  const text = label ?? (lines.length > 1 ? 'Alle abspielen' : 'Abspielen')
+  const text = label ?? t(lines.length > 1 ? 'scenario.audio.playAll' : 'scenario.audio.play')
   const start = async () => {
     if (!audio.available) return ctx.askSetup()
     stopRef.current = false
@@ -339,10 +365,10 @@ export function PlayAllButton({
     <button
       type="button"
       onClick={running ? stop : () => void start()}
-      aria-label={running ? 'Wiedergabe stoppen' : text}
+      aria-label={running ? t('scenario.audio.stopLabel') : text}
       className={`shrink-0 rounded-md border px-2 py-0.5 text-xs whitespace-nowrap ${running ? 'border-phosphor text-phosphor' : 'border-line text-muted hover:border-phosphor-dim hover:text-phosphor'} ${className}`}
     >
-      {running ? '■ Stopp' : `▶ ${text}`}
+      {running ? `■ ${t('scenario.audio.stop')}` : `▶ ${text}`}
     </button>
   )
 }
@@ -367,17 +393,17 @@ export function AudioSetup({
   return (
     <div
       role="region"
-      aria-label="Funk-Audio einrichten"
+      aria-label={t('scenario.audio.setupLabel')}
       className={`rounded-lg border border-amber-hud/40 bg-amber-hud/5 px-3 py-2.5 text-sm ${compact ? '' : 'mb-2'}`}
     >
       <p>
-        <b className="text-amber-hud">Funk hörbar machen:</b> Die Sprachausgabe (Kokoro-82M mit acht
-        Stimmen) wird einmalig geladen – {TTS_DOWNLOAD_MB} MB von huggingface.co und github.com,
-        danach geht alles offline. Ohne sie bleibt alles als Text lesbar.
+        {rich(t('scenario.audio.setupIntro', TTS_DOWNLOAD_MB), {
+          b: (s) => <b className="text-amber-hud">{s}</b>,
+        })}
       </p>
       {audio.storeKind === 'dev' ? (
         <p className="mt-1 text-muted">
-          Dev-Server: <code>npm run fetch-asr -- tts</code>
+          {'Dev-Server:'} <code>{'npm run fetch-asr -- tts'}</code>
         </p>
       ) : d ? (
         <div className="mt-2 flex items-center gap-2">
@@ -387,19 +413,19 @@ export function AudioSetup({
             aria-valuenow={pct}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Download"
+            aria-label={t('scenario.audio.downloadLabel')}
           >
             <div className="h-full bg-phosphor transition-[width]" style={{ width: `${pct}%` }} />
           </div>
           <span className="w-24 text-right font-mono text-xs text-muted">
-            {Math.round(d.done / 1e6)} / {Math.round(d.total / 1e6)} MB
+            {Math.round(d.done / 1e6)} / {Math.round(d.total / 1e6)} {'MB'}
           </span>
           <button
             type="button"
             onClick={audio.cancelDownload}
             className="rounded-md border border-line px-2 py-0.5 text-xs"
           >
-            Abbrechen
+            {t('common.cancel')}
           </button>
         </div>
       ) : (
@@ -410,7 +436,7 @@ export function AudioSetup({
             disabled={!!blocked}
             className="rounded-md bg-phosphor px-3 py-1 font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Laden ({TTS_DOWNLOAD_MB} MB)
+            {t('scenario.audio.load', TTS_DOWNLOAD_MB)}
           </button>
           {onClose && (
             <button
@@ -418,7 +444,7 @@ export function AudioSetup({
               onClick={onClose}
               className="rounded-md border border-line px-3 py-1"
             >
-              Nicht jetzt
+              {t('scenario.audio.notNow')}
             </button>
           )}
         </div>

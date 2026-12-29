@@ -1,18 +1,39 @@
 # Karten/Theater (DCS-Karten und das BMS-Theater Korea). Flugplätze verweisen über "map" hierauf.
 # sims: In welcher Sim es die Karte gibt. Wer Sims im Profil hat, bekommt nur Plätze von Karten dieser Sims
 # (gibt es keinen passenden Platz, z. B. nur IL-2, alle – siehe preferBySim in src/core/random/vars.ts).
-# phraseology (Pflicht): Wie die Lotsen auf der Karte sprechen (E3-12). Würfel und Funksprüche folgen dem Platz, wenn
+# phraseology (Pflicht): Wie die Lotsen auf der Karte sprechen. Würfel und Funksprüche folgen dem Platz, wenn
 # im Profil „Kartenabhängig“ eingestellt ist; Standard ist „Immer US-Form (FAA)“.
 #   faa  = US-Form: „altimeter two niner niner two“ (inHg), „descend and maintain …“, Sicht in Meilen.
 #          Nevada und Guam sind US-Gebiet; Korea nutzt inHg, und BMS spricht die US-Form.
 #   icao = ICAO-Form: „QNH one zero one three“ (hPa), „descend to …“, Sicht in Kilometern.
 #          Alle Karten ohne US-Flugsicherung, auch Afghanistan und Irak (ICAO-Staaten; an Plätzen mit
 #          US-Militärlotsen kann es anders klingen – dort gibt es noch keine Plätze im Pool).
-- { id: caucasus, name: Kaukasus, era: modern, sims: [dcs], phraseology: icao }
-- { id: nttr, name: Nevada (NTTR), era: modern, sims: [dcs], phraseology: faa }
+# transition (optional): Übergangshöhe (altitude, ft MSL) und Übergangsfläche (level, Flight Level) mit Fundstelle.
+#   Höhen mit `airfield` (number: altitude) werden ab der Übergangsfläche Flight Levels („FL150“). Ohne Angabe bleiben
+#   sie in Fuß – für die ICAO-Karten fehlt bisher eine belegte Übergangshöhe (DCS-ATC nennt keine).
+# magVar (optional): Missweisung in Grad, Ost positiv, mit Fundstelle – für missweisende Kurse zwischen Plätzen
+#   (VFR-Halbkreisregel, number: altitude mit vfr).
+- id: caucasus
+  name: Kaukasus
+  era: modern
+  sims: [dcs]
+  phraseology: icao
+  magVar: { deg: 6, source: "DCS-Kneeboard Kaukasus, Platzkarte Kutaisi (05_VAD_UGKO_Kutaisi_Kopitnari_P1): VAR 6° E (2010)" }
+- id: nttr
+  name: Nevada (NTTR)
+  era: modern
+  sims: [dcs]
+  phraseology: faa
+  transition: { altitude: 18000, level: 180, source: "14 CFR 91.121 (US-Luftraum: ab 18,000 ft MSL Flight Levels)" }
+  magVar: { deg: 12, source: "DCS-Kneeboard Nevada, Nellis_AFB_p1: VAR 12.0° E (Stand 12/2013)" }
 - { id: persian-gulf, name: Persischer Golf, era: modern, sims: [dcs], phraseology: icao }
 - { id: syria, name: Syrien, era: modern, sims: [dcs], phraseology: icao }
-- { id: marianas, name: Marianen, era: modern, sims: [dcs], phraseology: faa }
+- id: marianas
+  name: Marianen
+  era: modern
+  sims: [dcs]
+  phraseology: faa
+  transition: { altitude: 18000, level: 180, source: "14 CFR 91.121 mit 14 CFR 1.1 (Guam als US-Gebiet: ab 18,000 ft MSL Flight Levels)" }
 - { id: sinai, name: Sinai, era: modern, sims: [dcs], phraseology: icao }
 - { id: kola, name: Kola, era: modern, sims: [dcs], phraseology: icao }
 - { id: afghanistan, name: Afghanistan, era: modern, sims: [dcs], phraseology: icao }
@@ -21,4 +42,10 @@
 - { id: germany-cw, name: Deutschland (Kalter Krieg), era: cold-war, sims: [dcs], phraseology: icao }
 - { id: normandy, name: Normandie, era: ww2, sims: [dcs], phraseology: icao }
 - { id: channel, name: Ärmelkanal, era: ww2, sims: [dcs], phraseology: icao }
-- { id: kto, name: Korea (KTO), era: modern, sims: [bms], phraseology: faa }
+- id: kto
+  name: Korea (KTO)
+  era: modern
+  sims: [bms]
+  phraseology: faa
+  transition: { altitude: 14000, level: 140, source: "BMS Comms & Nav Book 4.38.2, S. 80 (Abschn. 3.1.9); BMS KTO AIP 4.38.2, ENR 2.1, S. 14; alle KTO-Anflugkarten (TRANSITION ALT 14 000 / LVL FL 140)" }
+  magVar: { deg: -8, source: "BMS-KTO-Anflugkarten, z. B. RKJJ AD CHART 2-20: VAR 8° W" }

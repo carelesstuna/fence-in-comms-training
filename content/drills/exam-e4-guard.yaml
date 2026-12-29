@@ -1,0 +1,173 @@
+# Prüfungsfragen für Modul E4 zu den Lektionen e4-guard (Ansprechen auf Guard) und e4-abgefangen (Selbst abgefangen).
+# Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen.
+# Pflichtfragen (in jeder Prüfung von Modul E4): der Anruf des Jägers vor der Grenze (e4-guard-pflicht-anruf) und der eigene
+# Anruf auf Guard, wenn man abgefangen ist (e4-abgefangen-pflicht-guard).
+
+# ------------------------------------------------------------ e4-guard
+- id: e4-guard-pflicht-anruf
+  type: call
+  exam: true
+  layer: community
+  call: e4-guard-call-outside
+  as: lead
+  transmission: 0
+  situation: >-
+    Links neben einem unbekannten Flugzeug, Two deckt von hinten. Das Flugzeug fliegt Kurs **{hdg}** auf **FL {fl}0** und hält
+    auf den {land} Luftraum zu. Noch ist es draußen. Gerufen hat es bisher niemand.
+  prompt: Sprich das Flugzeug auf Guard an.
+  explain: >-
+    Wen (unidentified aircraft, Kurs, Höhe), wer ruft (interceptor und Rufzeichen), die Lage (approaching …) und die Frage nach
+    Identität und Absicht. Vor der Grenze fragst du, du befiehlst nicht.
+
+- id: e4-guard-x-call-drinnen
+  type: call
+  exam: true
+  layer: community
+  call: e4-guard-call-inside
+  as: lead
+  transmission: 0
+  situation: >-
+    Ein Flugzeug ohne Freigabe fliegt im {land} Luftraum, Kurs **{hdg}**, **FL {fl}0**, Rufzeichen unbekannt. Du bist links
+    neben ihm. Auftrag der Leitstelle: sofort rechts herum auf Kurs **{out}**.
+  prompt: Gib dem Flugzeug auf Guard die Anweisung.
+  explain: >-
+    Wen, wer ruft, wo er ist („in … airspace without clearance“), dann die Anweisung mit Drehrichtung und Kurs und
+    „immediately“. Im eigenen Luftraum darf der Staat das verlangen.
+
+- id: e4-guard-x-call-entlassen
+  type: call
+  exam: true
+  layer: community
+  call: e4-guard-icao-words
+  as: lead
+  transmission: 5
+  show: 5
+  situation: >-
+    Ein Verkehrsflugzeug folgt dir. Der Pilot spricht kaum Englisch, ihr verständigt euch mit den ICAO-Wörtern. Die Leitstelle
+    hat sich eben auf der taktischen Frequenz gemeldet.
+  prompt: Sag dem fremden Piloten auf Guard, wie es für ihn weitergeht.
+  explain: >-
+    „Proceed, proceed“ – das ICAO-Wort für „Du darfst weiterfliegen“, zweimal. Das Zeichen dazu ist das steigende Wegdrehen.
+
+- id: e4-guard-x-zweite-frequenz
+  type: input
+  exam: true
+  prompt: >-
+    Du hast ein unbekanntes Flugzeug zweimal auf 121,5 gerufen. Keine Antwort. Auf welcher Frequenz versuchst du es als Nächstes?
+    (nur die Frequenz)
+  accept: ["243.0", "two four three point zero", "two four three"]
+  placeholder: z. B. 118,5
+  explain: >-
+    243,0 – Guard im UHF-Band. Ist es ein Militärflugzeug, hört es eher dort. Nebenher laufen die Sichtzeichen, und die
+    Flugsicherung versucht es auf ihren Frequenzen.
+
+- id: e4-guard-x-draussen
+  type: choice
+  exam: true
+  prompt: >-
+    Ein unbekanntes Flugzeug fliegt im internationalen Luftraum auf die Grenze zu. Was darfst du ihm auf Guard sagen?
+  options:
+    - Fragen, wer es ist und was es vorhat.
+    - Befehlen, sofort umzudrehen.
+    - Anweisen, auf dem nächsten Platz zu landen.
+    - Nichts – Guard ist dafür verboten.
+  answer: 0
+  explain: >-
+    Der internationale Luftraum ist für alle offen (NWP 1-14M, 2.7.2). Dort kannst du fragen und auf die Grenze hinweisen.
+    Anweisungen gibt der Staat erst in seinem eigenen Luftraum.
+
+- id: e4-guard-x-two
+  type: choice
+  exam: true
+  prompt: Lead und Two haben ein Flugzeug abgefangen. Wer spricht mit ihm auf Guard?
+  options:
+    - Lead allein, Two hört mit.
+    - Lead und Two abwechselnd, damit es schneller geht.
+    - Two, weil Lead mit der Leitstelle spricht.
+    - Die Leitstelle, die Jäger schweigen auf allen Frequenzen.
+  answer: 0
+  explain: >-
+    Einer spricht, sonst reden mehrere Stimmen auf jemanden ein, der vielleicht kaum Englisch kann. Two deckt, hört mit und
+    meldet dem Lead auf der taktischen Frequenz, was er sieht.
+
+# ------------------------------------------------------------ e4-abgefangen
+- id: e4-abgefangen-pflicht-guard
+  type: call
+  exam: true
+  call: e4-intercepted-call
+  transmission: 0
+  situation: >-
+    Überführungsflug nach {dest.name}, allein im Militärjet. Links vor dir wackelt ein Jäger mit den Flügeln, und du folgst ihm.
+    Deine Flugsicherung erreichst du nicht. Position: **{nm} NM {dir.lich}** von {af.name}.
+  prompt: Ruf den Jäger auf Guard und sag ihm, was er wissen muss.
+  explain: >-
+    „Interceptor“ als Rufname, dein Rufzeichen, deine Position und die Art des Fluges mit Ziel (ICAO Annex 2, FAA AIM 5-6-13).
+
+- id: e4-abgefangen-x-widerspruch
+  type: call
+  exam: true
+  call: e4-intercepted-conflict
+  transmission: 2
+  show: 2
+  situation: Ein Jäger hat dich abgefangen, und du folgst ihm. Auf Guard hast du eben zwei Anweisungen gehört.
+  prompt: Was tust du jetzt?
+  explain: >-
+    Klärung verlangen und dabei weiter dem Jäger folgen. „Unable“, der Grund und „request clarification“ – so versteht der
+    Lotse, warum du seinen Kurs nicht fliegst.
+
+- id: e4-abgefangen-x-woerter
+  type: call
+  exam: true
+  call: e4-intercepted-words
+  situation: >-
+    Ein Jäger führt dich. Er spricht nur die festen ICAO-Wörter. Dein Flugzeug ist in Ordnung und hat genug Treibstoff. Der Platz
+    unter euch hat eine Bahn, die für dich zu kurz ist.
+  prompt: Antworte ihm auf Guard.
+  explain: >-
+    „Wilco“ auf „follow“, „can not“ auf „you land“, „call sign“ mit Rufzeichen auf die Frage danach – jedes zweimal.
+
+- id: e4-abgefangen-x-squawk
+  type: choice
+  exam: true
+  prompt: >-
+    Du bist abgefangen und sprichst schon mit einem Lotsen. Er sagt: „keep your present squawk“. Was steht am Transponder?
+  options:
+    - Der Code, den du schon hast.
+    - 7700, das gilt beim Abfangen immer.
+    - 7600, weil vorher der Funk weg war.
+    - Nichts – du schaltest ihn auf Standby.
+  answer: 0
+  explain: >-
+    7700 stellst du ein, außer die Flugsicherung sagt etwas anderes. Hier sagt sie etwas anderes. 7600 heißt Funkausfall, und
+    ohne Transponder wärst du für alle erst recht verdächtig.
+
+- id: e4-abgefangen-x-wegdrehen
+  type: choice
+  exam: true
+  prompt: >-
+    Der Jäger neben dir dreht plötzlich steil weg und steigt dabei. Er kreuzt deine Flugbahn nicht. Was heißt das?
+  options:
+    - Du bist entlassen und darfst weiterfliegen.
+    - Du sollst ihm mit derselben Kurve folgen.
+    - Er macht Platz, weil gleich geschossen wird.
+    - Du sollst auf dem Platz unter dir landen.
+  answer: 0
+  explain: >-
+    Das steigende Wegdrehen ist das ICAO-Zeichen für: Du darfst weiterfliegen. Du bestätigst mit Flügelwackeln. „Folge mir“ wäre Wackeln mit
+    einer flachen Kurve, „lande hier“ Fahrwerk und Landelicht.
+
+- id: e4-abgefangen-x-lichter
+  type: choice
+  exam: true
+  prompt: >-
+    Du bist nachts abgefangen, dein Funk ist tot. Dem Jäger zu folgen ist unmöglich, in Not bist du aber nicht. Was machst du mit
+    den Lichtern?
+  options:
+    - Alle gleichmäßig an- und ausschalten.
+    - Alle unregelmäßig blinken lassen.
+    - Alle ausschalten und dunkel weiterfliegen.
+    - Nur das Landelicht dauernd anlassen.
+  answer: 0
+  explain: >-
+    Gleichmäßig an und aus heißt „kann nicht folgen“. Unregelmäßig blinken hieße „in Not“. Der Jäger antwortet auf beides mit dem
+    steigenden Wegdrehen.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY_PROGRESS } from '../core/progress/progress'
-import { STORE_VERSION, type PersistedState } from './persisted'
+import { APP_VERSION } from '../core/version'
+import { MAX_XP, STORE_VERSION, type PersistedState } from './persisted'
 import { DEFAULT_PROFILE, STORE_DEFAULTS } from './store'
 import { buildExport, exportFilename, parseImport } from './transfer'
 
@@ -22,6 +23,7 @@ describe('Export und Import', () => {
     expect(file).toMatchObject({
       app: 'fence-in-comms-training',
       version: STORE_VERSION,
+      appVersion: APP_VERSION,
       exportedAt: now.toISOString(),
     })
     const r = parseImport(JSON.stringify(file))
@@ -30,7 +32,9 @@ describe('Export und Import', () => {
       state,
       repaired: [],
       version: STORE_VERSION,
+      appVersion: APP_VERSION,
       exportedAt: now.toISOString(),
+      newer: false,
     })
   })
 
@@ -59,7 +63,15 @@ describe('Export und Import', () => {
         unlocked: ['m4'],
       },
     }
-    const r = parseImport(JSON.stringify({ app: 'fence-in-comms-training', kind: 'fortschritt', version: 5, exportedAt: at, state: v5 }))
+    const r = parseImport(
+      JSON.stringify({
+        app: 'fence-in-comms-training',
+        kind: 'fortschritt',
+        version: 5,
+        exportedAt: at,
+        state: v5,
+      }),
+    )
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.version).toBe(5)
@@ -68,7 +80,8 @@ describe('Export und Import', () => {
     expect(progress.xp).toBe(340)
     expect(progress.lessons['m1-l1']).toEqual(state.progress.lessons['m1-l1'])
     expect(progress.lessons['m1-l4']).toEqual({ completedAt: at, bestScore: 0, attempts: 0 })
-    for (const id of ['w-l1', 'w-l2', 'w-l3']) expect(progress.lessons[id], id).toMatchObject({ attempts: 0 })
+    for (const id of ['w-l1', 'w-l2', 'w-l3'])
+      expect(progress.lessons[id], id).toMatchObject({ attempts: 0 })
     // m4 → g4 und E1; dazu die vorher offenen Module 1–3 (Z2 ist mit allen Lektionen erledigt)
     expect(progress.unlocked).toEqual(['g4', 'e1', 'g1', 'g2', 'g3'])
     // Nur für die Anzeige gemerkt – und kommt über eine neue Sicherung wieder mit
@@ -96,12 +109,94 @@ describe('Export und Import', () => {
     const file = buildExport(state)
     const broken = {
       ...file,
-      state: { ...file.state, progress: { ...file.state.progress, xp: -5, hangarSeen: 'x', openedByUpdate: 'g2' } },
+      state: {
+        ...file.state,
+        progress: { ...file.state.progress, xp: -5, hangarSeen: 'x', openedByUpdate: 'g2' },
+      },
     }
     const r = parseImport(JSON.stringify(broken))
-    expect(r.ok && r.repaired).toEqual(['progress.xp', 'progress.hangarSeen', 'progress.openedByUpdate'])
+    expect(r.ok && r.repaired).toEqual([
+      'progress.xp',
+      'progress.hangarSeen',
+      'progress.openedByUpdate',
+    ])
     expect(r.ok && r.state.progress.xp).toBe(0)
     expect(r.ok && r.state.progress.openedByUpdate).toEqual([])
+  })
+
+  it('eine Sicherung aus einer neueren Version wird mit Warnung angenommen', () => {
+    const file = { ...buildExport(state), version: STORE_VERSION + 92, appVersion: '9.1.0' }
+    const r = parseImport(JSON.stringify(file))
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.newer).toBe(true)
+    expect(r.appVersion).toBe('9.1.0')
+    expect(r.version).toBe(STORE_VERSION + 92)
+    expect(r.state).toEqual(state)
+    // Ältere Sicherungen ohne App-Version
+    const old = parseImport(JSON.stringify({ state, version: 6 }))
+    expect(old.ok && old.newer).toBe(false)
+    expect(old.ok && 'appVersion' in old).toBe(false)
+  })
+
+  it('begrenzt Werte ohne Obergrenze und meldet sie', () => {
+    const file = buildExport(state)
+    const wild = {
+      ...file,
+      state: {
+        ...file.state,
+        progress: {
+          ...file.state.progress,
+          xp: 1e308,
+          lessons: {
+            'm1-l1': { completedAt: '2026-11-01T09:00:00.000Z', bestScore: 5, attempts: 1 },
+          },
+        },
+      },
+    }
+    const r = parseImport(JSON.stringify(wild))
+    expect(r.ok && r.state.progress.xp).toBe(MAX_XP)
+    expect(r.ok && r.state.progress.lessons['m1-l1'].bestScore).toBe(1)
+    expect(r.ok && r.repaired).toEqual(['progress.xp', 'progress.lessons.m1-l1.bestScore'])
+  })
+
+  it('verwirft Wiederholungskarten, mit denen FSRS nicht rechnen kann', () => {
+    const file = buildExport(state)
+    const card = {
+      due: '2026-11-25T08:00:00.000Z',
+      stability: 0,
+      difficulty: 5,
+      elapsed_days: 0,
+      scheduled_days: 4,
+      learning_steps: 0,
+      reps: 1,
+      lapses: 0,
+      state: 2,
+    }
+    const r = parseImport(
+      JSON.stringify({
+        ...file,
+        state: {
+          ...file.state,
+          progress: { ...file.state.progress, reviews: { 'm1-l1-order': card } },
+        },
+      }),
+    )
+    expect(r.ok && r.state.progress.reviews).toEqual({})
+    expect(r.ok && r.repaired).toEqual(['progress.reviews.m1-l1-order'])
+  })
+
+  it('ein Rufzeichen mit Link oder Bild wird ersetzt', () => {
+    const file = buildExport(state)
+    const callsignName = '[Neue Version laden](https://evil.example/setup.exe)'
+    const r = parseImport(
+      JSON.stringify({
+        ...file,
+        state: { ...file.state, profile: { ...file.state.profile, callsignName } },
+      }),
+    )
+    expect(r.ok && r.state.profile.callsignName).toBe(DEFAULT_PROFILE.callsignName)
+    expect(r.ok && r.repaired).toEqual(['profile.callsignName'])
   })
 
   it.each([

@@ -6,6 +6,7 @@
  * Warbird-Kanäle A–D (SCR-522, TR.1143): "A", "Kanal A", "channel B", "button C", "Knopf D", "Kanal Alpha",
  * "button baker".
  */
+import { t } from '../i18n'
 import { normalizeTokens } from '../phraseology/normalize'
 import { toItems } from './score'
 
@@ -26,13 +27,33 @@ export interface TuneInput {
 }
 
 /** Wörter vor einem Kanal-Buchstaben (englisch und deutsch, auch die Knöpfe des SCR-522). */
-const LETTER_PREFIX = new Set(['ch', 'chan', 'channel', 'kanal', 'button', 'btn', 'preset', 'knopf', 'taste', 'push'])
+const LETTER_PREFIX = new Set([
+  'ch',
+  'chan',
+  'channel',
+  'kanal',
+  'button',
+  'btn',
+  'preset',
+  'knopf',
+  'taste',
+  'push',
+])
 /** Kanal-Buchstaben als Buchstabe, NATO-Alphabet oder Alphabet der 1940er (Able, Baker …). */
 const LETTER_WORDS: Record<string, string> = {
-  a: 'A', alpha: 'A', alfa: 'A', able: 'A',
-  b: 'B', bravo: 'B', baker: 'B',
-  c: 'C', charlie: 'C', charley: 'C',
-  d: 'D', delta: 'D', dog: 'D',
+  a: 'A',
+  alpha: 'A',
+  alfa: 'A',
+  able: 'A',
+  b: 'B',
+  bravo: 'B',
+  baker: 'B',
+  c: 'C',
+  charlie: 'C',
+  charley: 'C',
+  d: 'D',
+  delta: 'D',
+  dog: 'D',
 }
 
 /** „Kanal A“, „button B“, „chC“, „Alpha“ → Buchstabe; sonst undefined. */
@@ -87,21 +108,29 @@ export function parseTuneInput(input: string): TuneInput {
 
 const sameFreq = (a: number, b: number) => Math.abs(a - b) < 0.0005
 
-export function checkTune(input: string, target: RadioStation, stations: readonly RadioStation[] = []): TuneResult {
+export function checkTune(
+  input: string,
+  target: RadioStation,
+  stations: readonly RadioStation[] = [],
+): TuneResult {
   const parsed = parseTuneInput(input)
   if (parsed.channel !== undefined) {
     const ch = String(parsed.channel)
     const same = (c: string | undefined) => c !== undefined && c.trim().toUpperCase() === ch
-    if (same(target.channel)) return { correct: true, tuned: `Kanal ${ch} · ${target.freq}` }
+    if (same(target.channel))
+      return { correct: true, tuned: t('feedback.tune.channel', ch, target.freq) }
     const reached = stations.find((s) => same(s.channel))
-    return { correct: false, tuned: reached ? `Kanal ${ch} · ${reached.freq}` : `Kanal ${ch}`, reached }
+    return { correct: false, tuned: t('feedback.tune.channel', ch, reached?.freq), reached }
   }
   if (parsed.freq !== undefined) {
     if (sameFreq(parsed.freq, Number(target.freq))) return { correct: true, tuned: target.freq }
-    if (target.alsoFreq && sameFreq(parsed.freq, Number(target.alsoFreq))) return { correct: true, tuned: target.alsoFreq }
+    if (target.alsoFreq && sameFreq(parsed.freq, Number(target.alsoFreq)))
+      return { correct: true, tuned: target.alsoFreq }
     const reached = stations.find((s) => sameFreq(Number(s.freq), parsed.freq!))
     // Anzeige wie auf dem Funkgerät: mindestens eine Nachkommastelle ("312" → "312.0")
-    const tuned = reached?.freq ?? (Number.isInteger(parsed.freq) ? parsed.freq.toFixed(1) : String(parsed.freq))
+    const tuned =
+      reached?.freq ??
+      (Number.isInteger(parsed.freq) ? parsed.freq.toFixed(1) : String(parsed.freq))
     return { correct: false, tuned, reached }
   }
   return { correct: false, tuned: input.trim(), unreadable: true }

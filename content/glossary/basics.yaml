@@ -341,6 +341,17 @@
 - word: Kneeboard
   meaning: Notizblock am Oberschenkel – in der Sim eine Seite mit Comm Card, Karten und Notizen, die man im Cockpit aufruft.
   see: [Comm Card]
+- word: Flugplatzfenster
+  meaning: >-
+    Das Fenster, das sich in DCS öffnet, wenn du auf der F10-Karte einen Flugplatz anklickst (englisch „Airdrome Data“). Es
+    zeigt Kennung, Platzhöhe, Bahnen, TACAN, ILS und die Frequenzen der Lotsenstelle (ATC).
+  aliases: [Airdrome Data, Airdrome-Data-Fenster]
+  layer: sim
+  note: >-
+    Die vier ATC-Frequenzen darin sind eine einzige Lotsenstelle auf vier Bändern, nicht vier Stellen; russische Muster finden
+    dort auch RSBN und PRMG. Aufbau laut Scripts/UI/F10View/AirdromeDataNew.lua im DCS-Ordner. Mehr in der Lektion „Die Karte
+    in deiner Sim lesen“ (Modul 2).
+  see: [Kneeboard, TACAN, ILS, RSBN]
 - word: Comm Card
   meaning: Karte mit allen Funknetzen der Mission – Stelle, Kanal und Frequenz. Die wichtigste Quelle für Frequenzen.
   see: [Comm Plan, Kneeboard, Kanal, Comm Ladder]
@@ -373,7 +384,7 @@
   aliases: [channel, button]
   see: [Preset, PUSH, Comm Card]
 - word: Guard
-  meaning: Notfrequenz, die viele Funkgeräte immer mithören – 243.0 MHz (UHF) und 121.5 MHz (VHF).
+  meaning: Notfrequenz, die viele Funkgeräte immer mithören – 243,0 MHz (UHF) und 121,5 MHz (VHF).
   see: [mayday, pan pan]
 - word: minimum fuel
   meaning: >-
@@ -395,7 +406,7 @@
   topic: guard-und-notfunk
   see: [minimum fuel, mayday]
 - word: GRCV
-  meaning: Guard Receiver – Taste am UFC der F/A-18C, die den Guard-Empfänger zuschaltet. Das Funkgerät hört dann neben deinem Kanal auch Guard (243.0 bzw. 121.5 MHz) mit.
+  meaning: Guard Receiver – Taste am UFC der F/A-18C, die den Guard-Empfänger zuschaltet. Das Funkgerät hört dann neben deinem Kanal auch Guard (243,0 bzw. 121,5 MHz) mit.
   layer: sim
   see: [Guard, Preset]
 - word: Squelch
@@ -416,7 +427,7 @@
   layer: sim
   see: [GRCV, SQCH]
 - word: UHF
-  meaning: Ultra High Frequency – das militärische Hauptband des Flugfunks, rund 225 bis 400 MHz, Modulation AM. Dort liegen u. a. die Militärflugplätze und die Notfrequenz Guard (243.0).
+  meaning: Ultra High Frequency – das militärische Hauptband des Flugfunks, rund 225 bis 400 MHz, Modulation AM. Dort liegen u. a. die Militärflugplätze und die Notfrequenz Guard (243,0).
   see: [VHF, AM, UNIFORM, Guard]
 - word: VHF
   meaning: Very High Frequency – das Band der zivilen Luftfahrt (zivile Flugplätze und Lotsen), Modulation AM. Dazu kommt VHF-FM für den Heeresfunk, also Bodentruppen und JTAC.
@@ -487,8 +498,8 @@
   see: [SRS, Advisory, Comm Ladder]
 - word: Advisory
   meaning: >-
-    In Falcon BMS das gemeinsame UHF-Preset 14 („UHF Common“, immer 339.75), auf dem alle Spieler erreichbar sind. Das
-    VHF-Gegenstück ist VHF-Preset 14 („Common“, immer 123.5).
+    In Falcon BMS das gemeinsame UHF-Preset 14 („UHF Common“, immer 339,75), auf dem alle Spieler erreichbar sind. Das
+    VHF-Gegenstück ist VHF-Preset 14 („Common“, immer 123,5).
   aliases: [UHF Common, VHF Common]
   layer: sim
   note: Falcon BMS 4.38 Comms & Nav Book, S. 31 (VHF) und S. 45 (UHF). In der Oberfläche vor dem Flug funkt die IVC-Taste F1 auf Advisory.
@@ -503,6 +514,23 @@
   meaning: Militärische Funknavigation – zeigt Richtung und Entfernung zu einer Station, z. B. „TACAN 67X“.
 - word: ILS
   meaning: Instrumentenlandesystem – führt seitlich und in der Höhe auf die Landebahn, auch ohne Sicht.
+- word: RSBN
+  meaning: >-
+    Sowjetisches Kurzstrecken-Navigationssystem – das Gegenstück zum TACAN: Richtung und Entfernung zu einer Bodenstation,
+    eingestellt über eine Kanalnummer. Nur russische Muster wie MiG-29 und Su-27 können es nutzen.
+  note: >-
+    DCS MiG-29 Flight Manual, S. 18 (Kurzstrecken-Funknavigation RSBN). Im Flugplatzfenster der DCS-Karte steht RSBN als
+    eigene Zeile neben PRMG (Scripts/UI/F10View/AirdromeDataNew.lua). Mehr in der Lektion „Die Karte in deiner Sim lesen“
+    (Modul 2).
+  see: [PRMG, TACAN, Flugplatzfenster]
+- word: PRMG
+  meaning: >-
+    Sowjetisches Landesystem – das Gegenstück zum ILS, aber nicht mit ihm verträglich. Ein Flugzeug mit westlichem ILS-Empfänger
+    kann es nicht nutzen und umgekehrt.
+  note: >-
+    DCS Su-25T Flight Manual, S. 23. Im Flugplatzfenster der DCS-Karte steht PRMG mit Kanalnummer neben RSBN
+    (Scripts/UI/F10View/AirdromeDataNew.lua).
+  see: [RSBN, ILS, Flugplatzfenster]
 - word: Missweisung
   meaning: >-
     Winkel zwischen geografisch Nord (danach sind Karten ausgerichtet) und magnetisch Nord (dahin zeigt der Kompass).
@@ -522,20 +550,21 @@
   see: [IFR, ATC]
 - word: QNH
   meaning: Auf Meereshöhe umgerechneter Luftdruck in Hektopascal (hPa), z. B. 1013. Stellst du ihn am Höhenmesser ein, zeigt der die Höhe über dem Meer – am Boden also die Höhe des Platzes.
-  note: Das US-Gegenstück ist das „altimeter“ in inHg (z. B. 29.92). Daneben gibt es QFE, den Druck am Platz selbst; der Höhenmesser zeigt dann am Boden 0.
+  note: Das US-Gegenstück ist das „altimeter“ in inHg (z. B. 29,92). Daneben gibt es QFE, den Druck am Platz selbst; der Höhenmesser zeigt dann am Boden 0.
   see: [Übergangshöhe, Flight Level]
 - word: Übergangshöhe
-  meaning: Höhe, ab der du den Höhenmesser nicht mehr auf den Luftdruck des Platzes (QNH) stellst, sondern auf den Standarddruck 1013 hPa. Darüber fliegst du Flight Levels, darunter Höhen in Fuß.
+  meaning: Höhe, ab der du den Höhenmesser nicht mehr auf den QNH (Luftdruck auf Meereshöhe umgerechnet) stellst, sondern auf den Standarddruck 1013 hPa. Darüber fliegst du Flight Levels, darunter Höhen in Fuß.
   aliases: [Transition Altitude, Transition Level]
   note: >-
-    In den USA liegt sie einheitlich bei 18.000 ft MSL (14 CFR 91.121), in Europa ist sie je Platz fest und in den Karten
-    veröffentlicht. Genau genommen sind es zwei Werte – die Transition Altitude (unten, in Fuß) und der Transition Level,
+    In den USA liegt sie einheitlich bei 18.000 ft MSL (14 CFR 91.121), in Korea (Falcon BMS) bei 14.000 ft, darüber ab
+    Flight Level 140 (BMS Comms & Nav Book 4.38.2, S. 80; BMS KTO AIP, ENR 2.1), in Europa ist sie je Platz fest und in
+    den Karten veröffentlicht. Genau genommen sind es zwei Werte – die Transition Altitude (unten, in Fuß) und der Transition Level,
     das niedrigste Flight Level darüber. Er schwankt mit dem QNH: Je niedriger der Druck, desto höher liegt er. In Europa
     richtet sich die Einstellung meist nach der Freigabe – auf ein Flight Level gestiegen heißt Standarddruck, auf eine
     Höhe gesunken heißt QNH.
   see: [QNH, Flight Level]
 - word: Flight Level
-  meaning: Höhe in Hundertern Fuß, bezogen auf den Standarddruck 1013 hPa (29.92 inHg), z. B. Flight Level 250 für rund 25.000 ft. Gilt oberhalb der Übergangshöhe, damit alle Flugzeuge denselben Bezug haben.
+  meaning: Höhe in Hundertern Fuß, bezogen auf den Standarddruck 1013 hPa (29,92 inHg), z. B. Flight Level 250 für rund 25.000 ft. Gilt oberhalb der Übergangshöhe, damit alle Flugzeuge denselben Bezug haben.
   aliases: [FL, Flugfläche]
   see: [QNH, Übergangshöhe]
 - word: ATO
@@ -592,7 +621,35 @@
 - word: Crew Chief
   meaning: Techniker, der für dein Flugzeug am Boden verantwortlich ist. Er hat es vorbereitet, schickt es los und sieht beim Anlassen und bei den Funktionschecks von außen zu – oft per Kabel-Intercom mit dir verbunden.
   note: Bei der US Navy heißt dieselbe Rolle Plane Captain.
-  see: [Intercom, LAST CHANCE]
+  see: [Intercom, LAST CHANCE, Brandwache, Chocks]
+- word: Brandwache
+  meaning: >-
+    Jemand vom Bodenpersonal, der beim Anlassen mit einem Feuerlöscher neben dem Flugzeug steht. Der Crew Chief meldet
+    dir, dass sie bereitsteht, bevor das Triebwerk läuft.
+  aliases: [Fire Guard, fire guard posted]
+  note: >-
+    In der Checkliste der F-4E (Heatblur F-4E Manual, S. 812–817) ist „Fire Guard – posted“ ein eigener Punkt vor dem
+    Anlassen. Mehr in der Lektion „Kaltstart mit dem Crew Chief“ (Modul 2).
+  see: [Crew Chief, Chocks]
+- word: Chocks
+  meaning: >-
+    Bremsklötze vor und hinter den Rädern, damit das Flugzeug am Boden nicht wegrollt. Vor dem Rollen lässt du sie vom Crew
+    Chief entfernen („pull chocks“), zusätzlich per Handzeichen.
+  aliases: [Bremsklötze, Radkeile, pull chocks, chocks removed]
+  note: >-
+    Falcon BMS F-16-Checkliste (Before Taxi: Chocks – Remove) und Training Manual 4.38, S. 28–29 und 47 (Ground-Menü).
+    Mehr in der Lektion „Kaltstart mit dem Crew Chief“ (Modul 2).
+  see: [Crew Chief, Brandwache]
+- word: EPU
+  meaning: >-
+    Emergency Power Unit – das Notstromaggregat der F-16. Fällt das Triebwerk aus, liefert es Strom und Hydraulikdruck,
+    damit sich das Flugzeug weiter steuern lässt.
+  aliases: [Emergency Power Unit, EPU-Check, Notstromaggregat]
+  note: >-
+    Es läuft mit Hydrazin, das nach einem Triebwerksausfall für etwa 10 Minuten reicht (BMS Training Manual 4.38, S. 59).
+    Am Boden prüfst du es mit dem Crew Chief; Wartungspersonal kommt erst nach dem EPU-Check ans Flugzeug (AFMAN 11-2F-16 V3,
+    Abs. 3.2.1 und 3.3.4). Mehr in den Lektionen „Kaltstart mit dem Crew Chief“ (Modul 2) und „Notlandung“ (Modul 3).
+  see: [Crew Chief]
 - word: Overhead
   meaning: Militärisches Einflugverfahren in die Platzrunde. Du fliegst zuerst eine gerade Strecke auf die Bahn zu (Initial), beginnst am festgelegten Break-Punkt eine erste Kurve von etwa 180 Grad zum Gegenanflug (Break) und landest nach einer zweiten 180-Grad-Kurve.
   aliases: [Overhead Break, Overhead Maneuver, Initial]
@@ -612,6 +669,17 @@
     legt die Vorschrift nicht wörtlich fest. Wer in taktischer Formation (mit größerem Abstand) die Sicht verliert, meldet
     dagegen BLIND. AFMAN 11-2F-16 V3, Abs. 7.9 und 3.12.2; Korea-BEM (2005).
   see: [BLIND, PADLOCKED, NORDO]
+- word: Korea-BEM
+  meaning: >-
+    Basic Employment Manual der koreanischen Luftwaffe für die F-16C (Korean Air Force TTP 3-3, Band 5, Stand 1. Oktober
+    2005) – eine Sonderausgabe der US-Einsatzvorschrift AFTTP 3-3. Es beschreibt Verbandsflug, Luftkampf, Angriff und die
+    Funksprüche dazu.
+  aliases: [BEM, Basic Employment Manual, TTP 3-3]
+  note: >-
+    Liegt Falcon BMS bei (Docs/04 Other Documentation/Real Manuals/Korea_BEM_Vol5.pdf). Als „Korea-BEM (2005)“ steht es
+    dort als Quelle, wo es zeigt, wie ein Funkspruch im Verband klingt; die Brevity-Wörter selbst folgen der jüngeren
+    ATP 1-02.1.
+  see: [LOST WINGMAN, LAST CHANCE]
 - word: NORDO
   meaning: No Radio – Funkausfall. Der Verband verständigt sich dann über Sicht- und Lichtzeichen.
   layer: core
@@ -671,7 +739,7 @@
   aliases: [progressive taxi instructions]
   note: >-
     FAA Pilot/Controller Glossary (PROGRESSIVE TAXI) und AIM 4-3-18. ATC bietet sie auch von sich aus an, etwa bei
-    Baustellen oder schlechter Sicht (JO 7110.65, 3-7-2). Mehr in Modul 2, Lektion 9.
+    Baustellen oder schlechter Sicht (JO 7110.65, 3-7-2). Mehr in Modul 2, Lektion 10.
   see: [Ground]
 - word: Platzrunde
   meaning: >-
@@ -724,7 +792,7 @@
   topic: comm-plan-und-missionsunterlagen
   see: [Comm Plan, Comm Card]
 - word: ELT
-  meaning: Emergency Locator Transmitter – Notsender, der nach einem Absturz ein Signal funkt, auf 121.5, 243.0 oder 406 MHz. Das Satellitensystem wertet seit 2009 nur noch 406 MHz aus.
+  meaning: Emergency Locator Transmitter – Notsender, der nach einem Absturz ein Signal funkt, auf 121,5, 243,0 oder 406 MHz. Das Satellitensystem wertet seit 2009 nur noch 406 MHz aus.
   topic: guard-und-notfunk
   see: [SAR, Guard]
 - word: FAA
@@ -860,6 +928,73 @@
   aliases: [Force Packages]
   note: Nicht zu verwechseln mit dem Brevity-Wort PACKAGE, einer räumlich abgesetzten Ansammlung von Gruppen im Lagebild. ATP 3-52.4 (2021), S. 15 („Force Package Accountability and Roll Call“).
   see: [PACKAGE, Comm Plan, SPINS]
+# ------------------------------------------------------------------ Luftpolizei (Modul E4)
+- word: QRA
+  meaning: >-
+    Quick Reaction Alert – die Alarmrotte: zwei Jäger, die Tag und Nacht startbereit stehen, um unbekannte Flugzeuge zu
+    identifizieren.
+  aliases: [Alarmrotte, Quick Reaction Alert]
+  note: Alpha Scramble ist der Ernstfall, Tango Scramble die Übung mit demselben Ablauf.
+  see: [SCRAMBLE, CAOC, CRC]
+- word: CAOC
+  meaning: >-
+    Combined Air Operations Centre – die Stelle der NATO, die den Alarmstart befiehlt. Mit dem Piloten spricht sie nicht
+    selbst, das übernimmt die Leitstelle.
+  see: [CRC, QRA]
+- word: CRC
+  meaning: >-
+    Control and Reporting Centre – die Radarleitstelle am Boden, die die Jäger per Funk zum Ziel führt. Im Funk spricht
+    sie wie jede GCI-Stelle.
+  see: [GCI, CAOC]
+- word: COMLOSS
+  meaning: >-
+    Communication loss – ein Flugzeug antwortet nicht mehr auf Funk. Der häufigste Grund für einen Alarmstart; oft ist nur
+    die falsche Frequenz eingestellt.
+  aliases: [communication loss]
+  topic: guard-und-notfunk
+  see: [Guard, QRA]
+- word: ADIZ
+  meaning: >-
+    Air Defense Identification Zone – ein Gebiet vor der Grenze, in dem sich Flugzeuge zu erkennen geben sollen. Es ist
+    kein Hoheitsgebiet: Wer hineinfliegt, hat noch keinen Luftraum verletzt.
+  aliases: [Identifizierungszone, Air Defense Identification Zone]
+  see: [QRA, Due Regard]
+- word: Due Regard
+  meaning: >-
+    „Gebührende Rücksicht“ – die Regel für Militärflugzeuge im internationalen Luftraum: Sie dürfen dort frei fliegen,
+    müssen aber selbst Abstand zum zivilen Verkehr halten.
+  see: [ADIZ]
+- word: VID
+  meaning: >-
+    Visual identification – ein Flugzeug auf Sicht identifizieren: nah genug heranfliegen, um Typ, Kennzeichen und
+    Bewaffnung zu erkennen.
+  aliases: [visual identification, Sichtidentifizierung]
+  note: Als Brevity-Wort steht VID nicht im Katalog, gemeldet wird mit ID.
+  see: [ID, EYEBALL, TALLY]
+- word: ROE
+  meaning: >-
+    Rules of engagement – die Einsatzregeln: wann du Waffen einsetzen darfst und wer es freigibt. Sie stehen im
+    Missionsbriefing.
+  aliases: [rules of engagement, Einsatzregeln]
+  see: [HOSTILE, WEAPONS HOLD, WEAPONS TIGHT]
+- word: Red Crown
+  meaning: >-
+    Luftverteidigungsstelle einer Trägergruppe, meist auf einem Kreuzer oder Zerstörer. Sie schützt den Luftraum um das
+    Schiff und prüft das IFF der Rückkehrer.
+  see: [SWEET, IFF, Marshal]
+- word: Strike
+  meaning: >-
+    Leitstelle der Trägergruppe, bei der du dich nach Red Crown meldest. Sie nimmt Position und Treibstoff entgegen und
+    schickt dich weiter zu Marshal.
+  note: >-
+    Nicht verwechseln mit einem Strike als Auftrag, also einem Angriff auf Bodenziele.
+  see: [Red Crown, Marshal]
+- word: AIC
+  meaning: >-
+    Air Intercept Controller – der Jägerleiter einer Trägergruppe. Er sitzt auf einem Schiff oder in der E-2 und führt die
+    Jäger zum Ziel.
+  see: [GCI, AWACS, Red Crown]
+
 # ------------------------------------------------------------------ CAS (Modul E3)
 - word: 9-Line
   meaning: >-

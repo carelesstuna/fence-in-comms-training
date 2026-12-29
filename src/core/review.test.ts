@@ -4,7 +4,13 @@
 import { describe, expect, it } from 'vitest'
 import { Rating } from 'ts-fsrs'
 import { contentResult } from '../content'
-import { applyExamResult, applyPlacementResult, EMPTY_PROGRESS, isModuleDone, type ProgressState } from './progress/progress'
+import {
+  applyExamResult,
+  applyPlacementResult,
+  EMPTY_PROGRESS,
+  isModuleDone,
+  type ProgressState,
+} from './progress/progress'
 import {
   applyExamMistakes,
   applyReviews,
@@ -33,7 +39,12 @@ const at = (days: number) => new Date(t0.getTime() + days * DAY)
 
 const done = (p: ProgressState, ...lessonIds: string[]): ProgressState => ({
   ...p,
-  lessons: { ...p.lessons, ...Object.fromEntries(lessonIds.map((id) => [id, { completedAt: t0.toISOString(), bestScore: 1, attempts: 1 }])) },
+  lessons: {
+    ...p.lessons,
+    ...Object.fromEntries(
+      lessonIds.map((id) => [id, { completedAt: t0.toISOString(), bestScore: 1, attempts: 1 }]),
+    ),
+  },
 })
 const g1 = index.modules.get('g1')!
 
@@ -61,11 +72,15 @@ describe('Wiederholungsplanung (FSRS)', () => {
   })
 
   it('wiederholte Übungen einer Lektion werden zusammengefasst', () => {
-    const p = applyReviews(EMPTY_PROGRESS, [
-      { drillId: 'a', correct: true },
-      { drillId: 'a', correct: false },
-      { drillId: 'b', correct: true },
-    ], t0)
+    const p = applyReviews(
+      EMPTY_PROGRESS,
+      [
+        { drillId: 'a', correct: true },
+        { drillId: 'a', correct: false },
+        { drillId: 'b', correct: true },
+      ],
+      t0,
+    )
     expect(Object.keys(p.reviews).sort()).toEqual(['a', 'b'])
     // a: halb richtig → Hard → früher fällig als b (Good)
     expect(new Date(p.reviews.a.due) < new Date(p.reviews.b.due)).toBe(true)
@@ -89,58 +104,72 @@ describe('Bekannte Übungen und Tagesplan', () => {
     for (const id of g1.placement!.drills) expect(viaPlacement).toContain(id)
   })
 
+  // Der Radaranflug (g5-rapcon-par) ist nur mit Jet Pflicht; Vertiefungen wie der Crew Chief: vertiefung.test.ts
   it('Modul per Einstufung erledigt: Lektionen nur für Jets (requiredFor) zählen ohne Jet erst, wenn sie gespielt sind', () => {
-    const g2 = index.modules.get('g2')!
-    const placed = applyPlacementResult(index, EMPTY_PROGRESS, 'g2', 1).progress
-    const crewChief = index.lessons.get('m3-l2')!.steps.flatMap((s) => (s.kind === 'drill' ? [s.drillId] : []))
-    const onlyInLesson = crewChief.filter((id) => !g2.placement!.drills.includes(id))
+    const g5 = index.modules.get('g5')!
+    const placed = applyPlacementResult(index, EMPTY_PROGRESS, 'g5', 1).progress
+    const rapcon = index.lessons
+      .get('g5-rapcon-par')!
+      .steps.flatMap((s) => (s.kind === 'drill' ? [s.drillId] : []))
+    const onlyInLesson = rapcon.filter((id) => !g5.placement!.drills.includes(id))
     expect(onlyInLesson.length).toBeGreaterThan(0)
     const noJet = learnedDrills(index, placed, { sims: [], aircraft: ['p51'] })
     for (const id of onlyInLesson) expect(noJet).not.toContain(id)
     const jet = learnedDrills(index, placed, { sims: [], aircraft: ['f16'] })
     for (const id of onlyInLesson) expect(jet).toContain(id)
     // Gespielt zählt immer
-    const playedNoJet = learnedDrills(index, done(placed, 'm3-l2'), { sims: [], aircraft: ['p51'] })
+    const playedNoJet = learnedDrills(index, done(placed, 'g5-rapcon-par'), {
+      sims: [],
+      aircraft: ['p51'],
+    })
     for (const id of onlyInLesson) expect(playedNoJet).toContain(id)
   })
 
   it('Einstufungsfragen aus Lektionen nur für Jets kommen ohne Jet nicht in den Drill – wie in der Einstufung selbst', () => {
-    const g2 = index.modules.get('g2')!
-    const fromCrewChief = g2.placement!.drills.filter((id) => drillLessonId(index, id, 'g2') === 'm3-l2')
-    expect(fromCrewChief.length).toBeGreaterThan(0)
-    const placed = applyPlacementResult(index, EMPTY_PROGRESS, 'g2', 1).progress
+    const g5 = index.modules.get('g5')!
+    const fromRapcon = g5.placement!.drills.filter(
+      (id) => drillLessonId(index, id, 'g5') === 'g5-rapcon-par',
+    )
+    expect(fromRapcon.length).toBeGreaterThan(0)
+    const placed = applyPlacementResult(index, EMPTY_PROGRESS, 'g5', 1).progress
     const noJet = learnedDrills(index, placed, { sims: [], aircraft: ['p51'] })
-    for (const id of fromCrewChief) expect(noJet).not.toContain(id)
+    for (const id of fromRapcon) expect(noJet).not.toContain(id)
     for (const aircraft of [['f16'], []]) {
       const learned = learnedDrills(index, placed, { sims: [], aircraft })
-      for (const id of fromCrewChief) expect(learned, aircraft.join() || 'leer').toContain(id)
+      for (const id of fromRapcon) expect(learned, aircraft.join() || 'leer').toContain(id)
     }
   })
 
   it('Modul über Lektionen erledigt: Lektionen nur für Jets zählen auch mit Jet erst, wenn sie gespielt sind oder Einstufung bzw. Prüfung bestanden ist', () => {
-    const g2 = index.modules.get('g2')!
-    const optional = g2.lessons.filter((id) => index.lessons.get(id)!.requiredFor)
-    expect(optional).toEqual(['m3-l2', 'm3-l4'])
-    const required = g2.lessons.filter((id) => !optional.includes(id))
-    const drillsOf = (lid: string) => index.lessons.get(lid)!.steps.flatMap((s) => (s.kind === 'drill' ? [s.drillId] : []))
+    const g5 = index.modules.get('g5')!
+    const optional = g5.lessons.filter((id) => index.lessons.get(id)!.requiredFor)
+    expect(optional).toEqual(['g5-rapcon-par'])
+    const required = g5.lessons.filter((id) => !optional.includes(id))
+    const drillsOf = (lid: string) =>
+      index.lessons.get(lid)!.steps.flatMap((s) => (s.kind === 'drill' ? [s.drillId] : []))
     const elsewhere = new Set(required.flatMap(drillsOf))
     const onlyOptional = optional.flatMap(drillsOf).filter((id) => !elsewhere.has(id))
     expect(onlyOptional.length).toBeGreaterThan(0)
     const jet = { sims: [], aircraft: ['f16'] }
     const p = done(EMPTY_PROGRESS, ...required)
-    expect(isModuleDone(index, g2, p)).toBe(true)
+    expect(isModuleDone(index, g5, p)).toBe(true)
     const learned = learnedDrills(index, p, jet)
     for (const id of onlyOptional) expect(learned).not.toContain(id)
     // … auch nicht, wenn das Modul in modulesDone steht
-    for (const id of onlyOptional) expect(learnedDrills(index, { ...p, modulesDone: ['g2'] }, jet)).not.toContain(id)
+    for (const id of onlyOptional)
+      expect(learnedDrills(index, { ...p, modulesDone: ['g5'] }, jet)).not.toContain(id)
     // Bestandene Prüfung oder Einstufung: ja
-    const examined = learnedDrills(index, applyExamResult(index, p, 'g2', 1).progress, jet)
+    const examined = learnedDrills(index, applyExamResult(index, p, 'g5', 1).progress, jet)
     for (const id of onlyOptional) expect(examined).toContain(id)
-    const placed = learnedDrills(index, applyPlacementResult(index, EMPTY_PROGRESS, 'g2', 1).progress, jet)
+    const placed = learnedDrills(
+      index,
+      applyPlacementResult(index, EMPTY_PROGRESS, 'g5', 1).progress,
+      jet,
+    )
     for (const id of onlyOptional) expect(placed).toContain(id)
     // Gespielt: ja
-    const played = learnedDrills(index, done(p, 'm3-l2'), jet)
-    for (const id of drillsOf('m3-l2')) expect(played).toContain(id)
+    const played = learnedDrills(index, done(p, 'g5-rapcon-par'), jet)
+    for (const id of drillsOf('g5-rapcon-par')) expect(played).toContain(id)
   })
 
   it('Prüfungsfragen: nur die falschen kommen in den Drill, mit ihrer Lektion', () => {
@@ -149,7 +178,14 @@ describe('Bekannte Übungen und Tagesplan', () => {
     const [wrong, right] = exam
     // Ohne Prüfung nichts, richtige Antworten bleiben unsichtbar
     expect(learnedDrills(index, EMPTY_PROGRESS, allProfiles)).not.toContain(wrong.id)
-    const p = applyExamMistakes(EMPTY_PROGRESS, [{ drillId: wrong.id, correct: false }, { drillId: right.id, correct: true }], t0)
+    const p = applyExamMistakes(
+      EMPTY_PROGRESS,
+      [
+        { drillId: wrong.id, correct: false },
+        { drillId: right.id, correct: true },
+      ],
+      t0,
+    )
     expect(Object.keys(p.reviews)).toEqual([wrong.id])
     // Falsch beantwortet: auch ohne erledigte Lektion im Drill, bald fällig
     expect(learnedDrills(index, p, allProfiles)).toEqual([wrong.id])
@@ -159,18 +195,30 @@ describe('Bekannte Übungen und Tagesplan', () => {
     // Der Drill nennt die Lektion, obwohl die Frage in keiner Lektion steht
     expect(lessonOfDrill(index, wrong.id)).toBe(index.lessons.get('m1-l1')!.title)
     // Richtig beantwortet: keine Karte, die Frage bleibt dem Drill fern
-    expect(learnedDrills(index, applyExamMistakes(EMPTY_PROGRESS, [{ drillId: right.id, correct: true }], t0), allProfiles)).toEqual([])
+    expect(
+      learnedDrills(
+        index,
+        applyExamMistakes(EMPTY_PROGRESS, [{ drillId: right.id, correct: true }], t0),
+        allProfiles,
+      ),
+    ).toEqual([])
     // Übungen aus Lektionen bleiben bei der alten Zuordnung
     const lessonDrill = index.lessons.get('m1-l1')!.steps.find((s) => s.kind === 'drill')!
-    expect(lessonOfDrill(index, (lessonDrill as { drillId: string }).drillId)).toBe(index.lessons.get('m1-l1')!.title)
+    expect(lessonOfDrill(index, (lessonDrill as { drillId: string }).drillId)).toBe(
+      index.lessons.get('m1-l1')!.title,
+    )
     // Unbekannte Übungen bekommen keine Lektion
     expect(lessonOfDrill(index, 'gibt-es-nicht')).toBeUndefined()
   })
 
   it('Profilfilter: Sim-spezifische Übungen nur für passende Profile', () => {
-    const special = [...index.drills.values()].find((d) => d.sims?.length && !d.sims.includes('dcs'))
+    const special = [...index.drills.values()].find(
+      (d) => d.sims?.length && !d.sims.includes('dcs'),
+    )
     if (!special) return
-    const lesson = [...index.lessons.values()].find((l) => l.steps.some((s) => s.kind === 'drill' && s.drillId === special.id))
+    const lesson = [...index.lessons.values()].find((l) =>
+      l.steps.some((s) => s.kind === 'drill' && s.drillId === special.id),
+    )
     if (!lesson) return
     const p = done(EMPTY_PROGRESS, lesson.id)
     expect(learnedDrills(index, p, { sims: ['dcs'], aircraft: [] })).not.toContain(special.id)
@@ -208,50 +256,69 @@ describe('Bekannte Übungen und Tagesplan', () => {
   })
 })
 
-describe('Neue Karten: gemischt über Module, gespielte Lektionen zuerst (P1-09, U2-07)', () => {
+describe('Neue Karten: gemischt über Module, nur aus gespielten Lektionen', () => {
   const moduleOf = (id: string) => index.lessons.get(drillLessonId(index, id) ?? '')?.module
   // Module der Grundausbildung mit Einstufung (Modul 3 hat vorerst keine)
-  const core = index.curriculum.modules.filter((m) => m.group === 'core' && m.status === 'available' && m.placement).map((m) => m.id)
-  const placeAll = () => core.reduce((p, id) => applyPlacementResult(index, p, id, 1).progress, EMPTY_PROGRESS)
+  const core = index.curriculum.modules
+    .filter((m) => m.group === 'core' && m.status === 'available' && m.placement)
+    .map((m) => m.id)
+  const placeAll = () =>
+    core.reduce((p, id) => applyPlacementResult(index, p, id, 1).progress, EMPTY_PROGRESS)
 
-  it('nach der Einstufung in alle Kernmodule: reihum aus allen Modulen, das letzte zuerst', () => {
+  it('nach der Einstufung in alle Kernmodule, ohne gespielte Lektion: keine neuen Karten', () => {
     const p = placeAll()
+    // Bekannt sind die Übungen (Modul erledigt) – abgerufen wird aber nur, was gelehrt wurde
+    expect(learnedDrills(index, p, allProfiles).length).toBeGreaterThan(NEW_PER_DAY)
+    const plan = dailyPlan(index, p, allProfiles, t0)
+    expect(plan.queue).toEqual([])
+    expect(plan.learned).toEqual([])
+    // Die Antworten der Einstufung sind Karten: Sie kommen wieder, sobald sie fällig sind
+    const answered = core
+      .flatMap((id) => index.modules.get(id)!.placement!.drills)
+      .map((drillId) => ({ drillId, correct: true }))
+    const reviewed = applyReviews(p, answered, t0)
+    const later = dailyPlan(index, reviewed, allProfiles, at(400))
+    expect(later.fresh).toBe(0)
+    expect(later.due).toBeGreaterThan(0)
+    for (const id of later.queue) expect(Object.hasOwn(reviewed.reviews, id), id).toBe(true)
+  })
+
+  it('je eine Lektion pro Kernmodul gespielt: reihum aus allen Modulen, das letzte zuerst', () => {
+    const p = done(placeAll(), ...core.map((id) => index.modules.get(id)!.lessons[0]))
     const plan = dailyPlan(index, p, allProfiles, t0)
     expect(plan.due).toBe(0)
     expect(plan.queue.length).toBe(NEW_PER_DAY)
     const modules = plan.queue.map(moduleOf)
     // Die ersten Karten kommen aus verschiedenen Modulen, angefangen beim zuletzt erreichten
-    const withCards = core.filter((m) => plan.learned.some((id) => !p.reviews[id] && moduleOf(id) === m))
+    const withCards = core.filter((m) =>
+      plan.learned.some((id) => !p.reviews[id] && moduleOf(id) === m),
+    )
     expect(withCards.length).toBeGreaterThanOrEqual(Math.min(4, core.length))
     const n = Math.min(withCards.length, NEW_PER_DAY)
     expect(modules[0]).toBe(withCards[withCards.length - 1])
     expect(new Set(modules.slice(0, n)).size).toBe(n)
-    // Keine Lektion gespielt: alle neuen Karten sind als „noch nicht gespielt“ erkennbar
-    for (const id of plan.queue) expect(fromUnplayedLesson(index, p, id), id).toBe(true)
-    // In einem Modul reihum über die Lektionen: zwei Karten aus Modul 1 stammen aus verschiedenen Lektionen
-    const g1Cards = plan.queue.filter((id) => moduleOf(id) === 'g1')
-    if (g1Cards.length > 1) expect(new Set(g1Cards.map((id) => drillLessonId(index, id))).size).toBe(g1Cards.length)
+    // Alle neuen Karten stammen aus gespielten Lektionen
+    for (const id of plan.queue) expect(fromUnplayedLesson(index, p, id), id).toBe(false)
   })
 
-  it('Karten aus gespielten Lektionen kommen vor denen aus ungespielten', () => {
+  it('neue Karten nur aus gespielten Lektionen – nicht aus Lektionen, die per Einstufung erledigt sind', () => {
     const g2 = index.modules.get('g2')!
     const played = index.lessons.get(g2.lessons[2])!
     // Modul 1 per Einstufung, dazu eine Lektion aus Modul 2 gespielt (ohne dass ihre Antworten schon Karten wären)
     const p = done(applyPlacementResult(index, EMPTY_PROGRESS, 'g1', 1).progress, played.id)
     const plan = dailyPlan(index, p, allProfiles, t0)
-    const fromPlayed = played.steps.flatMap((s) => (s.kind === 'drill' ? [s.drillId] : [])).filter((id) => plan.learned.includes(id) && !p.reviews[id])
+    const fromPlayed = played.steps
+      .flatMap((s) => (s.kind === 'drill' ? [s.drillId] : []))
+      .filter((id) => plan.learned.includes(id) && !p.reviews[id])
     expect(fromPlayed.length).toBeGreaterThan(0)
     const n = Math.min(fromPlayed.length, plan.queue.length)
     for (const id of plan.queue.slice(0, n)) {
       expect(fromPlayed).toContain(id)
       expect(fromUnplayedLesson(index, p, id), id).toBe(false)
     }
-    // Danach die aus Modul 1 (per Einstufung erledigt, keine Lektion gespielt)
-    const g1Drills = new Set(learnedDrills(index, applyPlacementResult(index, EMPTY_PROGRESS, 'g1', 1).progress, allProfiles))
-    for (const id of plan.queue.slice(n)) {
-      expect(g1Drills.has(id), id).toBe(true)
-      expect(fromUnplayedLesson(index, p, id), id).toBe(true)
-    }
+    // Aus Modul 1 (per Einstufung erledigt, keine Lektion gespielt) kommt keine neue Karte
+    expect(plan.queue.length).toBe(n)
+    for (const id of plan.queue) expect(fromUnplayedLesson(index, p, id), id).toBe(false)
   })
 
   it('erkennt ungespielte Lektionen – auch bei Prüfungsfragen, die in keiner Lektion stehen', () => {
@@ -269,7 +336,9 @@ describe('Neue Karten: gemischt über Module, gespielte Lektionen zuerst (P1-09,
     const lesson = index.lessons.get(g1.lessons[0])!
     const other = index.lessons.get(g1.lessons[1])!
     const inOther = new Set(other.steps.flatMap((s) => (s.kind === 'drill' ? [s.drillId] : [])))
-    const drillId = lesson.steps.flatMap((s) => (s.kind === 'drill' && !inOther.has(s.drillId) ? [s.drillId] : []))[0]
+    const drillId = lesson.steps.flatMap((s) =>
+      s.kind === 'drill' && !inOther.has(s.drillId) ? [s.drillId] : [],
+    )[0]
     const migrated: ProgressState = {
       ...EMPTY_PROGRESS,
       lessons: { [lesson.id]: { completedAt: t0.toISOString(), bestScore: 0, attempts: 0 } },
@@ -293,7 +362,11 @@ describe('Nächster Termin nach dem Drill', () => {
   const ids = lesson.steps.flatMap((s) => (s.kind === 'drill' ? [s.drillId] : []))
 
   it('nur aus Karten, die im Tagesplan vorkommen können', () => {
-    const p = applyReviews(done(EMPTY_PROGRESS, lesson.id), [{ drillId: ids[0], correct: true }], t0)
+    const p = applyReviews(
+      done(EMPTY_PROGRESS, lesson.id),
+      [{ drillId: ids[0], correct: true }],
+      t0,
+    )
     const due = p.reviews[ids[0]].due
     expect(nextReviewDue(index, p, allProfiles, t0)).toBe(due)
     // Eine Karte einer entfernten Übung, die früher dran wäre, zählt nicht
@@ -301,7 +374,9 @@ describe('Nächster Termin nach dem Drill', () => {
     expect(removed.reviews['gibt-es-nicht'].due < due).toBe(true)
     expect(nextReviewDue(index, removed, allProfiles, t0)).toBe(due)
     // … ebenso eine Übung, die nicht zum Profil passt
-    const special = [...index.drills.values()].find((d) => d.sims?.length && !d.sims.includes('dcs'))
+    const special = [...index.drills.values()].find(
+      (d) => d.sims?.length && !d.sims.includes('dcs'),
+    )
     if (special) {
       const other = applyReviews(p, [{ drillId: special.id, correct: false }], t0)
       expect(nextReviewDue(index, other, { sims: ['dcs'], aircraft: [] }, t0)).toBe(due)
@@ -309,7 +384,11 @@ describe('Nächster Termin nach dem Drill', () => {
   })
 
   it('heute, solange noch etwas fällig ist', () => {
-    const p = applyReviews(done(EMPTY_PROGRESS, lesson.id), [{ drillId: ids[0], correct: false }], at(-5))
+    const p = applyReviews(
+      done(EMPTY_PROGRESS, lesson.id),
+      [{ drillId: ids[0], correct: false }],
+      at(-5),
+    )
     expect(nextReviewDue(index, p, allProfiles, t0)).toBe(t0.toISOString())
     expect(formatDue(nextReviewDue(index, p, allProfiles, t0)!, t0)).toBe('heute')
   })

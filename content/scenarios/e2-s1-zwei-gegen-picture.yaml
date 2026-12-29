@@ -32,6 +32,8 @@ vars:
   spkDir: { derive: offset, from: pic.threat.braa.bearing, add: 0, kind: cardinal }
   nR: { derive: offset, from: pic.threat.braa.bearing, add: 90, kind: heading }
   nL: { derive: offset, from: pic.threat.braa.bearing, add: -90, kind: heading }
+  nRDir: { derive: offset, from: pic.threat.braa.bearing, add: 90, kind: cardinal }
+  nLDir: { derive: offset, from: pic.threat.braa.bearing, add: -90, kind: cardinal }
   crk: { oneOf: [left, right] }
   hh: { number: heading }
   bingo: { number: fuel, range: [2.5, 3.5] }
@@ -69,7 +71,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: fence in, role: brevity, critical: true }
     reply:
       - speaker: "{two}"
@@ -86,7 +88,7 @@ steps:
     task: Stell das AWACS-Netz ein und melde deinen Flight an.
     you:
       mode: type
-      hint: Adressat – Rufzeichen – mission number … – checking in as fragged
+      hint: Adressat – Rufzeichen – mission number … – checking in as fragged – (request alpha check)
       transmission:
         speaker: "{callsign}"
         segments:
@@ -94,13 +96,18 @@ steps:
           - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
           - { text: "mission number {mn|spoken}", role: info, optional: true }
           - { text: checking in as fragged, role: intent, critical: true, alt: [as fragged] }
+          - { text: request alpha check bullseye, role: request, optional: true, alt: [request alpha check, alpha check, alpha check bullseye] }
     reply:
       - speaker: "{awacs}"
         segments:
           - { text: "{flight|spoken}", role: addressee }
           - { text: "{awacs}", role: callsign }
           - { text: contact, role: info }
-    explain: Die kurze Anmeldung aus Modul E1, Lektion 2. Ab jetzt spricht der Lead für den Flight mit dem AWACS.
+          - { text: "alpha check bullseye {pic.ingress|spoken}", role: value, note: "Deine Position vom Bullseye aus: {pic.ingress}." }
+    explain: >-
+      Die kurze Anmeldung aus Modul E1, Lektion 2. Ab jetzt spricht der Lead für den Flight mit dem AWACS. Den Alpha Check
+      gibt der AWACS mit dem Contact (ATP 3-52.4, S. 8) – ob du ihn ausdrücklich anfragst, ist dir überlassen. Vergleich ihn
+      still mit deinem Bullseye-Cursor.
 
   # ------------------------------------------------------------ Lagebild und Commit
   - stage: Picture
@@ -126,7 +133,7 @@ steps:
   - stage: Commit
     situation: >-
       Kurz darauf meldet sich der AWACS wieder. Laut Kneeboard darf der Lead selbst committen, der AWACS darf es empfehlen.
-    task: Reagiere auf den AWACS.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{awacs}"
         segments:
@@ -143,9 +150,9 @@ steps:
       - speaker: "{awacs}"
         segments:
           - { text: "{awacs}", role: callsign }
-          - { text: "{pic.head|spoken}", role: brevity, note: "Nach dem Commit mit Label: {pic.head}." }
-          - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
-          - { text: "{pic.g2.call|spoken}", role: value, note: "{pic.g2.call}" }
+          - { text: "{pic.head|spoken}", role: brevity, note: "Nach dem Commit mit Label: „{pic.head}“." }
+          - { text: "{pic.g1.call|spoken}", role: value, note: "„{pic.g1.call}“" }
+          - { text: "{pic.g2.call|spoken}", role: value, note: "„{pic.g2.call}“" }
     explain: >-
       „{flightName} commit“ – Flight-Name und Brevity, nicht „committing“. Danach kommt das Picture mit Label: zwei Gruppen
       hintereinander, die lead group vorn ist euch am nächsten.
@@ -182,7 +189,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: targeted lead group, role: brevity, critical: true }
     explain: >-
       Mit Datenlink reicht der Gruppenname. Der AWACS schweigt – alles passt zu seinem Bild. Für die lead group entfällt jetzt
@@ -196,24 +203,27 @@ steps:
     task: Meld den Schuss.
     you:
       mode: type
-      hint: Rufzeichen – Brevity – Gruppe mit Bullseye – Höhe
+      hint: Rufzeichen – Brevity – Gruppe mit Bullseye – Höhe – hostile
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: fox three, role: brevity, critical: true }
           - { text: "lead group bullseye {pic.g1.bulls|spoken}", role: position, critical: true, tolerance: 3 }
           - { text: "{pic.g1.alt|spoken}", role: value, optional: true, tolerance: 2 }
+          - { text: hostile, role: brevity, optional: true }
     reply:
       - speaker: "{wingman}"
         station: two
         segments:
           - { text: "{wingman|spoken}", role: callsign }
           - { text: fox three, role: brevity }
-          - { text: "trail group {pic.g2.alt|spoken}", role: position, note: Two schießt auf seine Gruppe. }
+          - { text: "trail group bullseye {pic.g2.bulls|spoken}", role: position, note: Two schießt auf seine Gruppe – im selben Format wie du. }
+          - { text: "{pic.g2.alt|spoken}", role: value }
+          - { text: hostile, role: brevity }
     explain: >-
       Gruppe mit Bullseye und Höhe – so können der AWACS und Two den Schuss zuordnen, und niemand schießt ein zweites Mal auf
-      dieselbe Gruppe (ATP 3-52.4).
+      dieselbe Gruppe. „hostile“ am Ende gehört laut ATP 3-52.4 (S. 51) in den Schuss-Funkspruch.
 
   - stage: Fox
     situation: Beide Raketen sind unterwegs. Nach dem Schuss dreht ihr laut Kneeboard ab, während eure Radare die Ziele halten.
@@ -223,7 +233,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: "crank {crk}", role: brevity, critical: true }
     explain: Crank in die gebriefte Richtung ({crk}) – nur so weit, dass das Radar das Ziel am Rand noch hält.
 
@@ -235,14 +245,14 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: pitbull, role: brevity, critical: true }
     explain: Pitbull – ab jetzt braucht die Rakete dein Radar nicht mehr.
 
   # ------------------------------------------------------------ Defensiv
   - stage: Spiked
     situation: >-
-      Plötzlich zeigt dein Radarwarner ein Jägerradar, das dich verfolgt – aus Peilung **{spk}** ({spkDir}). Eine Gruppe in
+      Plötzlich zeigt dein Radarwarner ein Jägerradar, das dich verfolgt – aus Peilung **{spk}** ({spkDir.de}). Eine Gruppe in
       dieser Richtung kam im Picture nicht vor.
     task: Meld es dem AWACS.
     you:
@@ -251,7 +261,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "spiked {spk|spoken}", role: brevity, critical: true, tolerance: 15, alt: ["spiked {spkDir}"] }
     reply:
       - speaker: "{awacs}"
@@ -262,7 +272,7 @@ steps:
           - { text: "{pic.threat.aspect}", role: brevity }
           - { text: hostile, role: brevity }
     explain: >-
-      SPIKED mit Richtung – Peilung ({spk}) oder Himmelsrichtung ({spkDir}). Der AWACS antwortet mit Entfernung, Höhe, Aspekt
+      SPIKED mit Richtung – Peilung ({spk}) oder Himmelsrichtung („{spkDir}“). Der AWACS antwortet mit Entfernung, Höhe, Aspekt
       und Declaration der Gruppe, die dort steht.
 
   - stage: Spiked
@@ -276,9 +286,9 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "spiked {spkDir}", role: brevity, optional: true }
-          - { text: "notch {nR|spoken}", role: brevity, critical: true, tolerance: 20, alt: ["notch {nL|spoken}", "notching {nR|spoken}", "notching {nL|spoken}"] }
+          - { text: "notch {nR|spoken}", role: brevity, critical: true, tolerance: 20, alt: ["notch {nL|spoken}", "notching {nR|spoken}", "notching {nL|spoken}"], weak: ["notching {nRDir}", "notching {nLDir}", "notch {nRDir}", "notch {nLDir}"], weakNote: "ATP 1-02.1 erlaubt „notching“ mit Himmelsrichtung – mit dem Kurs weiß Two aber genau, wohin du fliegst" }
     reply:
       - speaker: "{wingman}"
         station: two
@@ -296,7 +306,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: naked, role: brevity, critical: true }
     explain: Naked – der Radarwarner ist leer. Two weiß, dass du wieder angreifen oder unterstützen kannst.
 
@@ -316,15 +326,15 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: splash lead group, role: brevity, critical: true, alt: [splash one, splash] }
     explain: >-
       Splash mit Gruppenname – nur, weil du den Treffer gesehen hast. Ohne Sicht hättest du „timeout“ gerufen.
 
   - stage: Ausstieg
     place: Auf dem Rückweg
-    situation: Kurz darauf meldet Two seinen Treibstoff.
-    task: Reagiere – den Kurs nach Hause findest du auf dem Kneeboard.
+    situation: Kurz darauf meldet Two seinen Treibstoff. Den Kurs nach Hause findest du auf dem Kneeboard.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{wingman}"
         station: two
@@ -337,7 +347,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: "bugout {hh|spoken}", role: brevity, critical: true }
     reply:
       - speaker: "{two}"
@@ -356,7 +366,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: fence out, role: brevity, critical: true }
     reply:
       - speaker: "{two}"

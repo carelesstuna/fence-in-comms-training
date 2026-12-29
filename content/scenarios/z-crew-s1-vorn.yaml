@@ -21,14 +21,12 @@ sources:
     url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_7.html
   - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), S. 8 – Check-in"
 vars:
-  af: { pool: airfields }
+  af: { pool: airfields, require: [taxiways] }
   wx: { weather: true, airfield: af, sky: vmc }
   cp: { commplan: true, airfield: af }
   awacs: { pool: callsigns.awacs }
   mn: { int: [1000, 9999] }
   pic: { geo: true, groups: 1 }
-  twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
-  twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot], distinctFrom: [twA] }
   wpn: { int: [2, 6] }
   hdg: { number: heading }
   lr: { oneOf: [left, right] }
@@ -116,14 +114,14 @@ steps:
     situation: >-
       Die Triebwerke laufen, hinten ist ausgerichtet und hat „ready to taxi“ gemeldet. Laut Absprache hast du Ground um die
       Rollfreigabe gebeten.
-    task: Stell Ground ein und lies die Rollfreigabe zurück.
+    task: Stell Ground ein. Was tust du jetzt?
     hear:
       - speaker: "{af.name} Ground"
         radio: uhf
         segments:
           - { text: "{callsign|spoken}", role: addressee }
           - { text: "runway {wx.runway|spoken}", role: value }
-          - { text: "taxi via {twA}, {twB}", role: instruction }
+          - { text: "taxi via {af.taxi}", role: instruction }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
     you:
       mode: type
@@ -133,7 +131,7 @@ steps:
         radio: uhf
         segments:
           - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
-          - { text: "via {twA}, {twB}", role: instruction, alt: ["taxi via {twA}, {twB}"] }
+          - { text: "via {af.taxi}", role: instruction, alt: ["taxi via {af.taxi}"] }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
     explain: Der Readback auf dem Funk kommt von vorn – hinten hört mit und schweigt.
@@ -143,9 +141,9 @@ steps:
     pos: taxi
     freq: "Intercom · Ground {cp.ground.freq}"
     situation: >-
-      Ihr rollt über {twA} Richtung Runway **{wx.runway}**. Hinten liest die Checkliste vor dem Start. Deine Haube ist zu, der
+      Ihr rollt über {af.taxi.first.full} Richtung Runway **{wx.runway}**. Hinten liest die Checkliste vor dem Start. Deine Haube ist zu, der
       Hebel eingerastet, die Warnlampe aus.
-    task: Antworte auf den Prüfpunkt.
+    task: Was tust du jetzt?
     hear:
       - speaker: Hinterer Sitz
         channel: intercom
@@ -174,7 +172,7 @@ steps:
     pos: taxi
     freq: "Ground · {cp.ground.freq} + Intercom"
     situation: Hinten hat eben den nächsten Prüfpunkt gelesen – da ruft Ground.
-    task: Reagiere.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Ground"
         radio: uhf
@@ -198,7 +196,7 @@ steps:
     pos: taxi
     freq: Intercom
     situation: Ihr steht. Dein Schleudersitz ist scharf.
-    task: Mach mit der Checkliste weiter.
+    task: Was tust du jetzt?
     hear:
       - speaker: Hinterer Sitz
         channel: intercom
@@ -232,7 +230,7 @@ steps:
     situation: >-
       Ground hat euch weiterrollen lassen und zum Tower geschickt. Ihr steht am Rollhalt von Runway **{wx.runway}**, und du
       hast euch beim Tower startbereit gemeldet.
-    task: Stell den Tower ein und lies die Freigabe zurück.
+    task: Stell den Tower ein. Was tust du jetzt?
     hear:
       - speaker: "{af.name} Tower"
         radio: uhf
@@ -254,14 +252,14 @@ steps:
     explain: Vorn liest zurück, hinten hört mit. Zwei Readbacks auf eine Freigabe würden sich nur überlagern.
 
   # ------------------------------------------------------------ Departure: Funk geht vor
-  - stage: Departure
+  - stage: Abflug
     pos: airborne
     place: "Im Abflug von {af.name}"
     tune: { name: "{af.name} Departure", freq: "{cp.departure.freq}", channel: "{cp.departure.channel}" }
     situation: >-
       Ihr seid in der Luft und habt euch bei Departure gemeldet. Hinten erklärt dir gerade den weiteren Weg – da ruft
-      Departure euer Rufzeichen.
-    task: Sorg zuerst an Bord für Ruhe, damit du den Readback geben kannst.
+      Departure euer Rufzeichen. Solange hinten spricht, bekommst du keinen sauberen Readback heraus.
+    task: Stell Departure ein. Was tust du jetzt?
     hear:
       - speaker: Hinterer Sitz
         channel: intercom
@@ -287,7 +285,7 @@ steps:
       „standby“ auf dem Intercom: hinten bricht ab, du kannst dich auf den Funk konzentrieren. Ein Rufzeichen oder „Departure“
       gehört hier nicht hinein – das Wort ist für den anderen Sitz.
 
-  - stage: Departure
+  - stage: Abflug
     pos: airborne
     freq: "Departure · {cp.departure.freq}"
     situation: Hinten ist still. Departure wartet.
@@ -303,7 +301,7 @@ steps:
           - { text: "{callsign|spoken}", role: callsign, critical: true }
     explain: Kurs mit Drehrichtung zurück, wie immer. Ein Vektor von Departure geht dem Weg zum Wegpunkt vor.
 
-  - stage: Departure
+  - stage: Abflug
     pos: airborne
     freq: Intercom
     situation: Der Readback ist draußen, du drehst auf den neuen Kurs. Hinten wartet seit deinem „standby“.
@@ -336,7 +334,7 @@ steps:
     critical: true
     situation: >-
       Departure hat euch freigegeben. Hinten hat das AWACS eingestellt. Auf der Frequenz meldet sich euer Flugzeug an.
-    task: Hör mit und reagiere, wenn es nötig ist.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{callsign}"
         radio: uhf
@@ -367,7 +365,7 @@ steps:
     pos: airborne
     freq: Intercom
     situation: Der Check-in ist durch. Ihr dürft wieder selbst navigieren, hinten führt.
-    task: Bestätige hinten den neuen Kurs.
+    task: Was tust du jetzt?
     hear:
       - speaker: Hinterer Sitz
         channel: intercom

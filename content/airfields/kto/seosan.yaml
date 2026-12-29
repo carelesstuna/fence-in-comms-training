@@ -12,9 +12,56 @@ charts:
   - { sim: bms, name: "Airport Ground Chart (AGC)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Seosan AB (RKTP)/Seosan AB (RKTP)_AGC.pdf" }
   - { sim: bms, name: "Umgebungskarte mit Frequenztabelle (LOC)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Seosan AB (RKTP)/Seosan AB (RKTP)_LOC.pdf" }
   - { sim: bms, name: "EOR-Karte (Arm-/De-Arm-Flächen)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Seosan AB (RKTP)/Seosan AB (RKTP)_EOR.png" }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 36.70572, lon: 126.48775, source: "BMS KTO AIP 4.38.2, AD 3.1, S. 24 (BMS Lat/Lon)" }
+# Veröffentlichte Anflüge aus den BMS-KTO-Karten (Docs/03 KTO Charts/…): Kategorie D, Höhen in ft MSL, faf.nm und
+# iaf.nm = Entfernung in NM (FAF bis zur Schwelle). Die Anflugkarte der App übernimmt diese Werte.
+approaches:
+  - runway: "03R"
+    type: ILS
+    navaid: "ILS 03R 111.5"
+    course: 32
+    iaf: { fix: "TAEAN SAN R-155/D13", nm: 13, alt: 5000 }
+    faf: { fix: "I-SAN D6", nm: 5.8, alt: 2000 }
+    minimum: 241
+    visibility: "1/2"
+    msa: 3700
+    missed: { alt: 5000, text: "Climb to 5,000 on heading 032° to I-SAN D4, then climbing left turn heading 200°, then direct MALLI and hold." }
+    source: "BMS-KTO-Karte Seosan AB (RKTP) - ilsdme_or_locdme_rwy_03r.pdf (AL-2649, Amdt 1)"
+  - runway: "21L"
+    type: ILS
+    navaid: "ILS 21L 110.1"
+    course: 212
+    iaf: { fix: "I-SSN D8 (radar vectors)", nm: 8, alt: 2300 }
+    faf: { fix: "I-SSN D6", nm: 5.8, alt: 2000 }
+    minimum: 241
+    visibility: "1/2"
+    msa: 3700
+    missed: { alt: 5000, text: "Climb to 5,000 to SAN D5, then direct SAN R-155/D10 (MALLI) and hold." }
+    source: "BMS-KTO-Karte Seosan AB (RKTP) - ilsdme_or_locdme_rwy_21l.pdf (AL-2649)"
+  - runway: "03L"
+    type: TACAN
+    navaid: "TACAN SAN 73X"
+    course: 20
+    iaf: { fix: "TAEAN", nm: 13, alt: 5000 }
+    faf: { fix: "SAN D7", nm: 6, alt: 2000 }
+    minimum: 500
+    visibility: "1 1/4"
+    msa: 3700
+    missed: { alt: 5000, text: "Climb to 5,000 on SAN R-020 to SAN D7, then climbing left turn heading 200°, then direct MALLI and hold." }
+    source: "BMS-KTO-Karte Seosan AB (RKTP) - tacan_rwy_03l.pdf (Orig 22JUN17)"
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "03L": [Alfa]
+  "03R": [Alfa]
+  "21R": [Delta]
+  "21L": [Delta]
+taxiwaySource: "BMS-KTO-Karte Airport Ground Chart (AGC) – Docs/03 KTO Charts/01 South Korea (ROK-US)/Seosan AB (RKTP)/Seosan AB (RKTP)_AGC.png (Falcon BMS 4.38)"
 verified: community
 notes:
   - "Frequenzen laut BMS-Simdaten (Stations+Ils.dat, Stand BMS 4.38) und BMS-AGC: ATC nur auf UHF, ATIS nur auf VHF; Approach und Departure teilen sich eine Frequenz. Das VHF in `atc` ist der Tower auf VHF."
   - "TACAN 73X laut AGC. ILS weggelassen: die Simdaten führen zwei Frequenzen (111.50, 110.10) ohne klare Zuordnung zu den Bahnenden."
   - "Base Ops UHF 318.1 nur in den Simdaten."
   - "Funkname ohne „AB“, wie ihn die BMS-ATC spricht („Seosan Ground“, vgl. Comms & Nav Book 4.38.2: „Gunsan Approach, Falcon 1 …“). Die BMS-Karten führen den Platz als „Seosan AB“."
+  - "Anflüge laut BMS-KTO-Karten: ILS 03R (111.5) und 21L (110.1) – das sind die beiden ILS-Frequenzen der Simdaten –, TACAN 03L. Der ILS 21L hat keinen IAF, sondern Radarführung zum IF I-SSN D8 (in der App als IAF eingetragen). Für 21R gibt es keine Karte – die App zeigt dort den Anflug zur Parallelbahn."
+  - "Rollwege laut AGC: Die Karte beschriftet nur A (an den Bahnenden 03) und D (an den Bahnenden 21); die Parallelrollwege tragen dort keinen Namen."

@@ -6,6 +6,13 @@ title: Abflug und Steigflug nach Instrumenten
 summary: Departure unter IFR – Kurse und Höhen zurücklesen, zügig steigen, Übergangshöhe in den USA und nach ICAO, resume own navigation und Radar Trail im Verband.
 minutes: 11
 xp: 100
+goals:
+  - text: "Du liest Kurse und Höhen von Departure zurück."
+    steps: [g5-abflug-build-vector, g5-abflug-call-vector, g5-abflug-call-own-nav, g5-abflug-match-vectors]
+  - text: "Du kennst die Übergangshöhe in den USA und nach ICAO."
+    steps: [g5-abflug-lowest-fl, g5-abflug-match-icao]
+  - text: "Du meldest im Radar Trail „tied“, sobald du den Lead auf dem Radar hast."
+    steps: [g5-abflug-trail-tied]
 sources:
   - title: "FAA AIM 5-2-8 Departure Control (Kurs vor dem Start, Vektoren aus dem Platzbereich)"
     url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_2.html
@@ -17,6 +24,7 @@ sources:
     url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_6.html
   - title: "14 CFR 91.121 Altimeter settings (18.000 ft, niedrigstes nutzbares Flight Level)"
     url: https://www.ecfr.gov/current/title-14/part-91/section-91.121
+  - title: "Falcon BMS Comms & Nav Book 4.38.2, S. 80 (Abschn. 3.1.9) – Übergangshöhe und -fläche in Korea"
   - title: "FAA Pilot/Controller Glossary (Resume Own Navigation, Maintain)"
     url: https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/glossary-r.html
   - title: "AFMAN 11-2F-16 Vol. 3 (2020), Abs. 4.2–4.3 – Trail Procedures"
@@ -27,7 +35,7 @@ sources:
 
 ## Departure übernimmt – jetzt nach Freigabe
 
-Den Wechsel vom Tower zu Departure kennst du aus Modul 2, Lektion 13: Frequenz zurücklesen, umschalten, Erstanruf mit
+Den Wechsel vom Tower zu Departure kennst du aus Modul 2, Lektion 14: Frequenz zurücklesen, umschalten, Erstanruf mit
 der Höhe, die du verlässt, und der Höhe, auf die du steigst. Unter IFR ist die zweite Höhe nicht frei gewählt – es ist
 die Höhe aus deiner Freigabe („maintain …“). Manchmal bekommst du schon mit der Startfreigabe einen ersten Kurs
 (AIM 5-2-8).
@@ -57,14 +65,16 @@ Zwei Regeln für diesen Moment:
 ## Durch die Übergangshöhe
 
 Beim Steigen kommst du durch die **Übergangshöhe**. Darunter fliegst du mit dem Luftdruck der Gegend und sprichst Höhen in
-Fuß, darüber stellen alle den Standarddruck ein (29.92 inHg bzw. 1013 hPa) und sprechen **Flight Levels** – mehr dazu auf
+Fuß, darüber stellen alle den Standarddruck ein (29,92 inHg bzw. 1013 hPa) und sprechen **Flight Levels** – mehr dazu auf
 der Seite [Höhen und Höhenmesser](/wissen/hoehen-und-hoehenmesser).
 
 - **USA:** überall **18.000 ft** (14 CFR 91.121). Liegt der Luftdruck unter dem Standard, rutscht das niedrigste
-  nutzbare Flight Level nach oben – bei 29.91 bis 29.42 inHg ist es FL 185, nicht FL 180. Sonst kämen sich Flugzeuge mit
+  nutzbare Flight Level nach oben – bei 29,91 bis 29,42 inHg ist es FL 185, nicht FL 180. Sonst kämen sich Flugzeuge mit
   Standarddruck und Flugzeuge mit dem Druck der Gegend zu nahe.
 - **Nach ICAO** legt jedes Land bzw. jeder Platz die Übergangshöhe selbst fest und veröffentlicht sie, meist auf den
   Karten des Platzes. Darüber beginnt die erste nutzbare Fläche, der Transition Level.
+- **Korea (Falcon BMS):** Übergangshöhe **14.000 ft**, Übergangsfläche **FL 140** – so steht es auch auf den
+  KTO-Anflugkarten. Wer in Korea auf 15.000 ft steigt, meldet also schon „flight level one five zero“.
 
 Auch die Sprache unterscheidet sich: „climb and maintain“ und „leaving“ in der US-Form, „climb to“ und „passing“ nach ICAO.
 Die App spricht standardmäßig überall die US-Form, mit der Einstellung „Kartenabhängig“ in den
@@ -140,7 +150,8 @@ Den genauen Wortlaut der Meldungen legen die Quellen nicht fest; so klingt es in
 :::example
 **Erstanruf** bei Departure: „leaving …, climbing to …“ mit der Höhe aus der Freigabe. **Kurs und Höhe** zurücklesen, in
 der Reihenfolge der Anweisung, und sofort ausführen – unter 500 Fuß pro Minute dem Lotsen sagen. **Übergangshöhe:** USA
-18.000 ft (bei niedrigem Druck FL 185 als unterstes Flight Level), nach ICAO je Land und Platz. **resume own navigation**
+18.000 ft (bei niedrigem Druck FL 185 als unterstes Flight Level), nach ICAO je Land und Platz – Korea in BMS 14.000 ft
+bzw. FL 140. **resume own navigation**
 = Ende der Vektoren. Im **Radar Trail** meldet jeder „tied“, sobald er den Vordermann auf dem Radar hat.
 :::
 

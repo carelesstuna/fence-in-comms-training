@@ -30,7 +30,7 @@
     airfield: { pool: airfields }
     dest: { pool: airfields, sameMap: airfield, distinctFrom: [airfield] }
     atis: { letter: true }
-    # Mindestens 2.000 ft über dem Platz (E3-01)
+    # Mindestens 2.000 ft über dem Platz, damit die Höhe auch an hoch gelegenen Plätzen passt
     alt: { number: altitude, range: [4000, 9000], step: 1000, above: { airfield: airfield, add: 2000 } }
     sq: { number: squawk }
   transmissions:
@@ -386,7 +386,8 @@
     af: { pool: airfields, neighbor: true }
     dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
     ctrf: { number: uhf }
-    dalt: { number: altitude, range: [9000, 14000], step: 1000, above: { airfield: dest, add: 5000 } }
+    # Unter der niedrigsten Übergangshöhe der Karten (KTO 14,000 ft), damit der Luftdruck dazu passt
+    dalt: { number: altitude, range: [9000, 13000], step: 1000, airfield: dest, above: { airfield: dest, add: 5000 } }
     p: { number: pressure, airfield: dest }
   transmissions:
     - speaker: Center
@@ -518,6 +519,59 @@
 # ------------------------------------------------------------ g5-anflugkarte und g5-anflug: Anflug nach Instrumenten
 # Plätze mit ILS, die Anflugkarte ohne Wetter: Dann ist die Bahn der Karte immer die ILS-Bahn, und „localizer“ passt.
 # Wind still, damit die Bahn auch zur ATIS passt.
+- id: g5-arrival-atis
+  title: Die ATIS am Zielplatz – vor dem Anflug nach Instrumenten
+  context: >-
+    Noch bei Center, im Sinkflug auf {af.name}: Bevor er dich an Approach abgibt, hörst du auf dem zweiten Funkgerät die
+    ATIS des Zielplatzes. Für den Anflug nach Instrumenten zählt darin vor allem, welcher Anflug in Betrieb ist.
+    {af.name} liegt auf der Karte {af.map}, dort gilt die {af.phraseology.here}: Sicht und Luftdruck hörst du in dieser
+    Form.
+  freq: "ATIS → Approach · {cp.approach.freq} {cp.approach.band}"
+  place: "Im Anflug auf {af.name}"
+  vars:
+    af: { pool: airfields, require: [ils] }
+    cp: { commplan: true, airfield: af }
+    apc: { chart: approach, airfield: af, commplan: cp, freqs: sim }
+    wx: { weather: true, airfield: af, sky: imc, wind: calm }
+    info: { letter: true }
+    t: { number: time }
+  transmissions:
+    - speaker: "{af.name} ATIS"
+      segments:
+        - text: "{af.name} information {info}"
+          role: info
+          note: Platz und Kennbuchstabe. Den Buchstaben nennst du gleich beim Erstanruf bei Approach.
+        - text: "{t|spoken} Zulu"
+          role: value
+          note: Uhrzeit der Wetterbeobachtung in UTC.
+        - text: wind calm
+          role: value
+          note: Windstill. Damit passt jede Bahn, auch die mit dem ILS.
+        - text: "{wx.visibility|spoken}"
+          role: value
+          note: Sicht, hier {wx.vis} {wx.vis.unit}. Die Mindestsicht für den Anflug steht unten auf der Anflugkarte.
+        - text: "{wx.clouds|spoken}"
+          role: info
+          note: Tiefe Wolken – hinein geht es heute nur mit einem Anflug nach Instrumenten.
+        - text: "temperature {wx.temp|spoken}, dew point {wx.dew|spoken}"
+          role: value
+          note: Temperatur und Taupunkt in °C.
+        - text: "{wx.pressure.word} {wx.pressure|spoken}"
+          role: value
+          note: >-
+            Der Luftdruck des Zielplatzes, hier {wx.pressure} {wx.pressure.unit}. Er muss am Höhenmesser stehen: Die Höhen
+            auf der Anflugkarte stimmen nur mit ihm.
+        - text: "{apc.type} runway {apc.runway|spoken} approach in use"
+          role: info
+          note: >-
+            Der Anflug in Betrieb. Jetzt weißt du, welche Karte du briefst: „{apc.navaid}“. Willst du einen anderen Anflug
+            fliegen, sagst du es Approach beim Erstanruf.
+        - text: "advise on initial contact you have information {info}"
+          role: instruction
+          note: >-
+            Nenn den Buchstaben beim Erstanruf bei Approach. Dann muss dir der Lotse Wetter und Luftdruck nicht noch einmal
+            vorlesen.
+
 - id: g5-app-checkin
   title: Erstanruf bei Approach – mit dem Anflug von der Karte
   context: >-
@@ -599,8 +653,8 @@
         - text: "hold {hold|spoken}"
           role: instruction
           note: >-
-            Richtung vom Funkfeuer und Radial, auf dem du hältst. Die Schleife liegt {hold} – du fliegst auf dem Radial zum
-            Funkfeuer hin und drehst dort (JO 7110.65, 4-6-4).
+            Richtung vom Funkfeuer und Radial, auf dem du hältst – hier „{hold}“. Die Schleife liegt in dieser Richtung vom
+            Funkfeuer; du fliegst auf dem Radial zum Funkfeuer hin und drehst dort (JO 7110.65, 4-6-4).
         - text: left turns
           role: instruction
           note: Normal sind Rechtskurven. Linkskurven sagt der Lotse ausdrücklich an (AIM 5-3-8).
@@ -751,7 +805,7 @@
     info: { letter: true }
     nm: { int: [20, 40], step: 5 }
     dir: { number: cardinal }
-    alt: { number: altitude, range: [10000, 16000], step: 1000, above: { airfield: af, add: 6000 } }
+    alt: { number: altitude, range: [10000, 16000], step: 1000, airfield: af, above: { airfield: af, add: 6000 } }
     dalt: { number: altitude, range: [4000, 6000], step: 1000, above: { airfield: af, add: 2500 } }
   transmissions:
     - speaker: "{callsign}"
@@ -759,7 +813,7 @@
       segments:
         - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"], note: "An einer USAF-Basis ist das die RAPCON. Gerufen wird sie meist als „Approach“." }
         - { text: "{callsign|spoken}", role: callsign, critical: true }
-        - { text: "flight of {flightSize|spoken}", role: info, optional: true, note: "Wie viele ihr seid – wichtig für Staffelung und Landefolge." }
+        - { text: "flight of {flightSize|spoken}", role: info, optional: true, note: "Wie viele ihr seid – wichtig für Staffelung und Landefolge.", alt: ["{flightSize|spoken} ship"] }
         - text: "{nm|spoken} miles {dir}"
           role: position
           alt: ["{nm|spoken} miles {dir} of the field"]
@@ -1036,7 +1090,9 @@
     - speaker: "{lead}"
       station: lead
       segments:
-        - { text: Two, role: addressee, note: "Der Lead bestätigt, indem er Two direkt anspricht." }
+        # Das eigene Rufzeichen vorn („Colt two one, wings level …“) gilt auch: an der Stelle des Adressaten oder als
+        # Absender nach „Two“ (letztes Segment, darf überall stehen).
+        - { text: Two, role: addressee, alt: ["{two|spoken}", "{lead|spoken}", "{flight|spoken}"], note: "Der Lead bestätigt, indem er Two direkt anspricht." }
         - text: "{att|spoken}"
           role: info
           critical: true
@@ -1059,6 +1115,12 @@
           note: >-
             Seine Geschwindigkeit in Knoten. Fluglage, Steuerkurs, Höhe, Geschwindigkeit – das sind die vier Angaben der
             Vorschrift. Die Einleitungswörter („heading“, „altitude“, „airspeed“) machen die Zahlen eindeutig.
+        - text: "{lead|spoken}"
+          role: callsign
+          optional: true
+          free: true
+          alt: ["{flight|spoken}"]
+          note: Dein eigenes Rufzeichen darfst du nach „Two“ dazusagen, nötig ist es nicht.
     - speaker: "{two}"
       station: two
       note: Später, wenn Two wieder Sicht oder eine sichere Lage hat.

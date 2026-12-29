@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MemoryDrill, MemorySet, ResolvedTransmission } from '../core/drills/types'
 import { resolveDrill } from '../core/drills/resolve'
+import { t, type MessageKey } from '../core/i18n'
 import { pauseBefore } from '../core/audio/speech-text'
 import { content, useRun } from '../ui/run'
 import { useApp } from '../state/store'
@@ -21,16 +22,16 @@ import { hintContextForExchange, typedDigitsFor } from '../ui/speech'
 
 type Show = 'stay' | 'slow' | 'fast' | 'none'
 
-const MEMORY_LEVELS: { level: number; show: Show; many: boolean; label: string }[] = [
-  { level: 1, show: 'stay', many: false, label: 'Text bleibt, wenig Angaben' },
-  { level: 2, show: 'stay', many: true, label: 'Text bleibt, viele Angaben' },
-  { level: 3, show: 'slow', many: false, label: 'Text verschwindet langsam, wenig Angaben' },
-  { level: 4, show: 'slow', many: true, label: 'Text verschwindet langsam, viele Angaben' },
-  { level: 5, show: 'fast', many: false, label: 'Text verschwindet schnell, wenig Angaben' },
-  { level: 6, show: 'fast', many: true, label: 'Text verschwindet schnell, viele Angaben' },
-  { level: 7, show: 'none', many: false, label: 'Nur hören, wenig Angaben' },
-  { level: 8, show: 'none', many: true, label: 'Nur hören, viele Angaben' },
-]
+const MEMORY_LEVELS = [
+  { level: 1, show: 'stay', many: false, labelKey: 'drills.memory.levelStayFew' },
+  { level: 2, show: 'stay', many: true, labelKey: 'drills.memory.levelStayMany' },
+  { level: 3, show: 'slow', many: false, labelKey: 'drills.memory.levelSlowFew' },
+  { level: 4, show: 'slow', many: true, labelKey: 'drills.memory.levelSlowMany' },
+  { level: 5, show: 'fast', many: false, labelKey: 'drills.memory.levelFastFew' },
+  { level: 6, show: 'fast', many: true, labelKey: 'drills.memory.levelFastMany' },
+  { level: 7, show: 'none', many: false, labelKey: 'drills.memory.levelListenFew' },
+  { level: 8, show: 'none', many: true, labelKey: 'drills.memory.levelListenMany' },
+] as const satisfies readonly { level: number; show: Show; many: boolean; labelKey: MessageKey }[]
 
 /** So lange bleibt ein Teil stehen, nachdem er gesprochen wurde (Sekunden). */
 const SHOW_SECONDS: Record<Show, number> = { stay: Infinity, slow: 6, fast: 2.5, none: 0 }
@@ -57,7 +58,13 @@ function timeline(t: ResolvedTransmission, tempo: number): { at: number; dur: nu
 
 const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000))
 
-export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDrill; onAnswered: (correct: boolean) => void }) {
+export function MemoryDrillView({
+  drill: first,
+  onAnswered,
+}: {
+  drill: MemoryDrill
+  onAnswered: (correct: boolean) => void
+}) {
   const run = useRun()
   const audio = useRadioAudio()
   const tempo = useApp((s) => s.profile.audio.tempo)
@@ -87,6 +94,7 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
     return d.kind === 'memory' ? d : first
   }, [attempt, first, run])
   const meta = MEMORY_LEVELS[level - 1]
+  const levelLabel = (k: number) => t(MEMORY_LEVELS[k - 1].labelKey)
   const set: MemorySet = meta.many ? drill.many : drill.few
   const cast = castKeyFor(set.exchange)
   const sound = audio.enabled && audio.available
@@ -123,7 +131,9 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
     slots.forEach(({ at, dur }, si) => {
       const key = `${ti}:${si}`
       if (show !== 'none') {
-        timers.current.push(window.setTimeout(() => setVisible((v) => new Set(v).add(key)), (offset + at) * 1000))
+        timers.current.push(
+          window.setTimeout(() => setVisible((v) => new Set(v).add(key)), (offset + at) * 1000),
+        )
       }
       if (Number.isFinite(keep) && show !== 'none') {
         timers.current.push(
@@ -155,11 +165,19 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
       if (!t || t.skip) continue
       if (k > 0 && !(await waitGap(dead))) return
       if (sound) {
-        const req = { key: `mem:${cast}:${ti}`, transmissions: set.exchange.transmissions, index: ti, cast }
+        const req = {
+          key: `mem:${cast}:${ti}`,
+          transmissions: set.exchange.transmissions,
+          index: ti,
+          cast,
+        }
         const playing = audio.play(req)
         // Text im Takt: erst einplanen, wenn die Wiedergabe wirklich läuft (die Stimme wird vorher gerechnet)
         const t0 = Date.now()
-        while (!dead() && !(currentRef.current?.key === req.key && currentRef.current.phase === 'playing')) {
+        while (
+          !dead() &&
+          !(currentRef.current?.key === req.key && currentRef.current.phase === 'playing')
+        ) {
           if (Date.now() - t0 > 20000) break
           await sleep(0.04)
         }
@@ -171,7 +189,8 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
         // Ohne Ton: so lange, wie das Sprechen ungefähr dauern würde
         const end = schedule(ti, t, 0.3)
         const slots = timeline(t, tempo)
-        const spoken = 0.3 + (slots.length ? slots[slots.length - 1].at + slots[slots.length - 1].dur : 0)
+        const spoken =
+          0.3 + (slots.length ? slots[slots.length - 1].at + slots[slots.length - 1].dur : 0)
         await sleep(spoken)
         until = Math.max(0, end - spoken)
       }
@@ -195,27 +214,35 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
     setPhase('answer')
   }
 
-  const heard = set.heard.map((ti) => ({ ti, t: set.exchange.transmissions[ti] })).filter(({ t }) => t && !t.skip)
+  const heard = set.heard
+    .map((ti) => ({ ti, t: set.exchange.transmissions[ti] }))
+    .filter(({ t }) => t && !t.skip)
 
   return (
     <div>
-      <RadioTaskHeader kind="Merken und zurücklesen" drill={{ ...set, prompt: drill.prompt }} />
+      <RadioTaskHeader kind={t('drills.memory.kind')} drill={{ ...set, prompt: drill.prompt }} />
 
       {/* Stufen */}
-      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Stufe">
+      <div
+        className="mb-3 flex flex-wrap items-center gap-1.5"
+        role="radiogroup"
+        aria-label={t('drills.memory.levelGroup')}
+      >
         {MEMORY_LEVELS.map((l) => (
           <button
             key={l.level}
             role="radio"
             aria-checked={l.level === level}
-            title={l.label}
+            title={levelLabel(l.level)}
             disabled={phase === 'transmit'}
             onClick={() => {
               setLevel(l.level)
               reset()
             }}
             className={`rounded-md border px-2 py-0.5 font-mono text-xs ${
-              l.level === level ? 'border-phosphor bg-phosphor/15 text-phosphor' : 'border-line text-muted hover:border-phosphor-dim'
+              l.level === level
+                ? 'border-phosphor bg-phosphor/15 text-phosphor'
+                : 'border-line text-muted hover:border-phosphor-dim'
             }`}
           >
             {l.level}
@@ -223,23 +250,25 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
           </button>
         ))}
         <span className="text-sm text-muted">
-          Stufe {level}: {meta.label}
-          {meta.show === 'none' && !sound ? ' – ohne Ton: Text verschwindet schnell' : ''}
+          {t('drills.memory.levelLine', level, levelLabel(level))}
+          {meta.show === 'none' && !sound ? ` ${t('drills.memory.noSound')}` : ''}
         </span>
       </div>
 
       {/* Funk: Teile erscheinen und verschwinden */}
       <div className="scanlines overflow-hidden rounded-xl border border-line bg-panel">
-        <div className="border-b border-line bg-panel-2 px-4 py-2 text-sm font-semibold text-text">Auf der Frequenz</div>
+        <div className="border-b border-line bg-panel-2 px-4 py-2 text-sm font-semibold text-text">
+          {t('drills.anatomy.onFrequency')}
+        </div>
         <div className="min-h-24 space-y-3 px-4 py-3">
           {phase === 'ready' && (
             <p className="text-sm text-muted">
               {show === 'none'
-                ? 'Du hörst nur – Text gibt es auf dieser Stufe nicht.'
+                ? t('drills.memory.introListen')
                 : show === 'stay'
-                  ? 'Der Text erscheint Teil für Teil und bleibt stehen, bis du zurückliest.'
-                  : `Der Text erscheint Teil für Teil und ist nach ${String(SHOW_SECONDS[show]).replace('.', ',')} Sekunden wieder weg.`}{' '}
-              Schreib mit, was du brauchst.
+                  ? t('drills.memory.introStay')
+                  : t('drills.memory.introFade', SHOW_SECONDS[show])}{' '}
+              {t('drills.memory.writeDown')}
             </p>
           )}
           {(phase === 'transmit' || phase === 'hold') &&
@@ -247,13 +276,21 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
               <div key={ti} className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
                 <div className="flex shrink-0 items-center gap-2 pt-1 sm:w-44">
                   <span className="h-2 w-2 rounded-full bg-phosphor" />
-                  <span className="font-mono text-xs tracking-wide text-phosphor uppercase">{t.speaker}</span>
-                  {audio.current?.key === `mem:${cast}:${ti}` && <span className="text-xs text-muted">◉</span>}
+                  <span
+                    lang="en"
+                    className="font-mono text-xs tracking-wide text-phosphor uppercase"
+                  >
+                    {t.speaker}
+                  </span>
+                  {audio.current?.key === `mem:${cast}:${ti}` && (
+                    <span className="text-xs text-muted">◉</span>
+                  )}
                 </div>
                 <div className="flex min-h-8 flex-wrap gap-1.5">
                   {t.segments.map((s, si) => (
                     <span
                       key={si}
+                      lang="en"
                       className={`rounded-md bg-white/5 px-2 py-1 font-mono text-[0.95rem] transition-opacity duration-500 ${
                         visible.has(`${ti}:${si}`) ? 'opacity-100' : 'opacity-0'
                       }`}
@@ -265,7 +302,9 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
                 </div>
               </div>
             ))}
-          {phase === 'answer' && <p className="text-sm text-muted">Jetzt du: Lies zurück, was du gehört hast.</p>}
+          {phase === 'answer' && (
+            <p className="text-sm text-muted">{t('drills.memory.yourTurn')}</p>
+          )}
           {phase === 'done' && (
             <RadioPanel exchange={set.exchange} neutral>
               {heard.map(({ ti, t }) => (
@@ -279,38 +318,42 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
       {/* Kneeboard */}
       {phase !== 'ready' && (
         <label className="mt-3 block rounded-xl border border-[#c9c2ae] bg-[#f3efe4] p-3 text-[#1d1d1b] shadow-inner">
-          <span className="mb-1 flex items-center justify-between text-[10px] font-semibold tracking-wider text-[#6b6657] uppercase">
-            <span>Kneeboard – deine Notizen</span>
-            <span className="font-normal normal-case">wird nicht bewertet</span>
+          <span className="mb-1 flex items-center justify-between text-[0.6875rem] font-semibold tracking-wider text-[#6b6657] uppercase">
+            <span>{t('drills.memory.kneeboard')}</span>
+            <span className="font-normal normal-case">{t('drills.memory.notScored')}</span>
           </span>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
             spellCheck={false}
-            placeholder="z. B. RWY 27 · A, B · HS 27"
-            className="w-full resize-y bg-transparent font-mono text-[13px] outline-none placeholder:text-[#9b9481]"
+            placeholder={t('drills.memory.notesPlaceholder')}
+            className="w-full resize-y bg-transparent font-mono text-[0.8125rem] outline-none placeholder:text-[#9b9481]"
           />
         </label>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {phase === 'ready' && (
-          <button onClick={() => void start()} className="rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink hover:brightness-110">
-            ▶ Funkspruch {sound ? 'abspielen' : 'zeigen'}
+      {/* Ein Knopf für alle Phasen: So bleibt der Fokus darauf, wenn aus „Abspielen“ „Abbrechen“ wird */}
+      {(phase === 'ready' || phase === 'transmit' || phase === 'hold') && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            onClick={
+              phase === 'ready' ? () => void start() : phase === 'transmit' ? reset : toAnswer
+            }
+            className={
+              phase === 'transmit'
+                ? 'rounded-lg border border-line px-3 py-2 text-sm text-muted hover:text-text'
+                : 'rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink hover:brightness-110'
+            }
+          >
+            {phase === 'ready'
+              ? t(sound ? 'drills.memory.play' : 'drills.memory.show')
+              : phase === 'transmit'
+                ? t('common.cancel')
+                : t('drills.memory.readBack')}
           </button>
-        )}
-        {phase === 'transmit' && (
-          <button onClick={reset} className="rounded-lg border border-line px-3 py-2 text-sm text-muted hover:text-text">
-            Abbrechen
-          </button>
-        )}
-        {phase === 'hold' && (
-          <button onClick={toAnswer} className="rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink hover:brightness-110">
-            Zurücklesen – Text ausblenden
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {(phase === 'answer' || phase === 'done') && expected && (
         <div className="mt-4">
@@ -319,7 +362,7 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
             expected={expected}
             expectSilence={false}
             explain={drill.explain}
-            hintContext={hintContextForExchange(set.exchange)}
+            hintContext={hintContextForExchange(set.exchange, set.self)}
             typedDigits={typedDigitsFor({ drillId: drill.id })}
             onDone={(r) => {
               setPhase('done')
@@ -345,7 +388,7 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
               }}
               className="rounded-lg border border-phosphor px-3 py-2 text-sm text-phosphor hover:bg-phosphor/10"
             >
-              Nächste Stufe ({level + 1}: {MEMORY_LEVELS[level].label})
+              {t('drills.memory.nextLevel', level + 1, levelLabel(level + 1))}
             </button>
           )}
           <button
@@ -355,7 +398,7 @@ export function MemoryDrillView({ drill: first, onAnswered }: { drill: MemoryDri
             }}
             className="rounded-lg border border-line px-3 py-2 text-sm text-muted hover:text-text"
           >
-            Noch einmal, neu gewürfelt
+            {t('drills.memory.again')}
           </button>
         </div>
       )}

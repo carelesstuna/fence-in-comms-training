@@ -1,7 +1,8 @@
 /**
- * Funk-Drill des Tages (#/daily): fällige Übungen wiederholen, dazu ein paar neue aus erledigten
+ * Funk-Drill des Tages (#/daily): fällige Übungen wiederholen, dazu ein paar neue aus gespielten
  * Lektionen. Falsche Antworten kommen am Ende noch einmal dran (zählen aber nur beim ersten Mal).
  * Mit ?frei: freies Training mit zufälligen bekannten Übungen – ohne Einfluss auf den Plan.
+ * Fällige Übungen aus einer nie gespielten Lektion (z. B. aus der Einstufung) bieten die Erklärung vorweg an.
  *
  * Nacharbeiten (#/nacharbeiten/ueben): dieselbe Mechanik mit den Übungen von der Liste „Zum Nacharbeiten“ – alle offenen
  * oder die mit `?uebung=<ID>` genannten (auch mehrmals), jedes Mal neu gewürfelt. Es gilt dieselbe Regel wie im freien
@@ -29,19 +30,27 @@ import {
   XP_PER_FREE,
 } from '../../core/progress/review'
 import { applyMistakes, openMistakes } from '../../core/progress/mistakes'
+import { rankNoticeChanged } from '../../core/progress/progress'
+import { t, type MessageKey } from '../../core/i18n'
 import { useApp } from '../../state/store'
 import { content, makeRun, RunContext } from '../../ui/run'
+import { rich } from '../../ui/rich'
 import { DrillView } from '../../components/Drills'
 import { RefTag } from '../../components/RefTag'
 import { RankBar } from '../../components/Layout'
-import { ScoreRing, StepFooter, StepHeader } from '../lesson/Stepper'
+import { ScoreRing, StepFooter, StepHeader } from '../../components/Stepper'
 import { MISTAKES_PATH } from '../mistakes/links'
+import { InlineMarkdown } from '../../components/Markdown'
 
 const FREE_SIZE = 10
 
 type Mode = 'daily' | 'free' | 'mistakes'
 
-const TITLE: Record<Mode, string> = { daily: 'Funk-Drill des Tages', free: 'Freies Training', mistakes: 'Nacharbeiten' }
+const TITLE = {
+  daily: 'learn.daily.titleDaily',
+  free: 'learn.daily.titleFree',
+  mistakes: 'learn.daily.titleMistakes',
+} as const satisfies Record<Mode, MessageKey>
 
 interface Item {
   id: string
@@ -67,15 +76,14 @@ export function MistakeDrillPage() {
 function DailyRun({ mode, only = [] }: { mode: Mode; only?: readonly string[] }) {
   const free = mode === 'free'
   const navigate = useNavigate()
-  const profile = useApp((s) => s.profile)
-  const progress = useApp((s) => s.progress)
   const setProgress = useApp((s) => s.setProgress)
 
   const [seed] = useState(newSeed)
-  // Profil und Plan nur beim Start lesen
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useMemo(() => makeRun(profile, seed), [seed])
-  const [plan] = useState(() => dailyPlan(content, progress, profile, new Date()))
+  // Profil, Fortschritt und Plan nur beim Start lesen, nicht abonnieren: Jede Antwort ändert den Fortschritt erst am
+  // Ende, eine Profiländerung mittendrin würfelt nicht neu. Zum Speichern liest `finish` den aktuellen Stand.
+  const [progress] = useState(() => useApp.getState().progress)
+  const run = useMemo(() => makeRun(useApp.getState().profile, seed), [seed])
+  const [plan] = useState(() => dailyPlan(content, progress, run.profile, new Date()))
   // Freies Training hält die Serie nur an Tagen, an denen nichts fällig war; Nacharbeiten nie
   const streakCounts = mode === 'daily' || (free && plan.queue.length === 0)
   const [queue, setQueue] = useState<Item[]>(() => {
@@ -97,7 +105,11 @@ function DailyRun({ mode, only = [] }: { mode: Mode; only?: readonly string[] })
           .envFor('free')
           .rng.sample(plan.learned, FREE_SIZE)
           .map((id, i) => ({ id, kind: 'free' as const, seed: `${id}/${i}` }))
-      : plan.queue.map((id, i) => ({ id, kind: progress.reviews?.[id] ? ('due' as const) : ('new' as const), seed: `${id}/${i}` }))
+      : plan.queue.map((id, i) => ({
+          id,
+          kind: progress.reviews?.[id] ? ('due' as const) : ('new' as const),
+          seed: `${id}/${i}`,
+        }))
   })
   const drills = useMemo(
     () =>
@@ -118,22 +130,26 @@ function DailyRun({ mode, only = [] }: { mode: Mode; only?: readonly string[] })
     nextDue?: string
     /** Nacharbeiten: danach noch offene Einträge der Liste. */
     left?: number
+    /** Der Rang-Hinweis ist durch diesen Durchgang neu oder anders – nur dann steht er im Debriefing. */
+    rankNews: boolean
   } | null>(null)
 
   if (queue.length === 0 && mode === 'mistakes') {
     return (
       <div className="space-y-4">
         <div className="rounded-xl border border-line bg-panel p-5">
-          <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">Nacharbeiten</div>
-          <h1 className="mt-1 text-xl font-semibold text-white">Nichts zum Nacharbeiten</h1>
+          <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+            {t('learn.daily.titleMistakes')}
+          </div>
+          <h1 className="mt-1 text-xl font-semibold text-white">
+            {t('learn.daily.nothingToRework')}
+          </h1>
           <p className="mt-2 text-muted">
-            {only.length
-              ? 'Diese Übung gibt es nicht mehr, oder sie passt nicht zu deinem Flugprofil.'
-              : 'Was falsch war, hast du inzwischen richtig beantwortet. Neue Fehler landen wieder auf der Liste.'}
+            {only.length ? t('learn.daily.drillGone') : t('learn.daily.allReworked')}
           </p>
         </div>
         <Link to="/" className="inline-block text-phosphor hover:underline">
-          ← Zur Ausbildung
+          {t('learn.nav.backToTraining')}
         </Link>
       </div>
     )
@@ -143,27 +159,39 @@ function DailyRun({ mode, only = [] }: { mode: Mode; only?: readonly string[] })
     return (
       <div className="space-y-4">
         <div className="rounded-xl border border-line bg-panel p-5">
-          <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">Funk-Drill des Tages</div>
+          <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+            {t('learn.daily.titleDaily')}
+          </div>
           {plan.learned.length === 0 ? (
             <>
-              <h1 className="mt-1 text-xl font-semibold text-white">Noch nichts zu wiederholen</h1>
-              <p className="mt-2 text-muted">Erledige zuerst eine Lektion – ihre Übungen landen dann hier und kommen in klugen Abständen wieder.</p>
+              <h1 className="mt-1 text-xl font-semibold text-white">
+                {t('learn.daily.nothingYet')}
+              </h1>
+              <p className="mt-2 text-muted">{t('learn.daily.nothingYetText')}</p>
             </>
           ) : (
             <>
-              <h1 className="mt-1 text-xl font-semibold text-white">Für heute ist nichts fällig</h1>
+              <h1 className="mt-1 text-xl font-semibold text-white">
+                {t('learn.daily.nothingDue')}
+              </h1>
               <p className="mt-2 text-muted">
-                {plan.nextDue ? `Die nächste Übung ist ${formatDue(plan.nextDue)} dran.` : 'Alles wiederholt.'} Wer trotzdem üben will: freies
-                Training mit {FREE_SIZE} zufälligen Übungen, die du schon kennst – ohne Einfluss auf den Plan.
+                {t(
+                  'learn.daily.nothingDueText',
+                  plan.nextDue ? formatDue(plan.nextDue) : null,
+                  FREE_SIZE,
+                )}
               </p>
-              <Link to="/daily?frei" className="mt-3 inline-block rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink">
-                Freies Training
+              <Link
+                to="/daily?frei"
+                className="mt-3 inline-block rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink"
+              >
+                {t('learn.daily.titleFree')}
               </Link>
             </>
           )}
         </div>
         <Link to="/" className="inline-block text-phosphor hover:underline">
-          ← Zur Ausbildung
+          {t('learn.nav.backToTraining')}
         </Link>
       </div>
     )
@@ -174,61 +202,69 @@ function DailyRun({ mode, only = [] }: { mode: Mode; only?: readonly string[] })
     return (
       <div className="space-y-5">
         <div className="rounded-xl border border-line bg-panel p-5">
-          <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-            {TITLE[mode]} · erledigt
+          <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+            {t('learn.daily.doneEyebrow', t(TITLE[mode]))}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-6">
             <ScoreRing score={score} />
             <div className="space-y-1">
               <div className="text-lg">
-                {outcome.correct} von {outcome.total} Übungen beim ersten Versuch richtig
+                {t('learn.daily.firstTryRight', outcome.correct, outcome.total)}
               </div>
-              {outcome.xp > 0 && <div className="font-mono text-amber-hud">+{outcome.xp} XP</div>}
+              {outcome.xp > 0 && (
+                <div className="font-mono text-amber-hud">{t('learn.result.xp', outcome.xp)}</div>
+              )}
               {mode !== 'mistakes' && (
                 <div className="text-amber-hud">
-                  🔥 {outcome.streak} {outcome.streak === 1 ? 'Tag' : 'Tage'} in Folge
-                  {outcome.streak > 1 && outcome.streak >= outcome.best && <span className="text-sm text-muted"> – Rekord</span>}
+                  {outcome.streak > 1 && outcome.streak >= outcome.best
+                    ? rich(t('learn.result.streakRecord', outcome.streak), {
+                        muted: (text) => <span className="text-sm text-muted">{text}</span>,
+                      })
+                    : t('learn.result.streak', outcome.streak)}
                 </div>
               )}
               {mode === 'mistakes' && (
                 <p className="text-sm text-muted">
-                  Was du beim ersten Versuch richtig hattest, ist von der Liste „Zum Nacharbeiten“ verschwunden
-                  {outcome.left ? ` – ${outcome.left} ${outcome.left === 1 ? 'Übung bleibt' : 'Übungen bleiben'} offen` : ' – die Liste ist leer'}.
-                  Wiederholungsplan und Serie ändert das nicht.
+                  {t('learn.daily.mistakesNote', outcome.left ?? 0)}
                 </p>
               )}
               {mode === 'daily' && (
                 <p className="text-sm text-muted">
-                  {outcome.nextDue
-                    ? `Was du richtig hattest, kommt in ein paar Tagen wieder, Fehler schon früher. Nächste Übung: ${formatDue(outcome.nextDue)}.`
-                    : 'Was du richtig hattest, kommt in ein paar Tagen wieder, Fehler schon früher.'}
+                  {t('learn.daily.dailyNote', outcome.nextDue ? formatDue(outcome.nextDue) : null)}
                 </p>
               )}
               {free && (
-                <p className="text-sm text-muted">
-                  Freies Training ändert den Wiederholungsplan nicht.
-                  {!streakCounts && ' Für die Serie zählt heute der Funk-Drill des Tages – dort ist noch etwas fällig.'}
-                </p>
+                <p className="text-sm text-muted">{t('learn.daily.freeNote', streakCounts)}</p>
               )}
             </div>
           </div>
         </div>
-        <RankBar />
+        <RankBar notice={outcome.rankNews} />
         <div className="flex flex-wrap gap-2">
           {mode === 'mistakes' && !!outcome.left && (
-            <Link to={MISTAKES_PATH} className="rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink">
-              Zum Nacharbeiten ({outcome.left} offen)
+            <Link
+              to={MISTAKES_PATH}
+              className="rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink"
+            >
+              {t('learn.daily.toMistakes', outcome.left ?? 0)}
             </Link>
           )}
           <Link
             to="/"
-            className={mode === 'mistakes' && outcome.left ? 'rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim' : 'rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink'}
+            className={
+              mode === 'mistakes' && outcome.left
+                ? 'rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim'
+                : 'rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink'
+            }
           >
-            Zum Ausbildungsweg
+            {t('learn.nav.toPath')}
           </Link>
           {mode === 'daily' && (
-            <Link to="/daily?frei" className="rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim">
-              Freies Training
+            <Link
+              to="/daily?frei"
+              className="rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim"
+            >
+              {t('learn.daily.titleFree')}
             </Link>
           )}
         </div>
@@ -241,13 +277,15 @@ function DailyRun({ mode, only = [] }: { mode: Mode; only?: readonly string[] })
   const firstCount = queue.filter((q) => q.kind !== 'again').length
   const answered = answers[step] !== undefined
   const lesson = lessonOfDrill(content, item.id)
-  // Modul per Einstufung oder Prüfung erledigt: Die Lektion dazu hat man vielleicht nie gesehen (U2-07)
+  // Modul per Einstufung oder Prüfung erledigt: Die Lektion dazu hat man vielleicht nie gesehen. Neue Karten kommen nur
+  // aus gespielten Lektionen (`seenDrills`); hier landet, was schon eine Karte hat – etwa aus der Einstufung
   const unplayed = lesson && fromUnplayedLesson(content, progress, item.id)
 
   const onAnswered = (correct: boolean) => {
     setAnswers((a) => ({ ...a, [step]: correct }))
     // Falsch beantwortet: am Ende noch einmal (nur einmal, und nur beim ersten Versuch)
-    if (!correct && item.kind !== 'again') setQueue((q) => [...q, { id: item.id, kind: 'again', seed: item.seed }])
+    if (!correct && item.kind !== 'again')
+      setQueue((q) => [...q, { id: item.id, kind: 'again', seed: item.seed }])
   }
 
   const finish = () => {
@@ -258,45 +296,106 @@ function DailyRun({ mode, only = [] }: { mode: Mode; only?: readonly string[] })
     // Nacharbeiten geben XP_PER_FREE und lassen die Karten in Ruhe (siehe Kopf der Datei)
     const xp = correct * (mode === 'daily' ? XP_PER_CORRECT : XP_PER_FREE)
     const p = useApp.getState().progress
-    const reviewed = mode === 'daily' ? applyReviews(p, first.map(({ q, i }) => ({ drillId: q.id, correct: !!answers[i] })), now) : p
+    const reviewed =
+      mode === 'daily'
+        ? applyReviews(
+            p,
+            first.map(({ q, i }) => ({ drillId: q.id, correct: !!answers[i] })),
+            now,
+          )
+        : p
     const daily = streakCounts ? markDailyDone(p.daily, now) : p.daily
     // Beim ersten Versuch richtig: von der Liste „Zum Nacharbeiten“ – in jeder Art des Drills
-    const cleared = applyMistakes(reviewed, { correct: first.filter(({ i }) => answers[i]).map(({ q }) => q.id) }, now)
+    const cleared = applyMistakes(
+      reviewed,
+      { correct: first.filter(({ i }) => answers[i]).map(({ q }) => q.id) },
+      now,
+    )
     const next = { ...cleared, xp: cleared.xp + xp, daily }
     setProgress(next)
     // Nur Karten, die im Tagesplan vorkommen können – nicht die entfernter Übungen oder solcher, die nicht zum Profil passen
     const nextDue = nextReviewDue(content, next, run.profile, now)
     const left = mode === 'mistakes' ? openMistakes(content, next, run.profile).length : undefined
-    setOutcome({ correct, total: first.length, xp, streak: currentStreak(daily, now), best: daily.best, nextDue, left })
+    setOutcome({
+      correct,
+      total: first.length,
+      xp,
+      streak: currentStreak(daily, now),
+      best: daily.best,
+      nextDue,
+      left,
+      rankNews: rankNoticeChanged(content, p, next),
+    })
     window.scrollTo({ top: 0 })
   }
 
-  const tag = { new: 'neu', due: 'Wiederholung', again: 'nochmal – war eben falsch', free: 'freies Training', mistake: 'zum Nacharbeiten' }[item.kind]
+  const tag = t(
+    (
+      {
+        new: 'learn.daily.tagNew',
+        due: 'learn.daily.tagDue',
+        again: 'learn.daily.tagAgain',
+        free: 'learn.daily.tagFree',
+        mistake: 'learn.daily.tagMistake',
+      } as const
+    )[item.kind],
+  )
+  const again = queue.length - firstCount
   return (
     <RunContext.Provider value={run}>
       <StepHeader
-        title={TITLE[mode]}
-        sub={`${firstCount} ${firstCount === 1 ? 'Übung' : 'Übungen'}${queue.length > firstCount ? ` + ${queue.length - firstCount} nochmal` : ''}${mode === 'mistakes' ? ' · neu gewürfelt' : ` · 🔥 Serie ${currentStreak(progress.daily, new Date())}`}`}
+        title={t(TITLE[mode])}
+        sub={
+          mode === 'mistakes'
+            ? t('learn.daily.headerMistakes', firstCount, again)
+            : t('learn.daily.header', firstCount, again, currentStreak(progress.daily, new Date()))
+        }
         step={step}
         total={queue.length}
         onExit={() => navigate(mode === 'mistakes' ? MISTAKES_PATH : '/')}
       />
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-        <span className={`rounded border px-1.5 py-0.5 ${item.kind === 'again' ? 'border-amber-hud/50 text-amber-hud' : 'border-line'}`}>{tag}</span>
-        {lesson && <span>aus „{lesson}“</span>}
+        <span
+          className={`rounded border px-1.5 py-0.5 ${item.kind === 'again' ? 'border-amber-hud/50 text-amber-hud' : 'border-line'}`}
+        >
+          {tag}
+        </span>
+        {lesson && <span>{t('learn.daily.fromLesson', lesson)}</span>}
         {unplayed && (
-          <span
-            className="rounded border border-amber-hud/40 px-1.5 py-0.5 text-amber-hud/90"
-            title="Das Modul hast du per Einstufung oder Prüfung erledigt, diese Lektion aber noch nicht gespielt. Erklärt wird es dort – du findest sie im Ausbildungsweg."
-          >
-            Lektion noch nicht gespielt
+          <span className="rounded border border-amber-hud/40 px-1.5 py-0.5 text-amber-hud/90">
+            {t('learn.daily.lessonUnplayed')}
           </span>
         )}
       </div>
+      {/* Aus einer Lektion, die man nie gespielt hat (Modul per Einstufung oder Prüfung erledigt): die Erklärung vorweg */}
+      {unplayed && !answered && drill?.explain && (
+        <details
+          key={`erklaerung-${step}`}
+          className="mb-2 rounded-lg border border-line bg-panel-2 px-3 py-2 text-sm"
+        >
+          <summary className="cursor-pointer text-muted hover:text-text">
+            {t('learn.daily.explainFirst')}
+          </summary>
+          <div className="mt-1.5">
+            <InlineMarkdown text={drill.explain} />
+          </div>
+        </details>
+      )}
       <div key={`${seed}-${step}`} className="rounded-xl border border-line bg-panel p-5">
-        {drill ? <DrillView drill={drill} onAnswered={onAnswered} /> : <p className="text-muted">Übung „{item.id}“ gibt es nicht mehr.</p>}
+        {drill ? (
+          <DrillView drill={drill} onAnswered={onAnswered} />
+        ) : (
+          <p className="text-muted">{t('learn.daily.drillMissing', item.id)}</p>
+        )}
       </div>
-      <RefTag parts={[mode === 'daily' ? 'Funk-Drill' : TITLE[mode], `${step + 1}/${queue.length}`, item.id]} seed={seed} />
+      <RefTag
+        parts={[
+          mode === 'daily' ? t('learn.daily.ref') : t(TITLE[mode]),
+          `${step + 1}/${queue.length}`,
+          item.id,
+        ]}
+        seed={seed}
+      />
       <StepFooter
         canBack={false}
         canNext={answered || !drill}
@@ -309,7 +408,7 @@ function DailyRun({ mode, only = [] }: { mode: Mode; only?: readonly string[] })
             window.scrollTo({ top: 0 })
           }
         }}
-        hint={!answered && drill ? 'Erst die Übung lösen' : undefined}
+        hint={!answered && drill ? t('learn.hint.solveDrill') : undefined}
       />
     </RunContext.Provider>
   )

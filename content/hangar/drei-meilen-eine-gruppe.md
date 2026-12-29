@@ -18,8 +18,8 @@ Das hat Gründe. Ob der AWACS die Flugzeuge einer Gruppe überhaupt zählen kann
 dessen Grenzen ab. Und ein Lagebild mit Gruppen bleibt kurz: „two groups range 10“ beschreibt vielleicht acht Flugzeuge in
 einem Satz.
 
-**Gruppennamen** folgen festen Regeln: nach Himmelsrichtung (north group), nach Entfernung aus Sicht der Jäger (lead group,
-trail group), beides zusammen (north lead group) oder beschreibend (single group, pop-up group). So kann jeder knapp sagen,
+**Gruppennamen** folgen festen Regeln: nach Himmelsrichtung („north group“), nach Entfernung aus Sicht der Jäger („lead group“,
+„trail group“), beides zusammen („north lead group“) oder beschreibend („single group“, „pop-up group“). So kann jeder knapp sagen,
 welche er meint.
 
 **Für die Jäger heißt das: zwei Schritte.** Erst wird die **Gruppe** verteilt (target – targeted). Wer eine Gruppe hat, ist

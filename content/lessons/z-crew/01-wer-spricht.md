@@ -7,6 +7,13 @@ summary: Vorn und hinten, Intercom und Funk – wer welches Gerät einstellt, we
 minutes: 10
 xp: 90
 layer: community
+goals:
+  - text: "Du weißt, wer im Zweisitzer was hört, einstellt und sendet."
+    steps: [z-crew-wer-spricht-match-hear, z-crew-wer-spricht-f14-match, z-crew-wer-spricht-f4-comm, z-crew-wer-spricht-who-answers]
+  - text: "Du sprichst vor dem Flug die Aufteilung auf dem Intercom ab."
+    steps: [z-crew-wer-spricht-build-split]
+  - text: "Du meldest das Flugzeug draußen mit seinem einen Rufzeichen."
+    steps: [z-crew-wer-spricht-callsign, z-crew-wer-spricht-call-checkin]
 sources:
   - title: "Heatblur F-14 Manual (liegt DCS bei), S. 307–309 (ICS), S. 530–535 (Jester und Iceman), S. 575 (UHF 1 „AUX“) und S. 749 (UHF 2 „PRI“)"
   - title: "Heatblur F-14 Manual: Intercom (ICS)"
@@ -27,7 +34,7 @@ Im Zweisitzer laufen immer **zwei Gespräche** nebeneinander. Das eine bleibt an
 vorn und hinten. Das andere geht nach außen: der **Funk** zu Tower, Flight und AWACS. Beides hörst du gleichzeitig im
 Kopfhörer – und genau deshalb muss jeder Satz auf den richtigen Kanal.
 
-Wie Intercom-Check, HOT MIC und COLD MIC grundsätzlich funktionieren, steht in Modul 4, Lektion 3. Hier geht es um die
+Wie Intercom-Check, HOT MIC und COLD MIC grundsätzlich funktionieren, steht in Modul 4, Lektion 4. Hier geht es um die
 Frage danach: **Wer spricht wann mit wem?**
 
 | | Intercom | Funk |

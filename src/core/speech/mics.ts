@@ -5,6 +5,7 @@
  * noch Geräte-IDs: Es kommt nur ein namenloser Eintrag mit leerer ID. Erst nach dem ersten Zugriff
  * (`getUserMedia`) stehen alle Mikrofone da; die Freigabe bleibt danach im Profil gespeichert.
  */
+import { t } from '../i18n'
 
 export interface Mic {
   deviceId: string
@@ -23,6 +24,20 @@ export interface MicList {
 /** Was von `MediaDeviceInfo` gebraucht wird. */
 export type DeviceInfo = Pick<MediaDeviceInfo, 'deviceId' | 'kind' | 'label'>
 
+/**
+ * Vorgaben für `getUserMedia`. Die Echounterdrückung ist immer an: Über Lautsprecher landeten sonst Gegenstelle und
+ * Squelch-Klick in der Aufnahme – und mit ihnen Wörter, die man selbst nicht gesagt hat. Rauschunterdrückung und
+ * automatische Lautstärke verändern die Stimme und sind für die Erkennung meist schlechter; die schaltet `filters` zu.
+ */
+export function micConstraints(filters: boolean): MediaTrackConstraints {
+  return {
+    channelCount: 1,
+    echoCancellation: true,
+    noiseSuppression: filters,
+    autoGainControl: filters,
+  }
+}
+
 /** Chromium hängt bei USB-Geräten Hersteller- und Produktnummer an: „Headset (1a2b:3c4d)“. */
 export function micLabel(label: string): string {
   return label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '').trim()
@@ -34,7 +49,10 @@ export function micList(infos: readonly DeviceInfo[]): MicList {
   if (!named) return { devices: [], defaultLabel: '', named: false }
   const devices = inputs
     .filter((d) => d.deviceId !== '' && d.deviceId !== 'default' && d.deviceId !== 'communications')
-    .map((d, i) => ({ deviceId: d.deviceId, label: micLabel(d.label) || `Mikrofon ${i + 1}` }))
+    .map((d, i) => ({
+      deviceId: d.deviceId,
+      label: micLabel(d.label) || t('feedback.speech.microphone', i + 1),
+    }))
   // Der Eintrag „default“ heißt „Default - <Name>“ (je nach Sprache auch anders): das Gerät suchen, auf das
   // er zeigt – bei mehreren passenden Namen den längsten („USB Mikrofon“ vor „Mikrofon“)
   const fallback = inputs.find((d) => d.deviceId === 'default')

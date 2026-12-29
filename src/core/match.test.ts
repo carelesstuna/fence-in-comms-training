@@ -1,10 +1,20 @@
 /**
- * Zuordnen (`match`, T-07): Startreihenfolge (nie ganz richtig, höchstens eine Zeile richtig), Tauschen, Bewertung und
+ * Zuordnen (`match`): Startreihenfolge (nie ganz richtig, höchstens eine Zeile richtig), Tauschen, Bewertung und
  * Bedienung (Klick, Ziehen, Tastatur) – ohne Oberfläche.
  */
 import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
-import { gradeMatch, initialOrder, matchKey, matchStep, MAX_START_RIGHT, startUi, swap, type MatchAction, type MatchUi } from './drills/match'
+import {
+  gradeMatch,
+  initialOrder,
+  matchKey,
+  matchStep,
+  MAX_START_RIGHT,
+  startUi,
+  swap,
+  type MatchAction,
+  type MatchUi,
+} from './drills/match'
 import { resolveDrill } from './drills/resolve'
 import { createRng } from './random/rng'
 import { randomSelf } from './random/vars'
@@ -105,8 +115,18 @@ describe('Zuordnen: Tauschen und Bewertung', () => {
 
   it('zählt richtige Zeilen; richtig ist die Übung nur ganz', () => {
     const solution = [2, 0, 1, 3]
-    expect(gradeMatch([2, 0, 1, 3], solution)).toEqual({ rows: [true, true, true, true], right: 4, total: 4, correct: true })
-    expect(gradeMatch([2, 1, 0, 3], solution)).toEqual({ rows: [true, false, false, true], right: 2, total: 4, correct: false })
+    expect(gradeMatch([2, 0, 1, 3], solution)).toEqual({
+      rows: [true, true, true, true],
+      right: 4,
+      total: 4,
+      correct: true,
+    })
+    expect(gradeMatch([2, 1, 0, 3], solution)).toEqual({
+      rows: [true, false, false, true],
+      right: 2,
+      total: 4,
+      correct: false,
+    })
     expect(gradeMatch([0, 1, 2, 3], solution).right).toBe(1)
   })
 
@@ -128,16 +148,32 @@ describe('Zuordnen: Bedienung', () => {
   })
 
   it('dieselbe Karte noch einmal legt sie zurück; Esc auch', () => {
-    expect(run(ui, { type: 'activate', row: 1 }, { type: 'activate', row: 1 })).toMatchObject({ picked: null, order: [1, 2, 0, 3] })
-    expect(run(ui, { type: 'activate', row: 1 }, { type: 'cancel' })).toMatchObject({ picked: null, order: [1, 2, 0, 3] })
+    expect(run(ui, { type: 'activate', row: 1 }, { type: 'activate', row: 1 })).toMatchObject({
+      picked: null,
+      order: [1, 2, 0, 3],
+    })
+    expect(run(ui, { type: 'activate', row: 1 }, { type: 'cancel' })).toMatchObject({
+      picked: null,
+      order: [1, 2, 0, 3],
+    })
     // Ohne aufgenommene Karte ändert Esc nichts
     expect(matchStep(ui, { type: 'cancel' })).toBe(ui)
   })
 
   it('Tastatur: aufnehmen, mit ↓ das Ziel wählen, tauschen', () => {
-    const s = run(ui, { type: 'focus', row: 0 }, { type: 'activate', row: 0 }, { type: 'move', delta: 1 }, { type: 'move', delta: 1 })
+    const s = run(
+      ui,
+      { type: 'focus', row: 0 },
+      { type: 'activate', row: 0 },
+      { type: 'move', delta: 1 },
+      { type: 'move', delta: 1 },
+    )
     expect(s).toMatchObject({ picked: 0, cursor: 2 })
-    expect(matchStep(s, { type: 'activate', row: s.cursor! })).toMatchObject({ order: [0, 2, 1, 3], picked: null, swapped: [0, 2] })
+    expect(matchStep(s, { type: 'activate', row: s.cursor! })).toMatchObject({
+      order: [0, 2, 1, 3],
+      picked: null,
+      swapped: [0, 2],
+    })
   })
 
   it('↑/↓ bleiben am Rand stehen; Pos1/Ende springen; ohne Fokus beginnt ↓ oben, ↑ unten', () => {
@@ -151,8 +187,17 @@ describe('Zuordnen: Bedienung', () => {
 
   it('Ziehen und Ablegen tauscht; auf sich selbst oder daneben nichts', () => {
     const picked = matchStep(ui, { type: 'activate', row: 3 })
-    expect(matchStep(picked, { type: 'drop', from: 1, to: 3 })).toEqual({ order: [1, 3, 0, 2], picked: null, cursor: 3, swapped: [1, 3] })
-    expect(matchStep(picked, { type: 'drop', from: 1, to: 1 })).toMatchObject({ order: [1, 2, 0, 3], picked: null, swapped: null })
+    expect(matchStep(picked, { type: 'drop', from: 1, to: 3 })).toEqual({
+      order: [1, 3, 0, 2],
+      picked: null,
+      cursor: 3,
+      swapped: [1, 3],
+    })
+    expect(matchStep(picked, { type: 'drop', from: 1, to: 1 })).toMatchObject({
+      order: [1, 2, 0, 3],
+      picked: null,
+      swapped: null,
+    })
     expect(matchStep(ui, { type: 'drop', from: 1, to: 7 }).order).toEqual([1, 2, 0, 3])
   })
 
@@ -164,7 +209,10 @@ describe('Zuordnen: Bedienung', () => {
   })
 
   it('Fokus verlässt die Spalte: Ziel weg, aufgenommene Karte bleibt', () => {
-    expect(run(ui, { type: 'activate', row: 2 }, { type: 'focus', row: null })).toMatchObject({ picked: 2, cursor: null })
+    expect(run(ui, { type: 'activate', row: 2 }, { type: 'focus', row: null })).toMatchObject({
+      picked: 2,
+      cursor: null,
+    })
   })
 
   it('Tasten: Pfeile, Pos1/Ende; Esc nur mit aufgenommener Karte; nichts mit Strg/Alt', () => {

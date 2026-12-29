@@ -22,7 +22,12 @@ export type ExplainOrigin = 'nacharbeiten' | 'debriefing'
  * Wert) baut der Lektionsspieler auch dann frisch auf, wenn er schon unter derselben Adresse steht; `from` merkt sich
  * die Herkunft für „Abbrechen“ (`exitPath`).
  */
-export function explainUrl(lessonId: string, target: ExplainTarget, run?: string, from?: ExplainOrigin): string {
+export function explainUrl(
+  lessonId: string,
+  target: ExplainTarget,
+  run?: string,
+  from?: ExplainOrigin,
+): string {
   const params = new URLSearchParams([[target.kind === 'drill' ? 'uebung' : 'szenario', target.id]])
   if (run) params.set('lauf', run)
   if (from) params.set('von', from)

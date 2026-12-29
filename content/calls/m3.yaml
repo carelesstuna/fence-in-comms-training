@@ -112,7 +112,7 @@
   layer: community
   context: >-
     Der Crew Chief steht vorn links am Flugzeug und ist per Kabel mit deinem Intercom verbunden. Der
-    Ablauf (Bereich frei, Brandwache, Bremsklötze, Startfreigabe) ist überall gleich, der genaue
+    Ablauf (Bereich frei, Brandwache, Bremsklötze, Anlassfreigabe) ist überall gleich, der genaue
     Wortlaut unterscheidet sich je nach Einheit.
   freq: Crew Chief · Intercom
   place: Parkposition
@@ -305,9 +305,9 @@
   freq: "Ground · {airfield.gnd} {airfield.gnd.band}"
   place: "{airfield.name}"
   vars:
-    airfield: { pool: airfields }
+    # Erster Rollweg zur Bahn laut Platzkarte ({airfield.taxi.first.full}, mit Ziffern „taxiway one“) – nur Plätze mit Rollwegen
+    airfield: { pool: airfields, require: [taxiways] }
     atis: { letter: true }
-    twA: { oneOf: [Alfa, Bravo, Charlie, Delta] }
     turn: { oneOf: [left, right] }
   transmissions:
     - speaker: "{callsign}"
@@ -334,7 +334,7 @@
           role: addressee
         - text: "runway {airfield.runway|spoken}"
           role: value
-        - text: "turn {turn} on {twA}"
+        - text: "turn {turn} on {airfield.taxi.first.full}"
           role: instruction
           note: Der erste Abschnitt. Die nächste Anweisung kommt, bevor du die nächste Kreuzung erreichst.
     - speaker: "{callsign}"
@@ -342,7 +342,7 @@
       segments:
         - text: "runway {airfield.runway|spoken}"
           role: value
-        - text: "{turn} on {twA}"
+        - text: "{turn} on {airfield.taxi.first.full}"
           role: instruction
         - text: "{callsign|spoken}"
           role: callsign
@@ -494,7 +494,7 @@
   place: "Im Abflug von {airfield.name}"
   vars:
     airfield: { pool: airfields }
-    # Höhen in Tausend Fuß über dem Platz (E3-01): leaving mindestens 1.000 ft, freigegeben mindestens
+    # Höhen in Tausend Fuß über dem Platz: leaving mindestens 1.000 ft, freigegeben mindestens
     # 4.000 ft über Platzhöhe – an Creech (3.126 ft) also leaving 5.000–7.000, climbing to 8.000–11.000.
     altA: { int: [2, 4], above: { airfield: airfield, add: 1000, unit: 1000 } }
     altB: { int: [6, 9], above: { airfield: airfield, add: 4000, unit: 1000 } }
@@ -534,7 +534,7 @@
           role: instruction
           note: >-
             Über der Übergangshöhe zählen Flight Levels: Höhe bei Standard-Luftdruck in Hundert Fuß.
-            Flight Level {fl}0 entspricht {fl}.000 ft bei 29.92 inHg bzw. 1013 hPa. „Climb and maintain“ ist die
+            Flight Level {fl}0 entspricht {fl}.000 ft bei 29,92 inHg bzw. 1013 hPa. „Climb and maintain“ ist die
             US-Form (FAA), nach ICAO heißt es „climb to“.
     - speaker: "{callsign}"
       you: true

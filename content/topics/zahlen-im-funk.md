@@ -32,8 +32,8 @@ unterscheidet. Die App zeigt die US-Form. In deinen Antworten nimmt sie auch die
 | Kurs | 030 Grad | „heading zero three zero“. Immer drei Ziffern, Norden ist 360. |
 | Höhe unter der Übergangshöhe | 17.900 ft | „one seven thousand niner hundred“. Lotsen dürfen eine Höhe zur Verdeutlichung zusätzlich in Gruppenform wiederholen („seventeen thousand niner hundred“). Du selbst sprichst ziffernweise. |
 | Flight Level | FL 275 | „flight level two seven five“ |
-| Frequenz | 260.0 | „two six zero point zero“. Europa sagt „decimal“. Nach FAA hört das Sprechen nach der zweiten Stelle hinter dem Komma auf; im ICAO-Raum spricht man bei 8,33-kHz-Kanälen alle sechs Ziffern. |
-| Altimeter | 30.01 | „altimeter three zero zero one“ |
+| Frequenz | 260,0 | „two six zero point zero“: Das Komma heißt „point“ (englisch geschrieben „260.0“), Europa sagt „decimal“. Nach FAA hört das Sprechen nach der zweiten Stelle hinter dem Komma auf; im ICAO-Raum spricht man bei 8,33-kHz-Kanälen alle sechs Ziffern. |
+| Altimeter | 30,01 | „altimeter three zero zero one“ |
 | QNH | 1013 hPa | „QNH one zero one three“ |
 | Uhrzeit | 19:15 UTC | „one niner one five“, mit „Zulu“ als Zusatz. Gekürzt nur die Minuten: „one five“. |
 | Transpondercode | 2100 | „two one zero zero“ |
@@ -55,8 +55,10 @@ heißt „one four three zero Zulu“. Lokale Zeit darf man nennen, muss dann ab
 - Zeitplan-Verschiebungen (ROLEX) sagen die Minuten ziffernweise, siehe [Kommen alle mit?](/lesson/m4-l2).
 
 :::tip
-**Ausnahmen, die dir später begegnen.** Zwei Stellen weichen von „Ziffer für Ziffer“ ab:
+**Ausnahmen.** Drei Stellen weichen von „Ziffer für Ziffer“ ab:
 
+- **Entfernungen auf der Platzfrequenz:** In der Selbstansage hört man runde Entfernungen oft als Wort, „ten miles“.
+  Lotsen sprechen Meilen ziffernweise: „two five miles“ (JO 7110.65 2-4-17). Die App nimmt beide Formen an.
 - **AWACS und GCI** sprechen im Lagebild Entfernungen und Höhen in Gruppenform:
   „bullseye two-two-five thirty“, „thirty-nine thousand“ (ATP 3-52.4). Die Peilung bleibt ziffernweise. Mehr dazu in
   Modul E1, Lektion 4.
@@ -68,10 +70,10 @@ Deine eigenen Kurse, Frequenzen und Codes sprichst du weiter Ziffer für Ziffer.
 ## Wo dir das begegnet
 
 - [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): Ziffer für Ziffer, Frequenzen und Höhen in Fuß.
-- [Rollen zur Piste](/lesson/m1-l2) (Modul 1): Pistennummern.
+- [Rollwege und Pisten benennen](/lesson/m1-l2) (Modul 1): Pistennummern.
 - [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): der Luftdruck, QNH bzw. altimeter.
 - [Die Karte in deiner Sim lesen](/lesson/m2-l8) (Modul 2): Kurse, dreistellig.
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Zahlen werden zurückgelesen.
+- [Readback – zurücklesen statt „roger“](/lesson/m1-l6) (Modul 2): Zahlen werden zurückgelesen.
 - [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 2): Wind, Sicht, Altimeter, Zulu-Zeit.
 - [Departure](/lesson/m3-l6) (Modul 2): Flight Levels.
 - [Kommen alle mit?](/lesson/m4-l2) (Modul 4): Uhrzeiten in Zulu und die Minuten bei ROLEX.

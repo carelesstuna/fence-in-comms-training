@@ -3,8 +3,11 @@
  * eine Fehlerseite: was passiert ist, Neu laden, Zur Startseite, Fortschritt sichern.
  */
 import { Component, useState, type ErrorInfo, type ReactNode } from 'react'
+import { t } from '../core/i18n'
+import { APP_VERSION } from '../core/version'
 import { downloadProgress } from '../state/transfer'
 import { lastRunSeed } from '../ui/run'
+import { errorDetails } from './error-details'
 
 interface Props {
   children: ReactNode
@@ -56,16 +59,14 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     const { error, route, seed, at, componentStack } = this.state
     if (!error) return this.props.children
-    const details = [
-      `Fehler: ${error.name}: ${error.message}`,
-      `Route: ${route}`,
-      seed ? `Seed (letzter Durchlauf): ${seed}` : null,
-      `Zeit: ${at}`,
-      `Browser: ${navigator.userAgent}`,
-      componentStack ? `\nKomponenten:${componentStack}` : null,
-    ]
-      .filter((x) => x !== null)
-      .join('\n')
+    const details = errorDetails({
+      error,
+      route,
+      seed,
+      at,
+      userAgent: navigator.userAgent,
+      componentStack,
+    })
     const page = <ErrorPage details={details} onHome={this.home} />
     return this.props.fullPage ? <div className="mx-auto max-w-3xl px-4 py-10">{page}</div> : page
   }
@@ -83,39 +84,29 @@ function ErrorPage({ details, onHome }: { details: string; onHome: () => void })
   const button = 'rounded-lg border border-line px-4 py-2 text-sm hover:bg-white/5'
   return (
     <div role="alert" className="rounded-xl border border-red-400/40 bg-panel p-6">
-      <h1 className="text-xl font-semibold text-red-300">
-        Diese Seite konnte nicht angezeigt werden
-      </h1>
-      <p className="mt-2 text-muted">
-        Beim Aufbau der Seite ist ein Fehler aufgetreten. Der gespeicherte Fortschritt bleibt
-        erhalten; eine gerade laufende Lektion oder Übung muss neu begonnen werden. Meist hilft es,
-        die Seite neu zu laden oder zur Startseite zurückzukehren.
-      </p>
+      <h1 className="text-xl font-semibold text-red-300">{t('app.error.title')}</h1>
+      <p className="mt-2 text-muted">{t('app.error.text')}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => window.location.reload()}
           className="rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink transition hover:brightness-110"
         >
-          Neu laden
+          {t('app.error.reload')}
         </button>
         <button type="button" onClick={onHome} className={button}>
-          Zur Startseite
+          {t('app.error.home')}
         </button>
         <button type="button" onClick={() => setSaved(downloadProgress())} className={button}>
-          Fortschritt sichern (Export)
+          {t('app.error.saveProgress')}
         </button>
       </div>
-      {saved === true && (
-        <p className="mt-3 text-sm text-phosphor">Die Sicherungsdatei wurde heruntergeladen.</p>
-      )}
-      {saved === false && (
-        <p className="mt-3 text-sm text-red-300">
-          Es gab nichts zu sichern oder der Download ist fehlgeschlagen.
-        </p>
-      )}
+      {saved === true && <p className="mt-3 text-sm text-phosphor">{t('app.error.saved')}</p>}
+      {saved === false && <p className="mt-3 text-sm text-red-300">{t('app.error.saveFailed')}</p>}
       <details className="mt-5 text-sm">
-        <summary className="cursor-pointer text-muted hover:text-text">Technische Details</summary>
+        <summary className="cursor-pointer text-muted hover:text-text">
+          {t('app.error.details', APP_VERSION)}
+        </summary>
         <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-black/30 p-3 font-mono text-xs whitespace-pre-wrap text-text">
           {details}
         </pre>
@@ -124,7 +115,7 @@ function ErrorPage({ details, onHome }: { details: string; onHome: () => void })
           onClick={copy}
           className="mt-2 rounded-md border border-line px-2 py-1 text-xs text-muted hover:text-text"
         >
-          {copied ? '✓ Kopiert' : 'Details kopieren'}
+          {copied ? t('app.error.copied') : t('app.error.copy')}
         </button>
       </details>
     </div>

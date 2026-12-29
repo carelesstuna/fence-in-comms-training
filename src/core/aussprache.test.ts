@@ -8,12 +8,9 @@ import { contentResult } from '../content'
 import { resolveDrill, resolveExchange } from './drills/resolve'
 import { spokenContactAltitude, spokenWholeNumber } from './phraseology/spoken'
 import { createRng } from './random/rng'
+import { rawContent } from './content/test-files'
 
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
+const raw = rawContent
 
 /**
  * Erlaubte Stellen, an denen „nine“ stehen bleibt. Jede Ausnahme braucht einen Grund.
@@ -34,7 +31,8 @@ const AUSNAHMEN: { muster: RegExp; grund: string }[] = [
   },
   {
     muster: /flight level nine zero/g,
-    grund: 'historisches Zitat (Teneriffa 1977, Wortlaut der Untersuchungsberichte; Hangar-Karte „Teneriffa 1977“)',
+    grund:
+      'historisches Zitat (Teneriffa 1977, Wortlaut der Untersuchungsberichte; Hangar-Karte „Teneriffa 1977“)',
   },
   {
     muster: /nine-line/gi,
@@ -108,7 +106,9 @@ describe('Aussprache in erzeugten Texten', () => {
   /** „nine“ als eigenes Wort in gezeigtem Text, außer in zusammengesetzten Zahlwörtern und den Ausnahmen der Liste oben. */
   function nineIn(obj: unknown): string | null {
     // Antwortlisten dürfen „nine“ enthalten (die Spracherkennung schreibt „niner“ so)
-    const text = JSON.stringify(obj, (k, v) => (['accept', 'alt', 'rx'].includes(k) ? undefined : v))
+    const text = JSON.stringify(obj, (k, v) =>
+      ['accept', 'alt', 'rx'].includes(k) ? undefined : v,
+    )
     let rest = text.replace(TENS_NINE, '')
     for (const a of AUSNAHMEN) rest = rest.replace(a.muster, '')
     return /.{0,40}\bnine\b.{0,30}/i.exec(rest)?.[0] ?? null
@@ -122,10 +122,16 @@ describe('Aussprache in erzeugten Texten', () => {
     expect(nineIn({ accept: ['heading nine'] })).toBeNull()
   })
 
+  /**
+   * Würfe je Übung und Funkspruch. Eine 9 kommt nur bei manchen Würfen vor (Höhe 9.500 ft, 09:35 Uhr) – deshalb mehrere
+   * Seeds. Die Zahlen-Generatoren prüft `zahlen-ablenker.test.ts` mit vielen mehr.
+   */
+  const SEEDS = 12
+
   it('kein erzeugter Funkspruch und keine erzeugte Übung zeigt „nine“ als eigenes Wort', () => {
     const verstoesse: string[] = []
     for (const [id, d] of index.drills) {
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < SEEDS; i++) {
         const t = nineIn(resolveDrill(d, { rng: createRng(`n${id}${i}`), content: index, self }))
         if (t) {
           verstoesse.push(`Übung ${id}: …${t}…`)
@@ -134,7 +140,7 @@ describe('Aussprache in erzeugten Texten', () => {
       }
     }
     for (const [id, x] of index.exchanges) {
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < SEEDS; i++) {
         const t = nineIn(resolveExchange(x, { rng: createRng(`n${id}${i}`), content: index, self }))
         if (t) {
           verstoesse.push(`Funkspruch ${id}: …${t}…`)

@@ -6,6 +6,13 @@ title: "Case III und II: Stack, Commencing, Platform und Needles"
 summary: Nachts und bei Wetter aus dem Stack hinter dem Schiff – established, commencing auf die Minute, switch approach, platform, fly bullseye, say needles und der Ball Call bei Dreiviertel Meilen. Dazu der Case II.
 minutes: 15
 xp: 120
+goals:
+  - text: "Du kennst den Funk eines Case-III-Anflugs in der richtigen Reihenfolge."
+    steps: [z-traeger-case3-order, z-traeger-case3-profile]
+  - text: "Du meldest „established“ und „commencing“ auf die Minute."
+    steps: [z-traeger-case3-call-established, z-traeger-case3-eat, z-traeger-case3-call-commencing]
+  - text: "Du meldest „platform“ und antwortest auf „say needles“."
+    steps: [z-traeger-case3-call-checkin, z-traeger-case3-call-platform, z-traeger-case3-needles, z-traeger-case3-needles-meaning, z-traeger-case3-call-ball]
 sources:
   - title: "NAVEDTRA 14342A Air Traffic Controller, Kap. 11 – CV-1-Marshal (Tab. 11-11), Platform, 8- und 6-NM-Fix, EAT (Tab. 11-1)"
     url: https://navyaviation.tpub.com/14342A/Table-11-1-Shipboard-Operations-Terms-And-Definitions-Continued-362.html

@@ -16,9 +16,19 @@ charts:
   - { sim: dcs, name: "Airport Diagram (FAA, Dezember 2013)", path: "Mods/terrains/Nevada/Kneeboard/Nellis_AFB_p1.png" }
   - { sim: dcs, name: "HI-ILS or LOC/DME Z RWY 21L", path: "Mods/terrains/Nevada/Kneeboard/Nellis_AFB_p2.png" }
   - { sim: dcs, name: "Weitere FAA-Karten (Seiten 3–6)", path: "Mods/terrains/Nevada/Kneeboard/Nellis_AFB_p3.png" }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 36.24464, lon: -115.02511, source: "DCS Mods/terrains/Nevada/Beacons.lua, TACAN des Platzes (positionGeo)" }
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "03L": [Foxtrot, Alfa]
+  "21R": [Foxtrot, Echo]
+  "03R": [Golf, Alfa]
+  "21L": [Golf, Echo]
+taxiwaySource: "FAA Airport Diagram Nellis AFB (Dezember 2013), als Kneeboard in DCS mitgeliefert – Mods/terrains/Nevada/Kneeboard/Nellis_AFB_p1.png"
 verified: dcs-data
 notes:
   - Direkt neben dem Class-B-Luftraum von Las Vegas – Ab- und Anflüge über festgelegte Punkte.
   - Sehr großes Vorfeld (über 200 Abstellplätze), viel Verkehr in Multiplayer-Missionen.
   - TACAN Kanal 12 (LSV) und Localizer I-DIQ 109.10 laut DCS-Funkfeuerdaten (Mods/terrains/Nevada/Beacons.lua) und Anflugkarte („Chan 12“). Ein Y-Modus steht nirgends, daher X.
   - Platzhöhe 1869 ft laut mitgelieferter FAA-Karte; das DCS-Gelände liegt an TACAN und Gleitpfadsender bei rund 1850 ft.
+  - "Rollwege laut Airport Diagram: F ist der Parallelrollweg am Hauptvorfeld westlich von 03L/21R, G der östlich von 03R/21L (Transient East); A verbindet am Südwestende, E am Nordostende."

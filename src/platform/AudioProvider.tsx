@@ -4,6 +4,7 @@
  * ohne sie bleibt alles Text. Geladen wird sie erst, wenn etwas abgespielt werden soll.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { t } from '../core/i18n'
 import { useApp } from '../state/store'
 import {
   RadioAudioContext,
@@ -12,7 +13,7 @@ import {
   type PlayRequest,
   type RadioAudioValue,
 } from './audio-context'
-import { playBuffer, setVolume, stopPlayback } from './radio-player'
+import { playBuffer, playbackSeconds, setVolume, stopPlayback } from './radio-player'
 import { prepareVoice, renderVoice, voiceRequest } from './radio-voice'
 import { TtsEngine } from './tts-engine'
 import { clearBrowserStore, pickStore, type DownloadProgress, type TtsStore } from './tts-files'
@@ -62,7 +63,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   }, [check])
 
   const ensureLoaded = useCallback(async () => {
-    if (!store || files !== 'present') throw new Error('Die Sprachausgabe ist noch nicht geladen.')
+    if (!store || files !== 'present') throw new Error(t('app.tts.notLoaded'))
     engine.current ??= new TtsEngine(store, false)
     const e = engine.current
     if (e.ready) return
@@ -102,15 +103,15 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       setCurrent({ key: r.key, phase: 'preparing' })
       try {
         await ensureLoaded()
-        const buf = await renderVoice(engine.current!, voiceRequest(r, s), 'now')
+        const rendered = await renderVoice(engine.current!, voiceRequest(r, s), 'now')
         setRtf(engine.current?.rtf ?? 0)
         if (gen !== generation.current) return false
-        if (!buf) {
+        if (!rendered) {
           setCurrent(null)
           return true
         }
-        setCurrent({ key: r.key, phase: 'playing' })
-        const done = await playBuffer(buf)
+        setCurrent({ key: r.key, phase: 'playing', marks: rendered.marks })
+        const done = await playBuffer(rendered.buffer)
         if (gen === generation.current) setCurrent(null)
         return done && gen === generation.current
       } catch (err) {
@@ -131,9 +132,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       void ensureLoaded()
         .then(() => {
           for (const r of list)
-            prepareVoice(engine.current!, voiceRequest(r, s), 'later', owner).catch(
-              () => undefined,
-            )
+            prepareVoice(engine.current!, voiceRequest(r, s), 'later', owner).catch(() => undefined)
         })
         .catch(() => undefined)
     },
@@ -152,7 +151,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       await store.download(setDownload, ctrl.signal)
       await check(store)
     } catch (err) {
-      setError(ctrl.signal.aborted ? 'Abgebrochen.' : message(err))
+      setError(ctrl.signal.aborted ? t('app.tts.cancelled') : message(err))
     } finally {
       abort.current = null
       setDownload(null)
@@ -189,7 +188,8 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       error,
       rtf,
       available,
-      listening: available && !settings.alwaysText,
+      // Ohne funktionierenden Ton steht der Text immer da – sonst käme man auf „Schwer“ nicht weiter
+      difficulty: available && engineState !== 'error' && !error ? settings.difficulty : 'easy',
       autoplay: available && settings.autoplay,
       storeKind: store?.kind ?? null,
       download,
@@ -202,6 +202,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       release,
       stop,
       current: settings.enabled ? current : null,
+      position: playbackSeconds,
     }
   }, [
     settings,

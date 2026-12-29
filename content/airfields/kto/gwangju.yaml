@@ -12,9 +12,66 @@ charts:
   - { sim: bms, name: "Airport Ground Chart (AGC)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Gwangju AB (RKJJ)/Gwangju AB (RKJJ)_AGC.pdf" }
   - { sim: bms, name: "Umgebungskarte mit Frequenztabelle (LOC)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Gwangju AB (RKJJ)/Gwangju AB (RKJJ)_LOC.pdf" }
   - { sim: bms, name: "EOR-Karte (Arm-/De-Arm-Flächen)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Gwangju AB (RKJJ)/Gwangju AB (RKJJ)_EOR.png" }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 35.13193, lon: 126.80582, source: "BMS KTO AIP 4.38.2, AD 3.1, S. 24 (BMS Lat/Lon)" }
+# Veröffentlichte Anflüge aus den BMS-KTO-Karten (Docs/03 KTO Charts/…): Kategorie D, Höhen in ft MSL, faf.nm und
+# iaf.nm = Entfernung in NM (FAF bis zur Schwelle). Die Anflugkarte der App übernimmt diese Werte.
+approaches:
+  - runway: "04R"
+    type: ILS
+    navaid: "ILS 04R 111.1"
+    course: 38
+    iaf: { fix: "KOTTY", nm: 13, alt: 4000 }
+    faf: { fix: "IMDG D6.1", nm: 6, alt: 2000 }
+    minimum: 246
+    visibility: "1/2"
+    msa: 5000
+    missed: { alt: 7000, text: "Climb to 7,000 on heading 038° to KWA D1.5, then climbing right turn to intercept KWA R-058 to JADOO and hold." }
+    source: "BMS-KTO-Karte Gwangju AB (RKJJ) - ILS.pdf, S. 1 (RKJJ AD CHART 2-20)"
+  - runway: "04L"
+    type: VOR/DME
+    navaid: "VOR/DME KWA 114.4"
+    course: 44
+    iaf: { fix: "KOTTY", nm: 13, alt: 4000 }
+    faf: { fix: "KWA D7", nm: 6.1, alt: 2000 }
+    minimum: 560
+    visibility: "1"
+    msa: 5000
+    missed: { alt: 7000, text: "Climb to 7,000 on heading 044° to KWA D1.5, then climbing right turn to intercept KWA R-058 to JADOO and hold." }
+    source: "BMS-KTO-Karte Gwangju AB (RKJJ) - ILS.pdf, S. 15 (RKJJ AD CHART 2-27)"
+  - runway: "22L"
+    type: VOR/DME
+    navaid: "VOR/DME KWA 114.4"
+    course: 214
+    iaf: { fix: "JADOO", nm: 27, alt: 7000 }
+    faf: { fix: "KWA D7", nm: 6.3, alt: 2300 }
+    minimum: 740
+    visibility: "1 3/4"
+    msa: 5000
+    missed: { alt: 4000, text: "Climb to 4,000 on heading 210°, then right turn direct KOTTY and hold." }
+    source: "BMS-KTO-Karte Gwangju AB (RKJJ) - ILS.pdf, S. 25 (RKJJ AD CHART 2-32)"
+  - runway: "22R"
+    type: VOR/DME
+    navaid: "VOR/DME KWA 114.4"
+    course: 211
+    iaf: { fix: "JADOO", nm: 27, alt: 7000 }
+    faf: { fix: "KWA D7", nm: 6.3, alt: 2300 }
+    minimum: 740
+    visibility: "1 3/4"
+    msa: 5000
+    missed: { alt: 4000, text: "Climb to 4,000 on heading 210°, then right turn direct KOTTY and hold." }
+    source: "BMS-KTO-Karte Gwangju AB (RKJJ) - ILS.pdf, S. 31 (RKJJ AD CHART 2-35)"
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "04L": [Golf, Bravo]
+  "22R": [Golf, Echo]
+taxiwaySource: "BMS-KTO-Karte Airport Ground Chart (AGC) – Docs/03 KTO Charts/01 South Korea (ROK-US)/Gwangju AB (RKJJ)/Gwangju AB (RKJJ)_AGC.png (Falcon BMS 4.38)"
 verified: community
 notes:
   - "Frequenzen laut BMS-Simdaten (Stations+Ils.dat, Stand BMS 4.38) und BMS-AGC: ATC nur auf UHF, ATIS nur auf VHF; Approach und Departure teilen sich eine Frequenz. Das VHF in `atc` ist der Tower auf VHF."
   - "TACAN weggelassen: AGC nennt KWJ 88X, die AIP-Platztabelle und die Simdaten 91X."
   - "Base Ops UHF 234.7 nur in den Simdaten. Die ILS-Frequenz 111.10 gilt laut Simdaten für zwei Bahnenden; welche, ist nicht geprüft."
   - "Funkname ohne „AB“, wie ihn die BMS-ATC spricht („Gwangju Ground“, vgl. Comms & Nav Book 4.38.2: „Gunsan Approach, Falcon 1 …“). Die BMS-Karten führen den Platz als „Gwangju AB“."
+  - "Anflüge laut BMS-KTO-Karten (ILS.pdf): ILS nur zur 04R, die übrigen Bahnenden mit VOR/DME KWA (22L hat zusätzlich LOC/DME 108.5, S. 21 – nicht übernommen). Die BMS KTO AIP (AD 3.1, S. 24) ordnet die Sim-ILS-Frequenz 111.1 dagegen 04L und 22R zu; die App folgt den Karten."
+  - "Die Anflugkarten nennen eine Platzhöhe von 48 ft, die Daten oben 42 ft."
+  - "Rollwege laut AGC: G ist der Parallelrollweg westlich der Bahnen, B führt am Südende zu 04L (und weiter zu 04R), E am Nordende zu 22R (und weiter zu 22L). Einen Rollweg A zeigt die Karte nicht. 04R und 22L erreicht man nur über die andere Bahn – gestartet wird deshalb von 04L bzw. 22R."

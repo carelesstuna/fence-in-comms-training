@@ -1,8 +1,11 @@
 # Prüfungsfragen für Modul Z3 (Luftbetankung). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen.
 # Fragen nur für Boom- bzw. Sonden-Flugzeuge tragen `aircraft:` wie die Übungen in z-tanker.yaml.
+# Pflichtfragen (`<lektion>-pflicht-…`, in jeder Prüfung), je Lektion eine: Erstanruf beim Tanker, am Boom bereit melden,
+# am Korb die Freigabe zurücklesen, Breakaway auch unter EMCON, am Track die Position an Center. Den Breakaway prüft nur
+# die EMCON-Frage – eine zweite mit derselben Antwort in derselben Prüfung wäre doppelt.
 
 # ------------------------------------------------------------ z-tanker-rendezvous
-- id: z-tanker-rendezvous-x-checkin
+- id: z-tanker-rendezvous-pflicht-checkin
   type: call
   exam: true
   call: z-tanker-checkin
@@ -65,7 +68,7 @@
     Rufzeichen darfst du dazusagen.
 
 # ------------------------------------------------------------ z-tanker-boom
-- id: z-tanker-boom-x-ready
+- id: z-tanker-boom-pflicht-ready
   type: call
   exam: true
   call: z-tanker-boom-ready
@@ -75,28 +78,20 @@
     Der Boomer hat dich hinter den Boom geholt. Du stehst still, etwa 50 Fuß dahinter und leicht darunter, ohne Annäherung.
   prompt: Melde dem Boomer, dass du bereit bist.
 
-- id: z-tanker-boom-x-breakaway
-  type: call
-  exam: true
-  call: z-tanker-breakaway
-  situation: >-
-    Du wartest am linken Flügel von **{tanker} {tkn}**. Dein Wingman will gerade an den Boom und kommt viel zu schnell von
-    hinten unter den Tanker – er bremst nicht ab.
-  prompt: Reagiere sofort auf der Tankerfrequenz.
-
 - id: z-tanker-boom-x-precontact
   type: choice
   exam: true
   prompt: Was ist „pre-contact“ am Boom-Tanker?
   options:
-    - Die Wartestellung etwa 50 Fuß hinter und leicht unter dem Boom – dort meldest du „stabilized and ready“
-    - Der Funkspruch, mit dem du dem Boomer sagst, dass du bereit bist
+    - Eine Position knapp hinter und unter dem Boom
+    - Dein Funkspruch an den Boomer, dass du bereit bist
     - Der Warteplatz am linken Flügel des Tankers
     - Die Meldung des Boomers, dass der Boom eingerastet ist
   answer: 0
   explain: >-
-    Pre-contact ist eine Position, kein Ruf. Bereit meldest du dich dort mit „stabilized and ready“ (Korea-BEM 6.10).
-    Links am Flügel ist die Beobachtung, „contact“ sagt der Boomer.
+    Pre-contact ist eine Position, kein Ruf: die Wartestellung etwa 50 Fuß hinter und leicht unter dem Boom. Bereit
+    meldest du dich dort mit „stabilized and ready“ (Korea-BEM 6.10). Links am Flügel ist die Beobachtung, „contact“
+    sagt der Boomer.
 
 - id: z-tanker-boom-x-lights
   type: match
@@ -116,17 +111,17 @@
   exam: true
   prompt: Mitten im Tanken trennt der Boom unerwartet. Was tust du?
   options:
-    - Zurück in pre-contact, stabilisieren und auf die neue Freigabe des Boomers warten
+    - Zurück in pre-contact und auf die Freigabe warten
     - Sofort wieder nach vorn, damit der Boomer neu einrasten kann
-    - Breakaway rufen und nach unten wegfallen
-    - An den rechten Flügel – getankt ist getankt
+    - „breakaway“ rufen und nach unten wegfallen
+    - An den rechten Flügel – der Tankvorgang ist beendet
   answer: 0
   explain: >-
-    Nach jeder ungeplanten Trennung zurück in pre-contact und auf die Freigabe warten (Korea-BEM 6.14; TO 1F-16CM/AM-1 BMS 37.12.11). Breakaway ist
-    für Gefahr, nicht für eine normale Trennung.
+    Nach jeder ungeplanten Trennung zurück in pre-contact, stabilisieren und auf die neue Freigabe des Boomers warten
+    (Korea-BEM 6.14; TO 1F-16CM/AM-1 BMS 37.12.11). Breakaway ist für Gefahr, nicht für eine normale Trennung.
 
 # ------------------------------------------------------------ z-tanker-korb
-- id: z-tanker-korb-x-astern
+- id: z-tanker-korb-pflicht-astern
   type: call
   exam: true
   call: z-tanker-korb-astern
@@ -142,9 +137,9 @@
     Der Lead bittet einen Korb-Tanker für seinen Flight um die Erlaubnis, sich anzuschließen. Warum sagt er „{flight|spoken}
     flight“ und nicht nur „{flight|spoken}“?
   options:
-    - Ohne „flight“ könnte ein einzelnes Flugzeug gemeint sein – so ist klar, dass alle gemeint sind
+    - Damit klar ist, dass alle gemeint sind, nicht ein Flugzeug
     - Weil der Tanker sonst nicht weiß, dass es Jäger sind
-    - „flight“ ist das Codewort für Radar aus und Waffen gesichert
+    - "„flight“ heißt: Radar aus und Waffen gesichert"
     - Es ist reine Höflichkeit und kann wegfallen
   answer: 0
   explain: >-
@@ -156,10 +151,10 @@
   exam: true
   prompt: Was ist der wichtigste Unterschied zwischen dem Tanken am Korb und am Boom?
   options:
-    - Am Korb fliegt der Receiver seine Sonde selbst hinein, am Boom steuert der Boomer den Ausleger
-    - Am Korb gibt es keinen Breakaway
+    - Am Korb fliegst du selbst hinein, am Boom steuert der Boomer
+    - Am Korb gibt es keinen Breakaway, am Boom schon
     - Am Korb tankt immer nur ein Flugzeug gleichzeitig
-    - Am Korb wird nie gefunkt, am Boom immer
+    - Am Korb wird nie gefunkt, am Boom gehört Funk immer dazu
   answer: 0
   explain: >-
     Am Boom fliegt der Boomer den Boom in deine Öffnung, am Korb steuerst du selbst. Breakaway gilt überall, und mit zwei
@@ -204,7 +199,7 @@
     SNOOZE beginnt die EMCON-Verfahren, ALARM beendet sie (ATP 1-02.1). STRANGLE schaltet ein einzelnes Gerät ab, FENCE IN
     ist die Checkliste vor dem Einsatzgebiet.
 
-- id: z-tanker-emcon-x-breakaway
+- id: z-tanker-emcon-pflicht-breakaway
   type: call
   exam: true
   call: z-tanker-breakaway
@@ -222,11 +217,11 @@
   situation: >-
     Laut Briefing tankt der Flight unter **EMCON 3**. Der Boomer hat dich hinter den Boom geholt, du stehst jetzt stabil in
     pre-contact.
-  prompt: Was funkst du jetzt?
+  prompt: Was tust du jetzt?
   explain: Nichts – der Boomer sieht, dass du stabil stehst, und gibt dich mit dem stetigen „F“-Licht frei (Korea-BEM 6.10).
 
 # ------------------------------------------------------------ z-tanker-track
-- id: z-tanker-track-x-arip
+- id: z-tanker-track-pflicht-arip
   type: call
   exam: true
   call: z-tanker-report-arip

@@ -1,10 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { useShallow } from 'zustand/react/shallow'
 import { contentResult } from './content'
+import { rootFontSize } from './core/display'
+import { t } from './core/i18n'
+import { pageTitle, type TitleNames } from './core/page-title'
 import { useApp } from './state/store'
 import { watchOtherWindows } from './state/sync'
 import { requestPersistentStorage } from './state/transfer'
-import { makeRun, RunContext } from './ui/run'
+import { content, makeRun, RunContext } from './ui/run'
+import { rich } from './ui/rich'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { SpeechProvider } from './platform/SpeechProvider'
 import { AudioProvider } from './platform/AudioProvider'
@@ -28,9 +33,9 @@ import { DemoPage } from './features/demo/DemoPage'
 function ContentErrors() {
   return (
     <div className="mx-auto max-w-3xl p-6">
-      <h1 className="text-xl font-semibold text-red-300">Die Inhalte enthalten Fehler</h1>
+      <h1 className="text-xl font-semibold text-red-300">{t('app.contentErrors.title')}</h1>
       <p className="mt-1 text-muted">
-        Bitte <code>npm run validate</code> ausführen und die Fehler beheben:
+        {rich(t('app.contentErrors.hint'), { code: (s) => <code>{s}</code> })}
       </p>
       <ul className="mt-4 space-y-2 font-mono text-sm">
         {contentResult.errors.map((e, i) => (
@@ -58,6 +63,40 @@ function ScrollToTop() {
   return null
 }
 
+/** Namen für Seitentitel aus den Inhalten (nur aufgerufen, wenn die Inhalte fehlerfrei geladen sind). */
+const TITLE_NAMES: TitleNames = {
+  lesson: (id) => content.lessons.get(id)?.title,
+  module: (id) => content.modules.get(id)?.title,
+  topic: (id) => content.topics.get(id)?.title,
+  rank: (id) => content.curriculum.ranks.find((r) => r.id === id)?.name,
+}
+
+/** Seitentitel je Route, z. B. „Glossar – Fence In Comms Training“. */
+function PageTitle() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.title = pageTitle(pathname, TITLE_NAMES)
+  }, [pathname])
+  return null
+}
+
+/**
+ * Darstellung aus dem Profil auf das ganze Dokument anwenden: Schriftgröße der Wurzel (alles in rem wächst mit) und
+ * „Animationen aus“ (`data-motion` auf `html`, siehe index.css). Vor dem ersten Bild, damit nichts springt.
+ */
+function DisplaySettings() {
+  const fontScale = useApp((s) => s.profile.fontScale)
+  const reduceMotion = useApp((s) => s.profile.reduceMotion)
+  useLayoutEffect(() => {
+    document.documentElement.style.fontSize = rootFontSize(fontScale)
+  }, [fontScale])
+  useLayoutEffect(() => {
+    if (reduceMotion) document.documentElement.dataset.motion = 'reduced'
+    else delete document.documentElement.dataset.motion
+  }, [reduceMotion])
+  return null
+}
+
 /** Fehler auf einer Seite: Kopfzeile und Navigation bleiben, beim Seitenwechsel wird neu versucht. */
 function PageBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
@@ -80,14 +119,31 @@ function CrashTest() {
 /** Lizenzen (selten besucht, daher erst bei Bedarf geladen). */
 const LicensesPage = lazy(() => import('./features/licenses/LicensesPage'))
 /** Nur im Entwicklungsmodus: Aufnahmen für die Messreihe der Spracherkennung. */
-const RecordingPage = import.meta.env.DEV ? lazy(() => import('./features/dev/RecordingPage')) : null
+const RecordingPage = import.meta.env.DEV
+  ? lazy(() => import('./features/dev/RecordingPage'))
+  : null
 
 /** Die eigentliche App – erst gebaut, wenn die Inhalte fehlerfrei geladen sind. */
 function Trainer() {
-  const profile = useApp((s) => s.profile)
+  // Nur was den Durchlauf bestimmt: Ändert sich anderes (z. B. jeder Schritt am Lautstärkeregler), rendert der Baum
+  // nicht neu und das gewürfelte Rufzeichen bleibt. Hören und Sprechen liest niemand aus dem Standard-Durchlauf.
+  const runFields = useApp(
+    useShallow((s) => ({
+      sims: s.profile.sims,
+      aircraft: s.profile.aircraft,
+      randomCallsign: s.profile.randomCallsign,
+      callsignName: s.profile.callsignName,
+      flightNum: s.profile.flightNum,
+      phraseology: s.profile.phraseology,
+      compact: s.profile.compact,
+    })),
+  )
   const onboarded = useApp((s) => s.onboarded)
   // Standard-Durchlauf für Seiten außerhalb von Lektionen (z. B. Hangar)
-  const browseRun = useMemo(() => makeRun(profile), [profile])
+  const browseRun = useMemo(
+    () => makeRun({ ...useApp.getState().profile, ...runFields }),
+    [runFields],
+  )
   // Abzeichen für Fortschritt nachtragen, der schon vor ihnen da war
   useEffect(() => {
     useApp.getState().refreshAchievements()
@@ -101,6 +157,7 @@ function Trainer() {
   return (
     <HashRouter>
       <ScrollToTop />
+      <PageTitle />
       <RunContext.Provider value={browseRun}>
         <Layout>
           <PageBoundary>
@@ -130,7 +187,7 @@ function Trainer() {
               <Route
                 path="/lizenzen"
                 element={
-                  <Suspense fallback={<p className="p-6 text-muted">Lädt …</p>}>
+                  <Suspense fallback={<p className="p-6 text-muted">{t('app.loading')}</p>}>
                     <LicensesPage />
                   </Suspense>
                 }
@@ -140,7 +197,7 @@ function Trainer() {
                 <Route
                   path="/dev/aufnahme"
                   element={
-                    <Suspense fallback={<p className="p-6 text-muted">Lädt …</p>}>
+                    <Suspense fallback={<p className="p-6 text-muted">{t('app.loading')}</p>}>
                       <RecordingPage />
                     </Suspense>
                   }
@@ -159,5 +216,20 @@ export default function App() {
   // Erst die Inhalte prüfen, dann den Run bauen – sonst stürzt makeRun über fehlende Inhalte ab
   const contentOk = contentResult.errors.length === 0 && !!contentResult.index
   // Fängt Fehler außerhalb der Seiten ab (z. B. in der Kopfzeile)
-  return <ErrorBoundary fullPage>{contentOk ? <SpeechProvider><AudioProvider><Trainer /></AudioProvider></SpeechProvider> : <ContentErrors />}</ErrorBoundary>
+  return (
+    <>
+      <DisplaySettings />
+      <ErrorBoundary fullPage>
+        {contentOk ? (
+          <SpeechProvider>
+            <AudioProvider>
+              <Trainer />
+            </AudioProvider>
+          </SpeechProvider>
+        ) : (
+          <ContentErrors />
+        )}
+      </ErrorBoundary>
+    </>
+  )
 }

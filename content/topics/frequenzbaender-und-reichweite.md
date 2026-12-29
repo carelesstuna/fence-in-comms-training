@@ -26,15 +26,15 @@ Flugfunk läuft auf Frequenzbändern, und die Wahl des Bandes entscheidet, **wen
 | **VHF-FM** | 30 bis 88 MHz | FM | Bodentruppen, JTAC | fox mike |
 | **HF** (Kurzwelle) | wenige bis rund 20 MHz | SSB | Ozeane und abgelegene Gebiete | – |
 
-- Das **zivile VHF-Band** reicht von 118 bis 136.975 MHz. Auf **UHF** hat das Militär sein eigenes Band mit dem
-  Guard-Kanal 243.0.
+- Das **zivile VHF-Band** reicht von 118 bis 136,975 MHz. Auf **UHF** hat das Militär sein eigenes Band mit dem
+  Guard-Kanal 243,0.
 - **Kurzwelle** trägt weit über den Horizont und ist die Wahl über Ozeanen. Für den Sim-Funk spielt sie kaum eine Rolle.
 - Wer wo liegt, legt der **Comm Plan** fest, siehe [Comm Plan, Comm Card und Missionsunterlagen](/wissen/comm-plan-und-missionsunterlagen).
 
 :::tip
 **Die Zahl auf dem Gerät ist nicht die Zahl des Bandes.** Das F-16-Funkgerät AN/ARC-222 sendet auf AM von 116 bis
-151.975 MHz. In den DCS-Karten liegen die VHF-Frequenzen der Plätze zwischen 118 und rund 143 MHz. Das sind der Bereich des
-Geräts und die Frequenzen, die die Sim vergibt, nicht das Flugfunkband, das bei 136.975 MHz endet.
+151,975 MHz. In den DCS-Karten liegen die VHF-Frequenzen der Plätze zwischen 118 und rund 143 MHz. Das sind der Bereich des
+Geräts und die Frequenzen, die die Sim vergibt, nicht das Flugfunkband, das bei 136,975 MHz endet.
 :::
 
 ## AM und FM
@@ -65,7 +65,8 @@ der wiederholt. Ruft er niemanden auf, hörst du kurz hinein und wiederholst dan
 - [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): die Bereiche UHF und VHF bei den Frequenzen.
 - [Funk und Physik](/lesson/m1-l7) (Modul 1): Wellenlänge, Funkhorizont zum Merken, Rauschen und AM/FM.
 - [Physik: Funkhorizont und Berge auf der Strecke](/lesson/g2-funkhorizont) (Modul 2): Funkschatten hinter Bergen, ab wann dich der Zielplatz hört, Relais.
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): Bänder, Geräte und die Wörter uniform, victor, fox mike.
+- [Funkgeräte – Bänder und Modulation](/lesson/m2-l1) (Modul 4): Bänder, Modulation und die Wörter uniform, victor, fox mike.
+- [Funkgeräte im Cockpit – mehrere Geräte und Intercom](/lesson/g4-cockpit-funk) (Modul 4): die Geräte je Muster.
 - [Funkdisziplin auf vollen Frequenzen](/lesson/m2-l4) (Modul 2): Senden oder hören, blocked.
 - [SRS in der Praxis](/lesson/m2-l5) (Modul 1): Sichtlinie und Entfernung auf dem SRS-Server.
 - [Vier Knöpfe – Funk im Warbird](/lesson/w-l1) (Warbirds): feste Kanäle und ihre Reichweite.

@@ -6,6 +6,13 @@ title: Merged, Engaged, Supporting – Kurvenkampf auf Sicht
 summary: Wenn der AWACS „merged“ sagt, sprechen die Jäger – mit tally und visual, mit Positionsangaben nach der Uhr und mit drei Rollen, die jeder kennen muss.
 minutes: 14
 xp: 110
+goals:
+  - text: "Du weißt, was sich nach „merged“ auf der Frequenz ändert."
+    steps: [e2-wvr-call-anchored, e2-wvr-merged-meaning]
+  - text: "Du meldest Sicht und Position im Point-out-Format."
+    steps: [e2-wvr-sight-match, e2-wvr-call-pointout, e2-wvr-pointout-format]
+  - text: "Du kennst die Rollen im Kurvenkampf und tauschst sie nur mit Bestätigung."
+    steps: [e2-wvr-roles, e2-wvr-call-engaged, e2-wvr-call-supporting, e2-wvr-role-order, e2-wvr-call-entry, e2-wvr-call-press, e2-wvr-call-defensive, e2-wvr-call-ack-defensive, e2-wvr-padlocked, e2-wvr-fox-two]
 sources:
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021), S. 15 (ANCHORED), S. 18 (BLIND), S. 28 (DEFENSIVE), S. 30 (ENGAGED), S. 43 (MERGED), S. 46 (PADLOCKED), S. 49 (PRESS), S. 64 (SUPPORTING, SWITCHED), S. 65 (TALLY), S. 69 (VISUAL)"
     url: https://www.alssa.mil/MTTPs/Brevity/

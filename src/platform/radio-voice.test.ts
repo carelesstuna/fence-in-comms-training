@@ -57,7 +57,10 @@ describe('Wer spricht wie (voiceRequest)', () => {
 
   it('übernimmt die Lesbarkeit aus dem Inhalt, auch bei „immer klar“', () => {
     const weak = [t('Batumi Approach', 'radio check', { readability: 2 })]
-    const r = voiceRequest({ key: 'w', transmissions: weak, index: 0, cast: 'x' }, { ...DEFAULT_AUDIO, noise: 'clear' })
+    const r = voiceRequest(
+      { key: 'w', transmissions: weak, index: 0, cast: 'x' },
+      { ...DEFAULT_AUDIO, noise: 'clear' },
+    )
     expect(r.readability).toBe(2)
     expect(r.interference).toBe('heavy')
     expect(r.strength).toBeLessThan(req(1).strength)

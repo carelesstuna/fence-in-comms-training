@@ -29,7 +29,7 @@
   expect: silence
   situation: >-
     Dein Flight steht angelassen auf dem Vorfeld. Der Lead hat eben bei Ground die Rollfreigabe geholt und zurückgelesen.
-  prompt: Was sagst du auf der Ground-Frequenz?
+  prompt: Was tust du jetzt?
   explain: >-
     Nichts. Ground hat mit dem Lead gesprochen, und der Lead hat für alle zurückgelesen. Spätere Anweisungen quittieren
     Wingmen nur, wenn der Lead es verlangt (AFMAN 11-2F-16 V3, Abs. 3.30.2). Du rollst hinter ihm her.
@@ -65,14 +65,15 @@
     Auf der Flight-Frequenz (AM) hörst du plötzlich zwei Stimmen durcheinander und darunter einen Pfeifton. Was ist
     passiert?
   options:
-    - Zwei haben gleichzeitig gesendet – keiner der beiden hat es gemerkt.
+    - Zwei haben gleichzeitig gesendet.
     - Dein Funkgerät ist defekt und muss neu eingeschaltet werden.
     - Ein Störsender ist auf der Frequenz, du musst wechseln.
     - Du bist am Rand des Funkhorizonts und hörst ein Echo.
   answer: 0
   explain: >-
     Auf AM addieren sich zwei gleichzeitige Sender: beide Stimmen und ein Pfeifton aus dem kleinen Unterschied ihrer
-    Trägerfrequenzen. Die beiden Sender selbst hören das nicht – sie drücken ja gerade.
+    Trägerfrequenzen. Die beiden Sender selbst hören das nicht – sie drücken ja gerade. Ein Defekt oder Störsender
+    klänge anders: Er bliebe, auch wenn keiner spricht.
 
 - id: g4-physik-fm-capture
   type: choice
@@ -80,10 +81,10 @@
     Du und ein anderer Pilot ruft gleichzeitig den JTAC auf seiner FM-Frequenz. Dein Signal kommt beim JTAC schwächer an.
     Was hört er?
   options:
-    - Nur den anderen, sauber und ohne Pfeifen – von dir merkt er nichts.
+    - Nur den anderen, sauber und ohne Pfeifen.
     - Beide Stimmen durcheinander mit einem Pfeifton.
     - Nur dich, weil du zuerst gedrückt hast.
-    - Gar nichts – zwei Sender löschen sich auf FM immer aus.
+    - Gar nichts – auf FM löschen sie sich aus.
   answer: 0
   explain: >-
     Auf FM gewinnt der Stärkere (Capture-Effekt). Dein Funkspruch verschwindet spurlos, und niemand weiß, dass du
@@ -94,7 +95,7 @@
   prompt: Warum antworten im Flight auf „…, check“ alle in fester Reihenfolge – Two, Three, Four?
   options:
     - Damit nie zwei gleichzeitig drücken – auf AM hörte der Lead sonst nur ein Pfeifen.
-    - Weil das Funkgerät der höheren Nummern erst nach der Antwort von Two sendebereit ist.
+    - Weil die Funkgeräte der höheren Nummern erst nach Two sendebereit sind.
     - Damit der AWACS die Größe des Flights mitzählen kann.
     - Weil die Reihenfolge den Treibstoffstand angibt.
   answer: 0
@@ -108,8 +109,8 @@
     Du fliegst in enger Formation eine steile Kurve. Mitten in der Kurve wird die Stimme des Leads kurz verrauscht, nach
     der Kurve ist sie wieder klar. Was ist die wahrscheinlichste Ursache?
   options:
-    - Das eigene Flugzeug schattet in dieser Fluglage die Antenne ab.
-    - Der Lead ist hinter den Funkhorizont geflogen.
+    - Dein eigener Rumpf schattet die Antenne ab.
+    - Der Lead ist kurz hinter den Funkhorizont geraten.
     - Die Modulation hat in der Kurve von AM auf FM gewechselt.
     - Die Rauschsperre schaltet bei Lastvielfachen automatisch ab.
   answer: 0

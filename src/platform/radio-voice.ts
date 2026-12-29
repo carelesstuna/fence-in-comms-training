@@ -2,8 +2,22 @@
  * Aus einer Übertragung wird hörbarer Funk: Stimme(n) rechnen lassen, Funklöcher einfügen, durch die
  * Funkkette schicken. Verbindet Sprachausgabe (`tts-engine.ts`) und Funkklang (`radio-fx.ts`).
  */
-import { interferenceFor, radioProfile, soundFor, strengthOf, type Interference, type RadioSound } from '../core/audio/radio'
-import { transmissionAudio, type TransmissionAudio } from '../core/audio/speech-text'
+import {
+  interferenceFor,
+  radioProfile,
+  soundFor,
+  strengthOf,
+  timeline,
+  type Interference,
+  type RadioSound,
+} from '../core/audio/radio'
+import type { VoiceMarks } from '../core/audio/reveal'
+import {
+  speechLayout,
+  transmissionAudio,
+  type SegmentSpan,
+  type TransmissionAudio,
+} from '../core/audio/speech-text'
 import { castFor } from '../core/audio/voices'
 import type { AudioSettings } from '../state/store'
 import type { PlayRequest } from './audio-context'
@@ -23,6 +37,14 @@ export interface VoiceRequest {
   /** Empfang: 1 = fünf auf fünf, 0 = kaum lesbar (aus der Lesbarkeit). */
   strength: number
   interference: Interference
+  /** Wo die Segmente in der Wiedergabe stecken (nur bei Sprache) – für den Text im Takt der Stimme. */
+  spans?: readonly (SegmentSpan | null)[]
+}
+
+/** Gerechnete Übertragung: der Puffer und wann welches Segment zu hören ist. */
+export interface RenderedVoice {
+  buffer: AudioBuffer
+  marks: VoiceMarks
 }
 
 /** So lange rauscht ein Funkloch („[Rauschen]“). */
@@ -52,12 +74,12 @@ export async function prepareVoice(
   await Promise.all(textsOf(r).map((t) => engine.synth(t.text, t.voice, r.speed, priority, owner)))
 }
 
-/** Fertige Übertragung als Puffer – oder null, wenn es nichts zu hören gibt. */
+/** Fertige Übertragung als Puffer mit Zeitmarken – oder null, wenn es nichts zu hören gibt. */
 export async function renderVoice(
   engine: TtsEngine,
   r: VoiceRequest,
   priority: Priority = 'now',
-): Promise<AudioBuffer | null> {
+): Promise<RenderedVoice | null> {
   const profile = radioProfile(r.sound, r.strength)
   if (r.audio.kind === 'none') return null
   if (r.audio.kind === 'blocked') {
@@ -66,16 +88,21 @@ export async function renderVoice(
       engine.synth(r.audio.texts[1], r.other, r.speed * 1.05, priority),
     ])
     const strong = r.audio.strong === true
-    return renderRadio(a, TTS_RATE, radioProfile('am', Math.min(r.strength, 0.6)), {
+    const blockedProfile = radioProfile('am', Math.min(r.strength, 0.6))
+    const tl = timeline(blockedProfile, a.length / TTS_RATE)
+    const buffer = await renderRadio(a, TTS_RATE, blockedProfile, {
       overlay: b,
       overlayAt: strong ? 0.2 : 0.25,
       interference: r.interference,
       // Teneriffa: Im KLM-Cockpit war fast nur der Pfeifton zu hören
       ...(strong ? { heterodyneDb: -5, voiceGain: 0.45 } : {}),
     })
+    return { buffer, marks: { voice: [tl.voiceStart, tl.voiceEnd], segments: [] } }
   }
   const pieces: Float32Array[] = []
   const statics: [number, number][] = []
+  /** Beginn und Länge jedes Teils in Samples (für die Zeitmarken). */
+  const placed: [number, number][] = []
   let at = 0
   const voices = await Promise.all(
     r.audio.parts.map((p) =>
@@ -87,14 +114,17 @@ export async function renderVoice(
       const n = Math.round(STATIC_SECONDS * TTS_RATE)
       statics.push([at / TTS_RATE, (at + n) / TTS_RATE])
       pieces.push(new Float32Array(n))
+      placed.push([at, n])
       at += n
     } else if (p.kind === 'pause') {
       // Sprechpause: Taste bleibt gedrückt, man hört nur das Trägerrauschen
       const n = Math.round(p.seconds * TTS_RATE)
       pieces.push(new Float32Array(n))
+      placed.push([at, n])
       at += n
     } else {
       pieces.push(voices[i]!)
+      placed.push([at, voices[i]!.length])
       at += voices[i]!.length
     }
   })
@@ -104,7 +134,24 @@ export async function renderVoice(
     all.set(p, k)
     k += p.length
   }
-  return renderRadio(all, TTS_RATE, profile, { statics, interference: r.interference })
+  const buffer = await renderRadio(all, TTS_RATE, profile, {
+    statics,
+    interference: r.interference,
+  })
+  const start = timeline(profile, at / TTS_RATE).voiceStart
+  // Innerhalb eines gesprochenen Teils nach Zeichen verteilt (die Stimme spricht ungefähr gleichmäßig)
+  const parts = r.audio.parts
+  const segments = (r.spans ?? []).map((s): [number, number] | null => {
+    const p = s && placed[s.part]
+    if (!s || !p) return null
+    const part = parts[s.part]
+    const len = part.kind === 'speech' ? Math.max(1, part.text.length) : 1
+    return [
+      start + (p[0] + (p[1] * s.from) / len) / TTS_RATE,
+      start + (p[0] + (p[1] * s.to) / len) / TTS_RATE,
+    ]
+  })
+  return { buffer, marks: { voice: [start, start + at / TTS_RATE], segments } }
 }
 
 const VOICE_IDS = VOICES.map((v) => v.id)
@@ -127,7 +174,11 @@ export function receptionOf(
 ): { readability: number; interference: Interference } {
   const fixed = t.readability
   const readability = fixed ?? (noise === 'clear' ? 5 : hashRoll(`${key}:r`) < 0.5 ? 5 : 4)
-  const interference = t.interference ?? (fixed === undefined && noise === 'clear' ? 'none' : interferenceFor(readability, hashRoll(`${key}:i`)))
+  const interference =
+    t.interference ??
+    (fixed === undefined && noise === 'clear'
+      ? 'none'
+      : interferenceFor(readability, hashRoll(`${key}:i`)))
   return { readability, interference }
 }
 
@@ -149,5 +200,6 @@ export function voiceRequest(r: PlayRequest, settings: AudioSettings): VoiceRequ
     sound: soundFor(t),
     ...reception,
     strength: strengthOf(reception.readability),
+    ...(audio.kind === 'speech' ? { spans: speechLayout(t).spans } : {}),
   }
 }

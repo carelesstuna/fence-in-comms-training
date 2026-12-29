@@ -29,4 +29,4 @@ Das ist der Kern dessen, was du in Modul 4 übst: **Ein Kanal, viele Zuhörer �
 Nötigste.** Die Nummer statt „roger, wilco“, „push“ ohne Antwort, „blind“ mit Höhe.
 
 Mehr zu den alten Codewörtern steht auf der Karte „Engel über Südengland“ (Modul E1, Lektion 2), mehr zum
-Vier-Kanal-Nachfolger auf der Karte „Vier Knöpfe für den ganzen Krieg“ (Modul 4, Lektion 4).
+Vier-Kanal-Nachfolger auf der Karte „Vier Knöpfe für den ganzen Krieg“ (Modul 4, Lektion 5).

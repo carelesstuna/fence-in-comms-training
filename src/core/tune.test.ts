@@ -9,14 +9,14 @@ import { createRng } from './random/rng'
 import { resolveScenario } from './drills/resolve'
 import { checkTune, parseTuneInput, type RadioStation } from './scoring/tune'
 import { formatFrequency } from './phraseology/spoken'
+import { miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
-const env = (seed: string) => ({ rng: createRng(seed), content: index, self: { name: 'Dodge', flight: 2, position: 1 } })
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
+const env = (seed: string) => ({
+  rng: createRng(seed),
+  content: index,
+  self: { name: 'Dodge', flight: 2, position: 1 },
+})
 
 const stations: RadioStation[] = [
   { name: 'Ground', channel: '4', freq: '251.25' },
@@ -26,8 +26,10 @@ const stations: RadioStation[] = [
 
 describe('Funkgerät einstellen', () => {
   it('liest Kanäle und Frequenzen in allen üblichen Schreibweisen', () => {
-    for (const s of ['4', 'ch 4', 'Kanal 4', 'channel 4', 'button four', 'preset 4']) expect(parseTuneInput(s), s).toEqual({ channel: 4 })
-    for (const s of ['251.25', '251,25', 'two five one point two five', '251.250 MHz']) expect(parseTuneInput(s), s).toEqual({ freq: 251.25 })
+    for (const s of ['4', 'ch 4', 'Kanal 4', 'channel 4', 'button four', 'preset 4'])
+      expect(parseTuneInput(s), s).toEqual({ channel: 4 })
+    for (const s of ['251.25', '251,25', 'two five one point two five', '251.250 MHz'])
+      expect(parseTuneInput(s), s).toEqual({ freq: 251.25 })
     expect(parseTuneInput('hallo')).toEqual({})
   })
 
@@ -50,14 +52,27 @@ describe('Funkgerät einstellen', () => {
   })
 })
 
-describe('Warbird-Kanäle A–D (P3-02)', () => {
+describe('Warbird-Kanäle A–D', () => {
   const warbird: RadioStation[] = [
     { name: 'Lantern (GCI)', channel: 'A', freq: '124.5' },
     { name: 'Tower', channel: 'B', freq: '131.0' },
   ]
 
   it('liest Buchstaben-Kanäle in allen üblichen Schreibweisen', () => {
-    for (const s of ['A', 'a', 'Kanal A', 'channel a', 'ch A', 'chA', 'KanalA', 'button A', 'Knopf A', 'Kanal Alpha', 'alpha', 'button able'])
+    for (const s of [
+      'A',
+      'a',
+      'Kanal A',
+      'channel a',
+      'ch A',
+      'chA',
+      'KanalA',
+      'button A',
+      'Knopf A',
+      'Kanal Alpha',
+      'alpha',
+      'button able',
+    ])
       expect(parseTuneInput(s), s).toEqual({ channel: 'A' })
     expect(parseTuneInput('channel baker')).toEqual({ channel: 'B' })
     expect(parseTuneInput('Kanal Charlie')).toEqual({ channel: 'C' })
@@ -96,15 +111,22 @@ describe('Szenarien mit Kneeboard', () => {
           expect(kb, sc.id).toBeDefined()
           // Ein Wert kann mehrere Frequenzen nennen („250.100 UHF / 126.200 VHF“ für Warbirds). Frequenzen auf der Karte im
           // Kneeboard (z. B. Platzkarte des Zielplatzes) sind ebenso nachschlagbar.
-          const onChart = (kb.chart?.freqs ?? []).flatMap((f) => (f.mhz !== undefined ? [formatFrequency(f.mhz)] : []))
-          const listed = [...kb.stations.map((s) => s.freq), ...kb.rows.map((x) => x.value), ...onChart].flatMap((v) => v.split(/[\s/]+/))
+          const onChart = (kb.chart?.freqs ?? []).flatMap((f) =>
+            f.mhz !== undefined ? [formatFrequency(f.mhz)] : [],
+          )
+          const listed = [
+            ...kb.stations.map((s) => s.freq),
+            ...kb.rows.map((x) => x.value),
+            ...onChart,
+          ].flatMap((v) => v.split(/[\s/]+/))
           expect(listed, `${sc.id}: ${st.tune!.name}`).toContain(st.tune!.freq)
           if (st.tune!.alsoFreq) {
             expect(listed, `${sc.id}: ${st.tune!.name} (VHF)`).toContain(st.tune!.alsoFreq)
             expect(checkTune(st.tune!.alsoFreq, st.tune!, r.stations).correct).toBe(true)
           }
           expect(checkTune(st.tune!.freq, st.tune!, r.stations).correct).toBe(true)
-          if (st.tune!.channel) expect(checkTune(`Kanal ${st.tune!.channel}`, st.tune!, r.stations).correct).toBe(true)
+          if (st.tune!.channel)
+            expect(checkTune(`Kanal ${st.tune!.channel}`, st.tune!, r.stations).correct).toBe(true)
           expect(st.tune!.where, `${sc.id}: Fundort fehlt`).toBeDefined()
         }
       }
@@ -116,14 +138,16 @@ describe('Szenarien mit Kneeboard', () => {
       const r = resolveScenario(sc, env(`txt-${sc.id}`))
       for (const st of r.steps) {
         if (!st.situation) continue
-        for (const s of r.stations) expect(st.situation, `${sc.id}: ${st.stage}`).not.toContain(s.freq)
+        for (const s of r.stations)
+          expect(st.situation, `${sc.id}: ${st.stage}`).not.toContain(s.freq)
         expect(st.situation, `${sc.id}: ${st.stage}`).not.toMatch(/Kanal \d/)
       }
     }
   })
 
   it('Validator: tune braucht ein Kneeboard, Stationen müssen existieren', () => {
-    const files = { ...raw }
+    // Kleiner Testinhalt (test-fixtures/mini-content.ts) mit einer zusätzlichen Datei
+    const files = miniContentFiles()
     files['content/scenarios/zz.yaml'] = stringify({
       id: 'zz-s',
       title: 'T',
@@ -139,7 +163,9 @@ describe('Szenarien mit Kneeboard', () => {
       kneeboard: { commplan: 'cp', stations: ['tower', 'kantine'], airfield: 'cp' },
       steps: [{ stage: 'A' }],
     })
-    const msgs = buildContentIndex(files).errors.map((e) => e.message).join('\n')
+    const msgs = buildContentIndex(files)
+      .errors.map((e) => e.message)
+      .join('\n')
     expect(msgs).toContain('Schritte mit tune brauchen ein kneeboard')
     expect(msgs).toContain('unbekannte Comm-Plan-Station "kantine"')
     expect(msgs).toContain('kneeboard.airfield "cp" ist keine Flugplatz-Variable')

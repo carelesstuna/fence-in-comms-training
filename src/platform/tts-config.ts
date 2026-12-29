@@ -4,15 +4,17 @@
  *
  * - Modell: Kokoro-82M v1.0 als ONNX (fp32), Apache-2.0, von onnx-community auf Hugging Face. Die
  *   kleineren Varianten taugen nicht: fp16 liefert je nach Text und Tempo NaN (auf WebGPU immer), q8 ist
- *   auf der CPU dreimal langsamer (quantisierte Faltungen ohne schnellen Kern). Messung: docs/audio.md.
+ *   auf der CPU dreimal langsamer (quantisierte Faltungen ohne schnellen Kern). Siehe docs/audio.md,
+ *   „Modell und Rechenzeit“.
  * - Stimmen: je 0,5 MB, gleiche Quelle.
- * - Aussprache: die Lexika von misaki (Apache-2.0), mit denen Kokoro trainiert wurde – statt espeak-ng.
+ * - Aussprache: kein Download – das Teil-Lexikon aus misaki liegt im App-Paket (`src/core/audio/lexicon-builtin.ts`).
  */
+import type { MessageKey } from '../core/i18n'
 
 /** Kokoro liefert 24 kHz mono. */
 export const TTS_RATE = 24000
 
-export type TtsFileKind = 'model' | 'voice' | 'lexicon'
+export type TtsFileKind = 'model' | 'voice'
 
 export interface TtsFile {
   /** Dateiname im Modell-Ordner bzw. im Browser-Speicher. */
@@ -26,8 +28,6 @@ export interface TtsFile {
 
 const HF =
   'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231'
-const MISAKI =
-  'https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data'
 
 export type Accent = 'us' | 'gb'
 
@@ -114,10 +114,6 @@ export const voiceInfo = (id: string): Voice | undefined => VOICES.find((v) => v
 
 export const MODEL_FILE = 'kokoro-v1.0-fp32.onnx'
 export const voiceFile = (id: string): string => `kokoro-${id}.bin`
-export const lexiconFiles = (accent: Accent): string[] => [
-  `misaki-${accent}_gold.json`,
-  `misaki-${accent}_silver.json`,
-]
 
 export const TTS_FILES: readonly TtsFile[] = [
   {
@@ -134,42 +130,28 @@ export const TTS_FILES: readonly TtsFile[] = [
     sha256: v.sha256,
     url: `${HF}/voices/${v.id}.bin`,
   })),
-  {
-    name: 'misaki-us_gold.json',
-    kind: 'lexicon',
-    size: 3_000_469,
-    sha256: 'dc414872a49a28ae6c141463d502fd945f3b2fde040484fdc47d00cc4612686f',
-    url: `${MISAKI}/us_gold.json`,
-  },
-  {
-    name: 'misaki-us_silver.json',
-    kind: 'lexicon',
-    size: 3_099_517,
-    sha256: 'de8f67be911bb6c659187b4a65fd966b6a30e56350e0f790d763210b053ac475',
-    url: `${MISAKI}/us_silver.json`,
-  },
-  {
-    name: 'misaki-gb_gold.json',
-    kind: 'lexicon',
-    size: 2_838_552,
-    sha256: '29e62f4b60261c88f7f3c2c7811ca3825978948090b72d2b27d565b729282f71',
-    url: `${MISAKI}/gb_gold.json`,
-  },
-  {
-    name: 'misaki-gb_silver.json',
-    kind: 'lexicon',
-    size: 3_663_898,
-    sha256: '48131e2d92ccc41655f4543e87e0f938e71463eb5a54be7f0693bb712ebb6bce',
-    url: `${MISAKI}/gb_silver.json`,
-  },
 ]
 
 /** Gesamtgröße zum Nachladen, MB (gerundet). */
 export const TTS_DOWNLOAD_MB = Math.round(TTS_FILES.reduce((n, f) => n + f.size, 0) / 1e6)
 
-/** Für die Seite „Lizenzen“: was die Sprachausgabe nachlädt, mit Lizenz und Quelle. */
-export const TTS_LICENSES: readonly { name: string; version: string; license: string; url: string }[] = [
-  { name: 'Kokoro-82M (Modell und Stimmen, hexgrad)', version: 'v1.0', license: 'Apache-2.0', url: 'https://huggingface.co/hexgrad/Kokoro-82M' },
-  { name: 'Kokoro-82M als ONNX (onnx-community)', version: 'v1.0 fp32', license: 'Apache-2.0', url: 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX' },
-  { name: 'misaki (Aussprache-Lexika US/GB)', version: 'fba1236', license: 'Apache-2.0', url: 'https://github.com/hexgrad/misaki' },
+/** Für die Seite „Lizenzen“: was die Sprachausgabe nachlädt, mit Lizenz und Quelle (Name als Katalogtext). */
+export const TTS_LICENSES: readonly {
+  nameKey: MessageKey
+  version: string
+  license: string
+  url: string
+}[] = [
+  {
+    nameKey: 'settings.licenses.ttsKokoro',
+    version: 'v1.0',
+    license: 'Apache-2.0',
+    url: 'https://huggingface.co/hexgrad/Kokoro-82M',
+  },
+  {
+    nameKey: 'settings.licenses.ttsKokoroOnnx',
+    version: 'v1.0 fp32',
+    license: 'Apache-2.0',
+    url: 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX',
+  },
 ]

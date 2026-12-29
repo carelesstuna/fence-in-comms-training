@@ -1,0 +1,285 @@
+# Übungen für Modul E4, Teil „Alarm“: Luftraum (e4-luftraum), Alarmstart (e4-scramble), Identifizieren (e4-identifizieren).
+# Funksprüche: content/calls/e4-alarm.yaml. Prüfungsfragen: exam-e4-alarm.yaml.
+
+# ------------------------------------------------------------ e4-luftraum
+- id: e4-luftraum-rest
+  type: input
+  vars:
+    coast: { number: distance, range: [18, 45] }
+    rest: { derive: offset, from: coast, add: -12, kind: distance }
+  prompt: >-
+    Ein unbekanntes Flugzeug fliegt gerade auf die Küste zu. Bis zur Küste sind es noch **{coast} NM**. Wie viele NM sind es
+    noch, bis es im Luftraum des Küstenstaats ist?
+  accept: ["{rest}", "{rest} NM", "{rest} miles", "{rest|spoken}", "{rest|spoken} miles"]
+  placeholder: Zahl eintippen …
+  explain: >-
+    {coast} − 12 = **{rest} NM**. Das Staatsgebiet endet nicht am Strand, sondern 12 NM davor, und der Luftraum darüber
+    gehört dazu.
+
+- id: e4-luftraum-call-bogey-dope
+  type: call
+  call: e4-bogey-dope
+  transmission: 0
+  situation: >-
+    Du fliegst Patrouille an der Küste. Die Leitstelle hat einen unbekannten Kontakt gemeldet, der auf das Staatsgebiet
+    zufliegt. Auf deinem Radar siehst du ihn noch nicht, und die letzte Meldung ist ein paar Minuten alt.
+  prompt: Frag die Leitstelle, wo er jetzt von dir aus steht.
+  hint: Leitstelle – Rufzeichen – die Anfrage aus zwei Wörtern
+  explain: >-
+    „bogey dope“ fragt nach BRAA zur nächsten Gruppe. Die Antwort: {pic.g1.braa} von dir aus, {kft}.000 ft, bogey. Mit einer
+    Leitstelle am Boden funkst du genau wie mit dem AWACS.
+
+- id: e4-luftraum-outside
+  type: choice
+  vars:
+    dist: { number: distance, range: [18, 30] }
+  prompt: >-
+    Ein fremdes Militärflugzeug fliegt **{dist} NM** vor der Küste parallel zu ihr, ohne Transponder und ohne Flugplan. Zwei
+    Jäger der Alarmrotte sind neben ihm. Was gilt?
+  options:
+    - Es darf dort fliegen. Die Jäger sehen nach und begleiten es.
+    - Es hat die Grenze verletzt und muss sofort umkehren.
+    - Es muss den Jägern zum nächsten Flugplatz folgen und dort landen.
+    - Es gilt ohne Transponder als feindlich, die Waffen sind freigegeben.
+  answer: 0
+  explain: >-
+    Bei {dist} NM ist das internationaler Luftraum, dort darf jeder fliegen. Ohne Transponder ist er für den zivilen Verkehr
+    gefährlich, aber nicht verboten unterwegs. Deshalb fliegen Jäger hin: identifizieren, beobachten, begleiten.
+
+- id: e4-luftraum-who
+  type: match
+  prompt: Alarm in einem NATO-Land. Wer macht was?
+  pairs:
+    - ["CAOC", "Entscheidet, dass gestartet wird"]
+    - ["CRC", "Führt die Jäger per Funk zum Ziel"]
+    - ["Lead der Alarmrotte", "Sieht nach und meldet, wer es ist"]
+    - ["Flugsicherung", "Merkt oft als Erste, dass jemand nicht antwortet"]
+  explain: >-
+    Der Befehl kommt vom CAOC, die Stimme in deinem Kopfhörer gehört dem CRC. In den Übungen heißt sie einfach Leitstelle und
+    trägt einen Namen wie Kingpin oder Watchtower.
+
+- id: e4-luftraum-call-declare
+  type: call
+  call: e4-declare
+  transmission: 0
+  situation: >-
+    Jetzt zeigt ihn auch dein Radar: ein einzelner Kontakt bei **bullseye {pic.g1.bulls}**, **{kft} thousand**. Vielleicht hat
+    die Leitstelle inzwischen herausgefunden, wer er ist.
+  prompt: Frag die Leitstelle nach der Identität dieses Kontakts.
+  hint: Leitstelle – Rufzeichen – die Frage – Position vom Bullseye – Höhe
+  explain: >-
+    „declare“, dann Position und Höhe, damit klar ist, wen du meinst. Kommt „bogey“ zurück, weiß es auch die Leitstelle
+    nicht. Dann muss jemand hinfliegen und nachsehen.
+
+- id: e4-luftraum-words
+  type: match
+  prompt: Was sagt dir die Leitstelle mit diesen Wörtern über ein fremdes Flugzeug?
+  pairs:
+    - [bogey, "Identität unbekannt"]
+    - [rider, "Unbekannt, hält sich aber an die Regeln des Luftraums"]
+    - [stranger, "Unbeteiligter Verkehr, der nichts mit deinem Auftrag zu tun hat"]
+    - [bandit, "Als Gegner identifiziert, ohne Freigabe zum Schießen"]
+    - [hostile, "Als Gegner identifiziert, Waffen nach den Einsatzregeln frei"]
+  explain: >-
+    Bei der Luftpolizei hörst du fast immer „bogey“. „Bandit“ und „hostile“ sind Wörter für den Kampf: Sie verlangen, dass
+    jemand als Gegner erkannt ist.
+
+# ------------------------------------------------------------ e4-scramble
+- id: e4-scramble-form
+  type: form
+  call: e4-scramble-order
+  transmission: 0
+  prompt: Der Befehl kommt genau einmal. Schreib mit, was du für die ersten Minuten brauchst.
+  fields:
+    - { label: Kurs, accept: ["{v}", "{v|spoken}"], placeholder: drei Ziffern }
+    - { label: Höhe (angels), accept: ["{ang}", "{ang|spoken}", "{ang}000"], placeholder: Zahl eintippen … }
+    - { label: Frequenz nach dem Start (MHz), accept: ["{gf}", "{gf|spoken}"], placeholder: MHz }
+  explain: >-
+    Kurs {v}, {ang}.000 ft, dann {gf} MHz. „Buster“ musst du nicht notieren: Es heißt einfach, so schnell es ohne Nachbrenner
+    geht.
+
+- id: e4-scramble-call-answer
+  type: call
+  call: e4-scramble-order
+  transmission: 1
+  show: 1
+  situation: >-
+    Du bist gerade ins Cockpit geklettert, dein Two sitzt im Flugzeug nebenan. Die Alarmleitung ist offen. Kurs, Höhe und
+    Frequenz hast du mitgeschrieben.
+  prompt: Antworte auf den Befehl.
+  hint: Kurz – wer hat verstanden?
+  explain: >-
+    Dein Rufzeichen genügt, dann läuft das Triebwerk an. Die Frequenz ({gf|spoken}) darfst du zurücklesen, dann fällt ein
+    Hörfehler sofort auf. ⚠ Ob das Pflicht ist, steht in keiner öffentlichen Quelle.
+
+- id: e4-scramble-call-airborne
+  type: call
+  call: e4-airborne
+  transmission: 0
+  situation: >-
+    Ihr seid beide in der Luft, dein Two schließt auf. Du steigst gerade durch **{pas}.000 ft**. Die Frequenz aus dem Befehl
+    hast du eingestellt.
+  prompt: Melde dich zum ersten Mal bei der Leitstelle.
+  hint: Leitstelle – Rufzeichen – ihr seid in der Luft – wie viele – Höhe
+  explain: >-
+    „airborne“, Anzahl, Höhe. Als Antwort kommen gleich der genaue Kurs ({pic.g1.cutoff}) und das Ziel in BRAA. In echt weist
+    sich die Rotte hier auch mit einem Code aus.
+
+- id: e4-scramble-sequence
+  type: sequence
+  prompt: Bring die Rufe eines Alarmstarts in die richtige Reihenfolge.
+  items:
+    - "„… scramble, vector …, angels …, buster“"
+    - "„… airborne, flight of two, passing angels …“"
+    - "„… vector …, group BRAA …, bogey“"
+    - "„… declare, bullseye …“"
+    - "„… tally“"
+  explain: >-
+    Erst los, dann melden, dann hinführen lassen. Declare geht erst, wenn du den Kontakt auf dem eigenen Radar hast, und tally
+    erst, wenn du ihn mit den Augen siehst.
+
+- id: e4-scramble-build-declare
+  type: build
+  call: e4-declare
+  transmission: 0
+  situation: >-
+    Ihr seid auf Abfangkurs. Auf deinem Radar steht ein einzelner Kontakt bei **bullseye {pic.g1.bulls}**, **{kft} thousand**.
+    Die Leitstelle hat ihn bisher nur „bogey“ genannt.
+  prompt: Bau deine Frage nach seiner Identität.
+  distractors:
+    - "angels {kft.digits|spoken}"
+    - bogey dope
+    - tally
+    - "BRAA {pic.g1.braa|spoken}"
+    - flight of two
+  pick: 3
+  explain: >-
+    Die Höhe eines Fremden heißt „{kft|spoken} thousand“, nie „angels“ – das Wort gilt nur für eigene Flugzeuge. „Bogey dope“
+    fragt, wo er ist, „declare“ fragt, wer er ist.
+
+- id: e4-scramble-call-tally
+  type: call
+  call: e4-tally
+  transmission: 1
+  show: 1
+  situation: >-
+    Abfangkurs, noch wenige Meilen. Du schaust in die Richtung, die dir die Leitstelle nennt. {sight}
+  prompt: Was tust du jetzt?
+  hint: Rufzeichen – ein Brevity-Wort
+  explain: >-
+    „tally“, wenn du ihn siehst, „no joy“, wenn nicht. Beides ist eine gute Meldung: Bei „no joy“ führt dich die Leitstelle
+    einfach weiter. „Visual“ und „blind“ gehören zu eigenen Flugzeugen.
+
+- id: e4-scramble-tango
+  type: choice
+  prompt: Deine Rotte startet auf einen **Tango Scramble**. Was heißt das?
+  options:
+    - Es ist eine Übung mit demselben Ablauf
+    - Es ist der Ernstfall, ein Alpha Scramble wäre die Übung
+    - Ihr startet und fliegt zuerst zum Tanker
+    - Das Ziel ist ein langsames Flugzeug
+  answer: 0
+  explain: >-
+    **Tango** wie Training, **Alpha** ist der Ernstfall. Im Funk klingt beides gleich, genau das ist der Sinn der Übung
+    (Bundeswehr).
+
+# ------------------------------------------------------------ e4-identifizieren
+- id: e4-identifizieren-roles
+  type: match
+  prompt: Zwei Jäger, ein Fremder, eine Leitstelle. Wer tut was?
+  pairs:
+    - ["Lead", "Fliegt links neben den Fremden und meldet"]
+    - ["Two", "Bleibt hinten, beobachtet, schweigt"]
+    - ["Leitstelle", "Hört zu und entscheidet, wie es weitergeht"]
+  explain: >-
+    Nur einer geht nah heran, der andere behält alles im Blick. Two meldet sich nur, wenn er etwas sieht, das der Lead wissen
+    muss.
+
+- id: e4-identifizieren-order
+  type: sequence
+  prompt: Bring den Abfang eines großen Flugzeugs in die richtige Reihenfolge.
+  items:
+    - Zu zweit von hinten annähern
+    - Two bleibt hinten zur Deckung
+    - Der Lead setzt sich mit Abstand links daneben
+    - Der Lead geht so nah wie nötig heran und liest ab
+    - ID-Meldung an die Leitstelle
+    - "Nach dem Auftrag: flach nach unten wegdrehen"
+  explain: >-
+    Langsam und von hinten, damit die Besatzung nicht erschrickt. Erst nachsehen, dann melden. Danach begleitest du, sprichst
+    ihn an oder drehst weg, je nachdem, was die Leitstelle will.
+
+- id: e4-identifizieren-build-id
+  type: build
+  call: e4-id-report
+  transmission: 0
+  situation: >-
+    Du fliegst links neben dem Fremden: **{typ}** mit **{nat}** Kennung, keine Waffen zu sehen. Er fliegt stur weiter auf Kurs
+    **{hdg}**.
+  prompt: Bau deine ID-Meldung an die Leitstelle.
+  distractors:
+    - declare
+    - tally
+    - "bandit"
+    - "angels two five"
+    - "visual"
+    - "shadow"
+  pick: 3
+  explain: >-
+    Typ, Nationalität, Bewaffnung, Verhalten – vom Sicheren zum Beobachteten. „Tally“ hast du längst gemeldet, und „bandit“
+    wäre ein Urteil. Du meldest nur, was du siehst.
+
+- id: e4-identifizieren-call-id
+  type: call
+  call: e4-id-report
+  transmission: 0
+  situation: >-
+    Du bist nah genug dran. Neben dir fliegt **{typ}** mit **{nat}** Kennung. Unter Rumpf und Flügeln hängt nichts. Dein
+    Kompass zeigt **{hdg}**, und er ändert den Kurs nicht. Two deckt hinten.
+  prompt: Sag der Leitstelle, wer es ist.
+  hint: Leitstelle – Rufzeichen – ID und Typ – Nationalität – Bewaffnung – Verhalten
+  explain: >-
+    „ID {typ|spoken}, flavor {nat|spoken}, no weapons seen, steady, heading {hdg|spoken}“. Die Leitstelle sieht nur einen
+    Punkt auf dem Radar. Jetzt weiß sie, wer es ist. ⚠ Die Reihenfolge ist ein typischer Aufbau.
+
+- id: e4-identifizieren-call-shadow
+  type: call
+  call: e4-id-report
+  transmission: 2
+  show: 2
+  situation: >-
+    Deine ID-Meldung ist raus, du fliegst weiter neben dem Fremden. Die Leitstelle antwortet.
+  prompt: Was tust du jetzt?
+  hint: Rufzeichen – verstanden und wird gemacht
+  explain: >-
+    „shadow“ ist ein Auftrag: dranbleiben, begleiten. Du bestätigst ihn mit „{callsign|spoken}, wilco“ und bleibst auf
+    Abstand, bis etwas Neues kommt.
+
+- id: e4-identifizieren-two-silent
+  type: call
+  call: e4-id-order
+  as: two
+  expect: silence
+  situation: >-
+    Ihr nähert euch dem Fremden von hinten. Dein Platz ist hinter und über ihm, von dort siehst du ihn und den Lead. Auf der
+    Frequenz der Leitstelle hörst du das.
+  prompt: Was tust du jetzt?
+  explain: >-
+    Nichts. Der Auftrag ging an den Lead, und er hat ihn bestätigt. Two hört mit, deckt und hält die Frequenz frei. Reden
+    würdest du nur, wenn der Lead etwas nicht sieht, zum Beispiel ein zweites Flugzeug.
+
+- id: e4-identifizieren-weapons
+  type: choice
+  prompt: >-
+    Du begleitest ein fremdes Militärflugzeug. Unter seinen Flügeln hängen Raketen, es fliegt ruhig geradeaus. Im
+    Missionsbriefing steht: Waffen nur zur Selbstverteidigung oder mit Freigabe der Leitstelle. Was tust du?
+  options:
+    - Du meldest „armed“, bleibst auf Position und wartest ab
+    - Du schaltest ihn mit dem Radar auf, damit er abdreht
+    - Du meldest „hostile“, weil er Waffen trägt
+    - Du ziehst dich zurück, bis Verstärkung da ist
+  answer: 0
+  explain: >-
+    Waffen zu tragen ist kein Angriff, du trägst selbst welche. Du meldest es und beobachtest. Eine Radaraufschaltung kann
+    der andere als Bedrohung verstehen, und „hostile“ ist nicht dein Wort: Das entscheidet die Leitstelle nach den
+    Einsatzregeln.

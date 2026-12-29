@@ -5,86 +5,97 @@ import {
   checkrideStatus,
   doneVia,
   isModuleSkipped,
+  isModuleStarted,
+  learningPathStatus,
+  lessonCheckrideOpen,
   lessonDuty,
   lessonState,
-  modulePrerequisites,
   moduleState,
   nextLesson,
   openedBy,
   profileLessons,
   rankFor,
+  recommendedAfter,
+  recommendedAfterLabel,
+  showLearningPath,
   type ModuleState,
 } from '../../core/progress/progress'
 import { hasExam } from '../../core/progress/exam'
+import { t, type MessageKey } from '../../core/i18n'
 import { currentStreak, dailyPlan, doneToday, formatDue } from '../../core/progress/review'
-import { openMistakes } from '../../core/progress/mistakes'
+import { openMistakes, openScenarioMistakes } from '../../core/progress/mistakes'
 import { MISTAKES_PATH, practiceMistakesUrl } from '../mistakes/links'
 import { useApp } from '../../state/store'
 import { content } from '../../ui/run'
 import { aircraftLabel } from '../../core/content/aircraft'
 import { RankBar } from '../../components/Layout'
-import { BUILDING_DONE, BUILDING_TITLE, OPENED_BY_UPDATE, OPENED_BY_UPDATE_TITLE } from '../../ui/labels'
 import { SkipToModule } from './SkipToModule'
+import { moduleHeadingId } from './skip'
 
-const STATE_BADGE: Record<string, [string, string]> = {
-  planned: ['in Vorbereitung', 'text-muted border-line'],
-  locked: ['gesperrt', 'text-muted border-line'],
-  available: ['offen', 'text-phosphor border-phosphor/50'],
-  done: ['erledigt', 'text-amber-hud border-amber-hud/50'],
-}
+/** Etikett je Zustand; ein noch nicht offenes Modul heißt nicht „gesperrt“, sondern sagt, wonach es empfohlen ist. */
+const STATE_BADGE = {
+  planned: ['learn.path.statePlanned', 'text-muted border-line'],
+  available: ['learn.path.stateAvailable', 'text-phosphor border-phosphor/50'],
+  done: ['learn.path.stateDone', 'text-amber-hud border-amber-hud/50'],
+} as const satisfies Record<Exclude<ModuleState, 'locked'>, readonly [MessageKey, string]>
 
-const TAG = 'rounded border px-1.5 py-0.5 text-[11px]'
+/** Empfohlener Pfad für den Anfang (`paths` im Lehrplan), oben auf dem Ausbildungsweg. */
+const FIRST_PATH = 'erster-serverabend'
 
-const list = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}` : items.join(''))
+/** Ungefähre Dauer einer Lektion, sichtbar neben dem Titel. */
+const minutesText = (minutes: number | undefined) =>
+  minutes ? t('learn.path.minutes', minutes) : ''
+
+const TAG = 'rounded border px-1.5 py-0.5 text-xs'
 
 /** Für wen eine Lektion mit `requiredFor` Pflicht ist – für die Hinweise an optionalen Lektionen. */
-const REQUIRED_FOR_LABEL: Record<RequiredFor, string> = { jets: 'Jets' }
+const REQUIRED_FOR_LABEL = { jets: 'learn.path.requiredForJets' } as const satisfies Record<
+  RequiredFor,
+  MessageKey
+>
 
 /** Die vier Abschnitte des Ausbildungswegs. */
-const SECTIONS: { group: ModuleGroup; title: string; intro: string }[] = [
-  {
-    group: 'core',
-    title: 'Grundausbildung',
-    intro:
-      'Der Weg einer Flugschule – von der Platzrunde ohne Tower über den Überlandflug bis zum Verband. Modul für Modul, die Lektionen darin in freier Wahl. Was du schon kannst, überspringst du per Einstufungstest (jederzeit und beliebig oft) oder bewusst mit „Direkt zu Modul …“.',
-  },
-  {
-    group: 'extra',
-    title: 'Zusatzqualifikationen',
-    intro:
-      'Was bestimmte Muster zusätzlich brauchen – je nach Flugzeug empfohlen. Sie bringen XP und Abzeichen, sind aber keine Voraussetzung für Checkrides. Jedes Modul sagt, wonach es empfohlen ist; öffnen lässt es sich jederzeit.',
-  },
-  {
-    group: 'ops',
-    title: 'Einsatzausbildung',
-    intro: 'Funk im Einsatz – mit AWACS, im Luftkampf und mit dem JTAC. Jedes Modul sagt, wonach es empfohlen ist; öffnen lässt es sich jederzeit.',
-  },
-  { group: 'final', title: 'Gesamtmissionen', intro: 'Komplette Missionen, in denen alles Gelernte zusammenkommt.' },
-]
+const SECTIONS = [
+  { group: 'core', titleKey: 'learn.path.coreTitle', introKey: 'learn.path.coreIntro' },
+  { group: 'extra', titleKey: 'learn.path.extraTitle', introKey: 'learn.path.extraIntro' },
+  { group: 'ops', titleKey: 'learn.path.opsTitle', introKey: 'learn.path.opsIntro' },
+  { group: 'final', titleKey: 'learn.path.finalTitle', introKey: 'learn.path.finalIntro' },
+] as const satisfies readonly { group: ModuleGroup; titleKey: MessageKey; introKey: MessageKey }[]
 
-/** Hinweis, wenn ein Modul außerhalb der Grundausbildung gesperrt ist: wonach es empfohlen ist. */
-function lockedText(m: Module): string {
-  const req = modulePrerequisites(content, m.id)
-  const many = req.length > 1
-  return `Empfohlen nach Modul ${list(req.map((x) => x.code))} – öffnet sich, wenn ${many ? 'sie' : 'es'} erledigt ${many ? 'sind' : 'ist'} (per Lektionen, Einstufung oder Modulprüfung), oder gleich mit „Direkt zu Modul ${m.code}“.`
+/**
+ * Hinweis an einem Modul, das noch nicht offen ist: wonach es empfohlen ist und wie es sich trotzdem gleich öffnen lässt
+ * – ohne Warnton, gesperrt ist nichts endgültig.
+ */
+function recommendedText(m: Module): string {
+  const req = recommendedAfter(content, m.id)
+  return t(
+    'learn.path.recommendedHint',
+    req.map((x) => x.code),
+    m.code,
+    !!m.placement,
+  )
 }
 
 /**
- * Wann ein übersprungenes Modul als erledigt zählt – nur mit den Wegen, die es hat (G3 z. B. hat keine Einstufung, aber
- * eine Prüfung). Lektionen nur für bestimmte Flugzeuge (`requiredFor`) zählen dafür nie mit.
+ * Wann ein übersprungenes Modul als erledigt zählt – nur mit den Wegen, die es hat (Einstufung und Modulprüfung stehen
+ * nicht an jedem Modul). Lektionen nur für bestimmte Flugzeuge (`requiredFor`) zählen dafür nie mit.
  */
 function skippedText(m: Module): string {
-  const special = [...new Set(m.lessons.flatMap((id) => content.lessons.get(id)?.requiredFor ?? []))]
-  const lessons = `alle Pflichtlektionen gespielt sind${special.length ? ` (die Lektionen nur für ${list(special.map((r) => REQUIRED_FOR_LABEL[r]))} zählen nicht mit)` : ''}`
-  const tests = [m.placement && 'die Einstufung', hasExam(content, m.id) && 'die Modulprüfung'].filter((x): x is string => !!x)
-  const or = tests.length ? ` oder ${tests.join(' oder ')} bestanden ist` : ''
-  return `Ein späteres Modul ist schon erreicht. Dieses zählt erst als erledigt, wenn ${lessons}${or}.`
+  const special = [
+    ...new Set(m.lessons.flatMap((id) => content.lessons.get(id)?.requiredFor ?? [])),
+  ]
+  return t(
+    'learn.path.skippedHint',
+    special.map((r) => t(REQUIRED_FOR_LABEL[r])),
+    !!m.placement,
+    hasExam(content, m.id),
+  )
 }
 
-/** Hinweis, wenn ein Modul zu den Flugzeugen im Profil passt – damit man es findet (P3-01). */
+/** Hinweis, wenn ein Modul zu den Flugzeugen im Profil passt – damit man es findet. */
 function aircraftTag(m: Module, profileAircraft: readonly string[]): string | null {
   if (m.group === 'core' || !profileAircraft.some((a) => m.aircraft.includes(a))) return null
-  return 'empfohlen für dein Flugzeug'
+  return t('learn.path.fitsAircraft')
 }
 
 /** Knopf zum Einstufungstest – Beschriftung je nach bisherigen Versuchen. */
@@ -95,41 +106,55 @@ function PlacementButton({ m, state }: { m: Module; state: ModuleState }) {
     // Wer per Lektionen fertig ist, braucht keine Einstufung mehr – nachgeholt werden kann sie unter Fortschritt
     if (!record) return null
     return (
-      <Link to={`/placement/${m.id}`} className="self-center px-1 text-sm text-muted underline-offset-2 hover:text-text hover:underline">
-        Einstufung wiederholen
+      <Link
+        to={`/placement/${m.id}`}
+        className="self-center px-1 text-sm text-muted underline-offset-2 hover:text-text hover:underline"
+      >
+        {t('learn.path.placementRepeat')}
       </Link>
     )
   }
-  const last = record && !record.passed ? ` (zuletzt ${Math.round(record.score * 100)} %)` : ''
+  const last = record && !record.passed ? Math.round(record.score * 100) : null
   return (
     <Link
       to={`/placement/${m.id}`}
       className={`rounded-lg border px-3 py-1.5 text-sm ${state === 'locked' ? 'border-phosphor/50 text-phosphor hover:bg-phosphor/10' : 'border-line text-muted hover:text-text'}`}
     >
-      {record ? `Einstufung nochmal${last}` : 'Kenne ich schon – Einstufungstest'}
+      {record ? t('learn.path.placementAgain', last) : t('learn.path.placementStart')}
     </Link>
   )
 }
 
 /** Knopf zur Modulprüfung: neue Fragen zu allen Lektionen, die Prüfung setzt das Modul auf „erledigt“. */
-function ExamButton({ m, state, lessonsDone }: { m: Module; state: ModuleState; lessonsDone: boolean }) {
+function ExamButton({
+  m,
+  state,
+  lessonsDone,
+}: {
+  m: Module
+  state: ModuleState
+  lessonsDone: boolean
+}) {
   const record = useApp((s) => s.progress.exams?.[m.id])
   if (!hasExam(content, m.id) || (state !== 'available' && state !== 'done')) return null
   if (record?.passed) {
     return (
-      <Link to={`/exam/${m.id}`} className="self-center px-1 text-sm text-muted underline-offset-2 hover:text-text hover:underline">
-        Modulprüfung wiederholen
+      <Link
+        to={`/exam/${m.id}`}
+        className="self-center px-1 text-sm text-muted underline-offset-2 hover:text-text hover:underline"
+      >
+        {t('learn.path.examRepeat')}
       </Link>
     )
   }
-  const last = record ? ` (zuletzt ${Math.round(record.score * 100)} %)` : ''
+  const last = record ? Math.round(record.score * 100) : null
   return (
     <Link
       to={`/exam/${m.id}`}
-      title="Neue Fragen zu allen Lektionen des Moduls. Wer besteht, hat das Modul abgeschlossen."
+      title={t('learn.path.examTitle')}
       className={`rounded-lg border px-3 py-1.5 text-sm ${lessonsDone ? 'border-phosphor/50 text-phosphor hover:bg-phosphor/10' : 'border-line text-muted hover:text-text'}`}
     >
-      {record ? `Modulprüfung nochmal${last}` : 'Modulprüfung ablegen'}
+      {record ? t('learn.path.examAgain', last) : t('learn.path.examStart')}
     </Link>
   )
 }
@@ -139,27 +164,37 @@ function ModuleCard({ m }: { m: Module }) {
   const profileAircraft = useApp((s) => s.profile.aircraft)
   const fitsAircraft = aircraftTag(m, profileAircraft)
   const state = moduleState(content, progress, m.id)
-  // Im Aufbau und über die Lektionen erledigt: nur bis neue Lektionen dazukommen
+  // Im Aufbau und über die Lektionen erledigt: nur bis neue Lektionen dazukommen; noch nicht offen: wonach empfohlen
   const [badge, badgeCls] =
-    state === 'done' && m.building && doneVia(content, m, progress) === 'lessons' ? [BUILDING_DONE, STATE_BADGE.done[1]] : STATE_BADGE[state]
-  // Fortschritt zählt die Lektionen, die für dieses Profil Pflicht sind (mit Jet z. B. auch den Crew Chief)
+    state === 'locked'
+      ? [recommendedAfterLabel(content, m.id), 'text-muted border-line']
+      : state === 'done' && m.building && doneVia(content, m, progress) === 'lessons'
+        ? [t('drills.path.buildingDone'), STATE_BADGE.done[1]]
+        : [t(STATE_BADGE[state][0]), STATE_BADGE[state][1]]
+  // Fortschritt zählt die Lektionen, die für dieses Profil Pflicht sind (mit Jet z. B. auch den Overhead), ohne Vertiefung
   const counted = profileLessons(content, m, profileAircraft)
   const doneCount = counted.filter((id) => progress.lessons[id]).length
   const placed = progress.placements?.[m.id]?.passed
   const examined = progress.exams?.[m.id]?.passed
   const skipped = isModuleSkipped(content, progress, m.id)
+  // Begonnen, aber nicht erledigt: zeigt, wie viel gespielt ist – nie „übersprungen“
+  const started = state === 'available' && isModuleStarted(m, progress)
   // Nur dank einer Freischaltung offen: selbst mit „Direkt zu …“ oder von der Umstellung auf den neuen Lehrplan
   const opened = skipped ? null : openedBy(content, progress, m.id)
   const next = nextLesson(content, progress, m.id, profileAircraft)
   const active = state === 'available' || state === 'done'
-  const core = content.curriculum.modules.filter((x) => x.group === 'core' && x.status === 'available')
-  const before = m.group === 'core' ? core[core.findIndex((x) => x.id === m.id) - 1] : undefined
   // Für welchen noch offenen Checkride dieses Modul erledigt sein muss – passend zur Checkride-Karte – bzw. welche
   // seiner Lektionen der Checkride verlangt (die zählen auch nach Einstufung oder Prüfung erst, wenn sie gespielt sind)
-  const rides = state === 'planned' ? [] : checkridesRequiring(content, m.id).filter((r) => !progress.checkrides?.[r.id]?.passed)
-  const checkrides = state === 'done' ? [] : rides.filter((r) => r.checkride?.requires.includes(m.id))
+  const rides =
+    state === 'planned'
+      ? []
+      : checkridesRequiring(content, m.id).filter((r) => !progress.checkrides?.[r.id]?.passed)
+  const checkrides =
+    state === 'done' ? [] : rides.filter((r) => r.checkride?.requires.includes(m.id))
   const rideLessons = rides.flatMap((r) =>
-    (r.checkride?.requires ?? []).filter((id) => m.lessons.includes(id) && !progress.lessons[id]).map((id) => ({ rank: r, lessonId: id })),
+    (r.checkride?.requires ?? [])
+      .filter((id) => m.lessons.includes(id) && !progress.lessons[id])
+      .map((id) => ({ rank: r, lessonId: id })),
   )
   return (
     <section className={`rounded-xl border bg-panel ${active ? 'border-line' : 'border-line/60'}`}>
@@ -171,70 +206,118 @@ function ModuleCard({ m }: { m: Module }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className={`text-lg font-semibold ${active ? 'text-white' : 'text-white/70'}`}>{m.title}</h3>
+            {/* Ziel des Fokus nach „Direkt zu Modul …“ (SkipToModule) */}
+            <h3
+              id={moduleHeadingId(m.id)}
+              tabIndex={-1}
+              className={`text-lg font-semibold outline-none ${active ? 'text-white' : 'text-white/70'}`}
+            >
+              {m.title}
+            </h3>
             <span className={`${TAG} ${badgeCls}`}>{badge}</span>
             {m.building && state !== 'planned' && (
-              <span className={`${TAG} border-line text-muted`} title={BUILDING_TITLE}>
-                im Aufbau
+              <span
+                className={`${TAG} border-line text-muted`}
+                title={t('drills.path.buildingTitle')}
+              >
+                {t('learn.path.building')}
               </span>
             )}
-            {placed &&<span className={`${TAG} border-amber-hud/40 text-amber-hud`}>eingestuft</span>}
-            {examined && <span className={`${TAG} border-amber-hud/40 text-amber-hud`}>geprüft</span>}
+            {placed && (
+              <span className={`${TAG} border-amber-hud/40 text-amber-hud`}>
+                {t('learn.path.placed')}
+              </span>
+            )}
+            {examined && (
+              <span className={`${TAG} border-amber-hud/40 text-amber-hud`}>
+                {t('learn.path.examined')}
+              </span>
+            )}
             {skipped && (
               <span className={`${TAG} border-line text-muted`} title={skippedText(m)}>
-                übersprungen
+                {t('learn.path.skipped')}
               </span>
             )}
-            {opened === 'skip' && <span className={`${TAG} border-line text-muted`}>direkt freigeschaltet</span>}
+            {started && counted.length > 0 && (
+              <span className={`${TAG} border-line text-muted`}>
+                {t('learn.path.playedCount', doneCount, counted.length)}
+              </span>
+            )}
+            {opened === 'skip' && (
+              <span className={`${TAG} border-line text-muted`}>{t('learn.path.unlocked')}</span>
+            )}
             {opened === 'update' && (
-              <span className={`${TAG} border-line text-muted`} title={OPENED_BY_UPDATE_TITLE}>
-                {OPENED_BY_UPDATE}
+              <span
+                className={`${TAG} border-line text-muted`}
+                title={t('drills.path.openedByUpdateTitle')}
+              >
+                {t('drills.path.openedByUpdate')}
               </span>
             )}
-            {fitsAircraft && <span className={`${TAG} border-violet-400/40 text-violet-200`}>{fitsAircraft}</span>}
+            {fitsAircraft && (
+              <span className={`${TAG} border-violet-400/40 text-violet-200`}>{fitsAircraft}</span>
+            )}
           </div>
           <p className="text-sm text-muted">{m.subtitle}</p>
-          {state === 'locked' && m.group !== 'core' && <p className="mt-1 text-sm text-muted">{lockedText(m)}</p>}
-          {state === 'locked' && before && (
-            <p className="mt-1 text-sm text-muted">
-              Öffnet sich, wenn Modul {before.code} erledigt ist{m.placement ? ' – oder sofort mit bestandenem Einstufungstest' : ''}.
-            </p>
-          )}
+          {state === 'locked' && <p className="mt-1 text-sm text-muted">{recommendedText(m)}</p>}
           {checkrides.length > 0 && (
             <p className="mt-1 text-sm text-amber-hud/90">
-              Voraussetzung für den Checkride zum {checkrides.map((r) => r.name).join(' und ')}: alle Lektionen spielen oder Einstufung bzw. Modulprüfung bestehen.
+              {t(
+                'learn.path.checkrideModuleRequirement',
+                checkrides.map((r) => r.name),
+              )}
             </p>
           )}
           {rideLessons.length > 0 && (
             <p className="mt-1 text-sm text-amber-hud/90">
-              Voraussetzung für den Checkride zum {list([...new Set(rideLessons.map((x) => x.rank.name))])}: die Lektion
-              {rideLessons.length > 1 ? 'en' : ''} {list(rideLessons.map((x) => `„${content.lessons.get(x.lessonId)?.title ?? x.lessonId}“`))}.
+              {t(
+                'learn.path.checkrideLessonRequirement',
+                [...new Set(rideLessons.map((x) => x.rank.name))],
+                rideLessons.map((x) => content.lessons.get(x.lessonId)?.title ?? x.lessonId),
+              )}
             </p>
           )}
           {m.lessons.length > 0 && active && (
             <>
               <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/5">
-                <div className="h-full bg-phosphor" style={{ width: `${counted.length ? (doneCount / counted.length) * 100 : 0}%` }} />
+                <div
+                  className="h-full bg-phosphor"
+                  style={{ width: `${counted.length ? (doneCount / counted.length) * 100 : 0}%` }}
+                />
               </div>
               <ol className="mt-3 space-y-1">
                 {m.lessons.map((id, i) => {
                   const l = content.lessons.get(id)
                   const ls = lessonState(content, progress, id)
                   const recommended = state !== 'done' && id === next
-                  const icon = ls === 'done' ? '✓' : recommended ? '▸' : '○'
+                  // Checkride gespielt, aber nach der Checkride-Regel nicht bestanden: offen, ohne ✓ – sperrt nichts
+                  const rideOpen = lessonCheckrideOpen(progress, id)
+                  const icon = ls === 'done' ? '✓' : rideOpen ? '↻' : recommended ? '▸' : '○'
                   const duty = lessonDuty(content, id, profileAircraft)
-                  const dutyFor = l?.requiredFor ? REQUIRED_FOR_LABEL[l.requiredFor] : ''
+                  const dutyFor = l?.requiredFor ? t(REQUIRED_FOR_LABEL[l.requiredFor]) : ''
+                  // Lektionen zur Vertiefung (`deepDive` im Lehrplan) heißen „Vertiefung“ statt „Pflicht für dein Flugzeug“;
+                  // was sonst für sie gilt, entscheidet der Kern (`isDeepDive`, `lessonDuty` in core/progress/progress.ts)
                   const dutyTag =
-                    duty === 'aircraft' ? (
+                    duty === 'deepDive' ? (
+                      <span
+                        className={`${TAG} border-line font-normal text-muted`}
+                        title={t('learn.path.deepDiveTitle')}
+                      >
+                        {t('learn.path.deepDiveLabel')}
+                      </span>
+                    ) : duty === 'aircraft' ? (
                       <span
                         className={`${TAG} border-violet-400/40 font-normal text-violet-200`}
-                        title={`Pflicht für ${dutyFor} – zählt für deinen Fortschritt, aber nicht dafür, ob das Modul erledigt ist.`}
+                        title={t('learn.path.dutyAircraftTitle', dutyFor)}
                       >
-                        Pflicht für dein Flugzeug
+                        {t('learn.path.dutyAircraft')}
                       </span>
                     ) : duty === 'optional' ? (
-                      <span className={`${TAG} border-line font-normal text-muted`} title={`Pflicht für ${dutyFor} – mit den Flugzeugen in deinem Profil freiwillig.`}>
-                        optional
+                      <span
+                        className={`${TAG} border-line font-normal text-muted`}
+                        title={t('learn.path.dutyOptionalTitle', dutyFor)}
+                      >
+                        {t('learn.path.dutyOptional')}
                       </span>
                     ) : null
                   return (
@@ -243,20 +326,44 @@ function ModuleCard({ m }: { m: Module }) {
                         <span className="flex items-center gap-2 py-1 text-sm text-muted">
                           <span className="w-4 text-center font-mono">·</span>
                           {i + 1}. {l?.title}
+                          <span className="text-xs">{minutesText(l?.minutes)}</span>
                           {dutyTag}
                         </span>
                       ) : (
                         <Link
                           to={`/lesson/${id}`}
-                          className={`group flex items-center gap-2 rounded-md py-1 text-sm hover:text-phosphor ${recommended ? 'font-semibold text-phosphor' : ''}`}
+                          aria-current={recommended ? 'step' : undefined}
+                          className={`group flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md py-1 text-sm hover:text-phosphor ${recommended ? 'font-semibold text-phosphor' : ''}`}
                         >
-                          <span className={`w-4 text-center font-mono ${ls === 'done' ? 'text-amber-hud' : recommended ? 'text-phosphor' : 'text-muted'}`}>{icon}</span>
+                          <span
+                            aria-hidden
+                            className={`w-4 text-center font-mono ${ls === 'done' ? 'text-amber-hud' : recommended ? 'text-phosphor' : 'text-muted'}`}
+                          >
+                            {icon}
+                          </span>
+                          {ls === 'done' && (
+                            <span className="sr-only">{t('learn.path.doneSr')}</span>
+                          )}
                           <span>
                             {i + 1}. {l?.title}
                           </span>
-                          {recommended && <span className={`${TAG} border-phosphor/50 font-normal text-phosphor`}>empfohlen</span>}
+                          <span className="text-xs font-normal text-muted">
+                            {minutesText(l?.minutes)}
+                          </span>
+                          {recommended && (
+                            <span className={`${TAG} border-phosphor/50 font-normal text-phosphor`}>
+                              {t('learn.path.recommended')}
+                            </span>
+                          )}
+                          {rideOpen && (
+                            <span
+                              className={`${TAG} border-amber-hud/40 font-normal text-amber-hud/90`}
+                              title={t('learn.path.rideOpenTitle')}
+                            >
+                              {t('learn.path.rideOpen')}
+                            </span>
+                          )}
                           {dutyTag}
-                          <span className="hidden text-xs font-normal text-muted group-hover:inline">· {l?.minutes} min</span>
                         </Link>
                       )}
                     </li>
@@ -264,7 +371,7 @@ function ModuleCard({ m }: { m: Module }) {
                 })}
               </ol>
               {state === 'available' && doneCount < counted.length && m.lessons.length > 1 && (
-                <p className="mt-1 text-xs text-muted">Jede Lektion ist frei wählbar – die empfohlene folgt der Reihenfolge.</p>
+                <p className="mt-1 text-xs text-muted">{t('learn.path.freeChoice')}</p>
               )}
             </>
           )}
@@ -273,18 +380,110 @@ function ModuleCard({ m }: { m: Module }) {
               {active && next && (
                 <Link
                   to={`/lesson/${next}`}
-                  className={state === 'done' ? 'rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim' : 'rounded-lg bg-phosphor px-3 py-1.5 text-sm font-semibold text-ink'}
+                  className={
+                    state === 'done'
+                      ? 'rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim'
+                      : 'rounded-lg bg-phosphor px-3 py-1.5 text-sm font-semibold text-ink'
+                  }
                 >
-                  {state === 'done' ? 'Auffrischen' : doneCount === 0 ? 'Starten' : 'Weiter'}: {content.lessons.get(next)?.title}
+                  {state === 'done'
+                    ? t('learn.path.refreshLesson', content.lessons.get(next)?.title ?? '')
+                    : doneCount === 0
+                      ? t('learn.path.startLesson', content.lessons.get(next)?.title ?? '')
+                      : t('learn.path.continueLesson', content.lessons.get(next)?.title ?? '')}
                 </Link>
               )}
               <PlacementButton m={m} state={state} />
-              <ExamButton m={m} state={state} lessonsDone={counted.length > 0 && doneCount === counted.length} />
+              <ExamButton
+                m={m}
+                state={state}
+                lessonsDone={counted.length > 0 && doneCount === counted.length}
+              />
               <SkipToModule moduleId={m.id} />
             </div>
           )}
         </div>
       </div>
+    </section>
+  )
+}
+
+/**
+ * Empfohlener Pfad für den Anfang („Mein erster Serverabend“, `paths` im Lehrplan): wenige Lektionen quer durch die
+ * Module. Eine Empfehlung – gesperrt wird nichts, jede Lektion lässt sich direkt öffnen. Die Karte verschwindet, wenn
+ * der Pfad nicht mehr passt (`showLearningPath`).
+ */
+function LearningPathCard({ pathId }: { pathId: string }) {
+  const progress = useApp((s) => s.progress)
+  const status = learningPathStatus(content, progress, pathId)
+  if (!status || !showLearningPath(content, progress, pathId)) return null
+  const { path, lessons, done, next, minutes } = status
+  const nextTitle = next ? content.lessons.get(next)?.title : undefined
+  return (
+    <section
+      aria-labelledby={`pfad-${path.id}`}
+      className="rounded-xl border border-phosphor/40 bg-panel p-4"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-xs tracking-[0.2em] text-phosphor uppercase">
+          {t('learn.path.learningPathEyebrow')}
+        </span>
+        <h2 id={`pfad-${path.id}`} className="font-semibold text-white">
+          {path.title}
+        </h2>
+        <span className={`${TAG} border-line text-muted`}>
+          {t('learn.path.learningPathStatus', done.length, lessons.length, minutesText(minutes))}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-muted">{path.summary}</p>
+      <ol className="mt-3 space-y-1">
+        {lessons.map((id, i) => {
+          const l = content.lessons.get(id)
+          const m = content.modules.get(l?.module ?? '')
+          const isDone = done.includes(id)
+          const isNext = id === next
+          return (
+            <li key={id}>
+              <Link
+                to={`/lesson/${id}`}
+                aria-current={isNext ? 'step' : undefined}
+                className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md py-1 text-sm hover:text-phosphor ${isNext ? 'font-semibold text-phosphor' : ''}`}
+              >
+                <span
+                  aria-hidden
+                  className={`w-4 text-center font-mono ${isDone ? 'text-amber-hud' : isNext ? 'text-phosphor' : 'text-muted'}`}
+                >
+                  {isDone ? '✓' : isNext ? '▸' : '○'}
+                </span>
+                {isDone && <span className="sr-only">{t('learn.path.doneSr')}</span>}
+                <span>
+                  {i + 1}. {l?.title}
+                </span>
+                <span className="text-xs font-normal text-muted">
+                  {t(
+                    'learn.path.learningPathLessonMeta',
+                    minutesText(l?.minutes),
+                    m ? m.code : null,
+                  )}
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="mt-2 text-xs text-muted">{t('learn.path.learningPathNote')}</p>
+      {next && (
+        <div className="mt-3">
+          <Link
+            to={`/lesson/${next}`}
+            className="inline-block rounded-lg bg-phosphor px-3 py-1.5 text-sm font-semibold text-ink"
+          >
+            {done.length
+              ? t('learn.path.continueWith', nextTitle ?? '')
+              : t('learn.path.startWith', nextTitle ?? '')}
+          </Link>
+        </div>
+      )}
     </section>
   )
 }
@@ -300,55 +499,87 @@ function DailyCard() {
   const done = doneToday(progress.daily, now)
   const open = plan.queue.length
   return (
-    <section className={`rounded-xl border p-4 ${open && !done ? 'border-phosphor/50 bg-phosphor/5' : 'border-line bg-panel'}`}>
+    <section
+      className={`rounded-xl border p-4 ${open && !done ? 'border-phosphor/50 bg-phosphor/5' : 'border-line bg-panel'}`}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[11px] tracking-[0.2em] text-phosphor uppercase">Täglich</span>
-        <h3 className="font-semibold text-white">Funk-Drill des Tages</h3>
-        {streak > 0 && <span className="text-sm text-amber-hud">🔥 {streak} {streak === 1 ? 'Tag' : 'Tage'} in Folge</span>}
-        {done && <span className="rounded border border-amber-hud/50 px-1.5 py-0.5 text-[11px] text-amber-hud">heute erledigt</span>}
+        <span className="font-mono text-xs tracking-[0.2em] text-phosphor uppercase">
+          {t('learn.path.dailyEyebrow')}
+        </span>
+        <h2 className="font-semibold text-white">{t('learn.path.dailyTitle')}</h2>
+        {streak > 0 && (
+          <span className="text-sm text-amber-hud">{t('learn.result.streak', streak)}</span>
+        )}
+        {done && (
+          <span className="rounded border border-amber-hud/50 px-1.5 py-0.5 text-xs text-amber-hud">
+            {t('learn.path.dailyDone')}
+          </span>
+        )}
       </div>
       <p className="mt-1 text-sm text-muted">
         {open > 0
-          ? `${[plan.due && `${plan.due} fällig`, plan.fresh && `${plan.fresh} neu`].filter(Boolean).join(', ')} – etwa ${Math.max(2, Math.round(open / 2))} Minuten. Was sitzt, kommt seltener; Fehler kommen bald wieder.`
-          : `Heute ist nichts fällig.${plan.nextDue ? ` Nächste Übung: ${formatDue(plan.nextDue, now)}.` : ''}`}
+          ? t('learn.path.dailyOpen', plan.due, plan.fresh, Math.max(2, Math.round(open / 2)))
+          : t('learn.path.dailyNothingDue', plan.nextDue ? formatDue(plan.nextDue, now) : null)}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {open > 0 && (
-          <Link to="/daily" className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${done ? 'border border-line text-text' : 'bg-phosphor text-ink'}`}>
-            {done ? `Weiter üben (${open})` : 'Drill starten'}
+          <Link
+            to="/daily"
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${done ? 'border border-line text-text' : 'bg-phosphor text-ink'}`}
+          >
+            {done ? t('learn.path.dailyContinue', open) : t('learn.path.dailyStart')}
           </Link>
         )}
-        <Link to="/daily?frei" className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim">
-          Freies Training
+        <Link
+          to="/daily?frei"
+          className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim"
+        >
+          {t('learn.path.freeTraining')}
         </Link>
       </div>
     </section>
   )
 }
 
-/** Zum Nacharbeiten: falsch beantwortete Übungen, bis sie einmal richtig sind – nur, wenn etwas offen ist. */
+/**
+ * Zum Nacharbeiten: falsch beantwortete Übungen, bis sie einmal richtig sind, und fehlerhafte Schritte aus
+ * Checkrides – nur, wenn etwas offen ist.
+ */
 function MistakesCard() {
   const progress = useApp((s) => s.progress)
   const profile = useApp((s) => s.profile)
   const open = openMistakes(content, progress, profile).length
-  if (open === 0) return null
+  const steps = openScenarioMistakes(content, progress, profile).length
+  if (open + steps === 0) return null
   return (
     <section className="rounded-xl border border-line bg-panel p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">Fehler</span>
-        <h3 className="font-semibold text-white">Zum Nacharbeiten · {open}</h3>
+        <span className="font-mono text-xs tracking-[0.2em] text-amber-hud uppercase">
+          {t('learn.path.mistakesEyebrow')}
+        </span>
+        <h2 className="font-semibold text-white">{t('learn.path.mistakesTitle', open + steps)}</h2>
       </div>
-      <p className="mt-1 text-sm text-muted">
-        {open === 1 ? 'Eine Übung, die' : `${open} Übungen, die`} noch nicht saß{open === 1 ? '' : 'en'} – mit der Erklärung aus der Lektion und neu
-        gewürfelt zum Üben. Einmal richtig, und sie {open === 1 ? 'ist' : 'sind'} von der Liste.
-      </p>
+      {open > 0 && (
+        <p className="mt-1 text-sm text-muted">{t('learn.path.mistakesDrills', open)}</p>
+      )}
+      {steps > 0 && (
+        <p className="mt-1 text-sm text-muted">{t('learn.path.mistakesSteps', steps)}</p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Link to={MISTAKES_PATH} className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim">
-          Liste ansehen
+        <Link
+          to={MISTAKES_PATH}
+          className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim"
+        >
+          {t('learn.path.mistakesList')}
         </Link>
-        <Link to={practiceMistakesUrl()} className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim">
-          Alle üben
-        </Link>
+        {open > 0 && (
+          <Link
+            to={practiceMistakesUrl()}
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim"
+          >
+            {t('learn.path.mistakesPracticeAll')}
+          </Link>
+        )}
       </div>
     </section>
   )
@@ -364,32 +595,43 @@ function CheckrideCard() {
   const ready = status.state === 'available'
   const last = progress.checkrides?.[next.id]
   return (
-    <section className={`rounded-xl border p-4 ${ready ? 'border-amber-hud/60 bg-amber-hud/5' : 'border-line bg-panel opacity-80'}`}>
+    <section
+      className={`rounded-xl border p-4 ${ready ? 'border-amber-hud/60 bg-amber-hud/5' : 'border-line bg-panel opacity-80'}`}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">Checkride</span>
-        <h3 className="font-semibold text-white">Prüfungsflug zum {next.name}</h3>
+        <span className="font-mono text-xs tracking-[0.2em] text-amber-hud uppercase">
+          {t('learn.path.checkrideEyebrow')}
+        </span>
+        <h2 className="font-semibold text-white">{t('learn.path.checkrideTitle', next.name)}</h2>
       </div>
       {/* Den ganzen Einsatz erst beschreiben, wenn er offen ist – vorher schreckt die Liste eher ab */}
       {ready && (
         <p className="mt-1 text-sm text-muted">
-          {content.scenarios.get(next.checkride.scenario)?.summary} Ohne Hinweise, bewertet erst im Debriefing. Bestanden ab{' '}
-          {Math.round(next.checkride.passScore * 100)} %{next.checkride.noCritical ? ' und ohne kritischen Fehler' : ''}.
+          {t(
+            'learn.path.checkrideRules',
+            content.scenarios.get(next.checkride.scenario)?.summary ?? '',
+            Math.round(next.checkride.passScore * 100),
+            !!next.checkride.noCritical,
+          )}
         </p>
       )}
       {ready ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Link to={`/checkride/${next.id}`} className="rounded-lg bg-amber-hud px-3 py-1.5 text-sm font-semibold text-ink">
-            {last ? 'Checkride wiederholen' : 'Checkride fliegen'}
+          <Link
+            to={`/checkride/${next.id}`}
+            className="rounded-lg bg-amber-hud px-3 py-1.5 text-sm font-semibold text-ink"
+          >
+            {last ? t('learn.path.checkrideRepeat') : t('learn.path.checkrideFly')}
           </Link>
           {last && (
             <span className="text-xs text-muted">
-              {last.attempts} Versuch{last.attempts === 1 ? '' : 'e'}, bestes Ergebnis {Math.round(last.bestScore * 100)} %
+              {t('learn.path.checkrideAttempts', last.attempts, Math.round(last.bestScore * 100))}
             </span>
           )}
         </div>
       ) : (
         <p className="mt-2 text-sm">
-          <span className="text-muted">Zulassung fehlt noch: </span>
+          <span className="text-muted">{t('learn.path.checkrideMissing')}</span>
           {status.missing.join(' · ')}
         </p>
       )}
@@ -404,22 +646,26 @@ function PlannedCard({ m }: { m: Module }) {
   return (
     <div className="rounded-xl border border-line/70 bg-panel p-4 opacity-80">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-md border border-line font-mono font-semibold text-muted">{m.code}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-md border border-line font-mono font-semibold text-muted">
+          {m.code}
+        </span>
         <h3 className="font-semibold text-white">{m.title}</h3>
-        {fitsAircraft && <span className={`${TAG} border-violet-400/40 text-violet-200`}>{fitsAircraft}</span>}
+        {fitsAircraft && (
+          <span className={`${TAG} border-violet-400/40 text-violet-200`}>{fitsAircraft}</span>
+        )}
       </div>
       <p className="mt-2 text-sm text-muted">{m.subtitle}</p>
       {m.aircraft.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {m.aircraft.map((a) => (
-            <span key={a} className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-muted">
+            <span key={a} className="rounded bg-white/5 px-1.5 py-0.5 text-xs text-muted">
               {aircraftLabel(a, content.aircraftTypes)}
             </span>
           ))}
         </div>
       )}
-      {/* plannedFor ist Projektplanung („Etappe 5“) und bleibt intern (E5-11, U1-15, U2-18) */}
-      <p className="mt-2 text-xs text-muted">In Vorbereitung</p>
+      {/* plannedFor ist Projektplanung („Etappe 5“) und bleibt intern: Die Oberfläche nennt keine Termine */}
+      <p className="mt-2 text-xs text-muted">{t('learn.path.planned')}</p>
     </div>
   )
 }
@@ -428,13 +674,15 @@ export function PathPage() {
   const modules = content.curriculum.modules
   return (
     <div className="space-y-8">
+      <h1 className="sr-only">{t('learn.path.title')}</h1>
       <div className="space-y-3">
         <RankBar />
+        <LearningPathCard pathId={FIRST_PATH} />
         <DailyCard />
         <MistakesCard />
         <CheckrideCard />
       </div>
-      {SECTIONS.map(({ group, title, intro }) => {
+      {SECTIONS.map(({ group, titleKey, introKey }) => {
         const inGroup = modules.filter((m) => m.group === group)
         if (inGroup.length === 0) return null
         // Spielbare Module bekommen die volle Modulkarte, geplante außerhalb der Grundausbildung kleine Kacheln
@@ -442,8 +690,8 @@ export function PathPage() {
         const tiles = group === 'core' ? [] : inGroup.filter((m) => m.status !== 'available')
         return (
           <div key={group}>
-            <h2 className="mb-1 text-lg font-semibold">{title}</h2>
-            <p className="mb-3 text-sm text-muted">{intro}</p>
+            <h2 className="mb-1 text-lg font-semibold">{t(titleKey)}</h2>
+            <p className="mb-3 text-sm text-muted">{t(introKey)}</p>
             {cards.length > 0 && (
               <div className="mb-3 space-y-3">
                 {cards.map((m) => (

@@ -66,7 +66,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{awacs}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "mission number {mn|spoken}", role: info, critical: true }
           - { text: checking in as fragged, role: intent, critical: true, alt: [as fragged] }
           - { text: request alpha check bullseye, role: request, critical: true, alt: [request alpha check, alpha check, alpha check bullseye] }
@@ -86,7 +86,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Nur dein Rufzeichen. Den Alpha Check ({pic.ingress}) vergleichst du still mit deinem
       Bullseye-Cursor – zurücklesen musst du ihn nicht.
@@ -106,7 +106,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Flieg zu bullseye {pic.own.bulls} und kreise dort. Bestätigt wird – wie immer beim AWACS – mit dem Rufzeichen.
       Ab jetzt rechnet der AWACS jedes BRAA von deiner Station aus.
@@ -123,15 +123,15 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{awacs}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: picture, role: request, critical: true }
     reply:
       - speaker: "{awacs}"
         segments:
           - { text: "{awacs}", role: callsign }
           - { text: "{pic.label|spoken}", role: info, note: Gesamtzahl der Gruppen. }
-          - { text: "{pic.g1.call|spoken}", role: value, note: "Erste Gruppe: Position, Höhe, Track, Identität – {pic.g1.call}." }
-          - { text: "{pic.g2.call|spoken}", role: value, note: "Zweite Gruppe im selben Muster – {pic.g2.call}." }
+          - { text: "{pic.g1.call|spoken}", role: value, note: "Erste Gruppe: Position, Höhe, Track, Identität – „{pic.g1.call}“." }
+          - { text: "{pic.g2.call|spoken}", role: value, note: "Zweite Gruppe im selben Muster – „{pic.g2.call}“." }
 
   - stage: Picture
     situation: Das Picture ist durch.
@@ -145,7 +145,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign }
+          - { text: "{callsign|spoken}", role: callsign, alt: ["{flight|spoken}"] }
     explain: Kurz bestätigen und merken – zwei Gruppen. Ein Picture liest man nicht zurück.
 
   - stage: Bogey Dope
@@ -157,7 +157,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{awacs}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: bogey dope, role: brevity, critical: true }
     reply:
       - speaker: "{awacs}"
@@ -177,9 +177,9 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
-      Nächste Gruppe: BRAA {pic.near.braa}, {pic.near.alt}, {pic.near.aspect}. Das ist die Gruppe bei
+      Nächste Gruppe: „BRAA {pic.near.braa}, {pic.near.alt}, {pic.near.aspect}“. Das ist die Gruppe bei
       bullseye {pic.near.bulls} aus dem Picture.
 
   - stage: Declare
@@ -195,7 +195,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{awacs}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: declare, role: brevity, critical: true, free: true }
           - { text: "bullseye {pic.near.bulls|spoken}", role: position, critical: true, tolerance: 3, alt: ["group bullseye {pic.near.bulls|spoken}"] }
           - { text: "{pic.near.alt|spoken}", role: value, tolerance: 2 }
@@ -216,7 +216,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Aus „bogey“ ist „{decl}“ geworden – deshalb hat sich das Declare gelohnt. Nur hostile heißt hier: freigegeben.
       Bei bandit bleibst du dran, bekämpfst aber nicht – was als Nächstes passiert, steht in
@@ -240,7 +240,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       „Threat group“ kommt ungefragt und in BRAA – nur für dich gerechnet, von deiner Station aus. Läge die neue Gruppe
       noch außerhalb der Threat-, aber innerhalb der Targeting-Reichweite, wäre sie eine „pop-up group“ im
@@ -258,7 +258,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{awacs}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: bingo, role: brevity, optional: true }
           - { text: RTB, role: intent, critical: true }
           - { text: request pigeons, role: request, alt: [pigeons, "say pigeons", "request pigeons home plate"] }
@@ -280,7 +280,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: Kurs {pb}, {pr} Meilen bis {af.name}.
 
   - stage: Heimweg
@@ -292,7 +292,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity, critical: true }
           - { text: "{cp.approach.name}", role: info, critical: true, alt: ["button {cp.approach.channel|spoken}", "channel {cp.approach.channel|spoken}", "{cp.approach.channel|spoken}"] }
 
@@ -305,7 +305,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: check, role: request, critical: true }
     reply:
       - speaker: "{two}"

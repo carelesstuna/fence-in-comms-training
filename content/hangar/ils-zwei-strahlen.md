@@ -12,7 +12,7 @@ sources:
 **Instrumentenlandesystem** (ILS) besteht aus zwei Sendern, die zusammen eine Linie in den Himmel zeichnen.
 
 Der **Localizer** steht am **anderen Ende** der Bahn und strahlt die Richtung ab: links oder rechts der verlängerten
-Mittellinie. Er sendet auf einem von 40 Kanälen zwischen 108.10 und 111.95 MHz. An der Schwelle ist sein Strahl nur
+Mittellinie. Er sendet auf einem von 40 Kanälen zwischen 108,10 und 111,95 MHz. An der Schwelle ist sein Strahl nur
 etwa 700 Fuß breit – vom Anschlag links bis zum Anschlag rechts. Deshalb ist er so genau, und deshalb wandert die Nadel
 im Endanflug schon bei kleinen Abweichungen.
 

@@ -11,9 +11,56 @@ charts:
   - { sim: bms, name: "Airport Ground Chart (AGC)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Daegu AB (RKTN)/Daegu AB (RKTN)_AGC.pdf" }
   - { sim: bms, name: "Umgebungskarte mit Frequenztabelle (LOC)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Daegu AB (RKTN)/Daegu AB (RKTN)_LOC.pdf" }
   - { sim: bms, name: "EOR-Karte (Arm-/De-Arm-Flächen)", path: "Docs/03 KTO Charts/01 South Korea (ROK-US)/Daegu AB (RKTN)/Daegu AB (RKTN)_EOR.png" }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 35.89453, lon: 128.65928, source: "BMS KTO AIP 4.38.2, AD 3.1, S. 24 (BMS Lat/Lon)" }
+# Veröffentlichte Anflüge aus den BMS-KTO-Karten (Docs/03 KTO Charts/…): Kategorie D, Höhen in ft MSL, faf.nm und
+# iaf.nm = Entfernung in NM (FAF bis zur Schwelle). Die Anflugkarte der App übernimmt diese Werte.
+approaches:
+  - runway: "13R"
+    type: ILS
+    navaid: "ILS 13R 108.7"
+    course: 132
+    iaf: { fix: "YAWAN DOC D13", nm: 13, alt: 6000 }
+    faf: { fix: "I-TGL D7.4", nm: 7.2, alt: 2700 }
+    minimum: 657
+    visibility: "1 1/2"
+    msa: 5800
+    missed: { alt: 6000, text: "Climb to 6,000 on heading 132° to DOC D5, then climbing left turn heading 060° to intercept DOC R-090 to UKBAT and hold." }
+    source: "BMS-KTO-Karte Daegu AB (RKTN) - ILS.pdf, S. 1 (RKTN AD CHART 2-18)"
+  - runway: "31L"
+    type: ILS
+    navaid: "ILS 31L 108.7"
+    course: 312
+    iaf: { fix: "UKBAT DOC D15", nm: 15, alt: 6000 }
+    faf: { fix: "I-TAG D7.2", nm: 7, alt: 2400 }
+    minimum: 318
+    visibility: "1/2"
+    msa: 5800
+    missed: { alt: 6000, text: "Climb to 6,000 on heading 312° to I-TAG D2, then climbing left turn to intercept DOC R-270 to MOSAN and hold." }
+    source: "BMS-KTO-Karte Daegu AB (RKTN) - ILS.pdf, S. 9 (RKTN AD CHART 2-22)"
+  - runway: "31R"
+    type: VOR/DME
+    navaid: "VOR/DME DOC 116.5"
+    course: 312
+    iaf: { fix: "UKBAT DOC D15", nm: 15, alt: 6000 }
+    faf: { fix: "DOC D8", nm: 6.2, alt: 2400 }
+    minimum: 880
+    visibility: "1 3/4"
+    msa: 5800
+    missed: { alt: 6000, text: "Climb to 6,000 direct DOC, then climbing left turn to intercept DOC R-270 to MOSAN and hold." }
+    source: "BMS-KTO-Karte Daegu AB (RKTN) - ILS.pdf, S. 21 (RKTN AD CHART 2-28)"
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "13L": [Echo, Delta]
+  "13R": [Foxtrot, Delta]
+  "31R": [Echo, Alfa]
+  "31L": [Foxtrot, Alfa]
+taxiwaySource: "BMS-KTO-Karte Airport Ground Chart (AGC) – Docs/03 KTO Charts/01 South Korea (ROK-US)/Daegu AB (RKTN)/Daegu AB (RKTN)_AGC.png (Falcon BMS 4.38)"
 verified: community
 notes:
   - "Frequenzen laut BMS-Simdaten (Stations+Ils.dat, Stand BMS 4.38) und BMS-AGC: ATC nur auf UHF, ATIS nur auf VHF; Approach und Departure teilen sich eine Frequenz. Das VHF in `atc` ist der Tower auf VHF."
   - "TACAN weggelassen: AGC nennt DOC 112X, die AIP-Platztabelle 125X. ILS weggelassen: die Simdaten führen mehrere Frequenzen ohne klare Zuordnung zu den Bahnenden."
   - "Die echte Visual-Karte nennt andere Approach- und Tower-Frequenzen als die BMS-AGC; hier zählen die BMS-Werte."
   - "Funkname ohne „AB“, wie ihn die BMS-ATC spricht („Daegu Ground“, vgl. Comms & Nav Book 4.38.2: „Gunsan Approach, Falcon 1 …“). Die BMS-Karten führen den Platz als „Daegu AB“."
+  - "Anflüge laut BMS-KTO-Karten: ILS 13R und 31L (108.7), VOR/DME 31R. Für 13L gibt es nur einen RNP-Anflug – die App zeigt dort den ILS zur Parallelbahn 13R."
+  - "Rollwege laut AGC: F ist der Parallelrollweg westlich von 13R/31L, E der östlich von 13L/31R; D verbindet beide mit den Bahnenden 13, A mit den Bahnenden 31."

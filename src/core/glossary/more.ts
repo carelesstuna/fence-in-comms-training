@@ -7,6 +7,7 @@
  * denselben Stellen (Rolle in roles.yaml oder `more` am Segment).
  */
 import { BREVITY_CATEGORIES, type More, type RoleMore } from '../content/schema'
+import { t } from '../i18n'
 import { CATEGORY_LABELS, termsInText, type GlossaryEntry } from './glossary'
 
 export type MoreLink = More
@@ -38,7 +39,10 @@ function splitTarget(to: string): { path: string; params: URLSearchParams } {
  * Prüft ein Ziel. Ergibt eine Fehlermeldung oder null, wenn es gültig ist. `topicIds` sind die IDs der Themenseiten
  * (`content/topics/`), auf die `/wissen/<id>` zeigen darf.
  */
-export function checkMoreTarget(to: string, topicIds: ReadonlySet<string> = new Set()): string | null {
+export function checkMoreTarget(
+  to: string,
+  topicIds: ReadonlySet<string> = new Set(),
+): string | null {
   const pre = `Ziel „${to}“`
   if (!to.startsWith('/') || to.startsWith('//'))
     return `${pre}: muss ein Pfad in der App sein und mit „/“ beginnen (z. B. /glossary?tab=brevity)`
@@ -47,8 +51,11 @@ export function checkMoreTarget(to: string, topicIds: ReadonlySet<string> = new 
   const { path, params } = splitTarget(to)
   const topic = TOPIC_PATH.exec(path)
   if (topic) {
-    if ([...params].length > 0) return `${pre}: Themenseiten nehmen keine Parameter (nur /wissen/<id>)`
-    return topicIds.has(topic[1]) ? null : `${pre}: Themenseite „${topic[1]}“ gibt es nicht (content/topics/${topic[1]}.md)`
+    if ([...params].length > 0)
+      return `${pre}: Themenseiten nehmen keine Parameter (nur /wissen/<id>)`
+    return topicIds.has(topic[1])
+      ? null
+      : `${pre}: Themenseite „${topic[1]}“ gibt es nicht (content/topics/${topic[1]}.md)`
   }
   const allowed = TARGETS[path]
   if (!allowed)
@@ -106,7 +113,7 @@ function refineToBrevityGroup(
   const [group] = groups
   if (groups.size !== 1 || !group) return link
   params.set('cat', group)
-  return { to: `${path}?${params}`, label: `Brevity-Gruppe ${CATEGORY_LABELS[group]}` }
+  return { to: `${path}?${params}`, label: t('feedback.brevity.groupLink', CATEGORY_LABELS[group]) }
 }
 
 /**

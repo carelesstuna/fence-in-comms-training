@@ -1,5 +1,5 @@
 /**
- * Platzhalter nie mit Lösungswort (S-08, `content/README.md`): Das Eingabefeld darf das Stichwort der Antwort
+ * Platzhalter nie mit Lösungswort (`content/README.md`): Das Eingabefeld darf das Stichwort der Antwort
  * nicht verraten. Zwei Prüfungen: das erste Wort des Platzhalters gegen das erste Wort jeder akzeptierten
  * Antwort (wie im Inhalt geschrieben), und jedes Wort des Platzhalters gegen die gewürfelten Antworten.
  */

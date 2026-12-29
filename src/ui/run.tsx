@@ -34,7 +34,13 @@ export interface Run {
  */
 export function runProfile(profileIn: Profile): Profile {
   return contentResult.index
-    ? { ...profileIn, aircraft: knownAircraft(profileIn.aircraft, contentResult.index.aircraftTypes) as Profile['aircraft'] }
+    ? {
+        ...profileIn,
+        aircraft: knownAircraft(
+          profileIn.aircraft,
+          contentResult.index.aircraftTypes,
+        ) as Profile['aircraft'],
+      }
     : profileIn
 }
 
@@ -51,7 +57,14 @@ export function makeRun(profileIn: Profile, seed = newSeed()): Run {
     seed,
     self,
     profile,
-    envFor: (label) => ({ rng: base.fork(label), content, self, sims: profile.sims, aircraft: profile.aircraft, phraseology: profile.phraseology }),
+    envFor: (label) => ({
+      rng: base.fork(label),
+      content,
+      self,
+      sims: profile.sims,
+      aircraft: profile.aircraft,
+      phraseology: profile.phraseology,
+    }),
   }
 }
 

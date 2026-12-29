@@ -59,7 +59,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity, critical: true }
           - { text: "{cp.awacs.name}", role: info, critical: true, alt: ["{awacs}", "button {cp.awacs.channel|spoken}", "channel {cp.awacs.channel|spoken}", "{cp.awacs.channel|spoken}"] }
     explain: >-
@@ -76,7 +76,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: check, role: request, critical: true }
     reply:
       - speaker: "{two}"
@@ -105,7 +105,7 @@ steps:
         segments:
           - { text: "{awacs}", role: addressee, critical: true }
           - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
-          - { text: "flight of {flightSize|spoken}", role: info, optional: true }
+          - { text: "flight of {flightSize|spoken}", role: info, optional: true, alt: ["{flightSize|spoken} ship"] }
           - { text: checking in as fragged, role: info, alt: [as fragged] }
           - { text: "angels {ang|spoken}", role: value, optional: true }
     reply:
@@ -129,7 +129,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: fence in, role: brevity, critical: true }
     reply:
       - speaker: "{two}"
@@ -167,7 +167,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: ops check, role: request, critical: true }
     reply:
       - speaker: "{two}"
@@ -217,7 +217,7 @@ steps:
 
   - stage: Treibstoff
     situation: Ihr seid mitten im Einsatz. Two meldet sich.
-    task: Reagiere auf die Meldung von Two.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{two}"
         station: two
@@ -240,7 +240,7 @@ steps:
 
   - stage: Treibstoff
     situation: Ihr habt euch vom Gefecht gelöst und fliegt aus dem Gebiet. Da meldet sich Two noch einmal.
-    task: Reagiere auf die Meldung von Two.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{two}"
         station: two
@@ -253,7 +253,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: RTB, role: brevity, critical: true, alt: ["bingo RTB"] }
     reply:
       - speaker: "{two}"
@@ -279,7 +279,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: fence out, role: brevity, critical: true }
     reply:
       - speaker: "{two}"
@@ -303,7 +303,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: battle damage check, role: request, critical: true, alt: ["BD check"] }
     reply:
       - speaker: "{two}"
@@ -343,7 +343,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity, critical: true }
           - { text: "{cp.approach.name}", role: info, critical: true, alt: ["button {cp.approach.channel|spoken}", "channel {cp.approach.channel|spoken}", "{cp.approach.channel|spoken}"] }
 
@@ -356,7 +356,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{flightName}", role: addressee, critical: true }
+          - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: check, role: request, critical: true }
     reply:
       - speaker: "{two}"

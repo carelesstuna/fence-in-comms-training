@@ -1,9 +1,11 @@
 /**
  * Desktop-App: ein fehlendes Modell auf Klick nachladen – von der Originalquelle (Hugging Face,
  * fester Stand), mit Fortschritt und Abbrechen. Rust prüft Größe und SHA-256, erst dann liegt die
- * Datei im eigenen Modell-Ordner. Ohne Klick geht die App nie ins Internet.
+ * Datei im eigenen Modell-Ordner. Ohne Klick geht die App nie ins Internet. Auch von Hand abgelegte
+ * Dateien nutzt sie nur mit passender Prüfsumme.
  */
 import { useEffect, useState } from 'react'
+import { t } from '../../core/i18n'
 import { startAsrDownload, useAsrDownload } from '../../platform/asr-download'
 import { whisperModel } from '../../platform/whisper-config'
 import {
@@ -12,6 +14,7 @@ import {
   openModelDir,
   type AsrModelStatus,
 } from '../../platform/whisper-recognizer'
+import { rich } from '../../ui/rich'
 
 const mb = (bytes: number) => `${Math.round(bytes / 1e6)} MB`
 
@@ -54,7 +57,7 @@ export function ModelDownload({
   const mine = running?.modelId === modelId
   const other = running && !mine ? (whisperModel(running.modelId)?.label ?? running.modelId) : null
   const error = dl.error?.modelId === modelId ? dl.error.message : null
-  const waitFor = blocked ?? (other ? `Es lädt gerade ${other} – es lädt immer nur eins.` : undefined)
+  const waitFor = blocked ?? (other ? t('scenario.model.busy', other) : undefined)
 
   const start = () =>
     void startAsrDownload(modelId, model.download).then((ok) => {
@@ -63,9 +66,10 @@ export function ModelDownload({
 
   return (
     <div className="space-y-1.5 rounded-lg border border-line bg-black/20 p-3 text-sm">
-      <p>
-        Das Modell <b>{label}</b> fehlt noch ({model.missing.join(', ')}).
-      </p>
+      <p>{rich(t('scenario.model.missing', label, model.missing), { b: (s) => <b>{s}</b> })}</p>
+      {model.invalid.length > 0 && (
+        <p className="text-xs text-amber-hud">{t('scenario.model.invalid', model.invalid)}</p>
+      )}
       {mine ? (
         <div className="space-y-1">
           <div className="h-2 overflow-hidden rounded bg-black/40">
@@ -75,11 +79,9 @@ export function ModelDownload({
             />
           </div>
           <div className="flex items-center gap-3 text-xs text-muted">
-            <span>
-              {mb(running.done)} von {mb(running.total)} von huggingface.co
-            </span>
+            <span>{t('scenario.model.progress', mb(running.done), mb(running.total))}</span>
             <button className="underline hover:text-text" onClick={() => void cancelDownload()}>
-              Abbrechen
+              {t('common.cancel')}
             </button>
           </div>
           {running.retry && <p className="text-xs text-amber-hud">{running.retry}</p>}
@@ -91,23 +93,23 @@ export function ModelDownload({
             disabled={!!waitFor}
             onClick={start}
           >
-            Laden ({mb(model.download)} von huggingface.co)
+            {t('scenario.model.load', mb(model.download))}
           </button>
           <span className="text-xs text-muted">
-            oder selbst in den{' '}
-            <button className="underline hover:text-text" onClick={() => void openModelDir()}>
-              Modell-Ordner
-            </button>{' '}
-            legen: <span className="font-mono">{dir}</span>
+            {rich(t('scenario.model.ownCopy', dir), {
+              folder: (s) => (
+                <button className="underline hover:text-text" onClick={() => void openModelDir()}>
+                  {s}
+                </button>
+              ),
+              dir: (s) => <span className="font-mono">{s}</span>,
+            })}
           </span>
         </div>
       )}
       {waitFor && !mine && <p className="text-xs text-amber-hud">{waitFor}</p>}
       {error && <p className="text-red-300">{error}</p>}
-      <p className="text-xs text-muted">
-        Quelle: die whisper.cpp-Modelle auf Hugging Face (fester Stand). Die App prüft Größe und
-        Prüfsumme; sonst geht sie nicht ins Internet.
-      </p>
+      <p className="text-xs text-muted">{t('scenario.model.source')}</p>
     </div>
   )
 }
@@ -116,7 +118,8 @@ export function ModelDownload({
 export function ModelLoaded({ label, next }: { label: string; next?: string }) {
   return (
     <p className="rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-200">
-      ✓ <b>{label}</b> geladen und geprüft.{next ? ` ${next}` : ''}
+      {rich(t('scenario.model.loaded', label), { b: (s) => <b>{s}</b> })}
+      {next ? ` ${next}` : ''}
     </p>
   )
 }

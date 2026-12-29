@@ -1,5 +1,5 @@
 /**
- * Phraseologie je Karte (Persona-Review E3-12): An Plätzen mit US-Form (FAA) sagt der Lotse „altimeter two niner niner
+ * Phraseologie je Karte: An Plätzen mit US-Form (FAA) sagt der Lotse „altimeter two niner niner
  * two“, „descend and maintain …“ und die Sicht in Meilen, an ICAO-Plätzen „QNH one zero one three“, „descend to …“ und
  * die Sicht in Kilometern. Welche Form ein Platz real hat, steht an der Karte (`phraseology` in content/pools/maps.yaml).
  *
@@ -12,6 +12,8 @@
  */
 import type { ContentIndex } from '../content/index'
 import type { Airfield, Phraseology } from '../content/schema'
+import { t } from '../i18n'
+import { catalogLabels } from '../i18n/labels'
 import { spellDigits, spokenAltimeter } from '../phraseology/spoken'
 import { value, type Value } from './template'
 
@@ -22,7 +24,7 @@ import { value, type Value } from './template'
 export const PHRASEOLOGY_SETTINGS = ['us', 'map'] as const
 export type PhraseologySetting = (typeof PHRASEOLOGY_SETTINGS)[number]
 
-/** Phraseologie eines Platzes laut Karte. Ohne Platz bleibt es bei der US-Form (so war es vor E3-12 überall). */
+/** Phraseologie eines Platzes laut Karte. Ohne Platz bleibt es bei der US-Form. */
 export function phraseologyOf(
   a: Airfield | undefined,
   content: Pick<ContentIndex, 'maps'>,
@@ -63,7 +65,10 @@ function verb(kind: keyof typeof VERBS, p: Phraseology): Value {
   return value(main, main, { ing: value(ing), other: value(other), otherIng: value(otherIng) })
 }
 
-const FORM: Record<Phraseology, string> = { faa: 'US-Form (FAA)', icao: 'ICAO-Form' }
+const FORM = catalogLabels<Phraseology>({
+  faa: 'feedback.scene.formFaa',
+  icao: 'feedback.scene.formIcao',
+})
 
 /**
  * Die gesprochene Form für Sätze über den Platz („in Kutaisi gilt die …“). Weicht sie von der Karte ab (nur bei „Immer
@@ -71,8 +76,7 @@ const FORM: Record<Phraseology, string> = { faa: 'US-Form (FAA)', icao: 'ICAO-Fo
  */
 function formHere(p: Phraseology, map: Phraseology): string {
   if (p === map) return FORM[p]
-  const real = map === 'icao' ? 'ICAO' : 'die US-Form'
-  return `${p === 'faa' ? 'US-Form (FAA; ' : 'ICAO-Form ('}laut Profil-Einstellung, real wäre an diesem Platz ${real} üblich)`
+  return t(p === 'faa' ? 'feedback.scene.formFaaByProfile' : 'feedback.scene.formIcaoByProfile')
 }
 
 /**
@@ -143,7 +147,7 @@ export function visibilityValues(miles: number, p: Phraseology): { vis: Value; v
   const n = p === 'faa' ? miles : Math.min(10, Math.round(miles * 1.609344))
   const spoken = spellDigits(String(n))
   const vis = {
-    ...value(String(n), spoken, { unit: value(p === 'faa' ? 'Meilen' : 'km') }),
+    ...value(String(n), spoken, { unit: value(p === 'faa' ? t('feedback.scene.miles') : 'km') }),
     num: n,
   }
   const visibility =

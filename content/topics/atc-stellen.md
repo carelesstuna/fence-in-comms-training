@@ -100,7 +100,7 @@ Entfernung des Initial) schwanken je nach Quelle und Platz. Was an deinem Platz 
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): der Frequenzfahrplan.
 - [Platzkarten lesen](/lesson/m2-l7) (Modul 2): der Funkblock der Karte.
 - [Roger ist nicht Wilco](/lesson/m1-l5) (Modul 2): Anfragen an Ground und Tower, roger und wilco.
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): „contact departure“ – eine neue Frequenz liest du zurück.
+- [Readback – zurücklesen statt „roger“](/lesson/m1-l6) (Modul 2): „contact departure“ – eine neue Frequenz liest du zurück.
 - [Ground](/lesson/m3-l3) (Modul 2): Rollen, hold short.
 - [Tower](/lesson/m3-l5) (Modul 2): line up and wait, Startfreigabe.
 - [Departure](/lesson/m3-l6) (Modul 2): contact oder monitor.

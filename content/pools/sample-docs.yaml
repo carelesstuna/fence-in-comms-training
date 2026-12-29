@@ -1,0 +1,103 @@
+# Musterdokumente (::muster{doc=…}): Würfelpools und die deutschen Texte dazu.
+# Das Dokument selbst – Kopf, Art oben rechts, Labels, Werte – ist englisch wie echte Unterlagen und wird im Code
+# gebaut (src/core/docs/sample.ts). Hier steht, was gewürfelt wird, der Titel für die Bildunterschrift (title) und die
+# Erklärung je Zeile (hints). Lehrstoff gehört in die Erklärung, nicht in den Wert. Es sind Lernbeispiele, keine
+# Nachbildung echter Formulare.
+
+# Aufträge (Tasking auf der Frag-Zeile): Code und Erklärung
+missions:
+  DCA: Defensive Counter Air – eigenen Luftraum verteidigen (CAP)
+  SWEEP: Luftraum vor einem Angriff von gegnerischen Jägern freikämpfen
+  CAS: Close Air Support – Luftnahunterstützung für Bodentruppen mit einem JTAC
+  SEAD: Suppression of Enemy Air Defenses – Flugabwehr niederhalten
+  AI: Air Interdiction – Nachschub und Reserven hinter der Front angreifen
+  TRNG: Übungsflug
+  AIRLIFT: Lufttransport
+  STRIKE: Angriff auf ein festes Ziel
+
+# Welche Aufträge zu einem Muster passen, nach seiner Rolle (role in pools/aircraft.yaml); jede Rolle braucht einen.
+roleMissions:
+  fighter: [DCA, SWEEP]
+  multirole: [DCA, CAS, SEAD]
+  attack: [CAS, AI]
+  helicopter: [CAS]
+  trainer: [TRNG]
+  transport: [AIRLIFT]
+  bomber: [STRIKE]
+
+# Codenamen für den Bullseye-Bezugspunkt (frei erfunden, wie in Missionsunterlagen üblich)
+bullseyeNames: [BULLDOG, ANVIL, MAGNUM, SHOTGUN, TOMAHAWK, GRANITE]
+
+# Gemeinsames Codewort für den Abbruch (SPINS)
+abortWords: [BLUEBIRD, CHAMPAGNE, DIAMOND, SNOWFALL]
+
+# Linie, ab der der Einsatzraum beginnt (Fence in, SPINS)
+fenceLines: [PHASE LINE RED, PHASE LINE AXE, LINE ALPHA]
+
+# Tanker für die Tankerkarte, je Betankungsart (refuel in pools/aircraft.yaml). Muster aus DCS und Falcon BMS (BMS
+# Training Manual 4D.5: KC-135, KC-10, KC-130 auch mit Korb). Englisch wie eine echte Tanker Card: drogue = Korb,
+# pod = Behälter unter dem Flügel.
+tankers:
+  boom:
+    - KC-135 · Boom
+    - KC-10 · Boom
+  probe:
+    - KC-130 · drogue, one pod under each wing
+    - KC-135 · drogue on the boom (BDA)
+
+# Je Dokument: Titel für die Bildunterschrift und Erklärung je Zeile. Die Schlüssel der Zeilen legt der Code fest
+# (SAMPLE_DOC_HINTS in src/core/content/schema.ts); der Validator verlangt jede genau einmal. In tasking setzt {meaning}
+# die Erklärung des gewürfelten Auftrags ein (missions).
+docs:
+  frag:
+    title: Frag – deine Zeile aus der ATO
+    hints:
+      mission: Missionsnummer, nennst du beim Check-in
+      callsign: Dein Flight-Rufzeichen für den ganzen Einsatz
+      numberType: Wie viele Flugzeuge, welches Muster
+      tasking: "Auftrag: {meaning}"
+      base: Startplatz – von hier startest du
+      takeoff: Startzeit in Zulu (UTC) – die „fragged“ Startzeit
+      onStation: Von wann bis wann du dort sein sollst
+      tot: "Time on Target: wann die Waffen das Ziel treffen"
+      targetCas: "Wer dich am Boden einweist, und wo: Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul E1, Lektion 3)"
+      cap: "Wo du kreist und den Luftraum sicherst (CAP, Combat Air Patrol): Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul E1, Lektion 3)"
+      target: "Wohin der Auftrag führt, Ziel bzw. Zielraum: Peilung und Entfernung vom Bullseye, dem Bezugspunkt der Mission (Modul E1, Lektion 3)"
+      tanker: Wo du nachtanken kannst
+      control: Der AWACS, bei dem du dich anmeldest, mit Kanal (Ch)
+      iff: Code für den Transponder (squawk)
+  commcard:
+    title: Comm Card
+    hints: {}
+  spins:
+    title: SPINS – Auszug
+    hints:
+      bullseye: Codename des Bezugspunkts für alle Positionsangaben
+      checkIn: "Wie und wo du dich anmeldest: Missionsnummer, Rufzeichen, Anzahl und Muster, Höhe, Auftrag. „As fragged“ heißt: alles wie geplant"
+      fenceIn: "Ab wo du in den Einsatzraum einfliegst. An dieser Linie gehst du die Checkliste FENCE durch: Waffen und Treibstoff, Emitter und IFF, Navigation, Chaff/Flare, Master Arm (Modul E1)"
+      abort: "Gemeinsames Codewort für den Abbruch: Wer es hört, bricht den Auftrag ab"
+      guard: Die Notfrequenz ist nur für Notfälle und Notrufe da
+      tanker: Rufzeichen und Kanal des Tankers
+  sop:
+    title: SOP – Auszug
+    hints:
+      intraFlight: Frequenz für den eigenen Flight
+      check: Kommen alle mit? Nach jedem Kanalwechsel fragt der Lead ab, jeder antwortet nur mit seiner Nummer (Modul 4)
+      comm: "Wer funkt: Der Lead spricht für den Flight, die anderen hören mit"
+      fuel: Ab wann umkehren – Werte in Tausend Pfund (Modul 4)
+      nordo: "Was bei Funkausfall gilt: Transponder 7600, im Verband Sichtzeichen geben, die Mission endet, der Lead führt zum Platz (Modul 4)"
+  tanker:
+    title: Tankerkarte – Auszug aus dem Briefing
+    hints:
+      tanker: Rufzeichen des Tankers – damit rufst du ihn
+      typeBoom: "Muster und Betankungsart. Am Boom: Der Boomer steuert den Ausleger, du hältst die Position"
+      typeProbe: "Muster und Betankungsart. Am Korb (drogue): Du fliegst deine Sonde selbst in den Korb"
+      track: Name der Tankerstrecke (Track oder Anchor)
+      arip: Einstiegspunkt der Strecke für dich als Receiver
+      arcp: Hier wartet der Tanker, hier trefft ihr euch
+      arct: Geplante Zeit am ARCP – dein Termin
+      altitude: Höhe des Tankers. Bis du ihn siehst, bleibst du 1.000 ft darunter
+      offload: So viel Treibstoff bekommt jeder (in Tausend Pfund)
+      freq: Tankerfrequenz – darauf rufst du den Tanker
+      tacan: "Luft-Luft-TACAN: zeigt dir die Entfernung zum Tanker"
+      emcon: Was gefunkt wird – Option 2 ist der Normalfall (Modul Z3, Lektion 4)

@@ -1,0 +1,34 @@
+# Abfangen eines großen Flugzeugs von oben (::sketch{kind=abfangen}, Modul E4): wo Lead und Two fliegen und was dort gefunkt wird.
+# Quellen: ICAO Annex 2, Anhang 2 und Beilage A (über EASA SERA.11015 mit GM2 und AIP Finnland ENR 1.12), FAA AIM 5-6-13 und 5-6-14.
+# Je Position: Name deutsch (de) und englisch (en, Beschriftung in der Skizze), Erklärung (text) und was dort gefunkt wird
+# (radio). Die Lage in der Skizze zeichnet der Code (src/components/BullseyeSketch.tsx); die ids müssen zu SKETCH_SPOTS
+# in src/core/content/schema.ts passen, die Reihenfolge hier ist die der Knöpfe.
+- id: approach
+  de: Annäherung
+  en: approach
+  text: Ihr kommt von hinten, meist zu zweit. Nachts und in Wolken nähert man sich von unterhalb der Flugbahn.
+  radio: Der Lead meldet der Leitstelle „tally“, sobald er das Flugzeug sieht.
+- id: cover
+  de: Deckung (Two)
+  en: cover
+  text: Two bleibt hinter und über dem Flugzeug, mit Blick auf beide. Von hier sieht er jede Bewegung und stört nicht.
+  radio: Two schweigt und hört mit. Er meldet sich nur, wenn er etwas sieht, das der Lead wissen muss.
+- id: identify
+  de: Identifizieren
+  en: identify
+  text: Der Lead geht links neben das Flugzeug, zunächst nicht näher als 300 Meter. Danach nur so nah, wie er zum Erkennen muss.
+  radio: "An die Leitstelle: Typ, Nationalität, Bewaffnung, Verhalten."
+- id: signal
+  de: Zeichen geben
+  en: follow me
+  text: >-
+    Leicht über und vor dem Flugzeug, normalerweise links. Flügel wackeln und Positionslichter unregelmäßig blinken heißt:
+    Du bist abgefangen, folge mir. Danach folgt eine flache Kurve auf den neuen Kurs.
+  radio: Dazu der Anruf auf Guard. Ohne gemeinsame Sprache das feste Wort zweimal – „follow, follow“.
+- id: release
+  de: Entlassen
+  en: you may proceed
+  text: >-
+    Der Lead dreht abrupt weg und steigt dabei, um 90 Grad oder mehr. Er kreuzt nie die Flugbahn. Das heißt: Du darfst
+    weiterfliegen.
+  radio: Auf Guard „proceed, proceed“, danach die Meldung an die Leitstelle.

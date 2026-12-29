@@ -3,6 +3,7 @@
  */
 import { createContext, useContext } from 'react'
 import type { ResolvedTransmission } from '../core/drills/types'
+import type { ListenDifficulty, VoiceMarks } from '../core/audio/reveal'
 import type { DownloadProgress } from './tts-files'
 
 /** Was abgespielt werden soll: eine Übertragung in ihrem Funkspruch (für „blocked“ und die Stimmen). */
@@ -32,8 +33,8 @@ export interface RadioAudioValue {
   rtf: number
   /** Kann abspielen (eingeschaltet und Dateien da – geladen wird bei Bedarf). */
   available: boolean
-  /** Hörübungen blenden den Text erst nach dem Hören ein. */
-  listening: boolean
+  /** Schwierigkeit der Funkübungen aus dem Profil; ohne (funktionierenden) Ton immer „easy“ (Text steht da). */
+  difficulty: ListenDifficulty
   autoplay: boolean
   /** Woher die Dateien kommen: Desktop-App, Browser oder Dev-Server. */
   storeKind: 'desktop' | 'browser' | 'dev' | null
@@ -54,8 +55,10 @@ export interface RadioAudioValue {
   /** Noch wartende Vorab-Aufträge eines Auftraggebers verwerfen (z. B. beim Verlassen der Seite). */
   release: (owner: string) => void
   stop: () => void
-  /** Läuft gerade (oder wird gerechnet): Schlüssel und Phase. */
-  current: { key: string; phase: 'preparing' | 'playing' } | null
+  /** Läuft gerade (oder wird gerechnet): Schlüssel und Phase, beim Abspielen die Zeitmarken. */
+  current: { key: string; phase: 'preparing' | 'playing'; marks?: VoiceMarks } | null
+  /** Wie weit die laufende Wiedergabe ist (Sekunden ab Beginn) – null, wenn nichts läuft. */
+  position: () => number | null
 }
 
 export const RadioAudioContext = createContext<RadioAudioValue | null>(null)
@@ -69,7 +72,7 @@ const SILENT: RadioAudioValue = {
   error: null,
   rtf: 0,
   available: false,
-  listening: false,
+  difficulty: 'easy',
   autoplay: false,
   storeKind: null,
   download: null,
@@ -82,6 +85,7 @@ const SILENT: RadioAudioValue = {
   release: () => undefined,
   stop: () => undefined,
   current: null,
+  position: () => null,
 }
 
 export function useRadioAudio(): RadioAudioValue {

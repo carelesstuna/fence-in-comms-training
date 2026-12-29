@@ -5,15 +5,18 @@ import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
 import { buildContentIndex } from './content/index'
 import { findTerms } from './content/parse'
-import { buildGlossary, lookupTerm, norm, searchGlossary, termsForSegment, termsInText } from './glossary/glossary'
+import {
+  buildGlossary,
+  lookupTerm,
+  norm,
+  searchGlossary,
+  termsForSegment,
+  termsInText,
+} from './glossary/glossary'
+import { miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
 const g = buildGlossary(index.brevity, index.prowords, index.basics)
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
 
 describe('Glossar-Inhalte', () => {
   it('enthält Brevity und Standardwörter, Schlüssel sind eindeutig', () => {
@@ -23,7 +26,8 @@ describe('Glossar-Inhalte', () => {
   })
 
   it('jeder Verweis führt zu einem Eintrag', () => {
-    for (const e of g) for (const s of e.see) expect(lookupTerm(g, s), `${e.word} → ${s}`).toBeDefined()
+    for (const e of g)
+      for (const s of e.see) expect(lookupTerm(g, s), `${e.word} → ${s}`).toBeDefined()
   })
 
   it('jeder Funkspruch-Teil mit Rolle brevity oder proword steht im Glossar', () => {
@@ -37,14 +41,17 @@ describe('Glossar-Inhalte', () => {
         if (termsInText(pool, text).length === 0) missing.push(`${where}: ${s.role} „${s.text}“`)
       }
     }
-    for (const x of index.exchanges.values()) for (const t of x.transmissions) visit(t.segments, x.id)
+    for (const x of index.exchanges.values())
+      for (const t of x.transmissions) visit(t.segments, x.id)
     for (const sc of index.scenarios.values()) {
       for (const st of sc.steps) {
         for (const t of [...st.hear, ...st.reply]) visit(t.segments, sc.id)
         visit(st.you?.transmission.segments, sc.id)
       }
     }
-    expect(missing, 'Bitte in content/glossary/brevity.yaml bzw. prowords.yaml ergänzen').toEqual([])
+    expect(missing, 'Bitte in content/glossary/brevity.yaml bzw. prowords.yaml ergänzen').toEqual(
+      [],
+    )
   })
 })
 
@@ -64,15 +71,46 @@ describe('Nachschlagen und Suche', () => {
     expect(hits[0].word).toBe('BOGEY')
     expect(hits.map((e) => e.word)).toContain('BOGEY DOPE')
     expect(hits.map((e) => e.word)).toContain('DECLARE') // nur in der Erklärung
-    expect(hits.findIndex((e) => e.word === 'DECLARE')).toBeGreaterThan(hits.findIndex((e) => e.word === 'BOGEY DOPE'))
+    expect(hits.findIndex((e) => e.word === 'DECLARE')).toBeGreaterThan(
+      hits.findIndex((e) => e.word === 'BOGEY DOPE'),
+    )
   })
 
   it('sucht auch auf Deutsch, ohne Umlaute und mit mehreren Wörtern', () => {
-    expect(searchGlossary(g, 'Treibstoff').map((e) => e.word)).toEqual(expect.arrayContaining(['JOKER', 'BINGO']))
+    expect(searchGlossary(g, 'Treibstoff').map((e) => e.word)).toEqual(
+      expect.arrayContaining(['JOKER', 'BINGO']),
+    )
     expect(searchGlossary(g, 'ruckflug').map((e) => e.word)).toContain('BINGO') // „Rückflug“
     expect(searchGlossary(g, 'rakete infrarot').map((e) => e.word)).toEqual(['FOX TWO'])
     expect(searchGlossary(g, '').length).toBe(g.length)
     expect(searchGlossary(g, 'xyzzy')).toEqual([])
+  })
+
+  it('eigene Einträge für Begriffe aus Lektionen: EPU, RSBN, PRMG, Flugplatzfenster, Brandwache, Chocks, Korea-BEM', () => {
+    const top = (q: string) => searchGlossary(g, q)[0]?.word
+    expect(top('EPU')).toBe('EPU')
+    expect(top('RSBN')).toBe('RSBN')
+    expect(top('PRMG')).toBe('PRMG')
+    expect(top('Flugplatzfenster')).toBe('Flugplatzfenster')
+    expect(top('Brandwache')).toBe('Brandwache')
+    expect(top('fire guard')).toBe('Brandwache')
+    expect(top('chocks')).toBe('Chocks')
+    expect(top('Bremsklötze')).toBe('Chocks')
+    expect(top('Korea-BEM')).toBe('Korea-BEM')
+    // Die Einträge nennen ihre Fundstelle
+    for (const w of [
+      'EPU',
+      'RSBN',
+      'PRMG',
+      'Flugplatzfenster',
+      'Brandwache',
+      'Chocks',
+      'Korea-BEM',
+    ]) {
+      expect(lookupTerm(g, w)?.note, w).toMatch(/S\. \d|Abs\. \d|\.lua|\.pdf/)
+    }
+    // Übergangshöhe nennt auch Korea
+    expect(lookupTerm(g, 'Transition Altitude')?.note).toContain('14.000 ft')
   })
 
   it('normalisiert Satzzeichen und Akzente', () => {
@@ -81,7 +119,7 @@ describe('Nachschlagen und Suche', () => {
   })
 })
 
-describe('Mehrdeutige Wörter (Begriffs-Audit S-23)', () => {
+describe('Mehrdeutige Wörter', () => {
   it('„break“ trennt Teile einer Nachricht, „break break“ Nachrichten an verschiedene Flugzeuge (ICAO), keine dringende Meldung', () => {
     const brk = lookupTerm(g, 'break', 'proword')!
     const brkbrk = lookupTerm(g, 'break break', 'proword')!
@@ -122,8 +160,15 @@ describe('Mehrdeutige Wörter (Begriffs-Audit S-23)', () => {
 describe('Erkennung in Funksprüchen', () => {
   it('längster Treffer zuerst, ohne Überlappung, in Reihenfolge', () => {
     const brev = g.filter((e) => e.kind === 'brevity')
-    expect(termsInText(brev, 'Darkstar, Viper 1-1, bogey dope').map((e) => e.word)).toEqual(['BOGEY DOPE'])
-    expect(termsInText(brev, 'group BRAA 270/25, hot, hostile').map((e) => e.word)).toEqual(['GROUP', 'BRAA', 'HOT', 'HOSTILE'])
+    expect(termsInText(brev, 'Darkstar, Viper 1-1, bogey dope').map((e) => e.word)).toEqual([
+      'BOGEY DOPE',
+    ])
+    expect(termsInText(brev, 'group BRAA 270/25, hot, hostile').map((e) => e.word)).toEqual([
+      'GROUP',
+      'BRAA',
+      'HOT',
+      'HOSTILE',
+    ])
     expect(termsInText(brev, 'fox 3 fox three').map((e) => e.word)).toEqual(['FOX THREE'])
   })
 
@@ -138,12 +183,19 @@ describe('Erkennung in Funksprüchen', () => {
 
 describe('Validator', () => {
   it(':term[…] im Text wird gefunden und geprüft', () => {
-    expect(findTerms('Melde :term[tally] oder :term[no joy]. Uhrzeit 14:30, a:term[x]')).toEqual(['tally', 'no joy'])
-    const files: Record<string, string> = {}
-    for (const [k, v] of Object.entries(raw)) files[k.replace(/^\//, '')] = v
-    files['content/hangar/zz-test.md'] = '---\nid: zz-test\ntitle: T\ncategory: praxis\nteaser: T\n---\nDu meldest :term[tally]. Und :term[kantine].\n'
-    files['content/glossary/brevity.yaml'] += '\n- { word: TALLY, meaning: doppelt, category: sicht, see: [GIBTSNICHT] }\n'
-    const msgs = buildContentIndex(files).errors.map((e) => e.message).join('\n')
+    expect(findTerms('Melde :term[tally] oder :term[no joy]. Uhrzeit 14:30, a:term[x]')).toEqual([
+      'tally',
+      'no joy',
+    ])
+    // Kleiner Testinhalt (test-fixtures/mini-content.ts); TALLY steht dort schon in brevity.yaml
+    const files = miniContentFiles()
+    files['content/hangar/zz-test.md'] =
+      '---\nid: zz-test\ntitle: T\ncategory: praxis\nteaser: T\n---\nDu meldest :term[tally]. Und :term[kantine].\n'
+    files['content/glossary/brevity.yaml'] +=
+      '\n- { word: TALLY, meaning: doppelt, category: sicht, see: [GIBTSNICHT] }\n'
+    const msgs = buildContentIndex(files)
+      .errors.map((e) => e.message)
+      .join('\n')
     expect(msgs).toContain(':term[kantine]: Begriff steht nicht im Glossar')
     expect(msgs).not.toContain(':term[tally]')
     expect(msgs).toContain('"TALLY" kommt doppelt vor')

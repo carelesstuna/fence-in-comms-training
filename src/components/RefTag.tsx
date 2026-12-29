@@ -1,12 +1,15 @@
 /**
  * Unaufdringliche Referenz unter einer Übung – für Feedback. Sie nennt, wo man ist (Lektion, Schritt, Übungs- oder
- * Szenario-ID wie in content/) und den Würfel-Schlüssel des Durchlaufs, mit dem sich die Zufallswerte nachbauen lassen.
+ * Szenario-ID wie in content/), den Würfel-Schlüssel des Durchlaufs, mit dem sich die Zufallswerte nachbauen lassen,
+ * und die Version der App (derselbe Schlüssel ergibt nur mit demselben Stand dieselben Werte).
  * Ein Klick kopiert sie, damit man sie in eine Rückmeldung einfügen kann.
  */
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../core/i18n'
+import { APP_VERSION } from '../core/version'
 
 function refText(parts: (string | false | null | undefined)[], seed: string): string {
-  return ['Ref', [...parts.filter(Boolean), `#${seed}`].join(' · ')].join(' ')
+  return ['Ref', [...parts.filter(Boolean), `#${seed}`, `v${APP_VERSION}`].join(' · ')].join(' ')
 }
 
 export function RefTag({
@@ -23,8 +26,8 @@ export function RefTag({
   const [state, setState] = useState<'idle' | 'copied' | 'selected'>('idle')
   useEffect(() => {
     if (state === 'idle') return
-    const t = setTimeout(() => setState('idle'), state === 'copied' ? 1500 : 4000)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setState('idle'), state === 'copied' ? 1500 : 4000)
+    return () => clearTimeout(timer)
   }, [state])
 
   const copy = async () => {
@@ -58,14 +61,16 @@ export function RefTag({
       <button
         type="button"
         onClick={() => void copy()}
-        title="Referenz für Feedback – Klick kopiert sie"
-        aria-label={`${text} – kopieren`}
-        className="rounded px-1 font-mono text-[10px] text-muted/50 transition select-text hover:text-muted"
+        title={t('drills.refTag.title')}
+        aria-label={t('drills.refTag.copyLabel', text)}
+        className="rounded px-1 font-mono text-[0.6875rem] text-muted transition select-text hover:text-text"
       >
         <span ref={textRef}>{text}</span>
-        {state === 'copied' && <span className="text-phosphor"> ✓ kopiert</span>}
+        {state === 'copied' && (
+          <span className="text-phosphor">{` ${t('drills.refTag.copied')}`}</span>
+        )}
         {state === 'selected' && (
-          <span className="text-amber-hud"> – markiert, Strg+C kopiert</span>
+          <span className="text-amber-hud">{` ${t('drills.refTag.selected')}`}</span>
         )}
       </button>
     </div>

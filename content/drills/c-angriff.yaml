@@ -71,12 +71,14 @@
     corrDir: { number: cardinal }
   prompt: Der JTAC sagt „from the mark, {corr|spoken} meters {corrDir}“. Wo ist das Ziel?
   options:
-    - "{corr} m Richtung {corrDir} von der Rauchmarkierung"
-    - "{corr} m Richtung {corrDir} vom JTAC"
-    - "{corr} m Richtung {corrDir} von dir"
-    - "Genau auf der Rauchmarkierung"
+    - "{corr} m Richtung {corrDir.de} von der Markierung"
+    - "{corr} m Richtung {corrDir.de} vom JTAC aus"
+    - "{corr} m Richtung {corrDir.de} von deiner Position"
+    - Auf der Markierung – {corr} m ist ihr Streukreis
   answer: 0
-  explain: Die Markierung liegt fast nie genau auf dem Ziel. Die Korrektur gilt von der Markierung aus, in Himmelsrichtungen und Metern.
+  explain: >-
+    Die Markierung liegt fast nie genau auf dem Ziel. Die Korrektur gilt von der Markierung aus („from the mark“), in
+    Himmelsrichtungen und Metern – nicht vom JTAC und nicht von dir.
 
 # ------------------------------------------------------------------ Lektion 5: Laser und IR
 - id: track-c-l5-sequence
@@ -95,10 +97,16 @@
 
 - id: track-c-l5-who-lasing
   type: choice
-  prompt: Wer sagt „lasing“?
-  options: [Der JTAC – er beleuchtet das Ziel, Du – dein Zielbehälter lasert, Der Wingman, Der AWACS]
+  prompt: Du rufst dem JTAC „laser on“. Wer antwortet mit „lasing“?
+  options:
+    - Der JTAC – sein Laser beleuchtet jetzt das Ziel
+    - Du selbst – sobald dein Pod lasert
+    - Dein Wingman – als Bestätigung für dich
+    - Der AWACS – er gibt den Laser frei
   answer: 0
-  explain: LASER ON kommt vom Angreifer, LASING ist die Antwort dessen, der beleuchtet.
+  explain: >-
+    LASER ON kommt vom Angreifer, LASING ist die Antwort dessen, der beleuchtet – hier der JTAC. Lasert dein eigener
+    Pod, brauchst du kein „laser on“ über Funk.
 
 - id: track-c-l5-laser-on
   type: call
@@ -150,11 +158,14 @@
   type: choice
   prompt: Du bist im Anflug, der JTAC sagt „continue“. Darfst du auslösen?
   options:
-    - Nein – CONTINUE ändert nichts an der Freigabe, ausgelöst wird erst nach CLEARED HOT.
-    - Ja – CONTINUE heißt, der Angriff geht weiter.
-    - Nur, wenn du das Ziel siehst.
-    - Nur bei Type 2.
+    - Nein – das darfst du erst nach „cleared hot“.
+    - Ja – „continue“ heißt, der Angriff geht weiter.
+    - Ja, sobald du das Ziel sicher im Visier hast.
+    - Nur, wenn der JTAC vorher „in“ bestätigt hat.
   answer: 0
+  explain: >-
+    CONTINUE heißt nur: das Manöver fortsetzen. An der Freigabe ändert es nichts (ATP 1-02.1) – wer es mit CLEARED HOT
+    verwechselt, wirft ohne Erlaubnis. Auch mit dem Ziel im Visier wartest du auf „cleared hot“.
 
 - id: track-c-l6-types
   type: match
@@ -167,20 +178,20 @@
 - id: track-c-l6-in
   type: call
   call: track-c-attack
-  transmission: 1
+  transmission: 2
   show: 0
   situation: >-
     Du hast „IP inbound“ gemeldet und fliegst vom IP **{cas.ip}** mit Kurs **{cas.hdg}** auf das Ziel zu. Jetzt
     beginnst du den eigentlichen Angriff.
   prompt: Melde dem JTAC, dass dein Angriff beginnt.
   hint: Rufzeichen – Brevity-Wort – Richtung, aus der du anfliegst
-  explain: Mit Kurs {cas.hdg} fliegst du aus Richtung {cas.inDir} an – IN from the {cas.inDir}.
+  explain: Mit Kurs {cas.hdg} fliegst du aus Richtung {cas.inDir.de} an – „IN from the {cas.inDir}“.
 
 - id: track-c-l6-off
   type: call
   call: track-c-attack
-  transmission: 4
-  situation: Die Waffe ist ausgelöst. Line 9 gibt den Egress Richtung **{cas.egress.dir}** vor.
+  transmission: 5
+  situation: Die Waffe ist ausgelöst. Line 9 gibt den Egress Richtung **{cas.egress.dir.de}** vor.
   prompt: Melde dem JTAC, dass du abdrehst.
 
 - id: track-c-l6-abort
@@ -218,12 +229,14 @@
   type: choice
   prompt: Wann kommt eher ein 5-Line als ein 9-Line?
   options:
-    - Für Kampfhubschrauber, die tief und nah bei den eigenen Leuten angreifen
-    - Für Bomber in großer Höhe
-    - Immer bei Nacht
-    - Wenn kein Laser-Code vorhanden ist
+    - Für Kampfhubschrauber nahe den eigenen Leuten
+    - Für Bomber, die aus großer Höhe angreifen
+    - Bei Nacht, wenn Rauchmarkierungen fehlen
+    - Wenn für das Ziel kein Laser-Code vorliegt
   answer: 0
-  explain: Der 5-Line beginnt bei den eigenen Leuten und beschreibt das Ziel von dort aus – passend zum Angriff aus geringer Höhe.
+  explain: >-
+    Der 5-Line beginnt bei den eigenen Leuten und beschreibt das Ziel von dort aus – passend zum Angriff aus geringer
+    Höhe nahe der Truppe. Tageszeit und Laser-Code entscheiden nicht über das Format.
 
 - id: track-c-l7-match
   type: match
@@ -239,15 +252,19 @@
   type: choice
   prompt: Auf dem Package-Netz hörst du „Magnum, SA-8, north“. Was heißt das für dich?
   options:
-    - Eine eigene HARM fliegt auf das SA-8 im Norden – sein Radar soll gleich schweigen.
+    - Eine eigene HARM fliegt auf das SA-8 im Norden.
     - Ein SA-8 im Norden hat auf dich geschossen.
-    - Du sollst das SA-8 sofort angreifen.
-    - Der Flight hat keine Munition mehr.
+    - Du sollst das SA-8 im Norden sofort angreifen.
+    - Das SA-8 im Norden ist schon zerstört.
   answer: 0
+  explain: >-
+    MAGNUM meldet den Start einer eigenen Anti-Radar-Rakete auf den genannten Emitter (ATP 1-02.1). Für dich heißt das:
+    Sein Radar wird gleich schweigen oder getroffen. Ein Schuss auf dich ist MAGNUM nie – das Wort gehört immer der
+    eigenen Seite.
 
 - id: track-c-l7-singer
   type: call
   call: track-c-singer
   situation: >-
-    Dein RWR zeigt den Start eines **{samType}** aus Richtung **{samDir}**. Du weichst Richtung **{defDir}** aus.
+    Dein RWR zeigt den Start eines **{samType}** aus Richtung **{samDir.de}**. Du weichst Richtung **{defDir.de}** aus.
   prompt: Warne deinen Flight.

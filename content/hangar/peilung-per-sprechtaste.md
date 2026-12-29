@@ -24,12 +24,12 @@ einmal senden. Aus den Peilungen zeichnet der Lotse deine Position und gibt dir 
 
 Im britischen Funkhandbuch heißt die Bitte **„transmit for DF“**. Dort gibt es dafür auch Q-Kürzel: **QDM** ist der
 Kurs, den du ohne Wind steuern musst, um zur Peilstation zu kommen, **QDR** deine Peilung von der
-Station aus. Ein Netz von Peilern auf **121.5** deckt laut dem Handbuch große Teile Englands ab – oberhalb von etwa
+Station aus. Ein Netz von Peilern auf **121,5** deckt laut dem Handbuch große Teile Englands ab – oberhalb von etwa
 3.000 ft. Darunter und hinter Bergen wird es schwierig.
 
 Das ist dieselbe Physik wie beim Funkhorizont (Hangar-Karte „Warum dich der Tower hinter dem Berg nicht hört“ in Modul 1,
-Lektion 8): Ein Peiler hört dich nur in Sichtlinie. Deshalb steht **steigen** ganz vorn, wenn du dich verflogen hast.
+Lektion 10): Ein Peiler hört dich nur in Sichtlinie. Deshalb steht **steigen** ganz vorn, wenn du dich verflogen hast.
 
 Neu ist die Idee nicht. Schon 1940 fand die RAF ihre Jäger so (Hangar-Karte „Pip-squeak – wie die RAF ihre eigenen
-Jäger fand“ in Modul 4, Lektion 7). Wie dicht das Peilnetz heute in den USA ist, sagt die AIM nicht ⚠. Sie erwähnt nur, dass Peilstationen 121.5
+Jäger fand“ in Modul 4, Lektion 8). Wie dicht das Peilnetz heute in den USA ist, sagt die AIM nicht ⚠. Sie erwähnt nur, dass Peilstationen 121,5
 abhören.

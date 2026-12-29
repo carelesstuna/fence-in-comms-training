@@ -267,12 +267,17 @@ describe('Haltelinien im Platzrunden-Schema', () => {
           // Genau eine Kreuzung: zwei Balken, keiner davon an einer Einmündung, beide auf dem Parallelrollweg
           const crossing = layout.holds.filter((h) => h.runway === otherIndex)
           expect(crossing, `${tag}: Kreuzung`).toHaveLength(2)
-          expect(crossing.every((h) => !h.entrance && h.taxiway === 0), tag).toBe(true)
+          expect(
+            crossing.every((h) => !h.entrance && h.taxiway === 0),
+            tag,
+          ).toBe(true)
           // Die Bahn endet nicht unter dem Rollweg, sondern reicht deutlich darüber hinaus
           for (const end of [other.a, other.b]) {
             for (const pts of layout.taxiwayPoints) {
               const gap = Math.min(
-                ...pts.slice(1).map((p, i) => distanceToRunway(end, { a: pts[i], b: p, half: 1.6 })),
+                ...pts
+                  .slice(1)
+                  .map((p, i) => distanceToRunway(end, { a: pts[i], b: p, half: 1.6 })),
               )
               expect(gap, `${tag}: Bahnende am Rollweg`).toBeGreaterThan(8)
             }
@@ -288,7 +293,10 @@ describe('Haltelinien im Platzrunden-Schema', () => {
           for (const s of layout.spots.filter(
             (x) => x.ground && x.pos !== 'runway' && x.pos !== 'landed',
           )) {
-            expect(distanceToRunway(s.plane, other), `${tag}: ${s.pos} auf der anderen Bahn`).toBeGreaterThan(5)
+            expect(
+              distanceToRunway(s.plane, other),
+              `${tag}: ${s.pos} auf der anderen Bahn`,
+            ).toBeGreaterThan(5)
           }
           for (const p of layout.apronPoints)
             expect(distanceToRunway(p, other), tag).toBeGreaterThan(0)

@@ -84,7 +84,10 @@ export function distNm(a: Point, b: Point): number {
 }
 
 export function polar(origin: Point, bearing: number, range: number): Point {
-  return { x: origin.x + Math.sin(rad(bearing)) * range, y: origin.y + Math.cos(rad(bearing)) * range }
+  return {
+    x: origin.x + Math.sin(rad(bearing)) * range,
+    y: origin.y + Math.cos(rad(bearing)) * range,
+  }
 }
 
 export function angleDiff(a: number, b: number): number {
@@ -141,7 +144,10 @@ export function groupCount(label: PictureLabel): number {
  * die lead groups einer champagne), liegen mehr als 10 NM auseinander (ATP 3-52.4: Verankerung ab 10 NM
  * im Azimut). Tiefe über 5 NM bei vic und champagne, bei wall höchstens 5 NM (5-NM-Regel).
  */
-function dimensions(label: PictureLabel, rng: Rng): { wide: number; deep: number; along: number[] } {
+function dimensions(
+  label: PictureLabel,
+  rng: Rng,
+): { wide: number; deep: number; along: number[] } {
   switch (label) {
     case 'single':
       return { wide: 0, deep: 0, along: [0] }
@@ -164,29 +170,58 @@ function dimensions(label: PictureLabel, rng: Rng): { wide: number; deep: number
 }
 
 /** Versatz (along = vom Jäger weg, lateral = rechts) pro Gruppe, abhängig vom Label. */
-function offsets(label: PictureLabel, d: { wide: number; deep: number; along: number[] }): [number, number][] {
+function offsets(
+  label: PictureLabel,
+  d: { wide: number; deep: number; along: number[] },
+): [number, number][] {
   const { wide, deep, along } = d
   switch (label) {
     case 'single':
       return [[0, 0]]
     case 'azimuth':
-      return [[0, -wide / 2], [0, wide / 2]]
+      return [
+        [0, -wide / 2],
+        [0, wide / 2],
+      ]
     case 'range':
-      return [[0, 0], [deep, 0]]
+      return [
+        [0, 0],
+        [deep, 0],
+      ]
     case 'wall':
-      return [[along[0], -wide / 2], [along[1], 0], [along[2], wide / 2]]
+      return [
+        [along[0], -wide / 2],
+        [along[1], 0],
+        [along[2], wide / 2],
+      ]
     case 'ladder':
-      return [[0, 0], [deep / 2, 0], [deep, 0]]
+      return [
+        [0, 0],
+        [deep / 2, 0],
+        [deep, 0],
+      ]
     case 'vic':
-      return [[0, 0], [deep, -wide / 2], [deep, wide / 2]]
+      return [
+        [0, 0],
+        [deep, -wide / 2],
+        [deep, wide / 2],
+      ]
     case 'champagne':
-      return [[0, -wide / 2], [0, wide / 2], [deep, 0]]
+      return [
+        [0, -wide / 2],
+        [0, wide / 2],
+        [deep, 0],
+      ]
   }
 }
 
 /** Erstes gesprochenes Maß (Reihenfolge laut ATP 3-52.4: vic erst deep, champagne erst wide). */
 function firstDimension(label: PictureLabel, wide: number, deep: number): number {
-  return label === 'range' || label === 'ladder' || label === 'vic' ? deep : label === 'single' ? 0 : wide
+  return label === 'range' || label === 'ladder' || label === 'vic'
+    ? deep
+    : label === 'single'
+      ? 0
+      : wide
 }
 
 /**
@@ -248,11 +283,25 @@ export function buildPicture(rng: Rng, opts: PictureOptions = {}): GeoPicture {
     // Gemeinsamer Kurs: meist auf den Jäger zu
     const toOwn = (axis + 180) % 360
     const mode = rng.next()
-    const baseTrack = mode < 0.6 ? toOwn + rng.int(-15, 15) : mode < 0.8 ? toOwn + rng.pick([-1, 1]) * rng.int(38, 52) : mode < 0.92 ? toOwn + rng.pick([-1, 1]) * rng.int(78, 100) : axis + rng.int(-25, 25)
-    const names = labelled ? groupNames(label, axis) : Array.from({ length: groupCount(label) }, () => (label === 'single' ? 'single group' : 'group'))
+    const baseTrack =
+      mode < 0.6
+        ? toOwn + rng.int(-15, 15)
+        : mode < 0.8
+          ? toOwn + rng.pick([-1, 1]) * rng.int(38, 52)
+          : mode < 0.92
+            ? toOwn + rng.pick([-1, 1]) * rng.int(78, 100)
+            : axis + rng.int(-25, 25)
+    const names = labelled
+      ? groupNames(label, axis)
+      : Array.from({ length: groupCount(label) }, () =>
+          label === 'single' ? 'single group' : 'group',
+        )
     const groups: GeoGroup[] = offsets(label, dims).map(([along, lateral], i) => {
       const p = polar(polar(center, axis, along), axis + 90, lateral)
-      const id: GroupId = opts.id === 'mixed' ? rng.pick(['hostile', 'bandit', 'bogey'] as const) : (opts.id ?? 'hostile')
+      const id: GroupId =
+        opts.id === 'mixed'
+          ? rng.pick(['hostile', 'bandit', 'bogey'] as const)
+          : (opts.id ?? 'hostile')
       return {
         name: names[i],
         x: p.x,
@@ -267,7 +316,10 @@ export function buildPicture(rng: Rng, opts: PictureOptions = {}): GeoPicture {
     const fits = [own, ...groups].every((p) => distNm({ x: 0, y: 0 }, p) <= 78)
     // Grenzfälle vermeiden: Gruppen nicht zu nah am Jäger, Bullseye-Entfernungen nicht 0, kein
     // Aspektwinkel in einer Lücke zwischen zwei Klassen
-    const sane = groups.every((g) => distNm(own, g) >= 12 && distNm({ x: 0, y: 0 }, g) >= 5 && !inAspectGap(aspectAngle(g, own)))
+    const sane = groups.every(
+      (g) =>
+        distNm(own, g) >= 12 && distNm({ x: 0, y: 0 }, g) >= 5 && !inAspectGap(aspectAngle(g, own)),
+    )
     if ((fits && sane) || attempt > 400) {
       const dists = groups.map((g) => distNm(own, g))
       // Eigene Teil-Würfel: Threat-Gruppe und Check-in-Punkt ändern nichts an den Würfen danach
@@ -388,7 +440,10 @@ function headingValue(h: number): Value {
 function bearingRangeValue(b: number, r: number): Value {
   return {
     ...value(`${formatHeading(b)}/${r}`, `${spokenHeading(b)}, ${spokenWholeNumber(r)}`),
-    fields: { bearing: { ...value(formatHeading(b), spokenHeading(b)), num: b }, range: { ...value(String(r), spokenWholeNumber(r)), num: r } },
+    fields: {
+      bearing: { ...value(formatHeading(b), spokenHeading(b)), num: b },
+      range: { ...value(String(r), spokenWholeNumber(r)), num: r },
+    },
   }
 }
 
@@ -412,13 +467,20 @@ export function groupValue(g: GeoGroup, own: Point, opts: GroupCallOptions = {})
   const braa = braaValue(own, g)
   const thousands = Math.round(g.altFt / 1000)
   // Kontakthöhen als ganze Zahlwörter („twenty-five thousand“), ATP 3-52.4
-  const alt = { ...value(`${thousands} thousand`, spokenContactAltitude(g.altFt)), num: thousands * 1000 }
+  const alt = {
+    ...value(`${thousands} thousand`, spokenContactAltitude(g.altFt)),
+    num: thousands * 1000,
+  }
   const track = cardinal(g.heading, 8)
   const aspect = aspectOf(g, own)
   const heavy = g.size >= 3 ? ', heavy' : ''
   const trk = withTrack ? `track ${track}, ` : ''
-  const callText = anchored ? `${g.name} bullseye ${bulls.text}, ${alt.text}, ${trk}${g.id}${heavy}` : `${g.name} ${alt.text}, ${trk}${g.id}${heavy}`
-  const callSpoken = anchored ? `${g.name} bullseye ${bulls.spoken}, ${alt.spoken}, ${trk}${g.id}${heavy}` : `${g.name} ${alt.spoken}, ${trk}${g.id}${heavy}`
+  const callText = anchored
+    ? `${g.name} bullseye ${bulls.text}, ${alt.text}, ${trk}${g.id}${heavy}`
+    : `${g.name} ${alt.text}, ${trk}${g.id}${heavy}`
+  const callSpoken = anchored
+    ? `${g.name} bullseye ${bulls.spoken}, ${alt.spoken}, ${trk}${g.id}${heavy}`
+    : `${g.name} ${alt.spoken}, ${trk}${g.id}${heavy}`
   const braaText = `BRAA ${braa.text}, ${alt.text}, ${aspect}, ${g.id}`
   const braaSpoken = `BRAA ${braa.spoken}, ${alt.spoken}, ${aspect}, ${g.id}`
   // Auf dem Abfangkurs bleibt die Peilung gleich und die Entfernung schrumpft; „braaLater“ = halbe Strecke
@@ -474,7 +536,11 @@ export function pictureValue(p: GeoPicture): Value {
   const n = p.groups.length
   const single = n === 1
   const label = (num: (n: number) => string) =>
-    single ? 'single group' : p.labelled ? `${COUNT_WORDS[n]} groups ${p.label} ${labelMeasures(p, num)}` : `${COUNT_WORDS[n]} groups`
+    single
+      ? 'single group'
+      : p.labelled
+        ? `${COUNT_WORDS[n]} groups ${p.label} ${labelMeasures(p, num)}`
+        : `${COUNT_WORDS[n]} groups`
   const labelText = label(String)
   const labelSpoken = label(spokenWholeNumber)
   // Track nach ATP 3-52.4 IV-6.b/IV-13.d: entfällt (alle hot), einmal hinter dem Label (gemeinsam) oder je Gruppe
@@ -482,9 +548,16 @@ export function pictureValue(p: GeoPicture): Value {
   const trackText = trk.mode === 'common' ? `track ${trk.track}` : ''
   const headText = trackText ? `${labelText}, ${trackText}` : labelText
   const headSpoken = trackText ? `${labelSpoken}, ${trackText}` : labelSpoken
-  const groups = p.groups.map((g, i) => groupValue(g, p.own, { anchored: !p.labelled || isAnchored(p.label, i), track: trk.mode === 'each' }))
+  const groups = p.groups.map((g, i) =>
+    groupValue(g, p.own, {
+      anchored: !p.labelled || isAnchored(p.label, i),
+      track: trk.mode === 'each',
+    }),
+  )
   const callText = single ? groups[0].text : `${headText}, ${groups.map((g) => g.text).join('; ')}`
-  const callSpoken = single ? groups[0].spoken : `${headSpoken}, ${groups.map((g) => g.spoken).join('; ')}`
+  const callSpoken = single
+    ? groups[0].spoken
+    : `${headSpoken}, ${groups.map((g) => g.spoken).join('; ')}`
   const fields: Record<string, Value> = {
     label: value(labelText, labelSpoken),
     /** Label und – bei gemeinsamem Track – „track …“: so beginnt das Picture nach dem Rufzeichen. */

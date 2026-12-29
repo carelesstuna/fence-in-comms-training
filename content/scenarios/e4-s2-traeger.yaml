@@ -1,0 +1,443 @@
+# Modul E4, Checkride vom Träger (Lektion e4-checkride, zusammen mit e4-s1-alarmrotte). Lead eines 2-ship in Hornet oder Tomcat.
+#
+# Ablauf: Kneeboard lesen → E-2 einstellen, Alarmstart → airborne → Ruf des Schiffs auf Guard (schweigen) → BRAA →
+# Declare: bogey → nicht angreifen → Tally → ID-Meldung → shadow, wilco → er dreht auf das Schiff zu, melden → Warnung des
+# Schiffs auf Guard (schweigen) → er dreht ab, melden → Ablösung → Red Crown → Strike.
+# Gewürfelt: E-2, Träger, Frequenzen, Lage (eine Gruppe, id bogey), Höhe, Nationalität, Rückweg. Die Il-76 fliegen viele
+# Länder; welches es ist, spielt für den Ablauf keine Rolle.
+# Vector ist der Abfangkurs (`pic.g1.cutoff`), BRAA und Bullseye beschreiben denselben Moment kurz vor dem Declare.
+# Kritisch: Adressat und Rufzeichen, Declare mit Bullseye, ID-Meldung, Kursänderungen, Side Number am Schiff.
+# Wortlaut: belegte Brevity-Wörter (ATP 1-02.1); die ganzen Meldungen sind typischer Aufbau, darum community. Red Crown und
+# Strike nach CNATRA-Unterlagen zum Trägerbetrieb. Die Rufe des Schiffs folgen dem Aufbau aus dem Bericht zu Iran Air 655.
+id: e4-s2-traeger
+title: "Alarmstart von der {carrier.short}"
+summary: Eine unbekannte Maschine fliegt auf die Trägergruppe zu. Du startest vom Deck, siehst nach, wer es ist, begleitest sie – und kommst über Red Crown und Strike zurück.
+layer: community
+as: lead
+aircraft: [fa18, f14]
+place: "Alarmbereitschaft an Deck der {carrier.short}"
+sources:
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021) – SCRAMBLE, VECTOR, BUSTER, DECLARE, BOGEY, TALLY, ID, FLAVOR, SHADOW, MOTHER, SWEET"
+    url: https://www.alssa.mil/MTTPs/Brevity/
+  - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), Kap. I (E-2 als Führungsstelle), S. 50–51 (Declare)"
+  - title: "NWP 1-14M The Commander's Handbook on the Law of Naval Operations (2022), 2.7.2 und 4.4"
+    url: https://usnwc.libguides.com/ld.php?content_id=66281931
+  - title: "US-Verteidigungsministerium: Untersuchungsbericht zu Iran Air 655 (1988) – Aufbau der Schiffsrufe"
+    url: https://archive.org/details/FormalInvestigationintotheCircumstancesSurroundingtheDowningofIranAirFlight655on3July1988
+  - title: "CNATRA-Unterlagen zum Trägerbetrieb (Red Crown, Strike, Marshal)"
+vars:
+  carrier: { pool: carriers }
+  awacs: { pool: callsigns.awacs }
+  oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+  modex: { number: modex }
+  modex2: { derive: offset, from: modex, add: 1 }
+  af: { number: uhf }
+  ach: { number: channel, range: [2, 7] }
+  rf: { number: uhf, distinctFrom: [af] }
+  rch: { number: channel, range: [8, 12] }
+  sf: { number: uhf, distinctFrom: [af, rf] }
+  sch: { number: channel, range: [13, 18] }
+  pic: { geo: true, groups: 1, id: bogey }
+  ang: { number: angels, range: [20, 30] }
+  pa: { int: [3, 7] }
+  spd: { number: speed, range: [300, 380] }
+  # Zuerst liegt das Schiff vom Fremden aus rechts voraus. Bis er kurvt, ist er rund 60 NM weiter – dann peilt es 60° rechts.
+  shb: { derive: offset, from: pic.g1.heading, add: 30, kind: heading }
+  shr: { number: distance, range: [100, 120], step: 10 }
+  # Text deutsch für die Lage, gesprochen englisch für den Funk
+  flav:
+    oneOf:
+      - { text: russische, spoken: Russian }
+      - { text: chinesische, spoken: Chinese }
+      - { text: indische, spoken: Indian }
+      - { text: iranische, spoken: Iranian }
+      - { text: algerische, spoken: Algerian }
+  # Erst nach rechts auf das Schiff zu, dann nach links weg
+  h1: { derive: offset, from: pic.g1.heading, add: 60, kind: heading }
+  h2: { derive: offset, from: pic.g1.heading, add: -60, kind: heading }
+  shr2: { number: distance, range: [35, 45], step: 5 }
+  rad: { number: bearing }
+  dme: { number: distance, range: [70, 90], step: 5 }
+  dme2: { derive: offset, from: dme, add: -15 }
+  hang: { int: [15, 22] }
+  fuel: { number: fuel, range: [5.0, 7.5] }
+kneeboard:
+  title: "Comm Card {flight} – {carrier.short}, alert launch"
+  rows:
+    - { label: Callsign, value: "{flight}, 2-ship · side numbers {modex} (you), {modex2} (wingman)" }
+    - { label: Carrier, value: "{carrier.name} ({carrier.hull}), callsign Mother" }
+    - { label: Control (E-2), value: "{awacs}" }
+    - { label: E-2 – freq, value: "{af} · Ch {ach}" }
+    - { label: Red Crown – freq, value: "{rf} · Ch {rch}" }
+    - { label: Strike – freq, value: "{sf} · Ch {sch}" }
+    - { label: Guard, value: "243.0 UHF / 121.5 VHF – monitor, ship is talking" }
+    - { label: Tasking, value: "alert launch: ID, report, shadow on order" }
+    - { label: ROE, value: "WEAPONS TIGHT – engage HOSTILE only, self-defense at all times, no simulated attacks" }
+    - { label: Area, value: "international waters" }
+  where:
+    dcs: "Missionsbriefing bzw. Kneeboard. Red Crown und Strike gibt es im Funkmenü nicht; mit Menschen am Funk sind es eigene Frequenzen aus dem Briefing."
+    bms: "Briefing bzw. Comm Ladder. Die E-2 sprichst du auf dem Tactical-Netz an; Red Crown und Strike übernehmen Mitspieler."
+    srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Frequenzen kommen aus Briefing und Comm Card. Guard hörst du über den zweiten Empfänger mit."
+steps:
+  # ------------------------------------------------------------ Bereitschaft
+  - stage: Bereitschaft
+    situation: >-
+      Du sitzt angeschnallt im Flugzeug auf dem Katapult, die Triebwerke sind noch aus. Dein Wingman steht auf dem Katapult
+      nebenan. Im Kneeboard liegt die Comm Card.
+    task: Lies die Comm Card und trag ein, was du gleich brauchst.
+    form:
+      prompt: "Wer führt dich, wo erreichst du ihn, und unter welcher Bedingung darfst du angreifen?"
+      fields:
+        - { label: Rufzeichen der E-2, accept: ["{awacs}"], placeholder: Name eintippen … }
+        - { label: Kanal der E-2, accept: ["{ach}", "{ach|spoken}"], placeholder: Kanal eintippen … }
+        - { label: Nur diese Ziele laut ROE (ein Wort), accept: [hostile, hostiles], placeholder: Brevity-Wort eintippen … }
+    explain: >-
+      {awacs} auf Kanal {ach}. Angreifen darfst du nur, was als HOSTILE erklärt ist – und dich immer wehren.
+
+  - stage: Alarm
+    tune: { name: "{awacs} (E-2)", freq: "{af}", channel: "{ach}" }
+    situation: Über das Deck läuft der Alarm. Kurz darauf meldet sich die E-2.
+    task: Stell die E-2 ein. Was tust du jetzt?
+    hear:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: scramble, role: brevity, note: "SCRAMBLE – so schnell wie möglich starten." }
+          - { text: "vector {pic.g1.cutoff|spoken}", role: brevity, note: "Abfangkurs nach dem Start: {pic.g1.cutoff}." }
+          - { text: "angels {ang|spoken}", role: value, note: "Steig auf {ang}.000 ft." }
+          - { text: buster, role: brevity, note: Volle Dauerleistung ohne Nachbrenner. }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+    explain: >-
+      Nur das Rufzeichen, dann Triebwerke an. Dass du startklar bist, zeigst du dem Deck mit der Hand, nicht über Funk.
+
+  - stage: Alarm
+    place: Nach dem Katapult
+    situation: >-
+      Ihr seid beide in der Luft und steigt, dein Wingman hat aufgeschlossen. Der Höhenmesser läuft gerade durch
+      **{pa}.000 ft**.
+    task: Melde dich bei der E-2.
+    you:
+      mode: type
+      hint: E-2 – Rufzeichen – in der Luft – Anzahl – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: airborne, role: info, critical: true }
+          - { text: flight of two, role: info, critical: true, free: true, alt: ["two ship", "two-ship"] }
+          - { text: "passing angels {pa|spoken}", role: value, critical: true, alt: ["passing {pa|spoken} thousand", "angels {pa|spoken}"] }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: contact, role: info, note: Die E-2 sieht euch auf dem Radar. }
+
+  # ------------------------------------------------------------ Zum Kontakt
+  - stage: Annäherung
+    place: Auf Abfangkurs
+    situation: Du steigst weiter. Guard hörst du mit, und dort meldet sich jetzt eine Stimme.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: Warship
+        segments:
+          - { text: unidentified aircraft, role: addressee }
+          - { text: "heading {pic.g1.heading|spoken}", role: position, note: "Der Kurs des Gerufenen: {pic.g1.heading}." }
+          - { text: "speed {spd|spoken}", role: position }
+          - { text: "altitude {pic.g1.alt|spoken} feet", role: position }
+          - { text: this is coalition warship, role: callsign, note: Ein Schiff der Trägergruppe. }
+          - { text: "bearing {shb|spoken}, {shr|spoken} miles from you", role: position, note: Vom Fremden aus gesehen. }
+          - { text: operating in international waters, role: info }
+          - { text: request you state your intentions, role: request, note: Eine Bitte – mehr kann das Schiff hier nicht. }
+    silence: true
+    explain: >-
+      Schweigen. Das Schiff spricht mit dem Fremden, nicht mit dir. Antwortet er nicht, ist das noch kein Beweis für irgendetwas
+      – genau deshalb fliegst du hin.
+
+  - stage: Annäherung
+    situation: Auf Guard hat niemand geantwortet. Jetzt meldet sich die E-2 auf eurem Netz.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: "group BRAA {pic.g1.braa|spoken}", role: value, note: "Von dir aus: {pic.g1.braa}." }
+          - { text: "{pic.g1.alt|spoken}", role: value, note: "Höhe der Gruppe: {pic.g1.alt}." }
+          - { text: "{pic.g1.aspect}", role: brevity }
+          - { text: bogey, role: brevity, note: "Unbekannt – wer es ist, sollst du herausfinden." }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+    explain: Verstanden, mehr nicht. Du weißt jetzt, wohin dein Radar schauen muss.
+
+  - stage: Annäherung
+    situation: >-
+      Dein Radar hat einen einzelnen Kontakt bei **bullseye {pic.g1.bulls}**, **{pic.g1.alt}**. Du willst sicher sein, dass es
+      der Richtige ist und was er für die E-2 ist.
+    task: Frag die E-2, wer das ist.
+    you:
+      mode: type
+      hint: E-2 – Rufzeichen – declare – bullseye … – Höhe
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: declare, role: brevity, critical: true, free: true }
+          - { text: "bullseye {pic.g1.bulls|spoken}", role: position, critical: true, tolerance: 3, alt: ["group bullseye {pic.g1.bulls|spoken}"] }
+          - { text: "{pic.g1.alt|spoken}", role: value, tolerance: 2 }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{awacs}", role: callsign }
+          - { text: "group bullseye {pic.g1.bulls|spoken}", role: position }
+          - { text: "{pic.g1.alt|spoken}", role: value }
+          - { text: "track {pic.g1.track}", role: info }
+          - { text: bogey, role: brevity, note: Weiter unbekannt. }
+
+  - stage: Annäherung
+    situation: Die E-2 hat deine Frage beantwortet. Two ist in Position, die Waffen sind einsatzbereit.
+    task: Antworte der E-2.
+    you:
+      mode: choice
+      wrong:
+        - "{flightName} commit"
+        - "{awacs}, {callsign|spoken}, engaging"
+        - "{awacs}, {callsign|spoken}, weapons free"
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+    explain: >-
+      Bogey heißt: Niemand weiß, wer das ist. Laut ROE bekämpfst du nur HOSTILE. Also bestätigen, hinfliegen und nachsehen.
+
+  - stage: Identifizieren
+    place: Hinter dem Kontakt
+    situation: Ihr kommt von hinten heran. Vor dir wird aus dem Punkt ein großes Flugzeug mit hohen Flügeln.
+    task: Sag der E-2, was du siehst.
+    you:
+      mode: choice
+      wrong:
+        - "{callsign|spoken}, visual"
+        - "{callsign|spoken}, no joy"
+        - "{callsign|spoken}, judy"
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: tally, role: brevity, critical: true }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: ID, role: brevity, note: "ID als Auftrag: Stell fest, wer das ist." }
+    explain: TALLY für alles, was nicht zu euch gehört. VISUAL wäre ein eigenes Flugzeug.
+
+  - stage: Identifizieren
+    place: Links neben dem Fremden
+    situation: >-
+      Two deckt dich von hinten. Du fliegst links neben dem Fremden: eine Il-76, ein Transportflugzeug mit vier Triebwerken,
+      NATO-Name **Candid**. Am Leitwerk **{flav}** Kennzeichen. Waffen siehst du keine. Er fliegt geradeaus, dein Kompass zeigt
+      **{pic.g1.heading}**.
+    task: Gib der E-2 die ID-Meldung.
+    you:
+      mode: type
+      hint: E-2 – Rufzeichen – ID … – flavor … – Waffen – Verhalten mit Kurs
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: ID Candid, role: brevity, critical: true }
+          - { text: "flavor {flav|spoken}", role: brevity, critical: true, alt: ["flavour {flav|spoken}"] }
+          - { text: no weapons seen, role: info, critical: true, alt: ["no weapons", "no weapons visible"] }
+          - { text: "steady, heading {pic.g1.heading|spoken}", role: info, critical: true, tolerance: 5, alt: ["steady heading {pic.g1.heading|spoken}", "heading {pic.g1.heading|spoken}"] }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: shadow, role: brevity, note: "SHADOW – folge ihm und bleib dran." }
+    explain: >-
+      Typ, Nationalität, Waffen, Verhalten. Mehr will die E-2 nicht wissen, und Vermutungen lässt du weg.
+
+  # ------------------------------------------------------------ Begleiten
+  - stage: Begleiten
+    situation: Die E-2 hat dir einen Auftrag gegeben.
+    task: Antworte der E-2.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: wilco, role: proword, critical: true }
+
+  - stage: Begleiten
+    situation: >-
+      Ein paar Minuten lang passiert nichts. Dann legt sich die Candid in eine Kurve nach **rechts**. Als sie wieder geradeaus
+      fliegt, zeigt dein Kompass **{h1}** – ungefähr dort liegt das Schiff.
+    task: Sag der E-2, was sich geändert hat.
+    you:
+      mode: type
+      hint: E-2 – Rufzeichen – wer – was er tut – neuer Kurs
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: Candid, role: info, critical: true, alt: [contact, bogey] }
+          - { text: turning right, role: info, critical: true, alt: [turned right, in a right turn] }
+          - { text: "new heading {h1|spoken}", role: value, critical: true, tolerance: 5, alt: ["heading {h1|spoken}"] }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: copy, role: proword }
+          - { text: continue shadow, role: brevity }
+    explain: >-
+      Ungefragt und sofort. Du bleibst daneben und drängst ihn nicht ab: Auch auf diesem Kurs darf er hier fliegen.
+
+  - stage: Begleiten
+    situation: Ihr nähert euch dem Schiff. Auf Guard ist wieder die Stimme von vorhin zu hören.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: Warship
+        segments:
+          - { text: unidentified aircraft, role: addressee }
+          - { text: "heading {h1|spoken}", role: position }
+          - { text: "altitude {pic.g1.alt|spoken} feet", role: position }
+          - { text: this is coalition warship, role: callsign }
+          - { text: "bearing {h1|spoken}, {shr2|spoken} miles from you", role: position }
+          - { text: you are standing into danger, role: info, note: Aus der Anfrage wird eine Warnung. }
+          - { text: "request you alter course immediately to {h2|spoken}", role: request, note: "Ein Kurs weg vom Schiff: {h2}. Weiter eine Bitte." }
+    silence: true
+    explain: >-
+      Wieder nicht für dich, auch wenn Kurs und Höhe auf dich passen: Dich kennt das Schiff. Du schaust jetzt genau hin, ob der
+      Fremde reagiert.
+
+  - stage: Begleiten
+    situation: >-
+      Kurz nach der Warnung wackelt die Candid mit den Flügeln und kurvt nach **links**. Der neue Kurs ist **{h2}**, das Schiff
+      liegt jetzt schräg hinter euch.
+    task: Melde es der E-2.
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{awacs}", role: addressee, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: Candid, role: info, critical: true, alt: [contact, bogey] }
+          - { text: turning left, role: info, critical: true, alt: [turned left, in a left turn] }
+          - { text: "new heading {h2|spoken}", role: value, critical: true, tolerance: 5, alt: ["heading {h2|spoken}"] }
+    reply:
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: copy, role: proword }
+          - { text: "{oth} one one is on the way", role: info, note: Die Ablösung kommt. }
+
+  - stage: Ablösung
+    situation: Du begleitest weiter. Nach einer Viertelstunde sind auf dem Netz der E-2 neue Stimmen zu hören.
+    task: Was tust du jetzt?
+    hear:
+      - speaker: "{oth} 1-1"
+        segments:
+          - { text: "{awacs}", role: addressee }
+          - { text: "{oth} one one", role: callsign }
+          - { text: tally, role: brevity, note: Der Fremde ist in Sicht. }
+          - { text: visual, role: brevity, note: Und deine Rotte auch. }
+      - speaker: "{awacs}"
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: "{awacs}", role: callsign }
+          - { text: "{oth} one one has the shadow", role: info }
+          - { text: RTB, role: brevity, note: Zurück zum Schiff. }
+          - { text: contact Red Crown, role: instruction }
+    you:
+      mode: type
+      transmission:
+        speaker: "{callsign}"
+        segments:
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: wilco, role: proword, critical: true }
+    explain: >-
+      Die Ablösung sieht ihn und euch, die E-2 hat dich entlassen – jetzt darfst du gehen. Dreh mit Abstand weg, nie vor seiner
+      Nase vorbei.
+
+  # ------------------------------------------------------------ Zurück zum Schiff
+  - stage: Rückweg
+    place: "Rückkehr zur {carrier.short}"
+    tune: { name: Red Crown, freq: "{rf}", channel: "{rch}" }
+    situation: >-
+      Two ist auf deiner Seite und hat mitgewechselt. Vom Schiff aus gesehen bist du auf **{rad}**, **{dme} NM** entfernt, in
+      **{hang}.000 ft**.
+    task: Stell die nächste Stelle ein und melde dich.
+    you:
+      mode: type
+      hint: Stelle – Side Number – Position vom Schiff – angels
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Red Crown, role: addressee, critical: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - text: "mother's {rad|spoken} for {dme|spoken}"
+            role: position
+            critical: true
+            alt: ["mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "marking mom's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+          - { text: "angels {hang|spoken}", role: value, critical: true }
+    reply:
+      - speaker: Red Crown
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: Red Crown, role: callsign }
+          - { text: sweet, role: brevity, note: Dein IFF antwortet richtig. }
+          - { text: contact Strike, role: instruction }
+    explain: Ab hier zählt die Side Number. „Sweet“ heißt, dass dein IFF passt – erst damit bist du für das Schiff kein Fremder mehr.
+
+  - stage: Rückweg
+    tune: { name: Strike, freq: "{sf}", channel: "{sch}" }
+    situation: >-
+      Red Crown hast du mit der Side Number bestätigt. Inzwischen steht der Zeiger bei **{dme2} NM**, immer noch auf **{rad}** und
+      in **{hang}.000 ft**. Treibstoff: **{fuel}** (Tausend Pfund). Am Flugzeug ist alles in Ordnung.
+    task: Stell die nächste Stelle ein und melde dich.
+    you:
+      mode: type
+      hint: Stelle – Side Number – Position vom Schiff – angels – state
+      transmission:
+        speaker: "{modex}"
+        segments:
+          - { text: Strike, role: addressee, critical: true }
+          - { text: "{modex|spoken}", role: callsign, critical: true }
+          - text: "mother's {rad|spoken} for {dme2|spoken}"
+            role: position
+            critical: true
+            alt: ["mom's {rad|spoken} for {dme2|spoken}", "marking mother's {rad|spoken} for {dme2|spoken}", "marking mom's {rad|spoken} for {dme2|spoken}", "{rad|spoken} for {dme2|spoken}", "mother's {rad|spoken} for {dme2.digits|spoken}"]
+          - { text: "angels {hang|spoken}", role: value, critical: true }
+          - { text: "state {fuel|spoken}", role: value, critical: true }
+          - { text: no alibis, role: info, optional: true }
+    reply:
+      - speaker: Strike
+        segments:
+          - { text: "{modex|spoken}", role: addressee }
+          - { text: Strike, role: callsign }
+          - { text: Case I, role: info }
+          - { text: contact Marshal, role: instruction }
+    explain: >-
+      Marshal übernimmt den Anflug (Modul Z4, Lektion 2). Der Fremde ist weg, niemand hat geschossen, und die E-2 wusste die ganze
+      Zeit, was er tut. Genau so soll ein Alarmstart enden.

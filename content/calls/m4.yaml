@@ -31,7 +31,7 @@
         - text: "{directive}"
           role: brevity
           note: >-
-            Eine Anweisung an alle. Was „{directive}“ bedeutet, kommt kurz in Modul 4, Lektion 5 und ausführlich in
+            Eine Anweisung an alle. Was „{directive}“ bedeutet, kommt kurz in Modul 4, Lektion 6 und ausführlich in
             Modul E1, Lektion 1 – hier zählt erst einmal, wie man darauf antwortet.
     - speaker: "{two}"
       station: two
@@ -143,14 +143,14 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - { text: push, role: brevity, note: Wechseln – ohne Bestätigung. }
         - { text: "{net}", role: info }
     - speaker: "{callsign}"
       you: true
       note: Auf dem neuen Netz.
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - { text: check, role: request, note: Erster Funkspruch auf der neuen Frequenz – ist jeder angekommen? }
     - speaker: "{wingman}"
       segments:
@@ -179,7 +179,7 @@
       you: true
       note: Wieder auf dem neuen Netz.
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - { text: check, role: request, note: Neuer Check – jetzt muss der ganze Flight antworten. }
     - speaker: "{wingman}"
       segments:
@@ -212,6 +212,7 @@
         - text: "{flight|spoken}"
           role: callsign
           critical: true
+          alt: ["{callsign|spoken}"]
           note: Das Flight-Rufzeichen ohne Position – du meldest für alle.
         - text: pushing
           role: brevity
@@ -249,6 +250,7 @@
         - text: "{flight|spoken}"
           role: callsign
           critical: true
+          alt: ["{callsign|spoken}"]
           note: >-
             Die Bestätigung mit dem Flight-Rufzeichen. Deine Wingmen hören auf dem Strike-Netz mit und
             sagen nichts. ⚠ Staffelpraxis.
@@ -302,7 +304,7 @@
       you: true
       segments:
         - { text: "{awacs}", role: addressee, note: Der AWACS. }
-        - { text: "{flight|spoken}", role: callsign, critical: true, note: Für den ganzen Flight. }
+        - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"], note: Für den ganzen Flight. }
         - text: "{coast|spoken}"
           role: brevity
           critical: true
@@ -324,7 +326,7 @@
     - speaker: "{lead}"
       station: lead
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - text: fence out
           role: brevity
           note: Die Liste rückwärts – Master Arm aus, Lichter und IFF für den Rückflug.
@@ -343,7 +345,7 @@
     - speaker: "{lead}"
       station: lead
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - text: battle damage check
           role: request
           note: >-
@@ -407,7 +409,7 @@
     - speaker: "{lead}"
       station: lead
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - text: ops check
           role: request
           note: >-
@@ -477,7 +479,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
         - { text: is, role: info, optional: true, note: "Steht im Beispiel der ATP 1-02.1 („Blue 44 is 3-1-2 by 7 point 5“), kann aber entfallen." }
         - text: "{ma|spoken}"
           role: value
@@ -666,7 +668,7 @@
     - speaker: "{lead}"
       station: lead
       segments:
-        - { text: "{flightName}", role: addressee }
+        - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
         - text: "check {lr|spoken} {chk|spoken}"
           role: brevity
           note: >-
@@ -696,7 +698,7 @@
   vars:
     af: { pool: airfields }
     pdist: { int: [3, 9] }
-    pcard: { oneOf: [north, east, south, west, northeast, northwest, southeast, southwest] }
+    pcard: { number: cardinal }
     a2: { number: angels, range: [10, 30] }
   transmissions:
     - speaker: "{lead}"

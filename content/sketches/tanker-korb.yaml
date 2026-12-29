@@ -1,0 +1,25 @@
+# Positionen am Korb-Tanker mit zwei Behältern von oben (::sketch{kind=tanker-korb}, Modul Z3).
+# Quellen: Ablauf mit Readback (IVAO Deutschland, Praxis), BMS Training Manual 4D.5.
+# Je Position: Name deutsch (de) und englisch (en, Beschriftung in der Skizze), Erklärung (text) und was dort gefunkt wird
+# (radio). Die Lage in der Skizze zeichnet der Code (src/components/BullseyeSketch.tsx); die ids müssen zu SKETCH_SPOTS
+# in src/core/content/schema.ts passen, die Reihenfolge hier ist die der Knöpfe.
+- id: echelon-left
+  de: Echelon left
+  en: echelon left
+  text: Links neben dem Tanker in Staffel. Hier sammelt sich der Flight, bevor jemand an einen Korb darf.
+  radio: "Tanker: „cleared echelon left“ – du liest zurück."
+- id: astern
+  de: Astern
+  en: astern
+  text: Hinter dem zugeteilten Korb, stabil und ohne Annäherung. Zwei Receiver können gleichzeitig tanken, einer an jedem Behälter.
+  radio: "Tanker: „cleared astern right“ (oder left) – du liest die Seite mit zurück."
+- id: contact
+  de: Contact
+  en: contact
+  text: Die Sonde steckt im Korb, du schiebst den Schlauch ein Stück vor. Das Licht am Behälter zeigt, ob Treibstoff fließt.
+  radio: "Tanker: „cleared contact“; am Ende „you received …, cleared disconnect“."
+- id: echelon-right
+  de: Echelon right
+  en: echelon right
+  text: Rechts neben dem Tanker. Hier sammelt sich, wer fertig ist (Reform), bis der Tanker den Flight entlässt.
+  radio: "Tanker: „join echelon right“, später „cleared to leave“ – beides mit Readback."

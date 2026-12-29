@@ -1,4 +1,5 @@
-# Funksprüche für Modul 3 (Guard & Notfälle): Notlandung (g3-notlandung) und Anderen helfen (g3-helfen).
+# Funksprüche für Modul 3 (Guard & Notfälle): Notlandung (g3-notlandung), Anderen helfen (g3-helfen) und die gemischte
+# Notruf-Serie aus g3-notruf (Mayday oder Pan-Pan, am Ende der Datei).
 #
 # Grundlage (am Original gelesen):
 # - Notruf: ICAO Annex 10 Bd. II 5.3.1, 5.3.2.1 (Reihenfolge: Stelle, Rufzeichen, Art der Notlage, Absicht, Position/Höhe),
@@ -163,7 +164,7 @@
       you: true
       segments:
         - { text: "mayday, mayday, mayday", role: proword, critical: true }
-        - { text: "{af.name} Tower", role: addressee, alt: ["Tower"] }
+        - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
         - { text: "{callsign|spoken}", role: callsign, critical: true }
         - { text: engine failure, role: info, critical: true }
         - { text: "{side} base runway {wx.runway|spoken}", role: position, critical: true, alt: ["{side} base"] }
@@ -182,7 +183,7 @@
       you: true
       segments:
         - { text: "mayday, mayday, mayday", role: proword, critical: true }
-        - { text: "{af.name} Tower", role: addressee, alt: ["Tower"] }
+        - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
         - { text: "{callsign|spoken}", role: callsign, critical: true }
         - { text: engine failure, role: info, critical: true }
         - { text: "final runway {wx.runway|spoken}", role: position, critical: true, alt: ["short final runway {wx.runway|spoken}", "final"] }
@@ -398,7 +399,7 @@
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{af.name} Approach", role: addressee, optional: true, alt: ["Approach"] }
+        - { text: "{af.name} Approach", role: addressee, optional: true, alt: ["{af.alias} Approach", "Approach"] }
         - { text: "{callsign|spoken}", role: callsign, critical: true }
         - text: "{oth} {othNum|spoken} one squawking {sq|spoken}"
           role: info
@@ -525,8 +526,9 @@
     af: { pool: airfields }
     gf:
       oneOf:
-        - { text: "243.0", spoken: two four three point zero }
-        - { text: "121.5", spoken: one two one point five }
+        # Nur in deutschem Text geschrieben, im Funk gesprochen – daher mit Komma
+        - { text: "243,0", spoken: two four three point zero }
+        - { text: "121,5", spoken: one two one point five }
     d1: { oneOf: [{ text: "25", spoken: two five }, { text: "30", spoken: three zero }, { text: "35", spoken: three five }] }
     dir1: { number: cardinal }
     d2: { oneOf: [{ text: "8", spoken: eight }, { text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
@@ -544,7 +546,7 @@
           alt: ["ELT on {gf|spoken}", "emergency beacon on {gf|spoken}", "ELT signal on guard", "ELT on guard"]
           note: >-
             Was du hörst und auf welcher Frequenz. ELT heißt Emergency Locator Transmitter, der Notsender eines Flugzeugs.
-            Die Frequenz gehört dazu – 121.5 oder 243.0 (FAA AIM 6-2-4).
+            Die Frequenz gehört dazu – 121,5 oder 243,0 (FAA AIM 6-2-4).
         - text: "first heard {d1|spoken} miles {dir1} of {af.name}"
           role: position
           critical: true
@@ -640,3 +642,61 @@
             Treibstoff in Minuten, nicht in Pfund (FAA AIM 6-3-2). Über deinen Bingo-Wert hinaus bleibst du nicht – sonst
             braucht bald jemand für dich Hilfe.
         - { text: "{callsign|spoken}", role: callsign, critical: true }
+
+# ------------------------------------------------------------ Mayday oder Pan-Pan (g3-notruf)
+# Für die gemischte Notruf-Serie in der Lektion g3-notruf (Übung g3-notruf-call-pan): Gewürfelt wird eine Notlage oder
+# eine Dringlichkeit, das Signal wählst du selbst. Signal und Problem hängen an derselben Variable, damit sie immer
+# zusammenpassen. Einteilung wie in der Lektion (Annex 10 Bd. II 5.3.1; FAA Pilot/Controller Glossary, AIM 6-1-2).
+- id: g3-mayday-or-pan
+  title: Mayday oder Pan-Pan – das passende Signal
+  context: >-
+    Ein Problem im Cockpit, und du sprichst schon mit Approach. Ob es eine Notlage ist oder eine Dringlichkeit,
+    entscheidest du – danach richtet sich das Signal am Anfang. Der Rest ist bei beiden gleich aufgebaut.
+  freq: "Approach · {af.app} {af.app.band}"
+  place: "In der Nähe von {af.name}"
+  vars:
+    af: { pool: airfields }
+    # text = was los ist, so wie du es funkst; spoken = das Signal, das dazu passt (Notlage: mayday, Dringlichkeit: pan pan)
+    lage:
+      oneOf:
+        - { text: engine failure, spoken: "mayday, mayday, mayday" }
+        - { text: fire light, spoken: "mayday, mayday, mayday" }
+        - { text: smoke in the cockpit, spoken: "mayday, mayday, mayday" }
+        - { text: dual hydraulic failure, spoken: "mayday, mayday, mayday" }
+        - { text: generator failure, spoken: "pan pan, pan pan, pan pan" }
+        - { text: single hydraulic failure, spoken: "pan pan, pan pan, pan pan" }
+        - { text: oil pressure fluctuating, spoken: "pan pan, pan pan, pan pan" }
+    dist: { int: [10, 30] }
+    dir: { number: cardinal }
+    alt: { number: altitude, range: [3500, 8500], step: 500, above: { airfield: af, add: 2000 } }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - text: "{lage|spoken}"
+          role: proword
+          critical: true
+          note: >-
+            Das Signal, möglichst dreimal: „mayday“ bei einer Notlage – Feuer, Rauch, Triebwerksausfall, beide
+            Hydrauliksysteme aus. „pan pan“ bei einer Dringlichkeit: ernst, aber noch keine unmittelbare Gefahr.
+        - text: "{af.name} Approach"
+          role: addressee
+          alt: ["Approach", "{af.alias} Approach"]
+          note: Die Stelle, mit der du ohnehin sprichst.
+        - { text: "{callsign|spoken}", role: callsign, critical: true }
+        - text: "{lage}"
+          role: info
+          critical: true
+          note: Was los ist – so knapp wie möglich.
+        - text: "landing {af.name}"
+          role: intent
+          critical: true
+          alt: ["landing at {af.name}", "diverting to {af.name}", "returning to {af.name}", "request landing {af.name}"]
+          note: Was du vorhast.
+        - text: "{dist|spoken} miles {dir} of {af.name}"
+          role: position
+          critical: true
+          note: Wo du bist – Entfernung und Himmelsrichtung von einem Punkt, den der Lotse kennt.
+        - { text: "{alt|spoken}", role: value, note: "Deine Höhe ({alt} ft)." }
+        - { text: "heading {hdg|spoken}", role: value, optional: true, note: Dein Kurs. }

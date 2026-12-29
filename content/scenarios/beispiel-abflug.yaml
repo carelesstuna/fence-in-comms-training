@@ -5,11 +5,10 @@ id: beispiel-abflug
 title: Abflug von {af.name}
 summary: ATIS hören, anlassen, rollen, Startfreigabe holen und zu Departure wechseln.
 vars:
-  af: { pool: airfields }
+  af: { pool: airfields, require: [taxiways] }
   wx: { weather: true, airfield: af, sky: vmc }
   info: { letter: true }
   cp: { commplan: true, airfield: af }
-  tw: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
 place: "{af.name}"
 sketch: { airfield: af, weather: wx }
 kneeboard:
@@ -50,7 +49,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Ground", role: addressee }
+          - { text: "{af.name} Ground", role: addressee, alt: ["{af.alias} Ground"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
           - { text: "information {info}", role: info, note: "Zeigt, dass du die aktuelle ATIS kennst." }
           - { text: request startup, role: request }
@@ -78,7 +77,7 @@ steps:
         segments:
           - { text: "{callsign|spoken}", role: addressee }
           - { text: "runway {wx.runway|spoken}", role: value }
-          - { text: "taxi via {tw}", role: instruction }
+          - { text: "taxi via {af.taxi}", role: instruction }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction, note: "Du hältst VOR der Bahn an. Ohne Freigabe von Tower fährst du nicht auf die Bahn." }
 
   - stage: Taxi
@@ -92,7 +91,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
-          - { text: "via {tw}", role: instruction, alt: ["taxi via {tw}"] }
+          - { text: "via {af.taxi}", role: instruction, alt: ["taxi via {af.taxi}"] }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"], note: "„Hold short“ wird IMMER zurückgelesen, mit der Bahn – das ist der wichtigste Readback am Boden." }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
     explain: Readbacks bestehen aus den Werten der Anweisung plus dein Rufzeichen. „Roger“ allein reicht bei Runway und Hold Short nie.
@@ -110,7 +109,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Tower", role: addressee }
+          - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower"] }
           - { text: "{callsign|spoken}", role: callsign }
           - { text: "holding short runway {wx.runway|spoken}", role: position }
           - { text: ready for departure, role: request, note: "„Ready“ – nicht „takeoff“. Das Wort „takeoff“ ist der Startfreigabe vorbehalten." }

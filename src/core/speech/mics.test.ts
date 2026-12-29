@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { micLabel, micList, type DeviceInfo } from './mics'
+import { micConstraints, micLabel, micList, type DeviceInfo } from './mics'
 
 const mic = (deviceId: string, label: string): DeviceInfo => ({
   deviceId,
@@ -17,10 +17,7 @@ describe('Mikrofonliste', () => {
   it('nach der Freigabe: alle Mikrofone, Standardgerät erkannt, Sammel-Einträge weg', () => {
     // Aufbau wie in der installierten Desktop-App (WebView2 157) mit drei Mikrofonen; Gerätenamen verallgemeinert
     const list = micList([
-      mic(
-        'default',
-        'Default - Kopfhörermikrofon (Wireless Gaming Headset) (1a2b:3c4d)',
-      ),
+      mic('default', 'Default - Kopfhörermikrofon (Wireless Gaming Headset) (1a2b:3c4d)'),
       mic(
         'communications',
         'Communications - Kopfhörermikrofon (Wireless Gaming Headset) (1a2b:3c4d)',
@@ -61,11 +58,29 @@ describe('Mikrofonliste', () => {
   })
 
   it('Gerätenamen ohne angehängte USB-Nummer', () => {
-    expect(micLabel('Mikrofon (USB Webcam) (5e6f:7a8b)')).toBe(
-      'Mikrofon (USB Webcam)',
-    )
+    expect(micLabel('Mikrofon (USB Webcam) (5e6f:7a8b)')).toBe('Mikrofon (USB Webcam)')
     expect(micLabel('Mikrofon (Virtual Streaming Microphone)')).toBe(
       'Mikrofon (Virtual Streaming Microphone)',
     )
+  })
+})
+
+describe('Vorgaben fürs Mikrofon', () => {
+  it('die Echounterdrückung ist immer an, auch ohne Browser-Filter', () => {
+    expect(micConstraints(false)).toEqual({
+      channelCount: 1,
+      echoCancellation: true,
+      noiseSuppression: false,
+      autoGainControl: false,
+    })
+  })
+
+  it('die Browser-Filter schalten Rauschunterdrückung und automatische Lautstärke zu', () => {
+    expect(micConstraints(true)).toEqual({
+      channelCount: 1,
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    })
   })
 })

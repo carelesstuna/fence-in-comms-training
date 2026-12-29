@@ -88,7 +88,7 @@
   call: m5-awacs-checkin
   layer: community
   situation: >-
-    Dein Flight (**{flightSize}** Flugzeuge) ist etwa **{pdist} Meilen „{pcard}“ von {af.name}**, auf
+    Dein Flight (**{flightSize}** Flugzeuge) ist etwa **{pdist} Meilen {pcard.lich} von {af.name}**, auf
     **{ang}.000 Fuß**. Laut Missionsbriefing fliegt ihr CAP; ein Format mit Missionsnummer ist nicht vorgeschrieben.
   prompt: Melde dich beim AWACS an.
   hint: Adressat – Rufzeichen – flight of … – Position – angels – checking in for CAP
@@ -161,7 +161,7 @@
   context: "„{callsign|spoken}, {awacs}, pigeons home plate {pb|spoken}, {pr|spoken}.“"
   fields:
     - { label: Kurs, accept: ["{pb}", "{pb|spoken}"], placeholder: dreistellig }
-    - { label: "Entfernung (NM)", accept: ["{pr}", "{pr|spoken}"], placeholder: z. B. 40 }
+    - { label: "Entfernung (NM)", accept: ["{pr}", "{pr|spoken}"], placeholder: Entfernung eintippen … }
   explain: Erst die Peilung **von dir** zum Heimatplatz ({pb}) – das ist dein Kurs –, dann die Entfernung ({pr} NM).
 
 # ------------------------------------------------------------ m5-l2: Bullseye
@@ -266,7 +266,7 @@
   type: call
   call: m5-bogey-dope-group
   situation: Der AWACS hat eben ein Picture mit zwei Gruppen gegeben ({pic.label}).
-  prompt: Frag den AWACS, wo die **{pic.g1.name}** von dir aus liegt.
+  prompt: Frag den AWACS, wo die **„{pic.g1.name}“** von dir aus liegt.
   hint: Adressat – Rufzeichen – bogey dope – Gruppenname
   explain: >-
     Mit dem Gruppennamen bekommst du das BRAA zu genau dieser Gruppe statt zur nächsten. Targeting ist das
@@ -278,10 +278,10 @@
     Du fragst den AWACS nach „bogey dope“ und bekommst das BRAA. Hast du die Gruppe damit als Ziel
     übernommen?
   options:
-    - Nein – bogey dope ist nur eine Anfrage nach Information
+    - Nein – das war nur eine Frage nach Information
     - Ja, der AWACS führt sie ab jetzt als deine Gruppe
-    - Ja, aber nur wenn sie hostile ist
-    - Nur wenn du „roger“ sagst
+    - Ja, aber nur, wenn der AWACS sie als hostile erklärt
+    - Ja, sobald du das BRAA mit „roger“ bestätigst
   answer: 0
   explain: >-
     Weder BOGEY DOPE noch BRAA bedeuten Targeting (ATP 3-52.4). Ein Ziel übernimmst du erst mit einem eigenen
@@ -335,10 +335,10 @@
   type: choice
   prompt: "Ein AWACS meldet: „group BRAA two seven zero, twenty-five, angels two five, hot, hostile.“ Was ist falsch?"
   options:
-    - Für Kontakte heißt es „thousand“, nicht „angels“
-    - Bei hot fehlt die Himmelsrichtung
-    - BRAA darf es nur im Picture geben
-    - Nichts – die Meldung ist korrekt
+    - Die Höhe – für Kontakte heißt es „thousand“
+    - Bei „hot“ fehlt die Himmelsrichtung, etwa „hot west“
+    - BRAA darf es nur auf Anfrage („bogey dope“) geben
+    - Nichts – die Meldung ist so korrekt
   answer: 0
   explain: >-
     Richtig wäre „twenty-five thousand“ – so spricht die ATP 3-52.4 Höhen von Kontakten. angels = Höhe eines
@@ -350,7 +350,7 @@
   prompt: Warum antwortet der AWACS auf „bogey dope“ in BRAA und nicht im Bullseye-Format?
   options:
     - Die Antwort gilt nur dir – BRAA ist ohne Umrechnen nutzbar
-    - BRAA ist genauer als Bullseye, weil der AWACS die Gruppe von deiner Position aus besser sieht
+    - BRAA ist genauer, weil der AWACS die Gruppe von dir aus misst
     - Weil jeder Jäger sein eigenes Bullseye hat
     - Bullseye gibt es nur im Picture mit mehreren Gruppen
   answer: 0
@@ -384,10 +384,10 @@
   prompt: >-
     Wann ruft der AWACS eine THREAT-Warnung im **Bullseye**-Format statt in BRAA?
   options:
-    - Wenn er deine Position nicht genau kennt oder die Warnung mehreren Jägern gilt
+    - Bei unklarer Jägerposition oder mehreren Jägern
     - Immer, wenn die Gruppe weiter als 35 NM entfernt ist
-    - Nur bei hostile
-    - Nie – threat gibt es nur in BRAA
+    - Nur, wenn die Gruppe als hostile erklärt ist
+    - Nie – eine Threat-Warnung kommt immer in BRAA
   answer: 0
   explain: >-
     Standard ist „[Gruppe] threat BRAA …“ zum nächsten Flugzeug. Bei unbekannter Jägerposition oder mehreren
@@ -422,15 +422,14 @@
   prompt: >-
     Der AWACS sieht **zehn** Gruppen. Wie meldet er sie im Picture?
   options:
-    - Er nennt die Gesamtzahl („ten groups“) und beschreibt nur die drei wichtigsten Gruppen
-    - Er beschreibt alle zehn Gruppen nacheinander
+    - Er nennt die Gesamtzahl und beschreibt nur die drei wichtigsten
+    - Er beschreibt alle zehn Gruppen, die nächste zuerst
     - Er sagt „picture complex“ und wartet auf eine neue Anfrage
-    - Er nennt nur die nächste Gruppe
+    - Er nennt nur die nächste Gruppe als BRAA
   answer: 0
   explain: >-
-    Ab vier Gruppen gilt: Gesamtzahl, dann nur die drei wichtigsten (ATP 3-52.4, Kap. Core Information). Welche
-    wichtig sind, richtet sich nach der Gefahr für die Kräfte – nächste Bedrohung, fähigste, hohe, größte
-    Gruppe.
+    Er nennt die Gesamtzahl („ten groups“) und beschreibt nur die drei wichtigsten Gruppen (ATP 3-52.4). Alle zehn
+    würden die Frequenz minutenlang blockieren.
 
 - id: m5-l4-core-or-label
   type: choice
@@ -438,10 +437,10 @@
     Dein Flight ist noch nicht „commit“ gegangen, und der AWACS sieht zwei Gruppen. In welcher Form gibt er dir das
     Picture?
   options:
-    - Als Core Information – Anzahl, dann je Gruppe Position, Höhe, Track, Identität
-    - Immer mit Label, sonst gibt es kein Picture
-    - Nur mit BRAA, weil du noch nicht commit bist
-    - Gar nicht – vor dem Commit gibt es kein Picture
+    - "Als Core Information: Anzahl, dann je Gruppe Position, Höhe, Track, ID"
+    - Mit Label wie „azimuth“ – ohne Label gibt es kein Picture
+    - Nur als BRAA von dir aus, weil ihr noch nicht commit seid
+    - Gar nicht – ein Picture gibt es erst nach dem Commit
   answer: 0
   explain: >-
     Labels nennt der AWACS erst, wenn die Commit-Kriterien erfüllt sind und die Formation erkennbar ist. Vorher
@@ -483,7 +482,7 @@
     - [ladder, Drei Gruppen hintereinander]
     - [vic, Eine Gruppe vorn und zwei dahinter]
     - [champagne, Zwei Gruppen vorn und eine dahinter]
-  explain: Die Gruppennamen folgen dem Label – north und south bei azimuth, lead und trail bei range, „north trail“ bei vic.
+  explain: Die Gruppennamen folgen dem Label – „north“ und „south“ bei azimuth, „lead“ und „trail“ bei range, „north trail“ bei vic.
 
 - id: m5-l4-order
   type: sequence
@@ -506,10 +505,10 @@
     Drei Gruppen: zwei stehen vorn nebeneinander, eine dahinter, und die Tiefe beträgt 12 Meilen. Welches Label
     nennt der AWACS, und in welcher Reihenfolge folgen die Maße?
   options:
-    - champagne – erst wide (Breite), dann deep (Tiefe)
+    - champagne – erst wide, dann deep
+    - champagne – erst deep, dann wide
     - vic – erst deep, dann wide
-    - wall – nur wide
-    - ladder – nur deep
+    - ladder – nur deep, kein wide
   answer: 0
   explain: >-
     Zwei Gruppen vorn, eine hinten = champagne (bei mehr als 5 NM Tiefe). Dort kommt erst wide, dann deep. Beim
@@ -537,9 +536,9 @@
     auflösen. Wie meldet er das?
   options:
     - single group …, heavy, four contacts
-    - four groups
-    - two groups range
-    - single group wall, four contacts
+    - single group …, heavy
+    - single group wall …, heavy, four contacts
+    - two groups range, each two contacts
   answer: 0
   explain: >-
     Kontakte innerhalb von 3 Meilen (in Azimut und Entfernung) sind eine GROUP. Ab drei Kontakten ist sie HEAVY, und
@@ -554,7 +553,7 @@
   prompt: Hör dir das Picture an. Wie viele Gruppen sind es, und welches Label nennt der AWACS?
   context: "„{awacs}, {pic.call|spoken}.“"
   fields:
-    - { label: Anzahl Gruppen, accept: ["{pic.count}", "{pic.count|spoken}"], placeholder: z. B. 2 }
+    - { label: Anzahl Gruppen, accept: ["{pic.count}", "{pic.count|spoken}"], placeholder: Anzahl eintippen … }
     - { label: Label, accept: ["{pic.labelKind}"], placeholder: Name des Labels }
   explain: "Anzahl und Label stehen ganz vorn: {pic.label}."
 
@@ -578,14 +577,15 @@
     **{awacs}** hat eine Gegnergruppe vor etwa zwei Minuten aus den Augen verloren („faded“). Du fragst jetzt nach
     dem Picture. Wie meldet er diese Gruppe?
   options:
-    - Ohne Position – nur „… contacts faded“, die letzte Position nennt er nicht mehr
-    - faded last known bullseye …, track …
-    - vanished
-    - negative contact
+    - Nur „… contacts faded“ – ohne letzte Position
+    - „faded last known bullseye …, track …“
+    - „vanished“ mit der letzten Position
+    - „negative contact“ – sonst nichts
   answer: 0
   explain: >-
-    Fragst du innerhalb einer Minute, nennt er „faded last known“ mit letzter Position und Track. Danach verankert
-    er die Gruppe nicht mehr und sagt nur noch, wie viele Kontakte gefadet sind.
+    Fragst du innerhalb einer Minute, nennt er „faded last known“ mit letzter Position und Track. Danach verankert er
+    die Gruppe nicht mehr und sagt nur noch, wie viele Kontakte gefadet sind. „vanished“ passt nur zu einem Schuss, und
+    „negative contact“ gilt für Freunde (ATP 3-52.4).
 
 - id: m5-l4-faded-match
   type: match
@@ -603,10 +603,10 @@
   prompt: >-
     Eine Gruppe fliegt auf 45.000 Fuß. Darf der AWACS „high“ statt der Höhe sagen?
   options:
-    - Nein – er nennt die Höhe, „high“ kann nur als Zusatz dazukommen (über 40.000 ft)
-    - Ja, „high“ ersetzt die Höhe ab 30.000 ft
-    - Ja, aber nur bei hostile
-    - Nein – „high“ und „low“ gibt es nie
+    - Nein – „high“ kommt nur als Zusatz zur Höhe dazu
+    - Ja – über 40.000 ft ersetzt „high“ die Höhe
+    - Ja, aber nur bei einer Gruppe, die hostile ist
+    - Nein – „high“ und „low“ gibt es nicht
   answer: 0
   explain: >-
     „Low“ oder „high“ ersetzen nie die Höhe. HIGH ist nur ein Zusatz für Kontakte über 40.000 ft. Fehlt die Höhe,
@@ -632,7 +632,7 @@
     - Nicht automatisch – das regeln Einsatzregeln und Briefing
     - Ja, bandit ist die Freigabe zum Bekämpfen
     - Nein, bandit heißt „eigenes Flugzeug“
-    - Ja, aber nur mit der Kanone und erst, wenn du den Gegner selbst in Sicht hast
+    - Ja, aber erst, wenn du ihn selbst in Sicht hast
   answer: 0
   explain: hostile bedeutet die Freigabe nach den Einsatzregeln (ROE). bandit ist „nur“ die Identifizierung als Feind.
 
@@ -661,7 +661,7 @@
   type: call
   call: m5-declare-group
   situation: Der AWACS hat dir ein Picture mit zwei benannten Gruppen gegeben ({pic.label}).
-  prompt: Frag den AWACS nach der Identität der **{pic.g1.name}**.
+  prompt: Frag den AWACS nach der Identität der **„{pic.g1.name}“**.
   hint: Adressat – Rufzeichen – declare – Gruppenname
   explain: Nach einem Label genügt der Gruppenname – die Bullseye-Position brauchst du nicht mehr zu nennen.
 
@@ -670,10 +670,10 @@
   prompt: >-
     Der AWACS antwortet auf dein declare. Was gehört laut ATP 3-52.4 **immer** in die Antwort?
   options:
-    - Bullseye-Position, Höhe, Track und Declaration (dazu ggf. Zusätze)
-    - Nur die Declaration, z. B. „hostile“
-    - Declaration und BRAA zu dir
-    - Nur Position und Höhe
+    - Bullseye-Position, Höhe, Track und Declaration
+    - Nur die Declaration, z. B. „hostile“ oder „bogey“
+    - Declaration und BRAA von dir aus gesehen
+    - Bullseye-Position und Höhe, aber keine Declaration
   answer: 0
   explain: >-
     Die Antwort beginnt mit dem Namen der Stelle und nennt immer Bullseye, Höhe, Track und Declaration, dazu
@@ -699,10 +699,10 @@
   type: choice
   prompt: Der AWACS meldet eine Gruppe als „bogey spades“. Was heißt das?
   options:
-    - Die Identität ist unbekannt, und die geforderten IFF-Antworten fehlen ganz
-    - Die Gruppe ist eindeutig feindlich
-    - Die Gruppe hat keine Waffen mehr
-    - Die Gruppe fliegt in Formation „Spade“
+    - Unbekannt – und die geforderten IFF-Antworten fehlen
+    - Feindlich – ohne IFF-Antwort gilt die Gruppe als bandit
+    - Unbekannt, aber sie antwortet mit einem eigenen IFF-Code
+    - Die Gruppe hat ihre Waffen verschossen
   answer: 0
   explain: >-
     SPADES ist ein Zusatz zu bogey und sagt nur: Die geforderten IFF-Modes und -Codes fehlen. Das erfüllt nur den

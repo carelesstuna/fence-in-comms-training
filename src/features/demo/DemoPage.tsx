@@ -7,11 +7,13 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { t } from '../../core/i18n'
 import { newSeed } from '../../core/random/rng'
 import { resolveDrill, resolveScenario } from '../../core/drills/resolve'
 import { seriesDone, type SeriesSpec } from '../../core/drills/series'
 import { useApp } from '../../state/store'
 import { content, makeRun, RunContext, type Run } from '../../ui/run'
+import { rich } from '../../ui/rich'
 import { focusStepStart, useFocusWhenReady } from '../../ui/step-keys'
 import { Markdown } from '../../components/Markdown'
 import { DrillView } from '../../components/Drills'
@@ -31,11 +33,9 @@ export function DemoPage() {
   const navigate = useNavigate()
   // Erst zeigen, wenn die Aufzeichnung angehalten ist
   const ready = useNoRecording()
-  const profile = useApp((s) => s.profile)
   const [seed, setSeed] = useState(newSeed)
-  // Profil bewusst nur beim Würfeln lesen (wie im Lektionsspieler)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useMemo(() => makeRun(profile, seed), [seed])
+  // Profil bewusst nur beim Würfeln lesen (wie im Lektionsspieler), nicht abonnieren
+  const run = useMemo(() => makeRun(useApp.getState().profile, seed), [seed])
   const index = demoIndex(stepId)
   const step = DEMO_STEPS[index]
   // Blättern ersetzt den Eintrag: Die Zurück-Taste des Browsers führt aus der Demo hinaus, nicht durch jedes Beispiel
@@ -95,12 +95,18 @@ function DemoHeader({
     <div className="mb-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-            Demo-Modus · {PART_LABEL[step.part]}
-            {example && ` · ${index}/${EXAMPLES}`} ·{' '}
-            <span className="text-amber-hud">nichts wird gespeichert</span>
+          <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+            {rich(
+              t(
+                'learn.demo.eyebrow',
+                t(PART_LABEL[step.part]),
+                example ? index : undefined,
+                EXAMPLES,
+              ),
+              { note: (text) => <span className="text-amber-hud">{text}</span> },
+            )}
           </div>
-          <h1 className="text-xl font-semibold text-white">{step.title}</h1>
+          <h1 className="text-xl font-semibold text-white">{t(step.titleKey)}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {example && (
@@ -108,18 +114,18 @@ function DemoHeader({
               type="button"
               onClick={onReroll}
               className={SMALL_BUTTON}
-              title="Dasselbe Beispiel mit anderen Werten"
+              title={t('learn.demo.rerollTitle')}
             >
-              ⟳ Neu würfeln
+              {t('learn.demo.reroll')}
             </button>
           )}
           {index > 0 && (
             <button type="button" onClick={onOverview} className={SMALL_BUTTON}>
-              Übersicht
+              {t('learn.demo.overview')}
             </button>
           )}
           <button type="button" onClick={onExit} className={SMALL_BUTTON}>
-            Demo beenden
+            {t('learn.demo.exit')}
           </button>
         </div>
       </div>
@@ -127,7 +133,7 @@ function DemoHeader({
         ref={bar}
         tabIndex={-1}
         className="mt-3 flex gap-1 outline-none"
-        aria-label={`Seite ${index + 1} von ${DEMO_STEPS.length}`}
+        aria-label={t('learn.demo.pageOf', index + 1, DEMO_STEPS.length)}
       >
         {DEMO_STEPS.map((s, i) => (
           <div
@@ -175,6 +181,9 @@ function DemoStepView({
     case 'markdown':
       view = <Markdown text={body.markdown} />
       break
+    case 'text':
+      view = <Markdown text={t(body.textKey)} />
+      break
     case 'lesson-page':
       view = <LessonPageView lessonId={body.lesson} heading={body.heading} />
       break
@@ -183,7 +192,7 @@ function DemoStepView({
       view = card ? (
         <HangarCardView card={card} />
       ) : (
-        <Missing what={`Hangar-Karte „${body.card}“`} />
+        <Missing text={t('learn.demo.missingHangar', body.card)} />
       )
       break
     }
@@ -223,23 +232,21 @@ function DemoStepView({
   const last = index === DEMO_STEPS.length - 1
   return (
     <>
-      <About text={step.about} label={example ? 'Was ist das?' : undefined} />
+      <About text={t(step.aboutKey)} label={example ? t('learn.demo.aboutLabel') : undefined} />
       {view}
       <DemoFooter
         canBack={index > 0}
         ready={!interactive || done}
         label={
           last
-            ? 'Demo beenden'
+            ? t('learn.demo.exit')
             : interactive && !done
-              ? 'Überspringen →'
+              ? t('learn.demo.skip')
               : index === 0
-                ? 'Los geht’s →'
-                : 'Weiter →'
+                ? t('learn.demo.start')
+                : t('learn.demo.next')
         }
-        hint={
-          interactive && !done ? 'Antworten oder überspringen – gezählt wird nichts' : undefined
-        }
+        hint={interactive && !done ? t('learn.demo.hint') : undefined}
         onBack={onBack}
         onNext={last ? onExit : onNext}
       />
@@ -252,7 +259,7 @@ function About({ text, label }: { text: string; label?: string }) {
   return (
     <div className="mb-5 rounded-lg border border-dashed border-amber-hud/40 bg-amber-hud/5 px-4 py-3">
       {label && (
-        <div className="mb-1 font-mono text-[11px] tracking-[0.2em] text-amber-hud uppercase">
+        <div className="mb-1 font-mono text-xs tracking-[0.2em] text-amber-hud uppercase">
           {label}
         </div>
       )}
@@ -261,8 +268,8 @@ function About({ text, label }: { text: string; label?: string }) {
   )
 }
 
-function Missing({ what }: { what: string }) {
-  return <p className="text-sm text-red-300">{what} fehlt in den Inhalten.</p>
+function Missing({ text }: { text: string }) {
+  return <p className="text-sm text-red-300">{text}</p>
 }
 
 /** Startseite: alle Beispiele zum direkten Anspringen. */
@@ -273,7 +280,7 @@ function Overview({ onJump }: { onJump: (i: number) => void }) {
         {(['material', 'exercise'] as const).map((part) => (
           <section key={part} className="rounded-xl border border-line bg-panel p-4">
             <h2 className="mb-2 font-semibold">
-              {part === 'material' ? 'Lernmaterial' : 'Übungen'}
+              {part === 'material' ? t('learn.demo.material') : t('learn.demo.exercises')}
             </h2>
             <ol className="space-y-1 text-sm">
               {DEMO_STEPS.map((s, i) =>
@@ -285,7 +292,7 @@ function Overview({ onJump }: { onJump: (i: number) => void }) {
                       className="text-left hover:text-phosphor"
                     >
                       <span className="inline-block w-6 font-mono text-muted">{i}</span>
-                      {s.title}
+                      {t(s.titleKey)}
                     </button>
                   </li>
                 ) : null,
@@ -294,11 +301,7 @@ function Overview({ onJump }: { onJump: (i: number) => void }) {
           </section>
         ))}
       </div>
-      <p className="text-sm text-muted">
-        Blättern mit „Weiter“ bzw. Enter oder →, zurück mit ←. Übungen lassen sich mit
-        „Überspringen“ auslassen. Platz, Wetter, Rufzeichen und Frequenzen sind gewürfelt – „Neu
-        würfeln“ zeigt dasselbe Beispiel mit anderen Werten.
-      </p>
+      <p className="text-sm text-muted">{t('learn.demo.overviewNote')}</p>
     </div>
   )
 }
@@ -306,12 +309,12 @@ function Overview({ onJump }: { onJump: (i: number) => void }) {
 function LessonPageView({ lessonId, heading }: { lessonId: string; heading: string }) {
   const lesson = content.lessons.get(lessonId)
   const page = lessonPage(content, lessonId, heading)
-  if (!lesson || !page) return <Missing what={`Seite „${heading}“ der Lektion ${lessonId}`} />
+  if (!lesson || !page) return <Missing text={t('learn.demo.missingPage', heading, lessonId)} />
   const module = content.modules.get(lesson.module)
   return (
     <div>
-      <div className="mb-3 font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-        Aus Modul {module?.code ?? '?'} · {lesson.title}
+      <div className="mb-3 font-mono text-xs tracking-[0.2em] text-muted uppercase">
+        {t('learn.demo.fromModule', module?.code ?? '?', lesson.title)}
       </div>
       <Markdown text={page} />
     </div>
@@ -321,11 +324,11 @@ function LessonPageView({ lessonId, heading }: { lessonId: string; heading: stri
 /** Themenseite im Rahmen wie unter „Wissen“ (ohne Zurück-Knopf und Glossar-Liste). */
 function TopicView({ id }: { id: string }) {
   const topic = content.topics.get(id)
-  if (!topic) return <Missing what={`Themenseite „${id}“`} />
+  if (!topic) return <Missing text={t('learn.demo.missingTopic', id)} />
   return (
     <article className="overflow-hidden rounded-xl border border-line bg-panel">
-      <div className="border-b border-line bg-panel-2 px-5 py-2.5 font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-        Wissen
+      <div className="border-b border-line bg-panel-2 px-5 py-2.5 font-mono text-xs tracking-[0.2em] text-muted uppercase">
+        {t('learn.demo.topicEyebrow')}
       </div>
       <div className="px-5 py-4">
         <h2 className="text-xl font-semibold text-white">{topic.title}</h2>
@@ -351,7 +354,7 @@ function DrillBody({
     const d = content.drills.get(drillId)
     return d ? resolveDrill(d, run.envFor(label)) : null
   }, [drillId, label, run])
-  if (!drill) return <Missing what={`Übung „${drillId}“`} />
+  if (!drill) return <Missing text={t('learn.demo.missingDrill', drillId)} />
   return (
     <div className="rounded-xl border border-line bg-panel p-5">
       <DrillView drill={drill} onAnswered={onDone} />
@@ -383,7 +386,7 @@ function SeriesBody({
   }, [drillId, spec.max, label, run])
   const [answers, setAnswers] = useState<boolean[]>([])
   const done = seriesDone(spec, answers)
-  if (!rounds.length) return <Missing what={`Übung „${drillId}“`} />
+  if (!rounds.length) return <Missing text={t('learn.demo.missingDrill', drillId)} />
   return (
     <SeriesView
       spec={spec}
@@ -396,7 +399,7 @@ function SeriesBody({
         setAnswers(list)
         if (seriesDone(spec, list)) onDone()
       }}
-      refParts={(r) => ['Demo', drillId, `Runde ${r + 1}`]}
+      refParts={(r) => [t('learn.ref.demo'), drillId, t('learn.ref.round', r + 1)]}
       seed={seed}
     />
   )
@@ -419,8 +422,15 @@ function ScenarioBody({
     const sc = content.scenarios.get(scenarioId)
     return sc ? resolveScenario(sc, run.envFor(label)) : null
   }, [scenarioId, label, run])
-  if (!scenario) return <Missing what={`Szenario „${scenarioId}“`} />
-  return <ScenarioPlayer scenario={scenario} seed={seed} refParts={['Demo']} onComplete={onDone} />
+  if (!scenario) return <Missing text={t('learn.demo.missingScenario', scenarioId)} />
+  return (
+    <ScenarioPlayer
+      scenario={scenario}
+      seed={seed}
+      refParts={[t('learn.ref.demo')]}
+      onComplete={onDone}
+    />
+  )
 }
 
 /** Schlussseite: was es rund um die Lektionen noch gibt. */
@@ -428,25 +438,14 @@ function Outro({ onRestart }: { onRestart: () => void }) {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-line bg-panel p-5">
-        <Markdown
-          text={[
-            '- **Ausbildungsweg:** Module in der Reihenfolge einer Flugschule, darin die Lektionen. Jede Lektion endet mit ' +
-              'einem Debriefing samt XP; Aufwärmen und Kurz-Check wiederholen unterwegs Übungen aus früheren Lektionen.',
-            '- **Einstufung und Modulprüfung:** Wer die Grundlagen schon kennt, überspringt Module per Test – freiwillig, ' +
-              'jedes Modul lässt sich auch direkt öffnen.',
-            '- **Checkride:** ein Prüfungsszenario ohne Hilfen für den nächsten Dienstgrad.',
-            '- **Funk-Drill des Tages:** fällige Wiederholungen nach dem Lernkarten-Prinzip, dazu eine Serie über die Tage.',
-            '- **Zum Nacharbeiten:** falsch beantwortete Übungen, bis sie einmal sitzen.',
-            '- **Hangar, Wissen und Glossar:** zum Stöbern und Nachschlagen.',
-          ].join('\n')}
-        />
+        <Markdown text={t('learn.demo.outro')} />
       </div>
       <button
         type="button"
         onClick={onRestart}
         className="rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim"
       >
-        ⟳ Demo von vorn (neu gewürfelt)
+        {t('learn.demo.restart')}
       </button>
     </div>
   )
@@ -484,7 +483,7 @@ function DemoFooter({
         disabled={!canBack}
         className="rounded-lg px-3 py-2 text-sm text-muted hover:text-text disabled:invisible"
       >
-        ← Zurück
+        ← {t('common.back')}
       </button>
       <span className="text-sm text-muted">{hint}</span>
       <span className="flex items-center gap-2">

@@ -1,5 +1,5 @@
 /**
- * Phraseologie je Karte (Persona-Review E3-12): An Plätzen mit US-Form (Nevada, Guam, Korea) spricht der Lotse
+ * Phraseologie je Karte: An Plätzen mit US-Form (Nevada, Guam, Korea) spricht der Lotse
  * „altimeter“ in inHg, „descend/climb and maintain“ und die Sicht in Meilen, an ICAO-Plätzen (Georgien, Golf) „QNH“ in
  * hPa, „descend/climb to“ und die Sicht in Kilometern. Readbacks: Die gesprochene Form gilt voll, die andere als `weak`.
  *
@@ -7,10 +7,9 @@
  * spricht jeder Platz die US-Form, und Texte über den Platz sagen, dass das an der Einstellung liegt.
  */
 import { describe, expect, it } from 'vitest'
-import { parse, stringify } from 'yaml'
+import { parse } from 'yaml'
 import { contentResult } from '../content'
 import type { ContentIndex } from './content/index'
-import { buildContentIndex } from './content/index'
 import type { Airfield, Phraseology, VarSpec } from './content/schema'
 import { resolveDrill, resolveExchange, resolveScenario, whenHolds } from './drills/resolve'
 import { fillTemplate } from './random/template'
@@ -22,6 +21,8 @@ import { scoreCall } from './scoring/score'
 import { normalizeTokens } from './phraseology/normalize'
 import { makeRun } from '../ui/run'
 import { DEFAULT_PROFILE } from '../state/store'
+import { rawContent } from './content/test-files'
+import { buildMiniContent, miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
 const self = { name: 'Colt', flight: 4, position: 1 }
@@ -39,17 +40,13 @@ const form = (a: Airfield): Phraseology => phraseologyOf(a, index)
 const FORM_NAME: Record<Phraseology, string> = { faa: 'US-Form (FAA)', icao: 'ICAO-Form' }
 const byId = (id: string) => index.airfields.find((a) => a.id === id)!
 
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
-
-/** Inhalt mit geänderten Dateien neu bauen (Pfade wie im Glob: /content/…). */
+/** Fehler des Validators für den kleinen Testinhalt (test-fixtures/mini-content.ts) mit geänderten Dateien. */
 function buildWith(change: Record<string, (data: unknown) => unknown>) {
-  const files = { ...raw }
-  for (const [path, fn] of Object.entries(change)) files[path] = stringify(fn(parse(files[path])))
-  return buildContentIndex(files).errors.map((e) => e.message)
+  const files = miniContentFiles()
+  const changed = Object.fromEntries(
+    Object.entries(change).map(([path, fn]) => [path, fn(parse(files[path]))]),
+  )
+  return buildMiniContent(changed).errors.map((e) => e.message)
 }
 
 /** Funksprüche, deren Readback Luftdruck oder Steig-/Sinkfreigabe enthält. */
@@ -97,16 +94,16 @@ describe('Karten haben eine Phraseologie', () => {
 
   it('der Validator verlangt phraseology an jeder Karte', () => {
     const errors = buildWith({
-      '/content/pools/maps.yaml': (maps) =>
+      'content/pools/maps.yaml': (maps) =>
         (maps as Record<string, unknown>[]).map((m) =>
-          m.id === 'kola' ? { ...m, phraseology: undefined } : m,
+          m.id === 'testland' ? { ...m, phraseology: undefined } : m,
         ),
     })
     expect(errors.join('\n')).toMatch(/phraseology fehlt oder ist ungültig/)
     const wrong = buildWith({
-      '/content/pools/maps.yaml': (maps) =>
+      'content/pools/maps.yaml': (maps) =>
         (maps as Record<string, unknown>[]).map((m) =>
-          m.id === 'kola' ? { ...m, phraseology: 'nato' } : m,
+          m.id === 'testland' ? { ...m, phraseology: 'nato' } : m,
         ),
     })
     expect(wrong.join('\n')).toMatch(/phraseology fehlt oder ist ungültig/)
@@ -114,11 +111,9 @@ describe('Karten haben eine Phraseologie', () => {
 
   it('der Validator verlangt einen Platz für number: pressure', () => {
     const errors = buildWith({
-      '/content/calls/m1.yaml': (calls) =>
+      'content/calls/mini.yaml': (calls) =>
         (calls as { id: string; vars?: Record<string, unknown> }[]).map((x) =>
-          x.id === 'm1-approach-numbers'
-            ? { ...x, vars: { ...x.vars, altim: { number: 'pressure' } } }
-            : x,
+          x.id === 'radio-check' ? { ...x, vars: { ...x.vars, altim: { number: 'pressure' } } } : x,
         ),
     })
     expect(errors.join('\n')).toMatch(/number: pressure "altim" braucht airfield/)
@@ -392,7 +387,11 @@ describe('Profil-Einstellung „Immer US“ (Standard)', () => {
   const FORCED = 'US-Form (FAA; laut Profil-Einstellung, real wäre an diesem Platz ICAO üblich)'
   const SETTINGS = [undefined, 'us'] as const
   /** Wie `env`, aber auch ganz ohne Einstellung (`undefined` gilt wie „Immer US“). */
-  const envUs = (seed: string, a: Airfield, phraseology: PhraseologySetting | undefined): ResolveEnv => ({
+  const envUs = (
+    seed: string,
+    a: Airfield,
+    phraseology: PhraseologySetting | undefined,
+  ): ResolveEnv => ({
     ...env(seed, a),
     phraseology,
   })
@@ -400,20 +399,27 @@ describe('Profil-Einstellung „Immer US“ (Standard)', () => {
   it('der Durchlauf gibt die Einstellung aus dem Profil an den Würfel', () => {
     expect(DEFAULT_PROFILE.phraseology).toBe('us')
     expect(makeRun(DEFAULT_PROFILE, 'seed').envFor(0).phraseology).toBe('us')
-    expect(makeRun({ ...DEFAULT_PROFILE, phraseology: 'map' }, 'seed').envFor('x').phraseology).toBe('map')
+    expect(
+      makeRun({ ...DEFAULT_PROFILE, phraseology: 'map' }, 'seed').envFor('x').phraseology,
+    ).toBe('map')
   })
 
   it('es gibt ICAO-Plätze, an denen die Einstellung etwas ändert', () => {
-    expect(icaoFields.map((a) => a.map)).toEqual(expect.arrayContaining(['caucasus', 'persian-gulf']))
+    expect(icaoFields.map((a) => a.map)).toEqual(
+      expect.arrayContaining(['caucasus', 'persian-gulf']),
+    )
   })
 
   it('jeder Platz spricht die US-Form; die Karte bleibt abrufbar, Sätze über den Platz nennen die Einstellung', () => {
     for (const phraseology of SETTINGS) {
       for (const a of index.airfields) {
-        const f = resolveVars({ af: { pool: 'airfields' } }, envUs(`us-${a.id}`, a, phraseology)).af.fields!
+        const f = resolveVars({ af: { pool: 'airfields' } }, envUs(`us-${a.id}`, a, phraseology)).af
+          .fields!
         expect(f.phraseology.text, a.id).toBe('FAA')
         expect(f.phraseology.fields!.form.text).toBe('US-Form (FAA)')
-        expect(f.phraseology.fields!.here.text, a.id).toBe(form(a) === 'faa' ? 'US-Form (FAA)' : FORCED)
+        expect(f.phraseology.fields!.here.text, a.id).toBe(
+          form(a) === 'faa' ? 'US-Form (FAA)' : FORCED,
+        )
         expect(f.phraseology.fields!.map.text, a.id).toBe(form(a).toUpperCase())
         expect(f.phraseology.fields!.map.fields!.form.text).toBe(FORM_NAME[form(a)])
         expect([f.faa.text, f.icao.text]).toEqual(['yes', ''])
@@ -459,13 +465,19 @@ describe('Profil-Einstellung „Immer US“ (Standard)', () => {
         expect(atc).toMatch(/descend and maintain /)
         expect(atc).not.toMatch(/QNH|descend to /)
         expect(app.context).toContain(`der Lotse spricht die ${FORCED}.`)
-        const atis = resolveExchange(index.exchanges.get('m3-atis')!, env(`us-atis-${a.id}-${seed}`, a, 'us'))
+        const atis = resolveExchange(
+          index.exchanges.get('m3-atis')!,
+          env(`us-atis-${a.id}-${seed}`, a, 'us'),
+        )
         const text = atis.transmissions[0].segments.map((s) => s.text).join(', ')
         expect(text, a.id).toMatch(/altimeter (two|three) /)
         expect(text).not.toMatch(/kilometers|QNH/)
         expect(atis.context).toContain(`gilt die ${FORCED}:`)
       }
-      const dep = resolveExchange(index.exchanges.get('m3-departure-checkin')!, env(`us-dep-${a.id}`, a, 'us'))
+      const dep = resolveExchange(
+        index.exchanges.get('m3-departure-checkin')!,
+        env(`us-dep-${a.id}`, a, 'us'),
+      )
       expect(dep.transmissions[1].segments.map((s) => s.text).join(', ')).toMatch(
         /climb and maintain flight level/,
       )
@@ -477,9 +489,15 @@ describe('Profil-Einstellung „Immer US“ (Standard)', () => {
       let weakChecked = 0
       for (const a of index.airfields) {
         for (const seed of SEEDS) {
-          const x = resolveExchange(index.exchanges.get(id)!, env(`us-rb-${id}-${a.id}-${seed}`, a, 'us'))
+          const x = resolveExchange(
+            index.exchanges.get(id)!,
+            env(`us-rb-${id}-${a.id}-${seed}`, a, 'us'),
+          )
           for (const t of mine(x.transmissions)) {
-            expect(scoreCall(say(t.segments), t.segments), `${id} an ${a.id}: ${say(t.segments)}`).toMatchObject({
+            expect(
+              scoreCall(say(t.segments), t.segments),
+              `${id} an ${a.id}: ${say(t.segments)}`,
+            ).toMatchObject({
               correct: true,
               weak: false,
               score: 1,
@@ -551,9 +569,10 @@ describe('Profil-Einstellung „Immer US“ (Standard)', () => {
             expect(us[name].text, `${x.id}.${name} an ${a.id}`).toBe(map[name].text)
             const above = (spec as { above: { add?: number; unit?: number } }).above
             if (a.elevationFt !== undefined) {
-              expect(numOf(us[name])! * (above.unit ?? 1), `${x.id}.${name} an ${a.id}`).toBeGreaterThanOrEqual(
-                a.elevationFt + (above.add ?? 0),
-              )
+              expect(
+                numOf(us[name])! * (above.unit ?? 1),
+                `${x.id}.${name} an ${a.id}`,
+              ).toBeGreaterThanOrEqual(a.elevationFt + (above.add ?? 0))
             }
             checked++
           }
@@ -564,8 +583,10 @@ describe('Profil-Einstellung „Immer US“ (Standard)', () => {
   })
 
   it('Inhalte: Sätze über den Platz nehmen {….phraseology.here}, Hinweise nennen die Form statt „An …-Plätzen“', () => {
-    for (const [path, text] of Object.entries(raw)) {
-      expect(text, path).not.toMatch(/\b(gilt|spricht)\s+(der Lotse\s+)?die\s+\{[\w.]+\.phraseology\.form\}/)
+    for (const [path, text] of Object.entries(rawContent)) {
+      expect(text, path).not.toMatch(
+        /\b(gilt|spricht)\s+(der Lotse\s+)?die\s+\{[\w.]+\.phraseology\.form\}/,
+      )
       expect(text, path).not.toMatch(/\{[\w.]+\.phraseology\}-Plätzen/)
     }
   })

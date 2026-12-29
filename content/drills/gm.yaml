@@ -52,10 +52,10 @@
     Du führst einen Flight auf dem Heimweg. Der AWACS hat dir eben „pigeons home plate …“ gegeben, du hast mit deinem
     Rufzeichen bestätigt. Laut Frag geht es über Approach nach Hause. Was kommt als Nächstes?
   options:
-    - "„[Flight], push Approach“ – und auf der neuen Frequenz „[Flight], check“"
+    - „[Flight], push Approach“, dort „[Flight], check“
     - Selbst zu Approach wechseln und Two auf Guard Bescheid sagen
-    - Auf der AWACS-Frequenz warten, bis Approach euch ruft
-    - "„fence out“ rufen – damit wechseln alle von selbst"
+    - Auf der AWACS-Frequenz bleiben und warten, bis Approach euch ruft
+    - „fence out“ rufen – damit wechseln alle von selbst
   answer: 0
   explain: >-
     Abgemeldet ist abgemeldet – jetzt schickst du den Flight wie an jeder Nahtstelle mit push weiter und prüfst mit check.
@@ -90,10 +90,10 @@
     | Tanker | {tanker}, Ch {cp.tanker.channel} |
     | Joker / Bingo | {joker} / {bingo} |
   fields:
-    - { label: Missionsnummer für den Check-in, accept: ["{mn}", "{mn|spoken}"], placeholder: z. B. 4711 }
+    - { label: Missionsnummer für den Check-in, accept: ["{mn}", "{mn|spoken}"], placeholder: Nummer eintippen … }
     - { label: Bei wem meldest du dich an?, accept: ["{awacs}"], placeholder: Rufzeichen eintippen … }
-    - { label: Auf welchem Kanal?, accept: ["{cp.awacs.channel}", "{cp.awacs.channel|spoken}"], placeholder: z. B. 6 }
-    - { label: Ab welchem Treibstoff geht es nach Hause?, accept: ["{bingo}", "{bingo|spoken}"], placeholder: z. B. 3.0 }
+    - { label: Auf welchem Kanal?, accept: ["{cp.awacs.channel}", "{cp.awacs.channel|spoken}"], placeholder: Kanal eintippen … }
+    - { label: Ab welchem Treibstoff geht es nach Hause?, accept: ["{bingo}", "{bingo|spoken}"], placeholder: Zahl mit einer Nachkommastelle }
   explain: >-
     Control nennt den AWACS mit Kanal ({awacs}, Kanal {cp.awacs.channel}), die Missionsnummer {mn} gehört in den Check-in.
     Nach Hause geht es bei Bingo ({bingo}) – Joker ({joker}) heißt nur: nichts Neues mehr anfangen.
@@ -115,10 +115,10 @@
     Dein Flight ist hinter der Fence-in-Linie auf dem Weg zum Auftrag. Auf dem Netz ruft jemand „{code}, {code}, {code}“. Was
     tust du?
   options:
-    - Den Auftrag abbrechen und den Flight aus dem Einsatz führen
+    - Den Auftrag abbrechen und den Flight zurückführen
     - Weiterfliegen – das Codewort gilt nur für den AWACS selbst
-    - Auf Guard nachfragen, was gemeint ist
-    - An der nächsten Linie noch einmal fence in rufen
+    - Auf Guard nachfragen, was mit dem Codewort gemeint ist
+    - An der nächsten Linie noch einmal „fence in“ rufen
   answer: 0
   explain: >-
     Das Codewort aus den SPINS heißt für alle Flights: abbrechen. Wer nachfragt, verliert Zeit – und Guard ist nur für

@@ -6,6 +6,13 @@ title: Unterwegs mit Center
 summary: Übergabe an die Streckenkontrolle, Erstanruf mit Höhe, Sinkflug mit Luftdruck, „at pilot's discretion“, ein Höhenblock für Übungen und der Weg ins MOA und wieder heraus.
 minutes: 12
 xp: 100
+goals:
+  - text: "Du liest die Übergabe an Center zurück und meldest dich mit deiner Höhe."
+    steps: [g5-center-handoff, g5-center-build-checkin]
+  - text: "Du verstehst Sinkfreigaben, auch „at pilot's discretion“."
+    steps: [g5-center-call-descent, g5-center-pd]
+  - text: "Du bittest um einen Höhenblock und weißt, wer über das MOA entscheidet."
+    steps: [g5-center-build-block, g5-center-call-block, g5-center-moa-who]
 sources:
   - title: "FAA AIM 5-3-1 ARTCC Communications (Sektoren, Frequenzwechsel, Erstanruf LEVEL … bzw. LEAVING … CLIMBING TO …)"
     url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_3.html
@@ -28,7 +35,7 @@ sources:
 
 Departure kümmert sich um den Abflug, Approach um den Anflug. Dazwischen liegt die **Streckenkontrolle**, :term[Center].
 Sie betreut große Gebiete und ist in **Sektoren** geteilt, jeder mit eigener Frequenz. Fliegst du von einem Sektor in den
-nächsten, gibt dich der Lotse weiter (AIM 5-3-1) – das kennst du schon vom Flight Following in Modul 2, Lektion 14.
+nächsten, gibt dich der Lotse weiter (AIM 5-3-1) – das kennst du schon vom Flight Following in Modul 2, Lektion 15.
 
 Wie Center in deiner Mission heißt und auf welcher Frequenz sie sitzt, steht im **Missionsbriefing** bzw. auf der
 **Comm Card**. Im echten US-Luftraum tragen die Stellen den Namen einer Stadt („Los Angeles Center“); in den Übungen hier

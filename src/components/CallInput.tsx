@@ -8,6 +8,9 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ResolvedTransmission } from '../core/drills/types'
 import type { CallScore } from '../core/scoring/score'
+import { t } from '../core/i18n'
+import type { CallResult } from '../ui/scoring'
+import { criticalParts, type CriticalPart } from '../core/scoring/checkride'
 import type { HintContext } from '../core/speech/hints'
 import { roleInfo } from '../ui/roles'
 import { scoreTransmission } from '../ui/scoring'
@@ -19,24 +22,16 @@ import { SpeakToggle } from './speech/SpeakToggle'
 import { SpokenNumbersNote, TypedNumbersNote } from './TypedNumbersNote'
 import { issueInWords, numberInWords, transcriptInWords } from '../core/speech/display'
 import { useSpeakMode, useTypeToFocus } from './speech/speak-mode'
-import { MODEL_LABEL } from '../ui/scenarioLog'
+import { rich } from '../ui/rich'
 import { ExchangeAudio } from './audio/ExchangeAudio'
 
-export interface CallResult {
-  correct: boolean
-  score: number
-  silent: boolean
-  text: string
-  detail?: CallScore
-  /** Gesprochen: `text` ist das Transkript der Spracherkennung. */
-  spoken?: boolean
-  /** Gesprochen, zum Anzeigen: das Transkript mit Zahlen in Worten (`transcriptInWords`) – nicht im Checkride-Flug zeigen. */
-  shown?: string
-  /** Versuche, die vorher als „nicht richtig erkannt“ verworfen wurden. */
-  rejected?: number
+const STATUS_VERDICT: Record<string, Verdict> = {
+  ok: 'right',
+  wrong: 'wrong',
+  missing: 'wrong',
+  misplaced: 'warn',
+  skipped: 'dim',
 }
-
-const STATUS_VERDICT: Record<string, Verdict> = { ok: 'right', wrong: 'wrong', missing: 'wrong', misplaced: 'warn', skipped: 'dim' }
 
 export function CallInput({
   expected,
@@ -65,14 +60,27 @@ export function CallInput({
   const [result, setResult] = useState<CallResult | null>(null)
   const [showHint, setShowHint] = useState(false)
   // Wortlaut der Musterlösung für die Anzeige erkannter Zahlen
-  const expectedTexts = expected?.segments.flatMap((s) => [s.text, ...(s.alt ?? []), ...(s.weak ?? [])]) ?? []
+  const expectedTexts =
+    expected?.segments.flatMap((s) => [s.text, ...(s.alt ?? []), ...(s.weak ?? [])]) ?? []
 
   const evaluate = (input: string, spoken: boolean, rejected = 0): CallResult => {
     const extra = spoken ? { spoken, rejected, shown: transcriptInWords(input, expectedTexts) } : {}
-    if (expectSilence || !expected) return { correct: false, score: 0, silent: false, text: input, ...extra }
+    if (expectSilence || !expected)
+      return { correct: false, score: 0, silent: false, text: input, ...extra }
     // Getippt zählen Zahlen nur in Worten (außer im CAS-Modul E3), gesprochen schreibt die Erkennung ohnehin Ziffern
-    const detail = scoreTransmission(input, expected, spoken ? { source: 'spoken' } : { source: 'typed', numbersInWords: !typedDigits })
-    return { correct: detail.correct, score: detail.score, silent: false, text: input, detail, ...extra }
+    const detail = scoreTransmission(
+      input,
+      expected,
+      spoken ? { source: 'spoken' } : { source: 'typed', numbersInWords: !typedDigits },
+    )
+    return {
+      correct: detail.correct,
+      score: detail.score,
+      silent: false,
+      text: input,
+      detail,
+      ...extra,
+    }
   }
 
   const commit = (r: CallResult) => {
@@ -80,19 +88,33 @@ export function CallInput({
     setResult(r)
     // Für Abzeichen zählen: richtiger Funkspruch (sauber = ohne überflüssiges Wort) bzw. richtiges Schweigen
     if (expectSilence) useApp.getState().track({ kind: 'silence', correct: r.correct })
-    else useApp.getState().track({ kind: 'call', correct: r.correct, clean: r.correct && (r.detail?.extras.length ?? 0) === 0 })
+    else
+      useApp.getState().track({
+        kind: 'call',
+        correct: r.correct,
+        clean: r.correct && (r.detail?.extras.length ?? 0) === 0,
+      })
     onDone(r)
   }
 
   const submit = (silent: boolean) => {
-    if (silent) return commit({ correct: expectSilence, score: expectSilence ? 1 : 0, silent: true, text: '' })
+    if (silent)
+      return commit({
+        correct: expectSilence,
+        score: expectSilence ? 1 : 0,
+        silent: true,
+        text: '',
+      })
     if (text.trim()) commit(evaluate(text, false))
   }
 
   const inputRef = useRef<HTMLInputElement>(null)
   useTypeToFocus(inputRef, speak && !result)
 
-  const skeleton = expected?.segments.filter((s) => !s.optional).map((s) => roleInfo(s.role).label).join(' – ')
+  const skeleton = expected?.segments
+    .filter((s) => !s.optional)
+    .map((s) => roleInfo(s.role).label)
+    .join(' – ')
 
   return (
     <div>
@@ -118,13 +140,21 @@ export function CallInput({
             className="flex flex-col gap-2 sm:flex-row"
           >
             <div className="flex flex-1 items-center gap-2 rounded-lg border border-line bg-black/30 px-3 focus-within:border-phosphor">
-              <span className="font-mono text-xs text-amber-hud">{speak ? '⌨ ▸' : 'PTT ▸'}</span>
+              <span aria-hidden className="font-mono text-xs text-amber-hud">
+                {speak ? '⌨ ▸' : 'PTT ▸'}
+              </span>
               <input
                 ref={inputRef}
                 autoFocus={!speak}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder={speak ? '… oder tippen (Teile mit Komma trennen)' : 'Funkspruch eintippen … (Teile mit Komma trennen)'}
+                aria-label={t('scenario.callInput.inputLabel')}
+                lang="en"
+                placeholder={t(
+                  speak
+                    ? 'scenario.callInput.placeholderSpeak'
+                    : 'scenario.callInput.placeholderType',
+                )}
                 spellCheck={false}
                 autoComplete="off"
                 className="min-w-0 flex-1 bg-transparent py-2 font-mono text-text outline-none"
@@ -135,17 +165,23 @@ export function CallInput({
               disabled={!text.trim()}
               className="rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink transition hover:brightness-110 disabled:opacity-40"
             >
-              Funken
+              {t('scenario.callInput.send')}
             </button>
           </form>
           <TypedNumbersNote digits={typedDigits} className="mt-1.5" />
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-            <button onClick={() => submit(true)} className="rounded-md border border-line px-2.5 py-1 text-muted hover:text-text" title="Bewusst nicht funken">
-              🔇 Nichts sagen
+            <button
+              onClick={() => submit(true)}
+              className="rounded-md border border-line px-2.5 py-1 text-muted hover:text-text"
+              title={t('scenario.callInput.silentTitle')}
+            >
+              {t('scenario.callInput.silent')}
             </button>
             {!blind && (hint || skeleton) && (
               <button onClick={() => setShowHint(true)} className="text-muted hover:text-text">
-                {showHint ? `Hinweis: ${hint ?? skeleton}` : 'Hinweis anzeigen'}
+                {showHint
+                  ? t('scenario.callInput.hint', hint ?? skeleton ?? '')
+                  : t('scenario.callInput.showHint')}
               </button>
             )}
           </div>
@@ -153,12 +189,19 @@ export function CallInput({
       )}
 
       {result && blind && (
-        <div role="status" className="mt-1 rounded-lg border border-line bg-black/20 px-4 py-2.5 text-sm">
+        <div
+          role="status"
+          className="mt-1 rounded-lg border border-line bg-black/20 px-4 py-2.5 text-sm"
+        >
           {result.silent ? (
-            <span className="text-muted">🔇 Du schweigst.</span>
+            <span className="text-muted">{t('scenario.callInput.blindSilent')}</span>
           ) : (
             <>
-              <span className="text-muted">{result.spoken ? 'Gesendet (gesprochen): ' : 'Gesendet: '}</span>
+              <span className="text-muted">
+                {t(
+                  result.spoken ? 'scenario.callInput.sentSpoken' : 'scenario.callInput.sent',
+                )}{' '}
+              </span>
               <span lang="en" className="font-mono">
                 „{result.text}“
               </span>
@@ -166,7 +209,14 @@ export function CallInput({
           )}
         </div>
       )}
-      {result && !blind && <CallFeedback result={result} expected={expected} expectSilence={expectSilence} explain={explain} />}
+      {result && !blind && (
+        <CallFeedback
+          result={result}
+          expected={expected}
+          expectSilence={expectSilence}
+          explain={explain}
+        />
+      )}
     </div>
   )
 }
@@ -197,11 +247,27 @@ function HeardLine({ detail, expected }: { detail: CallScore; expected?: Resolve
           <span key={i}>
             {i > 0 && ' '}
             <span
-              className={slot ? (slot.weak ? HEARD_CLASS.misplaced : (HEARD_CLASS[slot.status] ?? '')) : 'text-muted line-through'}
-              title={seg ? `${roleInfo(seg.role).label}: ${seg.text}` : 'passt zu keinem Teil'}
+              className={
+                slot
+                  ? slot.weak
+                    ? HEARD_CLASS.misplaced
+                    : (HEARD_CLASS[slot.status] ?? '')
+                  : 'text-muted line-through'
+              }
+              title={
+                seg
+                  ? t('scenario.callInput.heardSlotTitle', roleInfo(seg.role).label, seg.text)
+                  : t('scenario.callInput.heardNoSlot')
+              }
             >
               {/* Zahlen schreibt die Erkennung als Ziffern – hier so, wie man sie spricht */}
-              {/^\d+(\.\d+)?$/.test(w.text) ? numberInWords(w.text, [...segTexts(w.slot), ...all], w.slot !== undefined ? segTexts(w.slot) : all) : w.text}
+              {/^\d+(\.\d+)?$/.test(w.text)
+                ? numberInWords(
+                    w.text,
+                    [...segTexts(w.slot), ...all],
+                    w.slot !== undefined ? segTexts(w.slot) : all,
+                  )
+                : w.text}
             </span>
           </span>
         )
@@ -212,55 +278,118 @@ function HeardLine({ detail, expected }: { detail: CallScore; expected?: Resolve
 }
 
 /** Bewertung eines Funkspruchs: richtig/falsch, Hinweise, aufgeschlüsselte Musterlösung, Erklärung. */
+/** Pflichtteile eines Funkspruchs im Checkride-Debriefing: gesagt, falsch oder gefehlt. */
+function CriticalPartsList({ parts }: { parts: CriticalPart[] }) {
+  if (parts.length === 0) return null
+  return (
+    <div className="mt-2 text-sm">
+      <div className="text-xs text-muted">{t('scenario.callInput.criticalParts')}</div>
+      <ul className="mt-1 space-y-0.5">
+        {parts.map((p, k) => (
+          <li key={k}>
+            <span className={p.status === 'ok' ? 'text-emerald-300' : 'text-red-300'}>
+              {p.status === 'ok' ? '✓' : '✗'}
+            </span>{' '}
+            <span
+              lang="en"
+              className={`font-mono ${p.status === 'ok' ? '' : 'font-semibold text-red-200'}`}
+            >
+              „{p.text}“
+            </span>
+            {p.status === 'missing' && (
+              <span className="text-muted">{` – ${t('scenario.callInput.partMissing')}`}</span>
+            )}
+            {p.status === 'wrong' && (
+              <span className="text-muted">
+                {' '}
+                {rich(t('scenario.callInput.partWrong', p.heard ?? '?'), {
+                  said: (s) => (
+                    <span lang="en" className="font-mono">
+                      {s}
+                    </span>
+                  ),
+                })}
+              </span>
+            )}
+            {p.form && (
+              <span className="text-muted">{` – ${t('scenario.callInput.partDigitsOnly')}`}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function CallFeedback({
   result,
   expected,
   expectSilence,
   explain,
+  critical,
 }: {
   result: CallResult
   expected?: ResolvedTransmission
   expectSilence: boolean
   explain?: string
+  /** Checkride: die Pflichtteile einzeln zeigen – jeder fehlende oder falsche ist KO. */
+  critical?: boolean
 }) {
   const [sel, setSel] = useState<number | null>(null)
   // Fester Funkspruch für die Musterlösung (gleiche Liste = gleiche Stimme und vorab gerechneter Ton)
   const modelLine = useMemo(() => (expected ? [expected] : []), [expected])
-  const expectedTexts = expected?.segments.flatMap((s) => [s.text, ...(s.alt ?? []), ...(s.weak ?? [])]) ?? []
+  const expectedTexts =
+    expected?.segments.flatMap((s) => [s.text, ...(s.alt ?? []), ...(s.weak ?? [])]) ?? []
   const verdicts: Record<number, Verdict> = {}
   // Geduldete Form (weak): gilt, aber nicht nach Vorschrift – gelb wie „andere Reihenfolge“
-  result.detail?.slots.forEach((s) => (verdicts[s.index] = s.weak ? 'warn' : STATUS_VERDICT[s.status]))
-  const skipped = result.silent ? [] : (result.detail?.slots ?? []).filter((s) => s.status === 'skipped').flatMap((s) => expected?.segments[s.index] ?? [])
+  result.detail?.slots.forEach(
+    (s) => (verdicts[s.index] = s.weak ? 'warn' : STATUS_VERDICT[s.status]),
+  )
+  const skipped = result.silent
+    ? []
+    : (result.detail?.slots ?? [])
+        .filter((s) => s.status === 'skipped')
+        .flatMap((s) => expected?.segments[s.index] ?? [])
   const weak = result.correct && !result.silent && !!result.detail?.weak
   return (
     <div
       role="status"
       className={`mt-1 rounded-lg border px-4 py-3 ${weak ? 'border-amber-400/40 bg-amber-500/10' : result.correct ? 'border-emerald-400/40 bg-emerald-500/10' : 'border-red-400/40 bg-red-500/10'}`}
     >
-      <div className={`font-semibold ${weak ? 'text-amber-300' : result.correct ? 'text-emerald-300' : 'text-red-300'}`}>
+      <div
+        className={`font-semibold ${weak ? 'text-amber-300' : result.correct ? 'text-emerald-300' : 'text-red-300'}`}
+      >
         {result.correct
           ? result.silent
-            ? '✓ Richtig – hier sagt man nichts.'
+            ? t('scenario.callInput.correctSilent')
             : weak
-              ? `✓ Gilt – aber nicht ganz nach Vorschrift (${Math.min(99, Math.round(result.score * 100))} %)`
-              : '✓ Sauber gefunkt'
+              ? t('scenario.callInput.weak', Math.min(99, Math.round(result.score * 100)))
+              : t('scenario.callInput.clean')
           : result.silent
-            ? '✗ Hier hättest du funken müssen.'
+            ? t('scenario.callInput.shouldHaveCalled')
             : expectSilence
-              ? '✗ Hier wäre Schweigen richtig gewesen.'
-              : `✗ Nicht ganz (${Math.min(99, Math.round(result.score * 100))} %)`}
+              ? t('scenario.callInput.shouldBeSilent')
+              : t('scenario.callInput.notQuite', Math.min(99, Math.round(result.score * 100)))}
       </div>
       {!result.silent &&
         (result.spoken && result.detail ? (
           <div className="mt-1 text-sm">
-            <span className="text-muted">Erkannt: </span>
+            <span className="text-muted">{t('scenario.callInput.recognized')} </span>
             <HeardLine detail={result.detail} expected={expected} />
-            {!!result.rejected && <span className="ml-2 text-xs text-muted">({result.rejected}× neu gesprochen)</span>}
-            {result.detail.heard.some((w) => /\d/.test(w.text)) && <SpokenNumbersNote className="mt-0.5" />}
+            {!!result.rejected && (
+              <span className="ml-2 text-xs text-muted">
+                {t('scenario.callInput.respoken', result.rejected)}
+              </span>
+            )}
+            {result.detail.heard.some((w) => /\d/.test(w.text)) && (
+              <SpokenNumbersNote className="mt-0.5" />
+            )}
           </div>
         ) : (
           <div className="mt-1 text-sm">
-            <span className="text-muted">{result.spoken ? 'Erkannt: ' : 'Du: '}</span>
+            <span className="text-muted">
+              {t(result.spoken ? 'scenario.callInput.recognized' : 'scenario.callInput.you')}{' '}
+            </span>
             <span lang="en" className="font-mono">
               „{result.spoken ? (result.shown ?? result.text) : result.text}“
             </span>
@@ -275,33 +404,49 @@ export function CallFeedback({
       )}
       {expected && !expectSilence && (
         <div className="mt-3 rounded-lg bg-black/20 px-3 py-2.5">
-          {/* Das ist die Musterlösung, nicht dein Wortlaut – der steht oben (U2-05, E1-20) */}
+          {/* Das ist die Musterlösung, nicht dein Wortlaut – der steht oben */}
           <div className="mb-1.5 text-xs text-muted">
-            {result.correct ? 'Musterlösung, aufgeschlüsselt – grün umrandet, was du gesagt hast:' : 'So wäre es richtig (Musterlösung):'}
+            {t(
+              result.correct ? 'scenario.callInput.modelCorrect' : 'scenario.callInput.modelWrong',
+            )}
           </div>
           {/* Eigener Ton-Rahmen: So lässt sich die Musterlösung anhören, egal wo die Eingabe steht */}
           <ExchangeAudio transmissions={modelLine}>
-            <TransmissionLine t={expected} label={MODEL_LABEL} verdicts={verdicts} selectedIndex={sel} onSelect={setSel} />
+            <TransmissionLine
+              t={expected}
+              label={t('scenario.log.modelLabel')}
+              verdicts={verdicts}
+              selectedIndex={sel}
+              onSelect={setSel}
+            />
           </ExchangeAudio>
+          {critical && (
+            <CriticalPartsList
+              parts={criticalParts(expected.segments, result.silent ? undefined : result.detail)}
+            />
+          )}
           {skipped.length > 0 && (
             <p className="mt-1.5 text-xs text-muted">
-              Optional, von dir weggelassen:{' '}
-              {skipped.map((s, k) => (
-                <span key={k}>
-                  {k > 0 && ', '}
-                  <span lang="en" className="font-mono">
-                    „{s.text}“
-                  </span>
-                </span>
-              ))}{' '}
-              – tippe darauf, wofür {skipped.length > 1 ? 'sie gut sind' : 'es gut ist'}.
+              {rich(t('scenario.callInput.skipped', skipped.length), {
+                list: () =>
+                  skipped.map((s, k) => (
+                    <span key={k}>
+                      {k > 0 && ', '}
+                      <span lang="en" className="font-mono">
+                        „{s.text}“
+                      </span>
+                    </span>
+                  )),
+              })}
             </p>
           )}
           <div className="mt-2">
             <SegmentDetail seg={sel !== null ? expected.segments[sel] : null} />
           </div>
           <div className="mt-2">
-            <RoleLegend exchange={{ id: '', title: '', layer: 'core', transmissions: [expected] }} />
+            <RoleLegend
+              exchange={{ id: '', title: '', layer: 'core', transmissions: [expected] }}
+            />
           </div>
         </div>
       )}

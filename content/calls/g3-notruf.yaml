@@ -380,7 +380,8 @@
     lkdir: { number: cardinal }
     t: { number: time }
     hdg: { number: heading }
-    alt: { number: altitude, range: [3500, 7500], step: 500, above: { airfield: af, add: 2000 } }
+    # Die Reiseflughöhe nach Sicht für die geplante Strecke – verflogen hat man sich erst unterwegs
+    alt: { number: altitude, range: [3500, 7500], step: 1000, above: { airfield: af, add: 2000 }, vfr: { from: af, to: dest } }
     sq: { number: squawk }
   transmissions:
     - speaker: "{callsign}"

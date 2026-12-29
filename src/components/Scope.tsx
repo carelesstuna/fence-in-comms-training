@@ -3,6 +3,7 @@
  * Koordinaten in NM, Bullseye im Ursprung, x = Osten, y = Norden.
  */
 import type { MouseEvent } from 'react'
+import { t } from '../core/i18n'
 import type { GeoPicture, Point } from '../core/random/geo'
 
 const R = 80 // NM bis zum äußersten Ring
@@ -56,7 +57,7 @@ export function Scope({
       className={`w-full max-w-[clamp(460px,32vw,640px)] rounded-xl border border-line bg-[#06120c] ${onPick ? 'cursor-crosshair' : ''}`}
       onClick={click}
       role="img"
-      aria-label="Bullseye-Karte"
+      aria-label={t('drills.scope.label')}
     >
       {/* Ringe und Strahlen */}
       {[20, 40, 60, 80].map((r) => (
@@ -69,7 +70,14 @@ export function Scope({
       ))}
       {Array.from({ length: 12 }, (_, i) => i * 30).map((b) => (
         <g key={b}>
-          <line x1={0} y1={0} x2={Math.sin(rad(b)) * R} y2={-Math.cos(rad(b)) * R} stroke="#173024" strokeWidth={0.5} />
+          <line
+            x1={0}
+            y1={0}
+            x2={Math.sin(rad(b)) * R}
+            y2={-Math.cos(rad(b)) * R}
+            stroke="#173024"
+            strokeWidth={0.5}
+          />
           <text
             x={Math.sin(rad(b)) * (R + 7)}
             y={-Math.cos(rad(b)) * (R + 7) + 1.6}
@@ -86,12 +94,21 @@ export function Scope({
       <circle cx={0} cy={0} r={2.2} fill="none" stroke="#7dd87d" strokeWidth={0.8} />
       <circle cx={0} cy={0} r={0.8} fill="#7dd87d" />
       <text x={3.5} y={6} fontSize={4} fill="#7dd87d" fontFamily="monospace">
-        BULLSEYE
+        {'BULLSEYE'}
       </text>
 
       {/* Hilfslinien (z. B. Abweichung nach dem Prüfen) */}
       {lines.map(([a, b], i) => (
-        <line key={i} x1={sx(a)} y1={sy(a)} x2={sx(b)} y2={sy(b)} stroke="#f2c14e" strokeWidth={0.6} strokeDasharray="2 1.5" />
+        <line
+          key={i}
+          x1={sx(a)}
+          y1={sy(a)}
+          x2={sx(b)}
+          y2={sy(b)}
+          stroke="#f2c14e"
+          strokeWidth={0.6}
+          strokeDasharray="2 1.5"
+        />
       ))}
 
       {/* Gruppen */}
@@ -131,11 +148,38 @@ export function Scope({
       {/* Marker */}
       {markers.map((m, i) => (
         <g key={i}>
-          <circle cx={sx(m)} cy={sy(m)} r={3} fill="none" stroke={m.tone === 'user' ? '#f2c14e' : '#7dd87d'} strokeWidth={1} />
-          <line x1={sx(m) - 4.5} y1={sy(m)} x2={sx(m) + 4.5} y2={sy(m)} stroke={m.tone === 'user' ? '#f2c14e' : '#7dd87d'} strokeWidth={0.6} />
-          <line x1={sx(m)} y1={sy(m) - 4.5} x2={sx(m)} y2={sy(m) + 4.5} stroke={m.tone === 'user' ? '#f2c14e' : '#7dd87d'} strokeWidth={0.6} />
+          <circle
+            cx={sx(m)}
+            cy={sy(m)}
+            r={3}
+            fill="none"
+            stroke={m.tone === 'user' ? '#f2c14e' : '#7dd87d'}
+            strokeWidth={1}
+          />
+          <line
+            x1={sx(m) - 4.5}
+            y1={sy(m)}
+            x2={sx(m) + 4.5}
+            y2={sy(m)}
+            stroke={m.tone === 'user' ? '#f2c14e' : '#7dd87d'}
+            strokeWidth={0.6}
+          />
+          <line
+            x1={sx(m)}
+            y1={sy(m) - 4.5}
+            x2={sx(m)}
+            y2={sy(m) + 4.5}
+            stroke={m.tone === 'user' ? '#f2c14e' : '#7dd87d'}
+            strokeWidth={0.6}
+          />
           {m.label && (
-            <text x={sx(m) + 5} y={sy(m) + 6} fontSize={4} fill={m.tone === 'user' ? '#f2c14e' : '#7dd87d'} fontFamily="monospace">
+            <text
+              x={sx(m) + 5}
+              y={sy(m) + 6}
+              fontSize={4}
+              fill={m.tone === 'user' ? '#f2c14e' : '#7dd87d'}
+              fontFamily="monospace"
+            >
               {m.label}
             </text>
           )}
@@ -149,17 +193,19 @@ export function ScopeLegend({ showOwn = true }: { showOwn?: boolean }) {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       <span className="flex items-center gap-1.5">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-phosphor" /> Bullseye
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-phosphor" />{' '}
+        {t('drills.scope.legendBullseye')}
       </span>
       {showOwn && (
         <span className="flex items-center gap-1.5">
-          <span className="text-[#7ec8ff]">▲</span> Du (Nase = Kurs)
+          <span className="text-[#7ec8ff]">▲</span> {t('drills.scope.legendOwn')}
         </span>
       )}
       <span className="flex items-center gap-1.5">
-        <span className="inline-block h-2 w-2 rotate-45 bg-[#c0504d]" /> Gruppe, Strich = Kurs, Zahl = Höhe in Tausend Fuß
+        <span className="inline-block h-2 w-2 rotate-45 bg-[#c0504d]" />{' '}
+        {t('drills.scope.legendGroup')}
       </span>
-      <span>Oben = missweisend Nord (360), wie im Funk</span>
+      <span>{t('drills.scope.legendNorth')}</span>
     </div>
   )
 }

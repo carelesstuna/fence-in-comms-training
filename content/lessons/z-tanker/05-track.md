@@ -6,6 +6,13 @@ title: Track, Anchor und Rechnen am Tanker
 summary: Warum der Tanker in einem Rechteck kreist, wer mit der Flugsicherung spricht, was bei Funkausfall gilt – und wie lange ein Flight am Boom hängt.
 minutes: 8
 xp: 80
+goals:
+  - text: "Du meldest Center deine Position an der Tankerstrecke."
+    steps: [z-tanker-track-call-arip]
+  - text: "Du weißt, was bei Funkausfall und ohne Tanker gilt."
+    steps: [z-tanker-track-lost-comms, z-tanker-track-abort]
+  - text: "Du rechnest aus, wie lange ein Flight am Boom hängt."
+    steps: [z-tanker-track-minutes]
 sources:
   - title: "FAA JO 7610.14A – Non-Sensitive Procedures and Requirements for Special Operations, Kap. 5 (Aerial Refueling): 5-1-6, 5-2-1 bis 5-2-5, 5-3-1 bis 5-3-3, 5-5-1, 5-5-3"
     url: https://www.faa.gov/air_traffic/publications/atpubs/so_html/chap_5.html
@@ -56,7 +63,7 @@ Tankzeit – dazu kommen die Wechsel am Boom. Genau dafür gibt es Quick Flow.
 
 Und wenn der Tanker nicht kommt? Dann muss der Rest reichen. Für jeden Tankpunkt stehen deshalb im Briefing ein **Bingo** und
 die Ausweichplätze, falls die Betankung ausfällt (AFMAN 11-2F-16 V3, Tabelle A2.3). Am Tanker zählt wie immer der niedrigste
-Stand im Flight – Joker und Bingo kennst du aus Modul 4, Lektion 8.
+Stand im Flight – Joker und Bingo kennst du aus Modul 4, Lektion 9.
 
 ---
 

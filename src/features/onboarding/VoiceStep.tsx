@@ -1,22 +1,27 @@
 /**
  * Onboarding-Schritt „Hören & Sprechen“: gleich beim ersten Start entscheiden, ob die Gegenstellen sprechen
- * (Sprachausgabe laden und anhören) und ob man selbst spricht (Modell laden, Mikrofon wählen und testen).
+ * (Sprachausgabe laden und anhören, Schwierigkeit der Funkübungen wählen) und ob man selbst spricht (Modell laden,
+ * Mikrofon wählen und testen).
  * Beides ist freiwillig und später im Profil änderbar. Ohne Download bleibt alles als Text lösbar; ins
  * Internet geht die App nur auf Klick. Laufende Downloads gehen weiter, wenn man weiterklickt.
  */
 import { useState, type ReactNode } from 'react'
 import type { ResolvedTransmission } from '../../core/drills/types'
+import { t } from '../../core/i18n'
 import { keyLabel } from '../../core/speech/flow'
 import { useApp, type AudioSettings } from '../../state/store'
 import { useRadioAudio } from '../../platform/audio-context'
 import { useAsrDownload } from '../../platform/asr-download'
-import { isTauri, useSpeech } from '../../platform/speech-context'
+import { useSpeech } from '../../platform/speech-context'
+import { isTauri } from '../../platform/env'
 import { modelInfo } from '../../platform/transformers-config'
 import { TTS_DOWNLOAD_MB } from '../../platform/tts-config'
 import { whisperModel } from '../../platform/whisper-config'
 import { AudioSetup, ExchangeAudio, PlayAllButton } from '../../components/audio/ExchangeAudio'
 import { TransmissionLine } from '../../components/CallAnatomy'
+import { rich } from '../../ui/rich'
 import { DesktopModel, MicField, MicTest } from '../profile/SpeechSettings'
+import { DifficultyField } from '../profile/DifficultyField'
 import { setSpeech, useMicList } from '../profile/speech-settings'
 
 /** Hörprobe: Funk (AM) und Intercom. */
@@ -25,31 +30,36 @@ const PROBE: readonly ResolvedTransmission[] = [
     speaker: 'Kutaisi Tower',
     you: false,
     channel: 'radio',
-    segments: [{ text: 'Viper one one, runway two five, wind two seven zero at one two, cleared for takeoff', role: 'info' }],
+    segments: [
+      {
+        text: 'Viper one one, runway two five, wind two seven zero at one two, cleared for takeoff',
+        role: 'info',
+      },
+    ],
   },
   {
     speaker: 'Crew Chief',
     you: false,
     channel: 'intercom',
-    segments: [{ text: 'Loud and clear. Chocks in, fire guard posted, cleared to start', role: 'info' }],
+    segments: [
+      { text: 'Loud and clear. Chocks in, fire guard posted, cleared to start', role: 'info' },
+    ],
   },
 ]
 
-const setAudio = (patch: Partial<AudioSettings>) => useApp.getState().setProfile({ audio: { ...useApp.getState().profile.audio, ...patch } })
+const setAudio = (patch: Partial<AudioSettings>) =>
+  useApp.getState().setProfile({ audio: { ...useApp.getState().profile.audio, ...patch } })
 
 export function VoiceStep() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="mb-1 text-xl font-semibold text-white">Hören und sprechen</h2>
-        <p className="text-sm text-muted">
-          Beides ist freiwillig: Ohne Download bleibt jede Übung als Text lösbar. Alles läuft offline auf diesem Rechner – ins Internet geht die
-          App nur, wenn du hier auf „Laden“ klickst. Ändern kannst du alles später unter Einstellungen → Hören und Sprechen.
-        </p>
+        <h2 className="mb-1 text-xl font-semibold text-white">{t('settings.voice.heading')}</h2>
+        <p className="text-sm text-muted">{t('settings.voice.intro')}</p>
       </div>
       <ListenPart />
       <SpeakPart />
-      <p className="text-xs text-muted">Ein laufender Download geht weiter, wenn du schon auf „Weiter“ klickst.</p>
+      <p className="text-xs text-muted">{t('settings.voice.downloadContinues')}</p>
     </div>
   )
 }
@@ -65,7 +75,17 @@ function Part({ icon, title, children }: { icon: string; title: string; children
   )
 }
 
-function Choice({ name, value, options, onChange }: { name: string; value: boolean; options: [string, string]; onChange: (v: boolean) => void }) {
+function Choice({
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  name: string
+  value: boolean
+  options: [string, string]
+  onChange: (v: boolean) => void
+}) {
   return (
     <div className="flex flex-wrap gap-2 text-sm" role="radiogroup" aria-label={name}>
       {([true, false] as const).map((v, i) => (
@@ -73,7 +93,13 @@ function Choice({ name, value, options, onChange }: { name: string; value: boole
           key={String(v)}
           className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 ${value === v ? 'border-phosphor bg-phosphor/5' : 'border-line'}`}
         >
-          <input type="radio" name={name} className="accent-[#7dd87d]" checked={value === v} onChange={() => onChange(v)} />
+          <input
+            type="radio"
+            name={name}
+            className="accent-[#7dd87d]"
+            checked={value === v}
+            onChange={() => onChange(v)}
+          />
           {options[i]}
         </label>
       ))}
@@ -86,23 +112,32 @@ function ListenPart() {
   const enabled = useApp((s) => s.profile.audio.enabled)
   const audio = useRadioAudio()
   const asr = useAsrDownload()
-  const asrLabel = asr.running ? (whisperModel(asr.running.modelId)?.label ?? asr.running.modelId) : null
+  const asrLabel = asr.running
+    ? (whisperModel(asr.running.modelId)?.label ?? asr.running.modelId)
+    : null
   return (
-    <Part icon="🔊" title="Gegenstellen hören">
-      <p className="text-sm text-muted">
-        Tower, AWACS, JTAC, Wingman und Crew Chief sprechen ihre Funksprüche – mit Funkklang und je eigener Stimme. Dafür lädt die App
-        einmalig die Sprachausgabe ({TTS_DOWNLOAD_MB} MB).
-      </p>
-      <Choice name="Gegenstellen hören" value={enabled} options={['Ja, Funksprüche hören', 'Nein, nur lesen']} onChange={(v) => setAudio({ enabled: v })} />
-      {enabled && audio.files === 'checking' && <p className="text-sm text-muted">Sprachausgabe wird geprüft …</p>}
+    <Part icon="🔊" title={t('settings.voice.listenTitle')}>
+      <p className="text-sm text-muted">{t('settings.voice.listenIntro', TTS_DOWNLOAD_MB)}</p>
+      <Choice
+        name={t('settings.voice.listenTitle')}
+        value={enabled}
+        options={[t('settings.voice.listenYes'), t('settings.voice.listenNo')]}
+        onChange={(v) => setAudio({ enabled: v })}
+      />
+      {enabled && audio.files === 'checking' && (
+        <p className="text-sm text-muted">{t('settings.voice.ttsChecking')}</p>
+      )}
       {enabled && audio.files === 'missing' && (
-        <AudioSetup compact blocked={asrLabel ? `Erst wenn ${asrLabel} fertig geladen ist – es lädt immer nur eins.` : undefined} />
+        <AudioSetup
+          compact
+          blocked={asrLabel ? t('settings.voice.blockedByAsr', asrLabel) : undefined}
+        />
       )}
       {enabled && audio.files === 'present' && (
         <div className="space-y-2">
           <p className="text-sm">
-            <span className="text-emerald-300">✓ Sprachausgabe geladen.</span>{' '}
-            <span className="text-muted">Hör mal rein – mit ▶ an der Zeile:</span>
+            <span className="text-emerald-300">{t('settings.voice.ttsLoaded')}</span>{' '}
+            <span className="text-muted">{t('settings.voice.listenHint')}</span>
           </p>
           <div className="rounded-lg border border-line bg-black/20 px-3 py-3">
             <ExchangeAudio transmissions={PROBE} cast="onboarding-hoerprobe">
@@ -110,16 +145,17 @@ function ListenPart() {
                 <PlayAllButton />
               </div>
               <div className="space-y-2">
-                {PROBE.map((t, i) => (
-                  <TransmissionLine key={i} t={t} neutral />
+                {PROBE.map((tx, i) => (
+                  <TransmissionLine key={i} t={tx} neutral />
                 ))}
               </div>
             </ExchangeAudio>
           </div>
-          <p className="text-xs text-muted">Lautstärke, Tempo und Empfang stellst du unter Einstellungen → Hören ein.</p>
+          <p className="text-xs text-muted">{t('settings.voice.listenSettingsHint')}</p>
           {audio.error && <p className="text-sm text-red-300">{audio.error}</p>}
         </div>
       )}
+      {enabled && <DifficultyField name="onboarding-schwierigkeit" />}
     </Part>
   )
 }
@@ -135,23 +171,22 @@ function SpeakPart() {
   const desktop = isTauri()
   const key = keyLabel(s.pttKey)
   const browserModel = modelInfo(s.model)
-  const blocked = audio.download ? 'Erst wenn die Sprachausgabe fertig geladen ist – es lädt immer nur eins.' : undefined
+  const blocked = audio.download ? t('settings.voice.blockedByTts') : undefined
   // Fehlt das Modell noch, gibt es nichts zu testen
   const canTest = !(speech.status === 'error' && speech.missingModel)
   return (
-    <Part icon="🎙" title="Selbst funken">
-      <p className="text-sm text-muted">
-        Deine eigenen Funksprüche sprichst du, statt sie zu tippen: {key} halten, sprechen, nach dem letzten Wort loslassen. Die Erkennung
-        (Whisper) läuft auf diesem Rechner, Aufnahmen werden nicht gespeichert. Tippen geht in jeder Übung trotzdem.
-      </p>
-      <p className="text-xs text-muted">
-        Bekannte Grenze: Die Erkennung schreibt Zahlen als Ziffern. Ob du „three five zero“ oder „three hundred fifty“ sagst, kann die
-        App deshalb nicht unterscheiden – beides zählt. Sprich trotzdem Ziffer für Ziffer, so wie im Funk.
-      </p>
-      <Choice name="Selbst funken" value={speak} options={['Ja, Funksprüche sprechen', 'Nein, tippen']} onChange={(v) => setSpeech({ input: v ? 'speak' : 'type' })} />
+    <Part icon="🎙" title={t('settings.voice.speakTitle')}>
+      <p className="text-sm text-muted">{t('settings.voice.speakIntro', key)}</p>
+      <p className="text-xs text-muted">{t('settings.speech.knownLimit')}</p>
+      <Choice
+        name={t('settings.voice.speakTitle')}
+        value={speak}
+        options={[t('settings.voice.speakYes'), t('settings.voice.speakNo')]}
+        onChange={(v) => setSpeech({ input: v ? 'speak' : 'type' })}
+      />
       {speak && (
         <div className="grid gap-3 text-sm sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-start">
-          <span className="text-muted sm:pt-1">Modell</span>
+          <span className="text-muted sm:pt-1">{t('settings.speech.model')}</span>
           {desktop ? (
             <DesktopModel settings={s} set={setSpeech} compact blocked={blocked} />
           ) : (
@@ -159,26 +194,31 @@ function SpeakPart() {
               {browserModel?.label ?? s.model}
               <span className="text-muted">
                 {' '}
-                – im Browser liefert es der Dev-Server (<code>npm run fetch-asr</code>).
+                {rich(t('settings.voice.browserModelSource'), { code: (c) => <code>{c}</code> })}
               </span>
             </p>
           )}
 
-          <span className="text-muted sm:pt-1">Mikrofon</span>
+          <span className="text-muted sm:pt-1">{t('settings.speech.mic')}</span>
           <MicField settings={s} list={micList} />
 
-          <span className="text-muted sm:pt-1">Test</span>
+          <span className="text-muted sm:pt-1">{t('settings.voice.test')}</span>
           <div>
             {!canTest ? (
-              <p className="text-muted sm:pt-1">Sobald das Modell geladen ist, kannst du hier ausprobieren, was die Erkennung versteht.</p>
+              <p className="text-muted sm:pt-1">{t('settings.voice.testAfterModel')}</p>
             ) : !testing ? (
-              <button className="rounded-lg border border-line px-3 py-1.5 hover:border-phosphor" onClick={() => setTesting(true)}>
-                🎙 Mikrofon testen
+              <button
+                className="rounded-lg border border-line px-3 py-1.5 hover:border-phosphor"
+                onClick={() => setTesting(true)}
+              >
+                🎙 {t('settings.voice.testMic')}
               </button>
             ) : (
               <MicTest settings={s} onOpened={micList.refresh} onClose={() => setTesting(false)} />
             )}
-            {speech.status === 'error' && !speech.missingModel && <p className="mt-1 text-red-300">{speech.error}</p>}
+            {speech.status === 'error' && !speech.missingModel && (
+              <p className="mt-1 text-red-300">{speech.error}</p>
+            )}
           </div>
         </div>
       )}

@@ -47,20 +47,20 @@ Mehr zur Physik steht in der Hangar-Karte „Dein Höhenmesser ist ein Barometer
 |---|---|---|
 | **QNH** (Europa, in hPa) bzw. **altimeter** (USA, in inHg) | Höhe über dem Meer | ATIS und Lotse, unter der Übergangshöhe |
 | **QFE** | Höhe über dem Platz, am Boden also 0 | manche Plätze und Muster, vor allem russische |
-| **Standard**: 1013 hPa bzw. 29.92 inHg | Flight Level | über der Übergangshöhe, für alle gleich |
+| **Standard**: 1013 hPa bzw. 29,92 inHg | Flight Level | über der Übergangshöhe, für alle gleich |
 
 Gesprochen wird jede Ziffer einzeln: „QNH one zero one three“, „altimeter two niner niner two“. Du liest die
 Einstellung zurück. In der App hörst du standardmäßig überall die US-Form („altimeter“, „descend and maintain …“).
 Mit der Einstellung „Kartenabhängig“ in den [Einstellungen](/einstellungen/flugprofil) gilt in Georgien und am Golf die ICAO-Form („QNH“,
-„descend to …“), in Nevada, auf Guam und in Korea bleibt es bei der US-Form. Mehr dazu in Modul 1, Lektion 7.
+„descend to …“), in Nevada, auf Guam und in Korea bleibt es bei der US-Form. Mehr dazu in Modul 1, Lektion 8.
 
 ## Flight Level und Übergangshöhe
 
 Ein **Flight Level** ist die Anzeige des Höhenmessers bei Standarddruck, in Hunderten Fuß: FL 250 heißt 25.000 ft
 Anzeige. Die echte Höhe weicht ab, aber **alle** fliegen mit derselben Einstellung. Darauf kommt es bei der Staffelung an.
 
-- **USA:** Ab **18.000 ft** über dem Meer gilt 29.92. Darunter stellst du den Wert einer Station innerhalb von 100 NM
-  ein (14 CFR 91.121). Fällt der Druck unter 29.92, ist FL 180 nicht mehr nutzbar: Das niedrigste Flight Level steigt
+- **USA:** Ab **18.000 ft** über dem Meer gilt 29,92. Darunter stellst du den Wert einer Station innerhalb von 100 NM
+  ein (14 CFR 91.121). Fällt der Druck unter 29,92, ist FL 180 nicht mehr nutzbar: Das niedrigste Flight Level steigt
   auf FL 185, 190 und so weiter, damit die Staffelung zu den Flügen darunter erhalten bleibt.
 - **Europa:** Die **Übergangshöhe** (transition altitude) ist von Platz zu Platz verschieden. Darüber fliegst du Flight
   Levels, darunter QNH. Das **Transition Level** ist das niedrigste Flight Level über der Übergangshöhe. In Europa
@@ -76,8 +76,8 @@ Briefing, welches System gilt.
 ## Wo dir das begegnet
 
 - [Die Platzfrequenz und Zahlen im Funk](/lesson/m1-l3) (Modul 1): Höhen in Fuß, wie bei ATC.
-- [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): den Luftdruck des Platzes einstellen, QNH bzw. altimeter.
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Höhen, Flight Levels und das Altimeter liest du zurück.
+- [Von außen dazukommen](/lesson/g1-einflug) (Modul 1): den QNH bzw. das altimeter einstellen (auf Meereshöhe umgerechnet).
+- [Readback – zurücklesen statt „roger“](/lesson/m1-l6) (Modul 2): Höhen, Flight Levels und das Altimeter liest du zurück.
 - [ATIS – das Wetter vorweg](/lesson/m3-l1) (Modul 2): das Altimeter aus der Ansage.
 - [Departure](/lesson/m3-l6) (Modul 2): Flight Levels und Übergangshöhe.
 - [Abflug und Steigflug nach Instrumenten](/lesson/g5-abflug) (Modul 5): Übergangshöhe in den USA und nach ICAO, das niedrigste nutzbare Flight Level.

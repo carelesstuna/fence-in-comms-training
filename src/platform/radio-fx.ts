@@ -40,7 +40,12 @@ const INTERFERENCE = {
 } as const
 
 /** Knacken und Prasseln: kurze, abklingende Rauschimpulse an zufälligen Stellen zwischen `from` und `to`. */
-function crackleBuffer(ctx: BaseAudioContext, from: number, to: number, perSec: number): AudioBuffer {
+function crackleBuffer(
+  ctx: BaseAudioContext,
+  from: number,
+  to: number,
+  perSec: number,
+): AudioBuffer {
   const rate = ctx.sampleRate
   const buf = ctx.createBuffer(1, Math.max(1, Math.ceil(rate * to)), rate)
   const d = buf.getChannelData(0)
@@ -137,7 +142,10 @@ export async function renderRadio(
   const base = dbToGain(p.voiceDb)
   voiceLevel.gain.value = base
   chain.output.connect(shaper).connect(comp).connect(makeup).connect(voiceLevel).connect(out)
-  const inter = p.sound !== 'intercom' && opts.interference && opts.interference !== 'none' ? INTERFERENCE[opts.interference] : null
+  const inter =
+    p.sound !== 'intercom' && opts.interference && opts.interference !== 'none'
+      ? INTERFERENCE[opts.interference]
+      : null
   /** Aussetzer: Stimme kurz weg, dafür lautes Rauschen (Zeiten ab Tastendruck). */
   const dropouts: [number, number][] = []
   if (inter) {
@@ -207,7 +215,9 @@ export async function renderRadio(
     env.gain.setTargetAtTime(floor, 0.004, Math.max(0.01, p.squelchOpen / 3))
     // Funklöcher und Aussetzer: hier rauscht es laut (Aussetzer etwas leiser als ein ganzes Funkloch)
     const holes = [
-      ...(opts.statics ?? []).map(([a, b]) => [tl.voiceStart + a, tl.voiceStart + b, burstDb - 2] as const),
+      ...(opts.statics ?? []).map(
+        ([a, b]) => [tl.voiceStart + a, tl.voiceStart + b, burstDb - 2] as const,
+      ),
       ...dropouts.map(([a, b]) => [a, b, Math.max(burstDb - 6, floorDb + 2)] as const),
     ].sort((x, y) => x[0] - y[0])
     for (const [from, to, db] of holes) {

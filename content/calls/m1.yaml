@@ -17,6 +17,7 @@
       segments:
         - text: "{airfield.name} Tower"
           role: addressee
+          alt: ["{airfield.alias} Tower"]
           note: Zuerst nennst du die Station, die du erreichen willst – hier den Tower, der die Bahn und den Luftraum direkt um den Platz kontrolliert. Alle auf der Frequenz hören mit, so weiß jeder sofort, wer gemeint ist.
         - text: "{callsign|spoken}"
           role: callsign
@@ -40,7 +41,7 @@
           role: info
           note: >-
             Die Lesbarkeit, militärisch üblich (ACP 125). Nach ICAO hieße es „read you five“, als Slang hörst du
-            „five by five“. Mehr in Modul 2, Lektion 8.
+            „five by five“. Mehr in Modul 2, Lektion 9.
 
 - id: m1-startup-request
   title: Anlassfreigabe bei Ground
@@ -56,6 +57,7 @@
       segments:
         - text: "{airfield.name} Ground"
           role: addressee
+          alt: ["{airfield.alias} Ground"]
           note: Für alles am Boden vor dem Rollhalt (der Markierung vor der Bahn, an der du ohne Freigabe anhältst) ist Ground zuständig.
         - text: "{callsign|spoken}"
           role: callsign
@@ -92,16 +94,16 @@
   freq: "Ground · {airfield.gnd} {airfield.gnd.band}"
   place: "{airfield.name}"
   vars:
-    airfield: { pool: airfields }
+    # Rollweg zur Bahn laut Platzkarte ({airfield.taxi}) – nur Plätze mit belegten Rollwegen
+    airfield: { pool: airfields, require: [taxiways] }
     atis: { letter: true }
-    twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel, Juliett, Kilo] }
-    twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel, Juliett, Kilo], distinctFrom: [twA] }
   transmissions:
     - speaker: "{callsign}"
       you: true
       segments:
         - text: "{airfield.name} Ground"
           role: addressee
+          alt: ["{airfield.alias} Ground"]
           note: Rollen gehört zu Ground – alles am Boden bis kurz vor die Startbahn.
         - text: "{callsign|spoken}"
           role: callsign
@@ -120,6 +122,7 @@
             Buchstaben – so weiß Ground, ob du das aktuelle Wetter kennst. Üblich ist auch „with {atis}“.
         - text: request taxi
           role: request
+          alt: ["ready to taxi", "taxi"]
           note: Dein Anliegen. Kommt zum Schluss, nachdem klar ist, wer mit wem spricht.
     - speaker: "{airfield.name} Ground"
       segments:
@@ -129,15 +132,15 @@
         - text: "runway {airfield.runway|spoken}"
           role: value
           note: Die Startbahn. Runway-Nummern sind die Richtung der Bahn in Zehnergrad, Ziffer für Ziffer gesprochen.
-        - text: "taxi via {twA}, {twB}"
+        - text: "taxi via {airfield.taxi}"
           role: instruction
           more:
             label: Das NATO-Alphabet
             to: /wissen/nato-alphabet
           note: >-
-            Rollwege heißen nach Buchstaben – und werden im Alphabet gesprochen. Die Reihenfolge ist
-            der Weg: erst {twA}, dann {twB}. Das ist die US-Form; nach ICAO hörst du „taxi to holding
-            point runway … via …“.
+            Rollwege heißen nach Buchstaben – und werden im Alphabet gesprochen. Sie stehen auf der
+            Platzkarte; nennt Ground mehrere, ist die Reihenfolge der Weg – hier {airfield.taxi}. Das ist
+            die US-Form; nach ICAO hörst du „taxi to holding point runway … via …“.
         - text: "hold short of runway {airfield.runway|spoken}"
           role: instruction
           alt: ["hold short runway {airfield.runway|spoken}"]
@@ -148,9 +151,9 @@
         - text: "runway {airfield.runway|spoken}"
           role: value
           note: Die Runway zuerst – sie ist der wichtigste Teil der Freigabe.
-        - text: "via {twA}, {twB}"
+        - text: "via {airfield.taxi}"
           role: instruction
-          alt: ["taxi via {twA}, {twB}"]
+          alt: ["taxi via {airfield.taxi}"]
           note: Der Rollweg, genau in der Reihenfolge, die Ground genannt hat.
         - text: "hold short of runway {airfield.runway|spoken}"
           role: instruction
@@ -189,7 +192,7 @@
           note: >-
             Der Luftdruck für deinen Höhenmesser, Ziffer für Ziffer: {altim} {altim.unit} wird zu „{altim|spoken}“.
             In der US-Form (FAA) heißt er „altimeter“ in Zoll Quecksilbersäule (inHg), vier Ziffern ohne Punkt; nach
-            ICAO „QNH“ in Hektopascal (mehr in Modul 1, Lektion 7).
+            ICAO „QNH“ in Hektopascal (mehr in Modul 1, Lektion 8).
         - text: "turn left heading {hdg|spoken}"
           role: instruction
           note: Kurse sind immer dreistellig und werden Ziffer für Ziffer gesprochen – auch mit führender Null.
@@ -307,7 +310,7 @@
     Verfahrensbegriff der USAF-F-16; was genau geantwortet wird, regelt die Staffel bzw. das Briefing.
   vars:
     # Treibstoff aus dem Wert des Leads abgeleitet: im Flight liegen die Werte dicht beieinander, die Wingmen
-    # eher etwas darunter (E1-12). Große Unterschiede wären ein Befund – genau dafür gibt es den Ops Check.
+    # eher etwas darunter. Große Unterschiede wären ein Befund – genau dafür gibt es den Ops Check.
     fl: { number: fuel, range: [4.5, 8.5] }
     d2: { number: fuel, range: [-1, -0.2] }
     d3: { number: fuel, range: [-0.8, 0.2] }
@@ -476,6 +479,7 @@
       segments:
         - text: "{airfield.name} Tower"
           role: addressee
+          alt: ["{airfield.alias} Tower"]
           note: Du rufst zurück.
         - text: "{callsign|spoken}"
           role: callsign
@@ -551,6 +555,7 @@
       segments:
         - text: "{airfield.name} Approach"
           role: addressee
+          alt: ["{airfield.alias} Approach"]
           note: Die Station, deren Frequenz du prüfen willst.
         - text: "{callsign|spoken}"
           role: callsign

@@ -5,9 +5,27 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Fence In Comms Training</title>
+    <style>
+      /* Ladeanzeige, bis React übernimmt (Farben wie in src/index.css, das erst mit der App kommt) */
+      html,
+      body {
+        background: #0a110e;
+        color: #d9e5dd;
+      }
+      .boot {
+        margin: 40vh 0 0;
+        text-align: center;
+        font:
+          14px 'Segoe UI',
+          system-ui,
+          sans-serif;
+        letter-spacing: 0.04em;
+        color: #8fa69a;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><p class="boot" role="status">Fence In Comms Training wird geladen …</p></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

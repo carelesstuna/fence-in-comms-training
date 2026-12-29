@@ -8,7 +8,7 @@
   call: g3-mayday-straight-in
   transmission: 0
   situation: >-
-    {emerg}. Du bist rund **{nm} NM {dir}** von {af.name} auf **{alt} ft**, aktive Piste **{wx.runway}**. Den Tower hast
+    {emerg}. Du bist rund **{nm} NM {dir.lich}** von {af.name} auf **{alt} ft**, aktive Piste **{wx.runway}**. Den Tower hast
     du eingestellt.
   prompt: Bau deinen Notruf an den Tower – du willst ohne Platzrunde auf dem kürzesten Weg landen.
   distractors:
@@ -103,7 +103,7 @@
   show: 2
   situation: >-
     Du fliegst auf der Frequenz von {af.name} Approach und wolltest gerade um Flight Following bitten. Da hörst du das hier.
-  prompt: Was funkst du jetzt?
+  prompt: Was tust du jetzt?
   explain: >-
     Nichts. Ein Mayday hat absoluten Vorrang, und die gerufene Stelle hat geantwortet – sie führt den Notfunk. Du hörst
     weiter zu, bis klar ist, dass geholfen wird, und bittest später um dein Flight Following (ICAO Annex 10, 5.3.2.4).
@@ -132,8 +132,8 @@
   call: g3-elt-report
   transmission: 0
   situation: >-
-    Auf **{gf}** hörst du den Heulton eines Notsenders. Zum ersten Mal kam er rund **{d1} NM {dir1}** von {af.name}, am
-    lautesten war er rund **{d2} NM {dir2}**. Du fliegst auf **{alt} ft**.
+    Auf **{gf}** hörst du den Heulton eines Notsenders. Zum ersten Mal kam er rund **{d1} NM {dir1.lich}** von {af.name}, am
+    lautesten war er rund **{d2} NM {dir2.lich}**. Du fliegst auf **{alt} ft**.
   prompt: Melde den Notsender bei Approach.
   distractors:
     - "{af.name} Tower"

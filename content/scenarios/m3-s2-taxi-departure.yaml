@@ -5,18 +5,16 @@ id: m3-s2-taxi-departure
 title: Rollen und Abflug in {af.name}
 summary: Rollfreigabe und Readback, give way, hold position, fremde Freigaben überhören, Startfreigabe, Departure.
 vars:
-  af: { pool: airfields }
+  af: { pool: airfields, require: [taxiways] }
   wx: { weather: true, airfield: af, sky: vmc }
   info: { letter: true }
   cp: { commplan: true, airfield: af }
-  twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel] }
-  twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel], distinctFrom: [twA] }
   other: { oneOf: [C-130, tanker, two-ship of Eagles, Hornet] }
   side: { oneOf: [from the left, from the right] }
   oc: { pool: callsigns.attack }
   ocn: { int: [2, 8] }
-  # Höhen in ganzen Tausend Fuß („passing four thousand“). Getippt zählen Zahlen nur in Worten (24.11.2026).
-  # Über dem Platz (E3-01): leaving mindestens 1.000 ft, freigegeben mindestens 4.000 ft über Platzhöhe.
+  # Höhen in ganzen Tausend Fuß („passing four thousand“). Getippt zählen Zahlen nur in Worten.
+  # Über dem Platz: leaving mindestens 1.000 ft, freigegeben mindestens 4.000 ft über Platzhöhe.
   altA: { int: [2, 4], above: { airfield: af, add: 1000, unit: 1000 } }
   altB: { int: [6, 9], above: { airfield: af, add: 4000, unit: 1000 } }
   fl: { int: [18, 26] }
@@ -55,15 +53,15 @@ steps:
         segments:
           - { text: "{af.name} Ground", role: addressee, alt: ["{af.alias} Ground"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info, optional: true }
+          - { text: "flight of {flightSize|spoken}", role: info, optional: true, alt: ["{flightSize|spoken} ship"] }
           - { text: "information {info}", role: info, optional: true, free: true, alt: ["with {info}", "with information {info}"] }
-          - { text: request taxi, role: request, critical: true, alt: ["ready to taxi"] }
+          - { text: request taxi, role: request, critical: true, alt: ["ready to taxi", "taxi"] }
     reply:
       - speaker: "{af.name} Ground"
         segments:
           - { text: "{callsign|spoken}", role: addressee }
           - { text: "runway {wx.runway|spoken}", role: value }
-          - { text: "taxi via {twA}, {twB}", role: instruction, note: "Die Reihenfolge ist der Weg: erst {twA}, dann {twB}." }
+          - { text: "taxi via {af.taxi}", role: instruction, note: "Die Reihenfolge ist der Weg: über {af.taxi} zum Rollhalt." }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
 
   - stage: Ground
@@ -77,7 +75,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
-          - { text: "via {twA}, {twB}", role: instruction, alt: ["taxi via {twA}, {twB}"] }
+          - { text: "via {af.taxi}", role: instruction, alt: ["taxi via {af.taxi}"] }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"] }
           - { text: "{callsign|spoken}", role: callsign, critical: true }
     explain: >-
@@ -86,8 +84,8 @@ steps:
 
   - stage: Rollen
     pos: taxi
-    situation: Du rollst auf **{twA}** und kommst an eine Kreuzung. Da meldet sich Ground.
-    task: Bestätige die Anweisung von Ground.
+    situation: Du rollst auf **{af.taxi.first.full}** und kommst an eine Kreuzung. Da meldet sich Ground.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Ground"
         segments:
@@ -106,8 +104,8 @@ steps:
 
   - stage: Rollen
     pos: taxi
-    situation: Kurz darauf rollst du auf **{twB}**, der Rollhalt ist noch ein Stück entfernt.
-    task: Bestätige die Anweisung von Ground.
+    situation: Kurz darauf bist du auf **{af.taxi.last.full}**, der Rollhalt ist noch ein Stück entfernt.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Ground"
         segments:
@@ -130,7 +128,7 @@ steps:
 
   - stage: Rollen
     pos: taxi
-    situation: Du stehst auf **{twB}**. Ground lässt dich weiterrollen.
+    situation: Du stehst auf **{af.taxi.last.full}**. Ground lässt dich weiterrollen.
     task: Lies die Anweisung zurück.
     you:
       mode: type
@@ -166,7 +164,7 @@ steps:
     pos: holdshort
     tune: { name: "{af.name} Tower", freq: "{cp.tower.freq}", channel: "{cp.tower.channel}" }
     situation: Die EOR-Crew ist fertig. Du stehst am Rollhalt von Runway **{wx.runway}**.
-    task: Stell den Tower ein.
+    task: Stell den Tower ein. Was tust du jetzt?
     hear:
       - speaker: "{af.name} Tower"
         segments:
@@ -192,9 +190,9 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{af.name} Tower", role: addressee }
+          - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower"] }
           - { text: "{callsign|spoken}", role: callsign }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "holding short runway {wx.runway|spoken}", role: position }
           - { text: ready for departure, role: request }
     reply:
@@ -225,7 +223,7 @@ steps:
   - stage: Start
     pos: runway
     situation: Du stehst ausgerichtet auf Runway **{wx.runway}** und wartest.
-    task: Lies die Freigabe des Towers zurück.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Tower"
         segments:
@@ -248,7 +246,7 @@ steps:
     pos: airborne
     place: Im Steigflug
     situation: Du bist eben gestartet und steigst vom Platz weg.
-    task: Lies die Anweisung des Towers zurück.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Tower"
         segments:
@@ -288,5 +286,5 @@ steps:
           - { text: radar contact, role: info }
           - { text: "{af.climb} flight level {fl|spoken} zero", role: instruction, note: "Die neue Höhe – {af.phraseology.form}: „{af.climb}“." }
     explain: >-
-      Mit „radar contact“ führt dich Departure. Von der Parkposition bis hierher hast du Ground, Tower und
-      Departure sauber bedient – das ist der Kern jedes Abflugs.
+      Mit „radar contact“ führt dich Departure. Von der Parkposition bis hierher: Ground, Tower und Departure
+      – das ist der Kern jedes Abflugs.

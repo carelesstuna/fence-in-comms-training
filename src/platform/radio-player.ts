@@ -5,7 +5,7 @@
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let volume = 0.8
-let current: { src: AudioBufferSourceNode; done: () => void } | null = null
+let current: { src: AudioBufferSourceNode; done: () => void; startedAt: number } | null = null
 
 export function audioContext(): AudioContext {
   if (!ctx) {
@@ -42,6 +42,16 @@ export function stopPlayback(): void {
   c.done()
 }
 
+/**
+ * Wie weit die laufende Wiedergabe ist, in Sekunden ab Beginn des Puffers (so, wie sie gerade aus dem Lautsprecher
+ * kommt) – null, wenn nichts läuft.
+ */
+export function playbackSeconds(): number | null {
+  if (!current || !ctx) return null
+  const latency = (ctx.outputLatency || 0) + (ctx.baseLatency || 0)
+  return Math.max(0, ctx.currentTime - current.startedAt - latency)
+}
+
 /** Spielt einen Puffer ab; löst sich auf, wenn er zu Ende ist oder gestoppt wird (dann `false`). */
 export function playBuffer(buf: AudioBuffer): Promise<boolean> {
   stopPlayback()
@@ -53,6 +63,7 @@ export function playBuffer(buf: AudioBuffer): Promise<boolean> {
     let finished = false
     const entry = {
       src,
+      startedAt: c.currentTime,
       done: () => {
         if (!finished) {
           finished = true

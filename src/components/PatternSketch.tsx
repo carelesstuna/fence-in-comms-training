@@ -9,7 +9,8 @@
  * - onPick/picked/correct: Übung „Tippe auf die Stelle …“; hideLabels blendet die Abschnittsnamen aus.
  * - pos: eigenes Flugzeug mit Flugrichtung.
  *
- * Geometrie und alle Texte: core/charts/pattern.ts, Beispiel-Funksprüche: core/charts/pattern-example.ts.
+ * Geometrie und Namen der Stellen: core/charts/pattern.ts; Erklärungen, Beispiel-Ansagen und Rundenhöhe:
+ * content/sketches/pattern.yaml; Beispiel-Funksprüche: core/charts/pattern-example.ts.
  */
 import {
   useContext,
@@ -23,10 +24,11 @@ import {
 } from 'react'
 import {
   HIT_WIDTH,
-  PATTERN_ALTITUDE,
   TAXI_HALF,
   patternCaption,
   patternLayout,
+  patternRadio,
+  patternShowsAltitude,
   patternText,
   type PatternAtc,
   type PatternLayout,
@@ -34,12 +36,15 @@ import {
   type PatternPos,
   type PatternSide,
   type PatternSpot,
+  type PatternTexts,
   type PatternVariant,
   type PatternVars,
 } from '../core/charts/pattern'
 import { patternExample } from '../core/charts/pattern-example'
 import type { ResolvedExchange } from '../core/drills/types'
-import { RunContext } from '../ui/run'
+import { t } from '../core/i18n'
+import { rich } from '../ui/rich'
+import { content, RunContext } from '../ui/run'
 import { CompactTransmissionLine, SegmentDetail } from './CallAnatomy'
 import { ExchangeAudio } from './audio/ExchangeAudio'
 
@@ -105,7 +110,7 @@ export interface PatternSketchProps {
   wind?: { dir: number; speed: number; text: string }
   /** Werte für die Platzhalter der Beispiel-Ansagen ({af}, {callsign}, …); fehlende ergänzt patternVars. */
   vars?: PatternVars
-  /** Höhenangabe statt der Vorgabe der Variante (PATTERN_ALTITUDE). */
+  /** Höhenangabe statt der Vorgabe der Variante (altitude in content/sketches/pattern.yaml). */
   altitude?: string
   /** Mit annotate: Stelle, die das Kärtchen ohne Zutun erklärt (Standard: pos). */
   note?: PatternPos
@@ -155,7 +160,8 @@ export function PatternSketch({
   const shown =
     active ??
     (annotate && fallback && layout.spots.some((s) => s.pos === fallback) ? fallback : undefined)
-  const altText = altitude ?? PATTERN_ALTITUDE[variant]
+  const texts = content.sketches.pattern
+  const altText = altitude ?? texts?.altitude[variant] ?? ''
   const solution = listOf(correct)
   const chosen = listOf(picked) ?? []
 
@@ -174,7 +180,12 @@ export function PatternSketch({
   const run = useContext(RunContext)
   const varsKey = JSON.stringify(vars ?? {})
   const exampleVars = useMemo(() => JSON.parse(varsKey) as PatternVars, [varsKey])
-  const airfieldKey = JSON.stringify([airfield.id, airfield.name, airfield.runways, airfield.elevationFt])
+  const airfieldKey = JSON.stringify([
+    airfield.id,
+    airfield.name,
+    airfield.runways,
+    airfield.elevationFt,
+  ])
   const example = useMemo(() => {
     if (!annotate || !shown) return undefined
     const [id, name, runways, elevationFt] = JSON.parse(airfieldKey) as [
@@ -184,10 +195,18 @@ export function PatternSketch({
       number | undefined,
     ]
     return patternExample(
-      { pos: shown, variant, atc, airfield: { id, name, runways, elevationFt }, layout, vars: exampleVars },
+      {
+        pos: shown,
+        variant,
+        atc,
+        airfield: { id, name, runways, elevationFt },
+        layout,
+        vars: exampleVars,
+      },
       run?.envFor(`pattern-note:${shown}`),
+      texts,
     )
-  }, [annotate, shown, variant, atc, airfieldKey, layout, exampleVars, run])
+  }, [annotate, shown, variant, atc, airfieldKey, layout, exampleVars, run, texts])
 
   // Verzögertes Überfahren (nur mit Kärtchen) und Kärtchen, das unter der Maus stehen bleibt
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -247,12 +266,6 @@ export function PatternSketch({
     },
   }
 
-  const sideName = side === 'left' ? 'Linksrunde' : 'Rechtsrunde'
-  const title =
-    variant === 'overhead'
-      ? `Overhead-Runde, Kurven nach ${side === 'left' ? 'links' : 'rechts'}`
-      : sideName
-
   return (
     <figure className="@container rounded-xl border border-line bg-[#07100c] p-2">
       <div
@@ -264,7 +277,13 @@ export function PatternSketch({
           viewBox={`0 0 ${layout.w} ${layout.h}`}
           className="mx-auto block max-h-[70vh] w-full max-w-[clamp(560px,42vw,820px)] select-none"
           role={interactive ? 'group' : 'img'}
-          aria-label={`Platzrunde ${airfield.name}, Piste ${layout.activeEnd}, ${title}`}
+          aria-label={t(
+            'sketch.pattern.label',
+            airfield.name,
+            layout.activeEnd,
+            variant === 'overhead',
+            side === 'left',
+          )}
         >
           <Header layout={layout} name={airfield.name} altitude={altText} wind={wind} />
           <Ground layout={layout} />
@@ -328,7 +347,7 @@ export function PatternSketch({
           {/* Trefferflächen obenauf: Maus, Finger, Tastatur */}
           {interactive &&
             layout.spots.map((s) => {
-              const t = patternText(s.pos, variant)
+              const name = patternText(s.pos, variant)
               return (
                 <path
                   key={s.pos}
@@ -342,7 +361,7 @@ export function PatternSketch({
                   pointerEvents={s.area ? 'all' : 'stroke'}
                   tabIndex={0}
                   role="button"
-                  aria-label={hideLabels ? t.where : `${t.de} (${t.en})`}
+                  aria-label={hideLabels ? name.where : t('sketch.pattern.spot', name.de, name.en)}
                   aria-pressed={onPick ? chosen.includes(s.pos) : pinned === s.pos}
                   className={`outline-none ${onPick ? 'cursor-pointer' : 'cursor-help'}`}
                   onMouseEnter={() => zone.enter(s.pos)}
@@ -358,6 +377,7 @@ export function PatternSketch({
         {annotate && (
           <NoteCard
             pos={shown}
+            texts={texts}
             variant={variant}
             atc={atc}
             altitude={altText}
@@ -368,7 +388,7 @@ export function PatternSketch({
           />
         )}
       </div>
-      <figcaption className="px-1 pt-1.5 pb-0.5 text-[10px] tracking-wider text-muted uppercase">
+      <figcaption className="px-1 pt-1.5 pb-0.5 text-[0.6875rem] tracking-wider text-muted uppercase">
         {patternCaption(variant, side, layout.activeEnd)}
       </figcaption>
     </figure>
@@ -401,7 +421,7 @@ function Header({
   return (
     <g pointerEvents="none">
       <text x={8} y={13} fontSize={10} fill={COL.text} fontFamily="monospace">
-        {name.toUpperCase()} · RWY {layout.activeEnd}
+        {`${name.toUpperCase()} · RWY ${layout.activeEnd}`}
       </text>
       <text x={8} y={25} fontSize={8} fill={COL.muted} fontFamily="monospace">
         {altitude}
@@ -650,6 +670,7 @@ function Plane({ spot }: { spot?: PatternSpot }) {
 
 function NoteCard({
   pos,
+  texts,
   variant,
   atc,
   altitude,
@@ -659,6 +680,8 @@ function NoteCard({
   onMouseLeave,
 }: {
   pos?: PatternPos
+  /** Erklärung und Beispiel je Stelle (content/sketches/pattern.yaml). */
+  texts?: PatternTexts
   variant: PatternVariant
   atc: PatternAtc
   altitude: string
@@ -668,8 +691,8 @@ function NoteCard({
   onMouseEnter: () => void
   onMouseLeave: () => void
 }) {
-  const t = pos ? patternText(pos, variant) : undefined
-  const radio = t?.[atc]
+  const name = pos ? patternText(pos, variant) : undefined
+  const radio = pos && texts ? patternRadio(texts, pos, variant, atc) : undefined
   return (
     <div
       role="status"
@@ -678,49 +701,48 @@ function NoteCard({
       onMouseLeave={onMouseLeave}
       className="min-h-[7.5rem] rounded-lg border border-line bg-panel px-3.5 py-2.5 text-sm leading-snug text-muted"
     >
-      {t && radio ? (
+      {pos && name && radio ? (
         <>
           <div className="mb-1 flex flex-wrap items-baseline gap-x-2 font-semibold text-text">
             <span
               className="h-2 w-2 shrink-0 self-center rounded-full"
               style={{ background: COL.hi }}
             />
-            {t.de}
-            <span className="font-mono text-xs font-normal text-muted">{t.en}</span>
+            {name.de}
+            <span className="font-mono text-xs font-normal text-muted">{name.en}</span>
             {pinned && (
-              <span className="ml-auto text-[11px] font-normal text-muted">angeheftet</span>
+              <span className="ml-auto text-xs font-normal text-muted">{t('sketch.pinned')}</span>
             )}
           </div>
           <p>{radio.body}</p>
-          {t.alt && (
+          {texts && patternShowsAltitude(texts, pos) && (
             <p className="mt-1.5 text-xs">
-              Höhe: <span className="font-mono text-text">{altitude}</span>
+              {rich(t('sketch.pattern.altitude', altitude), {
+                value: (text) => <span className="font-mono text-text">{text}</span>,
+              })}
             </p>
           )}
           <div className="mt-2 border-t border-line pt-2">
             {radio.call ? (
               <>
-                <div className="mb-1 text-[11px] tracking-wider uppercase">
-                  Beispiel · {radio.by === 'atc' ? 'Lotse' : 'du'}
+                <div className="mb-1 text-xs tracking-wider uppercase">
+                  {t('sketch.pattern.example', radio.by === 'atc')}
                 </div>
                 {example && <ExampleCall key={`${pos}:${atc}:${example.id}`} exchange={example} />}
-                {radio.practice && (
-                  <p className="mt-1 text-[11px]">Praxis, kein fester Wortlaut.</p>
-                )}
+                {radio.practice && <p className="mt-1 text-xs">{t('sketch.pattern.practice')}</p>}
               </>
             ) : (
               <>
-                <div className="mb-0.5 text-[11px] tracking-wider uppercase">Funk</div>
+                <div className="mb-0.5 text-xs tracking-wider uppercase">
+                  {t('sketch.pattern.radio')}
+                </div>
                 <p>{radio.silent}</p>
               </>
             )}
           </div>
         </>
       ) : (
-        <p>
-          Fahr mit der Maus über einen Abschnitt der Runde oder tippe ihn an. Mit Tab und Enter geht
-          es auch per Tastatur.
-        </p>
+        <p>{t('sketch.pattern.hint')}</p>
       )}
     </div>
   )
@@ -745,7 +767,9 @@ function ExampleCall({ exchange }: { exchange: ResolvedExchange }) {
               selectedIndex={sel?.[0] === ti ? sel[1] : null}
               // Ein einziges Stück (Beispiel ohne Funkspruch in den Inhalten) hat nichts zu erklären
               onSelect={
-                parts ? (si) => setSel(sel?.[0] === ti && sel[1] === si ? null : [ti, si]) : undefined
+                parts
+                  ? (si) => setSel(sel?.[0] === ti && sel[1] === si ? null : [ti, si])
+                  : undefined
               }
             />
           ),
@@ -756,7 +780,7 @@ function ExampleCall({ exchange }: { exchange: ResolvedExchange }) {
           <SegmentDetail seg={selected} compact />
         </div>
       ) : (
-        parts && <p className="mt-1 text-[11px]">Farbige Teile antippen: Was sagen sie aus?</p>
+        parts && <p className="mt-1 text-xs">{t('sketch.pattern.exampleHint')}</p>
       )}
     </ExchangeAudio>
   )

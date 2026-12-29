@@ -17,6 +17,8 @@ sources:
   - title: "SkyEye Player Guide (Bogey Dope, Vector, Picture über SRS)"
     url: https://github.com/dharmab/skyeye/blob/main/docs/PLAYER.md
   - title: "Tempest's Blue Flash: Serverbriefing (GCI je Seite, EWR statt AWACS)"
+  - title: "MilitaryHistoryNow: Panther vs. MiG (Marc Liebman, 2022) – Navy-Pilot meldet am 18.11.1952 „tallyho“ an die USS Oriskany"
+    url: https://militaryhistorynow.com/2022/05/03/panther-vs-mig-inside-the-cold-war-dogfight-that-officially-never-happened/
 vars:
   gci: { pool: callsigns.gci }
   gch: { oneOf: [A, A, C] }
@@ -38,7 +40,9 @@ kneeboard:
       Missionsbriefing bzw. Comm Card im Kneeboard. In P-51D, P-47D, Spitfire und Mosquito drückst du den Kanalknopf
       A–D (die Frequenz dahinter legt die Mission fest), in Bf 109 und Fw 190 wählst du die Stellung am FuG 16ZY laut
       Briefing.
-    il2: "IL-2 hat kein Funkgerät; die Leitstelle ist ein SRS-Kanal laut Serverinfo."
+    il2: >-
+      IL-2 hat kein Funkgerät zum Einstellen. In IL-2 Korea führen dich die Bodenradar-Posten (GCI) der Sim über das
+      Befehlsfenster; mit menschlicher Leitstelle im Multiplayer ist sie ein SRS-Kanal laut Serverinfo.
     srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – den Wert liefern Briefing oder Serverinfo."
 steps:
   - stage: Alarm
@@ -61,7 +65,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Nur das Rufzeichen – dann losrollen. Kurs {pic.g1.cutoff}, angels {ang}, buster: Das fliegst du,
       zurücklesen musst du es nicht.
@@ -76,7 +80,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{gci}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: bogey dope, role: brevity, critical: true }
     reply:
       - speaker: "{gci}"
@@ -96,11 +100,13 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
-      Gruppe in BRAA {pic.g1.braaLater}, {pic.g1.alt}, {pic.g1.aspect} – gerechnet von dir aus. Dein Kurs
+      Gruppe in „BRAA {pic.g1.braaLater}, {pic.g1.alt}, {pic.g1.aspect}“ – gerechnet von dir aus. Dein Kurs
       ({pic.g1.cutoff}) ist der Abfangkurs, die Gruppe selbst peilst du auf {pic.g1.braaLater.bearing}. Ein Bullseye
-      braucht die Leitstelle dafür nicht: Sie führt nur dich.
+      braucht die Leitstelle dafür nicht: Sie führt nur dich. BOGEY DOPE, BRAA und HOSTILE stammen aus dem heutigen
+      Brevity-Katalog (ATP 1-02.1) – so funkt man auf Servern, auch in Weltkriegs- und Korea-Szenarien. Ein Wortlaut von
+      1950 ist das nicht.
 
   - stage: Tally
     situation: Vor dir tauchen Punkte am Himmel auf – das ist die Gruppe.
@@ -108,17 +114,18 @@ steps:
     you:
       mode: choice
       wrong:
-        - "{callsign|spoken}, tally-ho"
+        - "{callsign|spoken}, no joy"
         - "{callsign|spoken}, contact"
         - "{callsign|spoken}, visual"
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign }
+          - { text: "{callsign|spoken}", role: callsign, alt: ["{flight|spoken}"] }
           - { text: tally, role: brevity }
     explain: >-
-      TALLY – Gegner in Sicht. „Tally-ho“ ist das alte RAF-Wort, CONTACT meint das eigene Radar, VISUAL ein
-      eigenes Flugzeug. Was im Luftkampf weiter passiert, übt Modul E2, Lektion 5.
+      TALLY – Gegner in Sicht. NO JOY hieße das Gegenteil, CONTACT meint das eigene Radar, VISUAL ein eigenes
+      Flugzeug. Die ältere Form „tally-ho“ kennt schon die RAF von 1940, und im Koreakrieg war sie 1952 noch zu hören; im
+      heutigen Katalog steht nur noch TALLY. Was im Luftkampf weiter passiert, übt Modul E2, Lektion 5.
 
   - stage: Heimweg
     place: Auf dem Heimweg
@@ -131,7 +138,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{gci}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: pancake fuel, role: brevity, critical: true, alt: [pancake] }
           - { text: request pigeons, role: request, alt: [pigeons, say pigeons] }
     reply:
@@ -151,7 +158,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Kurs {pb}, {pr} Meilen bis zum Platz. Dort meldest du dich beim Tower – im Warbird auf dem Kanal laut
       Briefing (meist B), in IL-2 über das Befehlsmenü und im Multiplayer zusätzlich per Selbstansage auf SRS.

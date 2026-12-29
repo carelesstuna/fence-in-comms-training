@@ -6,6 +6,13 @@ title: Zum Tanker – Briefing, Erstanruf und Rendezvous
 summary: Wo und wann der Tanker wartet, steht im Briefing. Du meldest den Flight auf der Tankerfrequenz an, bleibst 1.000 Fuß unter ihm, bis du ihn siehst, und schickst deine Wingmen an seinen linken Flügel.
 minutes: 13
 xp: 110
+goals:
+  - text: "Du liest die Tankerkarte aus dem Briefing."
+    steps: [z-tanker-rendezvous-card]
+  - text: "Du meldest den Flight beim Tanker an und bittest mit „push it up“ um mehr Fahrt."
+    steps: [z-tanker-rendezvous-build-checkin, z-tanker-rendezvous-push]
+  - text: "Du weißt, wer am Tanker wohin fliegt."
+    steps: [z-tanker-rendezvous-observation, z-tanker-rendezvous-order]
 sources:
   - title: "Korea-BEM Vol. 5 (Korean AF TTP 3-3, 2005), Kap. 6.2–6.9 (liegt Falcon BMS bei, Ordner Docs/Real Manuals)"
   - title: "TO 1F-16CM/AM-1 BMS (Falcon BMS 4.38), Kap. 37.12 – Point Parallel Rendezvous"

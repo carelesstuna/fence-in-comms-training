@@ -1,3 +1,5 @@
+import { t } from '../core/i18n'
+
 /**
  * Hinweis unter einem Eingabefeld, wie Zahlen getippt zählen: in Worten, so wie man sie spricht – oder (CAS-Modul E3, Rechen-
  * und Einstell-Aufgaben) auch in Ziffern. Gesprochen gelten immer beide Formen.
@@ -11,9 +13,7 @@ export function TypedNumbersNote({
 }) {
   return (
     <p className={`text-xs text-muted ${className}`}>
-      {digits
-        ? 'Tippen: Zahlen darfst du hier auch als Ziffern schreiben.'
-        : 'Tippen: Zahlen in Worten, so wie du sie sprichst.'}
+      {digits ? t('scenario.input.typedDigits') : t('scenario.input.typedWords')}
     </p>
   )
 }
@@ -23,10 +23,5 @@ export function TypedNumbersNote({
  * und kann nicht unterscheiden, ob Ziffer für Ziffer gesprochen wurde (bekannte Grenze, docs/spracherkennung.md).
  */
 export function SpokenNumbersNote({ className = '' }: { className?: string }) {
-  return (
-    <p className={`text-xs text-muted ${className}`}>
-      Die Erkennung schreibt Zahlen als Ziffern – hier ausgeschrieben. Ob du sie Ziffer für Ziffer
-      gesprochen hast, kann sie nicht unterscheiden.
-    </p>
-  )
+  return <p className={`text-xs text-muted ${className}`}>{t('scenario.speech.spokenNumbers')}</p>
 }

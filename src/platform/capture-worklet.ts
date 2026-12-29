@@ -6,9 +6,11 @@ declare class AudioWorkletProcessor {
   readonly port: MessagePort
 }
 declare function registerProcessor(name: string, ctor: typeof AudioWorkletProcessor): void
+/** Abtastrate des AudioContext (16 kHz oder die des Geräts). */
+declare const sampleRate: number
 
-/** Etwa 43 ms bei 48 kHz – genug für eine flüssige Pegelanzeige, wenig Nachrichten. */
-const BLOCK = 2048
+/** Etwa 43 ms – genug für eine flüssige Pegelanzeige, wenig Nachrichten. */
+const BLOCK = Math.max(128, Math.round((sampleRate * 43) / 1000))
 
 class CaptureProcessor extends AudioWorkletProcessor {
   private buf = new Float32Array(BLOCK)

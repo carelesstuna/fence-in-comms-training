@@ -1,0 +1,108 @@
+# Übungen für Modul E4, Lektion 5 (e4-traeger): vom Träger aus fragen, bitten, warnen – und begleiten.
+# Funksprüche: content/calls/e4-traeger.yaml. In dieser Lektion gibt es eine Stelle, an der Schweigen richtig ist; darum heißt
+# der Auftrag überall, wo man auf Gehörtes reagiert, „Was tust du jetzt?“.
+
+- id: e4-traeger-build-query
+  type: build
+  call: e4-ship-query
+  transmission: 0
+  self: Warship
+  place: Am Radar eines Zerstörers
+  situation: >-
+    Rollentausch: Diesmal sprichst du als Schiff. Dein Radar zeigt ein Flugzeug ohne IFF-Antwort. Es fliegt Kurs **{hdg}**,
+    **{spd} Knoten**, in **{alt} ft**. Von ihm aus liegt dein Schiff in Richtung **{brg}**, **{rng} NM** entfernt. Guard ist
+    eingestellt.
+  prompt: Ruf das Flugzeug und bitte es um Auskunft.
+  distractors:
+    - you are standing into danger
+    - you are in our airspace
+    - turn around immediately
+    - follow me
+    - descend and land
+  pick: 3
+  explain: >-
+    Erst das Flugzeug (Kurs, Fahrt, Höhe), dann das Schiff (Peilung und Entfernung von ihm aus), dann die Bitte. „In our
+    airspace“ wäre falsch: Über internationalen Gewässern hat das Schiff keinen Luftraum. „Standing into danger“ gehört in
+    die Warnung, nicht in die erste Anfrage.
+
+- id: e4-traeger-match-parts
+  type: match
+  vars:
+    brg: { number: heading }
+    hdg: { derive: offset, from: brg, add: 10, kind: heading }
+    new: { derive: offset, from: brg, add: -90, kind: heading }
+  prompt: Ein Schiff ruft auf Guard. Wozu dient welcher Teil?
+  pairs:
+    - ["„heading {hdg|spoken}, altitude one two thousand“", "Damit der Richtige merkt, dass er gemeint ist"]
+    - ["„bearing {brg|spoken}, four zero miles from you“", "Damit der Pilot weiß, wo er das Schiff findet"]
+    - ["„request you state your intentions“", "Anfrage: Das Schiff will wissen, was er vorhat"]
+    - ["„you are standing into danger“", "Warnung: Weiterfliegen kann Folgen haben"]
+    - ["„request you alter course to {new|spoken}“", "Bitte um einen neuen Kurs, weg vom Schiff"]
+  explain: >-
+    Wer, wo, was: Die ersten beiden Teile stehen in jedem Ruf, Anfrage oder Warnung. Fehlen sie, weiß niemand, wer gemeint
+    ist. Die Aufteilung in Anfrage und Warnung ist unsere Einteilung, kein festes Schema der Navy.
+
+- id: e4-traeger-silent-guard
+  type: call
+  call: e4-ship-query
+  show: 1
+  expect: silence
+  place: Über See, unterwegs zum Kontakt
+  vars:
+    brg: { number: heading }
+    hdg: { derive: offset, from: brg, add: 10, kind: heading }
+    rng: { number: distance, range: [30, 50], step: 5 }
+    spd: { number: speed, range: [250, 380] }
+    alt: { number: altitude, range: [6000, 17000], step: 1000 }
+    mine: { derive: offset, from: hdg, add: 170, kind: heading }
+  situation: >-
+    Die E-2 führt dich zu einem unbekannten Flugzeug. Dein eigener Kurs ist **{mine}**, du fliegst in **24.000 ft**. Guard
+    hörst du mit.
+  prompt: Was tust du jetzt?
+  explain: >-
+    Schweigen. Der Ruf gilt einem Flugzeug auf Kurs {hdg} in {alt} ft – das bist nicht du. Sprechen darf jetzt nur einer: der
+    Gerufene. Genau dafür nennt das Schiff Kurs und Höhe. Du fliegst weiter und hörst zu, ob er antwortet.
+
+- id: e4-traeger-call-turn
+  type: call
+  call: e4-sea-turn
+  transmission: 0
+  situation: >-
+    Du begleitest mit deiner Rotte eine Bear, die du der E-2 (**{awacs}**) schon gemeldet hast. Jetzt legt sie sich in eine
+    Kurve nach **{side}**. Als sie wieder geradeaus fliegt, zeigt dein Kompass neben ihr **{new}**.
+  prompt: Sag der E-2, was sich geändert hat.
+  hint: E-2 – Rufzeichen – wer – was er tut – neuer Kurs
+  explain: >-
+    „Bear, turning {side|spoken}, new heading {new|spoken}.“ Wer begleitet, ist das Auge der E-2. Eine Kursänderung meldest du
+    sofort und ungefragt.
+
+- id: e4-traeger-may-do
+  type: choice
+  prompt: >-
+    Internationale Gewässer, kein bewaffneter Konflikt. Das fremde Flugzeug fliegt weiter auf den Träger zu und antwortet auf
+    Guard nicht. Du fliegst daneben. Was darfst du?
+  options:
+    - Danebenbleiben, beobachten und jede Änderung melden
+    - Dicht vor seine Nase setzen, damit er abdrehen muss
+    - Ihn mit Zeichen zur Landung auf dem nächsten Platz auffordern
+    - Einen Scheinangriff fliegen, damit er die Warnung ernst nimmt
+  answer: 0
+  explain: >-
+    Hier darf er fliegen, auch nah an das Schiff heran. Begleiten heißt: Abstand halten, sehen, melden. Scheinangriffe und
+    gefährliche Manöver verbietet das Abkommen zwischen den USA und der Sowjetunion von 1972 für beide Seiten (INCSEA). Zur
+    Landung auffordern kann ein Staat nur in seinem eigenen Luftraum. Wehren darfst du dich immer – wann das gilt, steht in
+    den Einsatzregeln aus dem Missionsbriefing.
+
+- id: e4-traeger-call-red-crown
+  type: call
+  call: e4-red-crown
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Die nächste Rotte begleitet weiter, die E-2 hat dich zu Red Crown geschickt. Die Frequenz ist eingestellt. Auf deinem
+    Flugzeug steht die **{modex}**. Vom Schiff aus bist du auf **{rad}**, **{dme} NM** entfernt, in **{ang}.000 ft**.
+  prompt: Melde dich bei Red Crown.
+  hint: Red Crown – Side Number – Position vom Schiff – angels
+  explain: >-
+    „Mother's {rad|spoken} for {dme|spoken}“ – immer vom Schiff aus gesehen. Antwortet dein IFF richtig, hörst du „sweet“ und
+    die nächste Stelle. Den Rest der Rückkehr übst du in Modul Z4.

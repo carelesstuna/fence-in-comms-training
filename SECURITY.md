@@ -8,7 +8,7 @@ Please do **not** open a public issue for a security problem. Use GitHub's priva
 **Security → Report a vulnerability** in this repository
 (https://github.com/carelesstuna/fence-in-comms-training/security/advisories/new).
 
-Helpful to include: the app version (from the installer file name), what you did, what happened and – if possible – a
+Helpful to include: the app version (Einstellungen → Lizenzen), what you did, what happened and – if possible – a
 file or steps that reproduce it. Please remove your Windows user name from paths and error messages.
 
 This is a hobby project maintained by one person. You will get an answer as soon as possible, usually within a
@@ -16,7 +16,8 @@ week. Fixes ship as a new release; the release notes say what was fixed once an 
 
 ## Supported versions
 
-Only the latest release gets fixes. Please update to it before reporting.
+Only the latest release gets fixes. Please update before reporting (Einstellungen → Lizenzen →
+_Nach Updates suchen_).
 
 ## What is in scope
 
@@ -40,7 +41,7 @@ gh attestation verify <file> --repo carelesstuna/fence-in-comms-training --signe
 ## Deutsch
 
 Sicherheitslücken bitte **nicht** als öffentliches Issue melden, sondern privat über **Security → Report a
-vulnerability** in diesem Repository. Bitte die App-Version (aus dem Dateinamen des Installers) und die Schritte zum
+vulnerability** in diesem Repository. Bitte die App-Version (Einstellungen → Lizenzen) und die Schritte zum
 Nachstellen angeben und den Windows-Benutzernamen aus Pfaden und Fehlermeldungen entfernen. Behoben wird nur die
 jeweils neueste Version. Den Installer nur von der Release-Seite auf GitHub laden; wie man seine Herkunft prüft,
 steht oben.

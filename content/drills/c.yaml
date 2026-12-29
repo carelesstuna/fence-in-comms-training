@@ -33,14 +33,15 @@
   type: choice
   prompt: Wofür nennt der Check-in beim JTAC einen **Abort Code**?
   options:
-    - Ein vorab vereinbartes Codewort, mit dem ein Angriff abgebrochen wird.
+    - Ein vorab vereinbartes Codewort, mit dem ein Angriff abbricht.
     - Er gibt an, wie lange du noch auf Station bleiben kannst.
-    - Es ist der Laser-Code deines Zielbehälters.
-    - Mit ihm meldest du dich beim AWACS wieder ab.
+    - Es ist der Laser-Code, den dein Zielbehälter benutzt.
+    - Mit ihm meldest du dich nach dem Einsatz beim AWACS ab.
   answer: 0
   explain: >-
-    Der Abort Code gehört zum Check-in (siehe Glossar). Auf verschlüsselten Funkgeräten entfällt er laut den Quellen. Wie
-    er genau benutzt wird, ist dort nicht beschrieben ⚠.
+    Der Abort Code gehört zum Check-in (siehe Glossar). Mit dem Laser-Code hat er nichts zu tun – den nennt der JTAC im
+    9-Line. Auf verschlüsselten Funkgeräten entfällt er laut den Quellen. Wie er genau benutzt wird, ist dort nicht
+    beschrieben ⚠.
 
 - id: track-c-l1-sitrep-match
   type: match
@@ -56,7 +57,7 @@
   type: call
   call: track-c-checkin
   situation: >-
-    Der AWACS hat dich eben zum JTAC geschickt. Dein Flight (**{flightSize}× A-10C**) kreist auf **{cas.hold}.000 ft**,
+    Der AWACS hat dich eben zum JTAC geschickt. Dein Flight (**2× A-10C**) kreist auf **{cas.hold}.000 ft**,
     an Bord **{ord}**, Playtime **{playtime}**.
   prompt: Melde dich beim JTAC an – mit allem, was in den Check-in gehört.
   hint: Adressat – Rufzeichen – Anzahl und Typ – Position – Höhe – Bewaffnung – Playtime – Abort Code
@@ -66,10 +67,10 @@
   type: choice
   prompt: Der JTAC sagt „type two in effect“. Was heißt das für dich?
   options:
-    - Er gibt jeden Angriff einzeln frei – ausgelöst wird erst nach CLEARED HOT.
-    - Du darfst innerhalb seiner Grenzen mehrmals angreifen, ohne neue Freigabe.
-    - Du sollst zwei Anflüge fliegen.
-    - Er wechselt auf ein zweites Funkgerät.
+    - Jeder einzelne Angriff braucht sein eigenes „cleared hot“.
+    - Du darfst mehrmals angreifen, ohne neue Freigabe.
+    - Du sollst zwei Anflüge auf das Ziel fliegen.
+    - Er wechselt auf sein zweites Funkgerät.
   answer: 0
   explain: >-
     Type 1 und Type 2 geben jeden Angriff einzeln mit CLEARED HOT frei. Bei Type 3 kommt CLEARED TO ENGAGE für mehrere
@@ -149,10 +150,10 @@
     cas: { casArea: true }
   prompt: Line 8 lautet „{cas.friend|spoken}“. Wo stehen die eigenen Leute?
   options:
-    - "{cas.friend.dist} m Richtung {cas.friend.dir}, vom Ziel aus gesehen"
-    - "{cas.friend.dist} m Richtung {cas.friend.dir.opposite}, vom Ziel aus gesehen"
-    - "{cas.friend.dist} m Richtung {cas.friend.dir}, von dir aus gesehen"
-    - "{cas.friend.dist} m Richtung {cas.friend.dir}, vom IP aus gesehen"
+    - "{cas.friend.dist} m Richtung {cas.friend.dir.de}, vom Ziel aus gesehen"
+    - "{cas.friend.dist} m Richtung {cas.friend.dir.opposite.de}, vom Ziel aus gesehen"
+    - "{cas.friend.dist} m Richtung {cas.friend.dir.de}, von dir aus gesehen"
+    - "{cas.friend.dist} m Richtung {cas.friend.dir.de}, vom IP aus gesehen"
   answer: 0
   explain: >-
     Line 8 zeigt immer vom **Ziel** zu den Freunden, in Metern. Der JTAC-Leitfaden der Community warnt: Es ist die
@@ -254,12 +255,13 @@
   options:
     - "{callsign|spoken}, correction, {cas.grid|spoken}"
     - "{callsign|spoken}, readback correct"
-    - "{callsign|spoken}, say again"
+    - "{callsign|spoken}, correction, {cas.gridWrong|spoken}"
     - "{callsign|spoken}, abort, abort, abort"
   answer: 0
   explain: >-
     In der Koordinate steckt ein Zahlendreher ({cas.gridWrong} statt {cas.grid}). „Correction“ und gleich der richtige
-    Wert – so steht es im DCS-Handbuch und im JTAC-Leitfaden. „Readback correct“ gibt es erst, wenn alles stimmt.
+    Wert – so steht es im DCS-Handbuch und im JTAC-Leitfaden. Den falschen Wert zu wiederholen hilft niemandem, und
+    „readback correct“ gibt es erst, wenn alles stimmt.
 
 - id: track-c-l3-correction-call
   type: call
@@ -273,7 +275,7 @@
   prompt: In den Remarks hörst du „danger close“. Was machst du damit?
   options:
     - Mit zurücklesen – es ist eine Restriktion.
-    - Abbrechen – bei Danger Close darf nicht angegriffen werden.
+    - Den Angriff abbrechen.
     - Nur mit „roger“ bestätigen.
     - Nichts – es betrifft nur den JTAC.
   answer: 0

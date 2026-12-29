@@ -6,9 +6,18 @@ elevationFt: 52
 runways: ["13L/31R", "13R/31L"]
 atc: { vhf: 126.5 }
 tacan: 96X
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 24.2468, lon: 54.54539, source: "DCS Mods/terrains/PersianGulf/Beacons.lua, VORTAC des Platzes (positionGeo)" }
+# Rollwege laut den Schildern am Platz in DCS: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "13L": [1]
+  "31R": [1]
+  "13R": [0]
+taxiwaySource: "DCS-Karte Persian Gulf: Rollweg- und Halteschilder am Platz (Geländedaten der Karte)"
 verified: dcs-data
 notes:
   - Großer Koalitions-Stützpunkt mit rund 250 Abstellplätzen.
   - VORTAC MA (VOR 114.90, TACAN Kanal 96) laut DCS-Funkfeuerdaten (Mods/terrains/PersianGulf/Beacons.lua); VOR 114.90 gehört nach der Standardpaarung zu Kanal 96X. Ein ILS führen die Daten für Al Dhafra nicht.
   - Platzhöhe aus Beacons.lua (VORTAC auf 16 m = 52 ft). DCS liefert für den Persischen Golf keine Platzkarten mit.
   - "Funk laut DCS-Funkdaten (Mods/terrains/PersianGulf/radio.lua, Eintrag OMAM) nur auf VHF 126.5 – kein UHF. Ältere Kartenstände (pydcs-Tabelle) nannten UHF 251.1; im F10-Fenster (Airdrome Data) gegenprüfen."
+  - "Rollwege laut den Schildern in DCS, mit Ziffern statt Buchstaben (im Funk „taxiway one“): Die Rollhalte an den Schwellen 13L und 31R auf der Seite zwischen den Bahnen tragen „1“ (dahinter fächern weitere Halte 2–5 auf), der Rollweg an der Schwelle 13R „0“ (Schilder auf beiden Seiten der Bahn). Am Ende 31L widersprechen sich die Schilder (0, 3 und 9) – dort ist kein Weg eingetragen, und die App lässt hier nur von 13L/31R starten. Die Zuleitungen vom Vorfeld tragen keine eindeutigen Namen; DCS vergibt dieselben Ziffern an mehreren Stellen."

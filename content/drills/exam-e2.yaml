@@ -1,8 +1,10 @@
 # Prüfungsfragen für Modul E2 (Luftkampf im Verband). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in
 # Lektionen.
+# Pflichtfragen (`<lektion>-pflicht-…`, in jeder Prüfung), je Lektion eine: Commit geben, eine Gruppe übernehmen
+# (targeted), den Schuss melden, Break rufen, die Rolle im Kurvenkampf bestätigen, den Flight mit Bugout herausholen.
 
 # ------------------------------------------------------------ e2-commit
-- id: e2-commit-x-self
+- id: e2-commit-pflicht-commit
   type: call
   exam: true
   call: e2-commit-self
@@ -11,7 +13,7 @@
     nichts empfohlen.
   prompt: Schick deinen Flight in den Angriff.
   explain: >-
-    „{flightName} commit“ – Flight-Name und Brevity. Der AWACS antwortet mit dem Picture mit Label ({pic.head}).
+    „{flightName} commit“ – Flight-Name und Brevity. Der AWACS antwortet mit dem Picture mit Label („{pic.head}“).
 
 - id: e2-commit-x-directed
   type: call
@@ -26,14 +28,15 @@
   exam: true
   prompt: Wo steht, ob der Lead selbst „commit“ rufen darf oder nur der AWACS?
   options:
-    - In den SPINS bzw. im Missionsbriefing – die Befugnis wird für jeden Einsatz festgelegt.
-    - In der Brevity-Liste – der AWACS darf immer, der Lead nie.
-    - Nirgends – wer zuerst ruft, hat recht.
-    - Im Flugplan bei der Flugsicherung.
+    - In den SPINS bzw. im Missionsbriefing.
+    - "In der Brevity-Liste: nur der AWACS."
+    - Nirgends – wer die Gruppe zuerst sieht, ruft.
+    - Im Flugplan, den die Flugsicherung bekommt.
   answer: 0
   explain: >-
-    Die Befugnis kommt vom zuständigen Befehlshaber und kann an Mission Commander, Package Commander oder Leitstelle
-    weitergegeben werden – festgelegt in SPINS bzw. OPTASK (ATP 3-52.4, Kap. V-3).
+    Die Befugnis wird für jeden Einsatz festgelegt: Sie kommt vom zuständigen Befehlshaber und kann an Mission
+    Commander, Package Commander oder Leitstelle weitergegeben werden – festgelegt in SPINS bzw. OPTASK (ATP 3-52.4,
+    Kap. V-3). Die Brevity-Liste erklärt nur das Wort, nicht, wer es rufen darf.
 
 - id: e2-commit-x-tac
   type: input
@@ -52,8 +55,8 @@
   options:
     - Vorher der AWACS, danach die Jäger.
     - Vorher die Jäger, danach der AWACS.
-    - Immer der AWACS.
-    - Immer der Lead.
+    - Immer der AWACS, er führt die Frequenz.
+    - Immer der Lead des Flights.
   answer: 0
   explain: >-
     Vor dem Commit hat die Leitstelle das bessere Bild und spricht zuerst. Nach dem Commit (oder Push) haben die Jäger die
@@ -78,12 +81,12 @@
   prompt: Bestätige dem Lead.
   explain: „{wingman|spoken}, sorted“ – die Aufteilung in der Gruppe steht.
 
-- id: e2-targeting-x-bulls
+- id: e2-targeting-pflicht-targeted
   type: call
   exam: true
   call: e2-targeted-bulls
   situation: >-
-    Ohne Datenlink zum AWACS: Dein Radar zeigt die vordere Gruppe ({pic.g1.name}) bei **bullseye {pic.g1.bulls}**, und laut
+    Ohne Datenlink zum AWACS: Dein Radar zeigt die vordere Gruppe („{pic.g1.name}“) bei **bullseye {pic.g1.bulls}**, und laut
     Briefing ist sie deine.
   prompt: Übernimm die Gruppe.
   explain: Ohne Datenlink gehört die Bullseye-Position zum „targeted“, damit der AWACS vergleichen kann.
@@ -93,12 +96,14 @@
   exam: true
   prompt: Was sagt „locked“ mit einem Gruppennamen über die Aufteilung innerhalb der Gruppe?
   options:
-    - Nichts – das Radar hat aufgeschaltet, aber welches Flugzeug, ist offen.
-    - Die Gruppe ist damit sortiert.
+    - Nichts – welches Flugzeug, ist offen.
+    - "Sie ist sortiert: Jeder hat sein Flugzeug."
     - Der Schütze hat die Rakete schon gestartet.
-    - Die ganze Gruppe ist zerstört.
+    - Alle Flugzeuge der Gruppe sind aufgeschaltet.
   answer: 0
-  explain: LOCKED mit Gruppenname heißt „Sort nicht angenommen“ (ATP 1-02.1). Sortiert ist erst mit „sorted“.
+  explain: >-
+    LOCKED mit Gruppenname heißt „Sort nicht angenommen“ (ATP 1-02.1): Das Radar hat ein Flugzeug der Gruppe
+    aufgeschaltet, aber welches, ist offen. Sortiert ist erst mit „sorted“.
 
 - id: e2-targeting-x-strength
   type: choice
@@ -114,12 +119,12 @@
     Jäger sagen „strength“, der AWACS „contacts“ (ATP 3-52.4). „heavy“ heißt nur: drei oder mehr – ohne genaue Zahl.
 
 # ------------------------------------------------------------ e2-fox
-- id: e2-fox-x-call
+- id: e2-fox-pflicht-fox
   type: call
   exam: true
   call: e2-fox-call
   situation: >-
-    Deine AIM-120 ist eben auf die {pic.g1.name} gestartet. Dein Radar zeigt sie bei **bullseye {pic.g1.bulls}**,
+    Deine AIM-120 ist eben auf die „{pic.g1.name}“ gestartet. Dein Radar zeigt sie bei **bullseye {pic.g1.bulls}**,
     **{pic.g1.alt}**.
   prompt: Melde den Schuss.
   explain: Rufzeichen – fox three – Gruppe mit Bullseye – Höhe (ATP 3-52.4).
@@ -138,7 +143,7 @@
   exam: true
   prompt: Welche Raketen meldet man mit „fox two“?
   options:
-    - Infrarotgelenkte, z. B. AIM-9 oder R-73
+    - Infrarotgelenkte, z. B. AIM-9
     - Halbaktiv radargelenkte, z. B. AIM-7
     - Aktiv radargelenkte, z. B. AIM-120
     - Die zweite Rakete auf dasselbe Ziel
@@ -150,37 +155,40 @@
   exam: true
   prompt: Was sagt „timeout“ nach einem Schuss auf große Entfernung?
   options:
-    - Der Schuss war gültig, und die Rakete hat das Ende ihres Flugs erreicht – ob sie getroffen hat, ist offen.
-    - Die Rakete hat getroffen.
-    - Die Rakete wurde ausmanövriert.
-    - Der Schütze hat keine Zeit mehr und bricht ab.
+    - Die Rakete ist am Ende ihres Flugs – ein Treffer ist offen.
+    - Die Rakete hat getroffen, das Ziel ist zerstört.
+    - Das Ziel hat die Rakete ausmanövriert oder getäuscht.
+    - Der Schütze hat keine Zeit mehr und bricht den Angriff ab.
   answer: 0
-  explain: TIMEOUT sagt nichts über Treffer – dafür gibt es SPLASH bzw. TRASHED (ATP 1-02.1).
+  explain: >-
+    TIMEOUT heißt: gültiger Schuss, die Rakete hat das Ende ihres Flugs erreicht. Über einen Treffer sagt es nichts –
+    dafür gibt es SPLASH, für eine ausmanövrierte Rakete TRASHED (ATP 1-02.1).
 
 - id: e2-fox-x-crank
   type: choice
   exam: true
   prompt: Warum dreht ein Flight nach dem Schuss mit „crank“ ab, statt geradeaus weiterzufliegen?
   options:
-    - Um langsamer auf den Gegner zuzufliegen und das Ziel trotzdem am Rand des Radars zu halten, bis die Rakete selbst sucht.
-    - Um so schnell wie möglich nach Hause zu kommen.
-    - Um dem Wingman Platz für seinen Schuss zu machen.
-    - Weil die Rakete nach dem Start nach hinten fliegt.
+    - Um die Annäherung zu senken und das Ziel im Radar zu halten.
+    - Um sofort aus der Reichweite seiner Raketen zu kommen.
+    - Um dem Wingman Platz für seinen eigenen Schuss zu machen.
+    - Damit das gegnerische Radar dich nicht mehr erfassen kann.
   answer: 0
   explain: >-
-    CRANK heißt abdrehen und das Ziel am Rand des Radar-Schwenkbereichs weiter beleuchten (ATP 1-02.1). Die Annäherung sinkt,
-    die Rakete bekommt weiter Daten – bis pitbull.
+    CRANK heißt abdrehen und das Ziel am Rand des Radar-Schwenkbereichs weiter beleuchten (ATP 1-02.1). Die Annäherung
+    sinkt, die Rakete bekommt weiter Daten – bis pitbull. Ganz abdrehen und weg wäre ein anderes Manöver; dann verliert
+    die Rakete ihre Führung.
 
 # ------------------------------------------------------------ e2-defensiv
 - id: e2-defensiv-x-spiked
   type: call
   exam: true
   call: e2-spiked
-  situation: Dein Radarwarner zeigt ein Jägerradar, das dich verfolgt – aus Peilung **{spk}** ({spkDir}).
+  situation: Dein Radarwarner zeigt ein Jägerradar, das dich verfolgt – aus Peilung **{spk}** ({spkDir.de}).
   prompt: Meld es dem AWACS.
   explain: „spiked“ mit Richtung – Peilung ziffernweise oder Himmelsrichtung (ATP 3-52.4).
 
-- id: e2-defensiv-x-break
+- id: e2-defensiv-pflicht-break
   type: call
   exam: true
   call: e2-break
@@ -208,29 +216,29 @@
   exam: true
   prompt: Two ruft „defensive“. Was heißt das für den Lead?
   options:
-    - Two wird angegriffen und kann nicht mehr auf den Lead achten – der Lead muss jetzt Two ausweichen und ihm helfen.
-    - Two bricht das Gefecht ab und fliegt nach Hause.
-    - Two hat keine Raketen mehr.
-    - Two deckt den Lead von hinten.
+    - Two kann nicht mehr auf den Lead achten – der Lead muss ausweichen.
+    - Two bricht das Gefecht ab und fliegt allein nach Hause.
+    - Two hat keine Raketen mehr und kann nur noch decken.
+    - Two übernimmt ab jetzt die Deckung des Leads von hinten.
   answer: 0
   explain: >-
-    DEFENSIVE gibt die Entflechtung ab (ATP 1-02.1). Der andere muss ausweichen und den Angreifer bekämpfen (Korea-BEM,
-    Abs. 4.7.5.4).
+    DEFENSIVE heißt: Two wird angegriffen und gibt die Entflechtung ab (ATP 1-02.1). Der Lead muss ihm ausweichen und
+    den Angreifer bekämpfen (Korea-BEM, Abs. 4.7.5.4). Das Gefecht verlassen wäre „bugout“ oder „separate“.
 
 - id: e2-defensiv-x-clean
   type: choice
   exam: true
   prompt: Auf dein „spiked“ antwortet der AWACS mit „clean“ und deiner Peilung. Was folgt daraus?
   options:
-    - Der AWACS hat dort keine Daten – die Bedrohung kann trotzdem echt sein.
-    - Dort ist sicher niemand.
-    - Du sollst auf diese Peilung drehen.
-    - Der Gegner ist abgeschossen.
+    - Er hat dort keine Daten – die Bedrohung kann echt sein.
+    - Dort ist sicher niemand, dein Radarwarner irrt.
+    - Du sollst auf diese Peilung drehen, dort ist der Luftraum frei.
+    - Der Gegner hat sein Radar gerade abgeschaltet.
   answer: 0
   explain: CLEAN heißt „keine Radardaten“, nicht „keine Gefahr“ (ATP 3-52.4).
 
 # ------------------------------------------------------------ e2-wvr
-- id: e2-wvr-x-supporting
+- id: e2-wvr-pflicht-supporting
   type: call
   exam: true
   call: e2-engaged
@@ -243,7 +251,7 @@
   type: call
   exam: true
   call: e2-merged
-  situation: Du kurvst an der vorderen Gruppe ({pic.g1.name}). Der AWACS meldet „merged“.
+  situation: Du kurvst an der vorderen Gruppe („{pic.g1.name}“). Der AWACS meldet „merged“.
   prompt: Antworte dem AWACS.
   explain: „anchored“ (oder „standby“) mit dem Gruppennamen – so weiß der AWACS, wo du gebunden bist.
 
@@ -274,12 +282,14 @@
   exam: true
   prompt: Two bittet mit „entry“ um den Rollentausch, der Lead antwortet „press“. Wann ist der Wechsel fertig?
   options:
-    - Wenn Two mit „engaged“ bestätigt – bis dahin achtet Two weiter auf den Lead.
-    - Sofort mit „press“.
-    - Erst, wenn der AWACS ihn bestätigt.
-    - Wenn Two geschossen hat.
+    - Wenn Two mit „engaged“ bestätigt.
+    - Sofort mit dem „press“ des Leads.
+    - Erst, wenn der AWACS den Wechsel bestätigt.
+    - Wenn Two die erste Rakete geschossen hat.
   answer: 0
-  explain: Kein Rollenwechsel ist fertig, bevor beide ihn bestätigt haben (Korea-BEM, Abs. 4.7.6).
+  explain: >-
+    Kein Rollenwechsel ist fertig, bevor beide ihn bestätigt haben (Korea-BEM, Abs. 4.7.6): Mit „press“ gibt der Lead
+    frei, mit „engaged“ übernimmt Two. Bis dahin achtet Two weiter auf den Lead.
 
 # ------------------------------------------------------------ e2-ergebnis
 - id: e2-ergebnis-x-visual
@@ -300,7 +310,7 @@
   prompt: Bestätige.
   explain: Rufzeichen und „knock it off“ – sofort aufhören, Gründe später.
 
-- id: e2-ergebnis-x-bingo
+- id: e2-ergebnis-pflicht-bugout
   type: call
   exam: true
   call: e2-bingo-bugout
@@ -314,21 +324,23 @@
   exam: true
   prompt: Ein Jäger ruft „trashed“ mit dem Namen seiner Gruppe. Was heißt das für den Flight?
   options:
-    - Die Rakete hat nicht getroffen – die Gruppe lebt und ist weiter seine.
-    - Die Gruppe ist zerstört.
-    - Er hat keine Raketen mehr.
+    - Seine Rakete ging fehl – die Gruppe bleibt seine.
+    - Die Gruppe ist zerstört, er sucht sich die nächste.
+    - Er hat keine Raketen mehr und braucht Ersatz.
     - Er hat die Gruppe verloren und braucht ein Picture.
   answer: 0
-  explain: TRASHED = die eigene Rakete wurde ausmanövriert oder getäuscht (ATP 1-02.1).
+  explain: >-
+    TRASHED = die eigene Rakete wurde ausmanövriert oder getäuscht (ATP 1-02.1). Die Gruppe lebt und bleibt die seine.
+    Einen Treffer meldet SPLASH.
 
 - id: e2-ergebnis-x-bugout
   type: choice
   exam: true
   prompt: Was unterscheidet „bugout“ von „separate“?
   options:
-    - Bugout ohne Rückkehr, separate lässt offen, ob man zurückkommt.
-    - Bugout gilt nur für den Lead, separate für den Wingman.
-    - Kein Unterschied.
-    - Separate ist ein Notfall, bugout geplant.
+    - „bugout“ ohne Rückkehr, „separate“ lässt sie offen.
+    - „bugout“ gilt nur für den Lead, „separate“ für den Wingman.
+    - "Kein Unterschied – beide heißen: das Gefecht verlassen."
+    - „separate“ ist ein Notfall, „bugout“ ist geplant.
   answer: 0
   explain: Beide verlassen das Gefecht; nur bei SEPARATE ist ein Wiedereintritt möglich (ATP 1-02.1).

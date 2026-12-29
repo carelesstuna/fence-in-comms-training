@@ -12,11 +12,22 @@ import { pttKeyAction, type PttMode } from '../core/speech/flow'
 
 const owners: object[] = []
 
-const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image'])
+const NON_TEXT_INPUTS = new Set([
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'range',
+  'color',
+  'file',
+  'image',
+])
 
 export function isTextField(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
-  if (target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return true
+  if (target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+    return true
   return target.tagName === 'INPUT' && !NON_TEXT_INPUTS.has((target as HTMLInputElement).type)
 }
 
@@ -48,7 +59,15 @@ export function usePushToTalk({
     const onKey = (e: KeyboardEvent) => {
       if (!mine()) return
       const action = pttKeyAction(
-        { type: e.type as 'keydown' | 'keyup', code: e.code, repeat: e.repeat, inTextField: isTextField(e.target), ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey },
+        {
+          type: e.type as 'keydown' | 'keyup',
+          code: e.code,
+          repeat: e.repeat,
+          inTextField: isTextField(e.target),
+          ctrlKey: e.ctrlKey,
+          altKey: e.altKey,
+          metaKey: e.metaKey,
+        },
         keyCode,
         mode,
         isSending(),

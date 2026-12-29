@@ -1,10 +1,14 @@
-# Prüfungsfragen zu den Lektionen m4-l1 bis m4-l7 (Modulprüfung, S-15) – heute in Modul 4, m4-l3 (fence in/out) in
+# Prüfungsfragen zu den Lektionen m4-l1 bis m4-l7 (Modulprüfung) – heute in Modul 4, m4-l3 (fence in/out) in
 # Modul E1. Alle Übungen hier haben exam: true und kommen in keiner Lektion vor.
 # Die Lektion steht am Anfang der ID (m4-l3-x-… gehört zu m4-l3). Achtung: m4-l7 (beide blind, NORDO) steht in
 # der App an Position 9, m4-l6 ist der Checkride (Position 11). Weitere Prüfungsfragen für Modul 4 sind Übungen in m4.yaml,
 # die ebenfalls exam: true tragen (früher in keiner Lektion eingebunden).
 # Bewusst nicht abgefragt (wird noch geklärt): ob ein Wingman auf „push“ antwortet, BINGO/TIGER im Wortlaut, „break“,
 # „check“ als Anmeldung auf dem neuen Netz, Gruppenbegriffe (Staffel, Rotte, Flight, Sektion), Easy Comms, VHF-AM-Grenzen.
+# Pflichtfragen (`<lektion>-pflicht-…`, in jeder Prüfung des Moduls): als Wingman mit der Nummer bestätigen
+# (m4-l1-pflicht-ack), Treibstoff- und Waffenstand des Flights melden (m4-l4-pflicht-state), blind mit Höhe
+# (m4-l5-pflicht-blind); für E1 feet wet/dry (m4-l3-pflicht-feet). Die übrigen von Modul 4 stehen in exam-m1.yaml
+# (m1-l4-pflicht-taxi) und exam-m2.yaml (m2-l2-pflicht-push).
 
 # ------------------------------------------------------------ m4-l1 (Modul 4): Lead und Wingman
 - id: m4-l1-x-lead-speaks
@@ -16,8 +20,8 @@
   options:
     - Der Lead – er spricht nach außen für den ganzen Flight
     - Alle vier der Reihe nach, jeder für sich
-    - Der Wingman Two, damit sich der Lead aufs Fliegen konzentrieren kann
-    - Niemand – die Meldung läuft automatisch über den Datalink
+    - Der Wingman Two – der Lead muss fliegen
+    - Niemand – das läuft über den Datalink
   answer: 0
   explain: >-
     Der Lead navigiert, entscheidet und spricht nach außen, mit AWACS, Flugsicherung oder Package. Die Wingmen hören mit
@@ -38,7 +42,7 @@
     damit auch andere Flights auf der Frequenz wissen, dass sie nicht gemeint sind. Die Kurzform „Two, joker“ gilt mit Abzug –
     das Korea-BEM (2005) nennt sie eine schlechte Angewohnheit.
 
-- id: m4-l1-x-ack-four
+- id: m4-l1-pflicht-ack
   type: call
   exam: true
   layer: community
@@ -67,8 +71,8 @@
     Laut Missionsbriefing ist die Push-Zeit **{push}Z** und die Zeit über dem Ziel **{tot}Z**. Auf dem Strike-Netz hörst du
     die Missionsleitung: „rolex plus {rx|spoken}“. Welche Zeiten gelten jetzt?
   fields:
-    - { label: Push-Zeit (Zulu), accept: ["{pushNew}", "{pushNew}z", "{pushNew} zulu", "{pushNew|spoken}"], placeholder: z. B. 1435 }
-    - { label: Zeit über dem Ziel (Zulu), accept: ["{totNew}", "{totNew}z", "{totNew} zulu", "{totNew|spoken}"], placeholder: z. B. 1505 }
+    - { label: Push-Zeit (Zulu), accept: ["{pushNew}", "{pushNew}z", "{pushNew} zulu", "{pushNew|spoken}"], placeholder: "Uhrzeit, vierstellig" }
+    - { label: Zeit über dem Ziel (Zulu), accept: ["{totNew}", "{totNew}z", "{totNew} zulu", "{totNew|spoken}"], placeholder: "Uhrzeit, vierstellig" }
   explain: >-
     ROLEX verschiebt den Zeitplan der ganzen Mission, plus heißt später. Push-Zeit {push} + {rx} Minuten = **{pushNew}**,
     Zeit über dem Ziel {tot} + {rx} Minuten = **{totNew}**.
@@ -85,7 +89,7 @@
     Laut Missionsbriefing ist die Push-Zeit **{push}Z**. Erst hörst du von der Missionsleitung „rolex plus five“, später
     „rolex plus {rx|spoken}“. Wann pushst du jetzt?
   accept: ["{pushNew}", "{pushNew|spoken}", "{pushNew}z", "{pushNew} zulu"]
-  placeholder: z. B. 1435
+  placeholder: Uhrzeit, vierstellig
   explain: >-
     ROLEX rechnet immer von der ursprünglich geplanten Zeit aus, die Verschiebungen addieren sich nicht (ATP 3-52.4, 2021).
     Es zählt also nur der letzte Ruf: {push} + {rx} Minuten = **{pushNew}**.
@@ -112,8 +116,8 @@
     | {cp.tanker.name} | {cp.tanker.channel} | {cp.tanker.freq} |
     | {cp.approach.name} | {cp.approach.channel} | {cp.approach.freq} |
   fields:
-    - { label: Kanal, accept: ["{cp.tanker.channel}", "{cp.tanker.channel|spoken}"], placeholder: z. B. 9 }
-    - { label: Frequenz, accept: ["{cp.tanker.freq}", "{cp.tanker.freq|spoken}"], placeholder: z. B. 251.5 }
+    - { label: Kanal, accept: ["{cp.tanker.channel}", "{cp.tanker.channel|spoken}"], placeholder: Kanal eintippen … }
+    - { label: Frequenz, accept: ["{cp.tanker.freq}", "{cp.tanker.freq|spoken}"], placeholder: Frequenz eintippen … }
   explain: >-
     Der Netzname im Funk („{cp.tanker.name}“), der Kanal auf der Comm Card: Kanal {cp.tanker.channel}, Frequenz
     {cp.tanker.freq}. Die Comm Card ordnet jedem Netz Kanal und Frequenz zu.
@@ -130,16 +134,36 @@
     Du meldest für den ganzen Flight, also mit dem Flight-Rufzeichen ohne Position, und sagst „pushing“: Wir verlassen
     den festgelegten Punkt. Das ist nicht der Frequenzwechsel, der heißt „push“.
 
+- id: m4-l2-x-call-pushing
+  type: call
+  exam: true
+  call: m4-pushing
+  situation: Die gebriefte Push-Zeit ist da, und dein Flight verlässt jetzt den Push Point.
+  prompt: Melde das dem AWACS.
+  explain: >-
+    „{awacs}, {flight|spoken}, pushing.“ Du sprichst für den ganzen Flight, also mit dem Flight-Rufzeichen ohne Position.
+    „pushing“ heißt: Wir verlassen den festgelegten Punkt – nicht zu verwechseln mit „push“, dem Frequenzwechsel.
+
 # ------------------------------------------------------------ m4-l3 (Modul E1): Fence in, fence out
+- id: m4-l3-pflicht-feet
+  type: call
+  exam: true
+  call: m4-feet-dry
+  situation: Dein Flight hat eben die Küstenlinie überflogen und ist jetzt **{coast}**.
+  prompt: Melde das dem AWACS.
+  explain: >-
+    „{awacs}, {flight|spoken}, {coast|spoken}.“ Über Land „feet dry“, über Wasser „feet wet“ – für den ganzen Flight, mit
+    dem Flight-Rufzeichen ohne Position.
+
 - id: m4-l3-x-when-fence
   type: choice
   exam: true
   prompt: Wann funkt der Lead „fence in“, und wann „fence out“?
   options:
-    - fence in kurz vor dem Einflug ins Einsatzgebiet, fence out beim Verlassen
-    - fence in direkt nach dem Start, fence out kurz vor der Landung
-    - fence in beim Anlassen am Boden, fence out nach dem Abstellen
-    - fence in beim Wechsel zum AWACS, fence out beim Wechsel zurück
+    - „fence in“ vor dem Einsatzgebiet, „fence out“ beim Verlassen
+    - „fence in“ direkt nach dem Start, „fence out“ kurz vor der Landung
+    - „fence in“ beim Anlassen am Boden, „fence out“ nach dem Abstellen
+    - „fence in“ beim Wechsel zum AWACS, „fence out“ beim Wechsel zurück
   answer: 0
   explain: >-
     Laut ATP 1-02.1 setzt der Flight die Cockpit-Schalter vor dem Einflug in den Einsatzraum (fence in) und beim Verlassen
@@ -154,7 +178,7 @@
     - Er sieht an deinem Flugzeug keinen Schaden
     - Dein Flugzeug trägt keine Außenlasten
     - Auf seinem Radar ist keine Gruppe zu sehen
-    - Dein Master Arm ist aus
+    - Dein Master Arm steht auf aus, die Waffen sind sicher
   answer: 0
   explain: >-
     Nach dem Battle Damage Check heißt „you're clean“: kein sichtbarer Schaden. CLEAN hat in der ATP 1-02.1 mehrere
@@ -199,7 +223,7 @@
     „by“ der Treibstoff in Tausend Pfund (ATP 1-02.1). Hier also {ma} aktive, {ms} halbaktive, {mi} IR-Raketen und {low}
     Tausend Pfund.
 
-- id: m4-l4-x-state-call
+- id: m4-l4-pflicht-state
   type: call
   exam: true
   layer: community
@@ -243,6 +267,19 @@
     Flight nach Hause, denn der niedrigste Stand bestimmt.
 
 # ------------------------------------------------------------ m4-l5 (Modul 4): Formationsfunk
+- id: m4-l5-pflicht-blind
+  type: call
+  exam: true
+  layer: community
+  call: m4-blind
+  as: two
+  transmission: 0
+  situation: Du fliegst auf **{a2.feet} Fuß**. Beim Kurswechsel hast du den Lead aus den Augen verloren.
+  prompt: Melde das dem Lead.
+  explain: >-
+    Sofort, mit vollem Rufzeichen und Höhe auf hundert Fuß: „{two|spoken}, blind, {a2|spoken}.“ Mit der Höhe kann der
+    Lead euch staffeln. Bis du wieder „visual“ bist, schließt du nicht auf (AFMAN 11-2F-16 V3, Abs. 3.12.2).
+
 - id: m4-l5-x-visual-call
   type: call
   exam: true
@@ -290,7 +327,7 @@
     zusammen. Treibstoff und Raketen sind Sache von Ops Check und „what state“.
 
 # ------------------------------------------------------------ m4-l6 (Modul 4): Checkride
-# Fragen zu den Regeln der App (kritische Fehler, Wiederholen) stehen als Übungen in der Lektion selbst (P1-11),
+# Fragen zu den Regeln der App (kritische Fehler, Wiederholen) stehen als Übungen in der Lektion selbst,
 # geprüft wird hier nur Funk.
 - id: m4-l6-x-lead-duties
   type: choice
@@ -378,14 +415,16 @@
     Dein Funk fällt komplett aus (NORDO). Du fliegst gerade **nicht** im engen Verband, ein anderes Flugzeug deines Flights
     ist in der Nähe. Was tust du?
   options:
-    - Auf etwa 500 Fuß an ein anderes Flugzeug heranrücken, Abstand halten und auf sein Flächenwippen (Wingrock) warten
+    - Auf etwa 500 Fuß heranrücken und auf sein Wingrock warten
     - Sofort in den engen Verband einscheren, damit der Lead dich sieht
-    - Den Transponder ausschalten und geradeaus weiterfliegen
+    - Allein zum Startplatz zurückfliegen, ohne die anderen zu suchen
     - Abwarten und die Flugzeuge in der Nähe ignorieren, bis dich jemand findet
   answer: 0
   explain: >-
+    Auf etwa 500 Fuß an ein anderes Flugzeug heranrücken, Abstand halten und auf sein Flächenwippen (Wingrock) warten:
     Das Wingrock ist die Freigabe zum Anschluss. Bis dahin bist du selbst für deine Abstände verantwortlich, erst danach
-    schließt du an und gibst deine Zeichen (AFMAN 11-2F-16 V3, Abs. 7.6.1.2).
+    schließt du an und gibst deine Zeichen (AFMAN 11-2F-16 V3, Abs. 7.6.1.2). Ungefragt einscheren ist gefährlich – der
+    andere weiß nicht, dass du kommst.
 
 - id: m4-l7-x-nordo-squawk
   type: input
@@ -420,10 +459,10 @@
     Zwei F-16 der US Air Force fliegen gemeinsam ab. Vor dem Rollen kommt die erste ATC-Freigabe, die
     Flugfreigabe; der Lead hat sie zurückgelesen. Was gilt für die Nummer 2 nach AFMAN 11-2F-16 V3?
   options:
-    - Jeder Flugteilnehmer quittiert die erste Freigabe, die Nummer 2 mit „Two“.
+    - Die Nummer 2 quittiert sie kurz mit „Two“.
     - Nur der Lead quittiert, die anderen schweigen immer.
-    - Die Nummer 2 liest die komplette Freigabe wörtlich zurück.
-    - Der Flügel quittiert gar nichts, weil der Tower nur mit dem Lead spricht.
+    - Die Nummer 2 liest die Freigabe komplett zurück.
+    - Gar nichts – der Tower spricht nur mit dem Lead.
   answer: 0
   explain: >-
     Alle Flugteilnehmer bestätigen die erste ATC-Freigabe (AFMAN 11-2F-16 V3, Abs. 3.30.2), laut Korea-BEM
@@ -441,8 +480,8 @@
     {sq|spoken}.“ Du bist Nummer 2. Was stellst du ein?
   options:
     - Standby – den Code squawkt nur der Lead.
-    - "Ebenfalls {sq} – jeder in der Formation setzt den zugewiesenen Code."
-    - 1200, den VFR-Code (für Sichtflug), weil nicht du, sondern der Lead geführt wird.
+    - Ebenfalls {sq} – jeder setzt den zugewiesenen Code.
+    - 1200, den VFR-Code – geführt wird ja der Lead.
     - 7600, weil du nicht selbst mit Departure sprichst.
   answer: 0
   explain: >-
@@ -475,21 +514,25 @@
   exam: true
   prompt: Zwei Sender drücken gleichzeitig auf einer FM-Frequenz. Was hören die anderen?
   options:
-    - Nur den stärkeren Sender – der schwächere verschwindet unbemerkt.
+    - Nur den stärkeren Sender.
     - Beide Stimmen und einen Pfeifton.
     - Nur den, der zuerst gedrückt hat.
     - Nur Rauschen, bis einer aufhört.
   answer: 0
-  explain: Auf FM gewinnt der Stärkere (Capture-Effekt). Auf AM hörte man dagegen beide und ein Pfeifen.
+  explain: >-
+    Auf FM gewinnt der Stärkere (Capture-Effekt), der schwächere verschwindet unbemerkt – keiner merkt, dass er
+    blockiert war. Beide Stimmen und ein Pfeifen hörte man dagegen auf AM.
 
 - id: g4-physik-x-halfduplex
   type: choice
   exam: true
   prompt: Warum merkst du nicht, wenn jemand gleichzeitig mit dir sendet?
   options:
-    - Solange du die Sprechtaste drückst, empfängt dein Funkgerät auf dieser Frequenz nichts.
+    - Beim Senden empfängt dein Funkgerät nichts.
     - Weil dein Funkgerät stärker sendet und den anderen immer übertönt.
     - Weil die Rauschsperre beim Senden die fremde Stimme herausfiltert.
-    - Das merkst du – es piept dann im Kopfhörer.
+    - Das merkst du doch – es piept dann deutlich im Kopfhörer.
   answer: 0
-  explain: Sprechfunk ist Halbduplex. Wer drückt, ist auf dieser Frequenz taub – darum merken beide nichts.
+  explain: >-
+    Sprechfunk ist Halbduplex: Solange du die Sprechtaste drückst, empfängt dein Funkgerät auf dieser Frequenz nichts.
+    Wer drückt, ist taub – darum merken beide nichts, und einen Warnton gibt es nicht.

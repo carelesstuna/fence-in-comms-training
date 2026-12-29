@@ -6,6 +6,13 @@ title: Verirrt – um Hilfe bitten
 summary: Orientierung verloren unter VFR – steigen, rufen, zugeben, befolgen, sparen. Pan-Pan an die Radarstelle, Squawk und Ident, Vektoren zurücklesen und Guard, wenn niemand antwortet.
 minutes: 11
 xp: 100
+goals:
+  - text: "Du kennst die fünf C, wenn du dich verflogen hast."
+    steps: [g3-verirrt-match-cs]
+  - text: "Du bittest mit „pan pan“ um Hilfe und liest Kurse zurück."
+    steps: [g3-verirrt-build-pan, g3-verirrt-vector-readback]
+  - text: "Du weißt, was du tust, wenn niemand antwortet."
+    steps: [g3-verirrt-no-answer]
 sources:
   - title: "FAA AIM 6-1-2 Emergency Condition – Request Assistance Immediately (Zweifel an der Position = mindestens Dringlichkeit)"
     url: https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap6_section_1.html
@@ -86,7 +93,7 @@ wo er suchen muss.
 ::call{id=g3-lost-pan}
 
 Um dich unter den Punkten auf seinem Schirm zu finden, gibt dir der Lotse einen eigenen Code und lässt dich **Ident**
-drücken (JO 7110.65, 5-3-3) – wie beim Flight Following in Modul 2, Lektion 14. Er kann dich auch einen Kurs fliegen
+drücken (JO 7110.65, 5-3-3) – wie beim Flight Following in Modul 2, Lektion 15. Er kann dich auch einen Kurs fliegen
 lassen und schauen, welcher Punkt mitdreht (5-3-2).
 
 ---
@@ -126,7 +133,7 @@ AIM 6-2-2 und 6-3-1):
 
 1. **steigen**, wenn das Wetter es zulässt,
 2. **7700** einstellen,
-3. auf **Guard** rufen – 121.5 bzw. 243.0. Dort hören Türme, Radarstellen, Peilstationen und andere Flugzeuge mit. Weißt
+3. auf **Guard** rufen – 121,5 bzw. 243,0. Dort hören Türme, Radarstellen, Peilstationen und andere Flugzeuge mit. Weißt
    du nicht, wer zuhört, rufst du **„any station“**.
 
 Wer antwortet, hat vielleicht kein Radar, aber einen **Peiler**: Dann sollst du ein paar Sekunden senden, und aus der
@@ -163,7 +170,7 @@ Book auch, um deinen Ausweichplatz zu finden. Ohne AWACS in der Mission antworte
 **Zweifel an der Position = mindestens Dringlichkeit.** Climb, Communicate, Confess, Comply, Conserve. **Ruf:** pan pan
 (dreimal) – Stelle – Rufzeichen – „lost“ – letzte sichere Position mit Uhrzeit – Kurs seitdem – Höhe – „request
 vectors to …“. **squawk … and ident** zurücklesen und drücken. Jeden **Kurs zurücklesen** – und in Sicht bleiben.
-**Niemand antwortet:** steigen, 7700, Guard (121.5 / 243.0), „any station“.
+**Niemand antwortet:** steigen, 7700, Guard (121,5 / 243,0), „any station“.
 :::
 
 :::layer{layer=community}

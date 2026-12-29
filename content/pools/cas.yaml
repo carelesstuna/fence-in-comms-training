@@ -37,6 +37,8 @@ targets:
   - { text: "mortar position, two tubes", count: 2, keyword: mortar, alt: [mortars], kind: artillery, bda: "mortar position destroyed" }
 
 # Bedrohung im Zielgebiet (Situation Update, Remarks). agl = Faustregel für die Mindesthöhe über Grund (⚠).
+# Bordkanone und Raketen würfelt der Generator nur mit kind: aaa (gegen MANPADS und IR-SAM mittlere Höhe mit
+# gelenkten Waffen oder Bomben, Korea BEM Vol. 5, Abs. 5.5.6.3 und 5.8.2.2) – mindestens eine aaa muss es geben.
 threats:
   - { name: SA-18, kind: manpads, agl: 12000 }
   - { name: SA-24, kind: manpads, agl: 12000 }
@@ -48,17 +50,19 @@ threats:
 # Radargelenkte SAM: die Systeme, gegen die SEAD-Flights eine HARM schießen (MAGNUM, SLAPSHOT)
 sams: [SA-6, SA-8, SA-11, SA-15]
 
-# Waffen je Flugzeug (Game Plan „effect“, Ruf beim Auslösen)
+# Waffen je Flugzeug (Game Plan „effect“, Ruf beim Auslösen). Bei Bomben und Lenkwaffen beginnt effect mit der Stückzahl
+# je Angriff („one“, „two“): Daraus rechnet src/core/random/cas.ts die Restmunition für den Check-out. Die Ladungen des
+# Flights (immer ein 2-ship) stehen dort (FLIGHT_LOADS), weil das Pool-Format keine Ladungen kennt.
 weapons:
   - { id: gbu12, name: GBU-12, aircraft: [a10, f16], class: bomb, guidance: laser, effect: "one GBU-12", call: "bombs away" }
   - { id: gbu38, name: GBU-38, aircraft: [a10, f16], class: bomb, guidance: gps, effect: "one GBU-38", call: "bombs away" }
   - { id: mk82, name: Mk-82, aircraft: [a10, f16], class: bomb, effect: "two Mk-82", call: "bombs away" }
   - { id: agm65, name: AGM-65, aircraft: [a10, f16], class: missile, guidance: ir, effect: "one Maverick", call: rifle }
-  - { id: gau8, name: 30 mm, aircraft: [a10], class: gun, effect: "guns, one pass", call: guns }
-  - { id: m61, name: 20 mm, aircraft: [f16], class: gun, effect: "guns, one pass", call: guns }
+  - { id: gau8, name: 30 mm, spoken: thirty millimeter, aircraft: [a10], class: gun, effect: "guns, one pass", call: guns }
+  - { id: m61, name: 20 mm, spoken: twenty millimeter, aircraft: [f16], class: gun, effect: "guns, one pass", call: guns }
   - { id: hellfire, name: AGM-114, aircraft: [ah64], class: missile, guidance: laser, effect: "one Hellfire", call: rifle }
   - { id: hydra, name: rockets, aircraft: [ah64, a10], class: rocket, effect: "rockets, one pass", call: rockets }
-  - { id: m230, name: 30 mm, aircraft: [ah64], class: gun, effect: "guns, one pass", call: guns }
+  - { id: m230, name: 30 mm, spoken: thirty millimeter, aircraft: [ah64], class: gun, effect: "guns, one pass", call: guns }
 
 # Danger Close, wenn die Freunde näher am Ziel sind als diese Schwelle (Meter, vereinfacht ⚠)
 dangerClose: { bomb: 500, missile: 300, rocket: 300, gun: 200 }

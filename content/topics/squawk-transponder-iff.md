@@ -96,7 +96,7 @@ SPADES heißt nicht „Feind“. Vielleicht hat nur jemand den Transponder falsc
 
 ## Wo dir das begegnet
 
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): Der Squawk gehört zu den Dingen, die du zurückliest.
+- [Readback – zurücklesen statt „roger“](/lesson/m1-l6) (Modul 2): Der Squawk gehört zu den Dingen, die du zurückliest.
 - [Guard](/lesson/m2-l3) (Modul 3): Wer abgefangen wird, stellt 7700 ein.
 - [Funkausfall unter VFR](/lesson/g3-funkausfall) (Modul 3): 7600, und mit der Ident-Taste antworten, wenn nur der Sender
   schweigt.

@@ -3,23 +3,16 @@
  */
 import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
-import { buildContentIndex } from './content/index'
 import { ROLES } from './content/schema'
 import { resolveExchange } from './drills/resolve'
 import { buildGlossary, searchGlossary } from './glossary/glossary'
 import { checkMoreTarget, isTopicTarget, moreForSegment } from './glossary/more'
 import { createRng } from './random/rng'
 import { randomSelf } from './random/vars'
+import { buildMiniContent, miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
 const g = buildGlossary(index.brevity, index.prowords, index.basics)
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
-const contentFiles = () =>
-  Object.fromEntries(Object.entries(raw).map(([k, v]) => [k.replace(/^\//, ''), v]))
 
 const more = (role: string, text: string, extra: { more?: { to: string; label: string } } = {}) =>
   moreForSegment({ role, text, ...extra }, index.roles, g)
@@ -57,7 +50,9 @@ describe('Ziele prüfen', () => {
     expect(ids.size).toBeGreaterThan(10)
     expect(checkMoreTarget('/wissen/atis-platzansage', ids)).toBeNull()
     expect(checkMoreTarget('/wissen/atc-oder-awacs', ids)).toBeNull()
-    expect(checkMoreTarget('/wissen/gibt-es-nicht', ids)).toContain('Themenseite „gibt-es-nicht“ gibt es nicht')
+    expect(checkMoreTarget('/wissen/gibt-es-nicht', ids)).toContain(
+      'Themenseite „gibt-es-nicht“ gibt es nicht',
+    )
     // Ohne Liste der Seiten gibt es keine
     expect(checkMoreTarget('/wissen/atis-platzansage')).toContain('gibt es nicht')
   })
@@ -133,7 +128,14 @@ describe('Standardziel je Rolle', () => {
 
   it('Zahlenwerte: Squawk und Höhen haben eigene Seiten', () => {
     expect(more('value', 'squawk four two one five')?.to).toBe('/wissen/squawk-transponder-iff')
-    for (const text of ['altimeter two niner niner two', 'angels two five', 'cherubs five', 'flight level two five zero', 'QNH one zero one three', 'two five thousand']) {
+    for (const text of [
+      'altimeter two niner niner two',
+      'angels two five',
+      'cherubs five',
+      'flight level two five zero',
+      'QNH one zero one three',
+      'two five thousand',
+    ]) {
       expect(more('value', text)?.to, text).toBe('/wissen/hoehen-und-hoehenmesser')
     }
     // Ein Wort, das nur so aussieht („thousands“ ist keins davon), und Kurse gehören zu den Zahlen
@@ -141,10 +143,18 @@ describe('Standardziel je Rolle', () => {
   })
 
   it('Adressat: nur Flugsicherungs-Stellen führen zur Seite der ATC-Stellen', () => {
-    for (const text of ['Nellis Ground', 'Creech Tower', 'Batumi Approach', 'Nellis Departure', 'Langen Center', 'Nellis Clearance Delivery']) {
+    for (const text of [
+      'Nellis Ground',
+      'Creech Tower',
+      'Batumi Approach',
+      'Nellis Departure',
+      'Langen Center',
+      'Nellis Clearance Delivery',
+    ]) {
       expect(more('addressee', text)?.to, text).toBe('/wissen/atc-stellen')
     }
-    for (const text of ['Darkstar', 'Texaco', 'Viper one two', 'Chief']) expect(more('addressee', text), text).toBeNull()
+    for (const text of ['Darkstar', 'Texaco', 'Viper one two', 'Chief'])
+      expect(more('addressee', text), text).toBeNull()
   })
 
   it('Information: nur „information Romeo“ führt zur ATIS-Seite', () => {
@@ -167,14 +177,19 @@ describe('Standardziel je Rolle', () => {
   it('jede Rolle ist entweder ohne Ziel oder hat ein gültiges', () => {
     const ids = new Set(index.topics.keys())
     for (const role of ROLES) {
-      for (const standard of index.roles.get(role)?.more ?? []) expect(checkMoreTarget(standard.to, ids), role).toBeNull()
+      for (const standard of index.roles.get(role)?.more ?? [])
+        expect(checkMoreTarget(standard.to, ids), role).toBeNull()
     }
   })
 
   it('bei einer Liste von Zielen gilt das erste, dessen when passt; eins ohne when steht am Ende', () => {
     for (const role of ROLES) {
       const list = index.roles.get(role)?.more ?? []
-      list.slice(0, -1).forEach((m) => expect(m.when, `${role}: nur das letzte Ziel darf ohne when sein`).toBeDefined())
+      list
+        .slice(0, -1)
+        .forEach((m) =>
+          expect(m.when, `${role}: nur das letzte Ziel darf ohne when sein`).toBeDefined(),
+        )
     }
   })
 })
@@ -218,12 +233,18 @@ describe('more am Segment im Inhalt', () => {
   it('Standardziele und Themenseiten im Inhalt: Rollweg → NATO-Alphabet, ATIS-Teil → ATIS-Seite, Squawk → Squawk-Seite', () => {
     const rng = createRng('mehr-dazu/seiten')
     const resolve = (id: string) =>
-      resolveExchange(index.exchanges.get(id)!, { rng, content: index, self: randomSelf(rng, index) }).transmissions.flatMap((t) => t.segments)
+      resolveExchange(index.exchanges.get(id)!, {
+        rng,
+        content: index,
+        self: randomSelf(rng, index),
+      }).transmissions.flatMap((t) => t.segments)
     const taxi = resolve('m1-taxi-request').find((s) => s.text.startsWith('taxi via'))!
     expect(moreForSegment(taxi, index.roles, g)?.to).toBe('/wissen/nato-alphabet')
     const atis = resolve('m3-atis').find((s) => /information/.test(s.text))!
     expect(moreForSegment(atis, index.roles, g)?.to).toBe('/wissen/atis-platzansage')
-    const addressee = resolve('m1-startup-request').find((s) => s.role === 'addressee' && /Ground/.test(s.text))!
+    const addressee = resolve('m1-startup-request').find(
+      (s) => s.role === 'addressee' && /Ground/.test(s.text),
+    )!
     expect(moreForSegment(addressee, index.roles, g)?.to).toBe('/wissen/atc-stellen')
   })
 
@@ -239,21 +260,33 @@ describe('more am Segment im Inhalt', () => {
 })
 
 describe('Validator', () => {
-  const errorsOf = (files: Record<string, string>) =>
-    buildContentIndex(files)
-      .errors.map((e) => `${e.file}: ${e.message}`)
-      .join('\n')
-
   it('die Inhalte sind gültig', () => {
     expect(contentResult.errors).toEqual([])
   })
 
-  const withRole = (more: string) => {
-    const files = contentFiles()
-    files['content/glossary/roles.yaml'] +=
-      `\n- { role: position, label: Position, question: "?", color: violet, more: ${more} }\n`
-    return errorsOf(files)
-  }
+  // Regeln des Validators am kleinen Testinhalt (test-fixtures/mini-content.ts, Themenseite „funkdisziplin“)
+  const errorsOf = (changes: Record<string, unknown>) =>
+    buildMiniContent(changes)
+      .errors.map((e) => `${e.file}: ${e.message}`)
+      .join('\n')
+
+  const withRole = (more: string) =>
+    errorsOf({
+      'content/glossary/roles.yaml': `${miniContentFiles()['content/glossary/roles.yaml']}\n- { role: position, label: Position, question: "?", color: violet, more: ${more} }\n`,
+    })
+
+  /** Ein Funkspruch mit „Mehr dazu“ an einem Segment. */
+  const callWithMore = (more: Record<string, unknown>) => ({
+    'content/calls/zz.yaml': [
+      {
+        id: 'zz-more',
+        title: 'T',
+        transmissions: [
+          { speaker: 'Overlord', segments: [{ text: 'angels five', role: 'value', more }] },
+        ],
+      },
+    ],
+  })
 
   it('meldet ein ungültiges Ziel in roles.yaml', () => {
     expect(withRole('{ label: Kaputt, to: "/hangar" }')).toContain(
@@ -266,50 +299,69 @@ describe('Validator', () => {
   })
 
   it('prüft Themenseiten als Ziel: die Seite muss es geben', () => {
-    expect(withRole('{ label: Gut, to: "/wissen/atis-platzansage" }')).toBe('')
+    expect(withRole('{ label: Gut, to: "/wissen/funkdisziplin" }')).toBe('')
     expect(withRole('{ label: Kaputt, to: "/wissen/gibt-es-nicht" }')).toContain(
       'Rolle "position": more – Ziel „/wissen/gibt-es-nicht“: Themenseite „gibt-es-nicht“ gibt es nicht',
     )
-    expect(withRole('{ label: Kaputt, to: "/wissen/atis-platzansage?q=x" }')).toContain('keine Parameter')
+    expect(withRole('{ label: Kaputt, to: "/wissen/funkdisziplin?q=x" }')).toContain(
+      'keine Parameter',
+    )
   })
 
   it('nimmt in roles.yaml auch eine Liste von Zielen und prüft jedes', () => {
-    expect(withRole('[{ label: A, to: "/wissen/atc-stellen", when: "tower" }, { label: B, to: "/glossary" }]')).toBe('')
-    const bad = withRole('[{ label: A, to: "/wissen/atc-stellen", when: "tower" }, { label: B, to: "/wissen/nirgends" }]')
+    expect(
+      withRole(
+        '[{ label: A, to: "/wissen/funkdisziplin", when: "tower" }, { label: B, to: "/glossary" }]',
+      ),
+    ).toBe('')
+    const bad = withRole(
+      '[{ label: A, to: "/wissen/funkdisziplin", when: "tower" }, { label: B, to: "/wissen/nirgends" }]',
+    )
     expect(bad).toContain('Themenseite „nirgends“ gibt es nicht')
     expect(withRole('[]')).toContain('more')
   })
 
   it('meldet ein ungültiges Ziel an einem Segment (Funkspruch und Szenario)', () => {
-    const call = contentFiles()
-    call['content/calls/m1.yaml'] = call['content/calls/m1.yaml'].replace(
-      'to: /wissen/atc-oder-awacs',
-      'to: https://example.org/',
-    )
-    expect(errorsOf(call)).toContain(
-      'Funkspruch "m1-awacs-checkin-angels", „angels {ang|spoken}“: more – Ziel „https://example.org/“',
+    expect(errorsOf(callWithMore({ label: 'Mehr', to: '/wissen/funkdisziplin' }))).toBe('')
+    expect(errorsOf(callWithMore({ label: 'Mehr', to: 'https://example.org/' }))).toContain(
+      'Funkspruch "zz-more", „angels five“: more – Ziel „https://example.org/“',
     )
 
-    const scenario = contentFiles()
-    const file = 'content/scenarios/m4-s1-checkride-wingman.yaml'
-    scenario[file] = scenario[file].replace(
-      '{ text: picture clean, role: brevity }',
-      '{ text: picture clean, role: brevity, more: { label: X, to: "/lesson/m1" } }',
-    )
+    const scenario = {
+      'content/scenarios/zz.yaml': {
+        id: 'zz-sc',
+        title: 'T',
+        summary: 'S',
+        place: 'Unterwegs',
+        steps: [
+          {
+            stage: 'CAP',
+            hear: [
+              {
+                speaker: 'Overlord',
+                segments: [
+                  {
+                    text: 'picture clean',
+                    role: 'brevity',
+                    more: { label: 'X', to: '/lesson/m1' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    }
     expect(errorsOf(scenario)).toContain(
       '„picture clean“: more – Ziel „/lesson/m1“: unbekannte Seite',
     )
 
-    const unknown = contentFiles()
-    unknown['content/calls/m1.yaml'] = unknown['content/calls/m1.yaml'].replace(
-      'role: value\n          more:',
-      'role: value\n          more:\n            extra: 1',
+    expect(errorsOf(callWithMore({ label: 'Mehr', to: '/glossary', extra: 1 }))).toMatch(
+      /segments\.0\.more.*extra/,
     )
-    expect(errorsOf(unknown)).toContain('more')
-
-    const missing = contentFiles()
-    missing['content/calls/m1.yaml'] = missing['content/calls/m1.yaml'].replace('to: /wissen/atc-oder-awacs', 'to: /wissen/gibt-es-nicht')
-    expect(errorsOf(missing)).toContain('more – Ziel „/wissen/gibt-es-nicht“: Themenseite „gibt-es-nicht“ gibt es nicht')
+    expect(errorsOf(callWithMore({ label: 'Mehr', to: '/wissen/gibt-es-nicht' }))).toContain(
+      'more – Ziel „/wissen/gibt-es-nicht“: Themenseite „gibt-es-nicht“ gibt es nicht',
+    )
   })
 
   it('meldet fehlende Felder, einen kaputten Ausdruck und unbekannte Schlüssel', () => {

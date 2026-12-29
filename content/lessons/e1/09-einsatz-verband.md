@@ -7,6 +7,11 @@ summary: Ein ganzer Einsatz am Stück – als Two mit AWACS, Push Point, fence i
 minutes: 15
 xp: 150
 layer: community
+goals:
+  - text: "Du fliegst einen ganzen Einsatz als Two mit AWACS, „fence in“ und Battle Damage Check."
+    steps: [m4-s1-checkride-wingman]
+  - text: "Du führst denselben Einsatz als Lead."
+    steps: [m4-s2-als-lead]
 sources:
   - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025)"
     url: https://en.wikipedia.org/wiki/Multiservice_tactical_brevity_code
@@ -29,13 +34,13 @@ bei jeder Lektion.
 
 **Was du dafür brauchst:**
 
-- auf **push** schweigen und das Netz von der Line-up-Card einstellen, beim **Check** die Nummer (Modul 4, Lektion 5)
-- **ROLEX** umrechnen und **pushing** nicht mit push verwechseln (Modul 4, Lektion 5)
+- auf **push** schweigen und das Netz von der Line-up-Card einstellen, beim **Check** die Nummer (Modul 4, Lektion 6)
+- **ROLEX** umrechnen und **pushing** nicht mit push verwechseln (Modul 4, Lektion 6)
 - auf **fence in** und **fence out** die Nummer, danach der Battle Damage Check (Lektion 1)
 - die kurze Anmeldung beim AWACS, „as fragged“ (Lektion 2)
-- **blind** sofort mit der Höhe auf hundert Fuß, **visual** (Modul 4, Lektion 7)
+- **blind** sofort mit der Höhe auf hundert Fuß, **visual** (Modul 4, Lektion 8)
 - beim **Ops Check** Nummer und Treibstoff, **joker** und **bingo** ungefragt mit dem vollen Rufzeichen, **WHAT STATE**
-  für den Flight (Modul 4, Lektion 8)
+  für den Flight (Modul 4, Lektion 9)
 
 Die Frequenzen und Netze stehen auf deiner **Line-up-Card** – schlag sie nach, wenn der Lead ein Netz nennt.
 

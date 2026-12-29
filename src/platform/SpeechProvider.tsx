@@ -7,13 +7,15 @@
  * vorbereitet – sonst beim ersten Umschalten auf Sprechen.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { t } from '../core/i18n'
 import { useApp } from '../state/store'
 import { RecognizerError, type Recognizer } from './recognizer'
 import { TransformersRecognizer } from './transformers-recognizer'
 import { WhisperCliRecognizer } from './whisper-recognizer'
 import { modelInfo } from './transformers-config'
 import { whisperModel } from './whisper-config'
-import { isTauri, SpeechContext, type SpeechContextValue, type SpeechStatus } from './speech-context'
+import { SpeechContext, type SpeechContextValue, type SpeechStatus } from './speech-context'
+import { isTauri } from './env'
 
 interface LoadState {
   key: string
@@ -26,7 +28,13 @@ interface LoadState {
 
 type AnyRecognizer = TransformersRecognizer | WhisperCliRecognizer
 
-const DEVICE_LABEL: Record<string, string> = { webgpu: 'Grafikkarte', gpu: 'Grafikkarte', wasm: 'CPU', cpu: 'CPU' }
+/** Worauf die Erkennung rechnet, für die Anzeige („CPU“ heißt in jeder Sprache so). */
+const deviceLabel = (device: string) =>
+  device === 'webgpu' || device === 'gpu'
+    ? t('app.speech.deviceGpu')
+    : device === 'wasm' || device === 'cpu'
+      ? 'CPU'
+      : device
 
 export function SpeechProvider({ children }: { children: ReactNode }) {
   const desktop = isTauri()
@@ -35,7 +43,11 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
   const prefersSpeech = useApp((s) => s.profile.speech.input === 'speak')
   const key = `${desktop ? 'whisper' : 'tf'}|${model}|${gpu ? 'gpu' : 'cpu'}`
   const [state, setState] = useState<LoadState | null>(null)
-  const current = useRef<{ key: string; rec: AnyRecognizer; loading: Promise<Recognizer> | null } | null>(null)
+  const current = useRef<{
+    key: string
+    rec: AnyRecognizer
+    loading: Promise<Recognizer> | null
+  } | null>(null)
 
   // Beim Verlassen der App den Worker beenden
   useEffect(() => () => current.current?.rec.dispose(), [])
@@ -44,13 +56,31 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
     if (!current.current || current.current.key !== key) {
       // Andere Einstellung: alten Erkenner beenden
       current.current?.rec.dispose()
-      const rec = desktop ? new WhisperCliRecognizer(model, gpu) : new TransformersRecognizer(model, gpu ? 'webgpu' : 'wasm')
+      const rec = desktop
+        ? new WhisperCliRecognizer(model, gpu)
+        : new TransformersRecognizer(model, gpu ? 'webgpu' : 'wasm')
       current.current = { key, rec, loading: null }
     }
     const entry = current.current
     if (entry.loading) return entry.loading
     const update = (patch: Partial<LoadState>) =>
-      setState((s) => (current.current === entry ? { ...(s?.key === key ? s : { key, status: 'idle', progress: 0, error: null, missingModel: false, device: entry.rec.device }), ...patch } : s))
+      setState((s) =>
+        current.current === entry
+          ? {
+              ...(s?.key === key
+                ? s
+                : {
+                    key,
+                    status: 'idle',
+                    progress: 0,
+                    error: null,
+                    missingModel: false,
+                    device: entry.rec.device,
+                  }),
+              ...patch,
+            }
+          : s,
+      )
     update({ status: 'loading', error: null, missingModel: false })
     entry.loading = entry.rec
       .load((progress) => update({ progress }))
@@ -60,7 +90,11 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
       })
       .catch((e: unknown) => {
         entry.loading = null
-        update({ status: 'error', error: e instanceof Error ? e.message : String(e), missingModel: e instanceof RecognizerError && e.missingModel })
+        update({
+          status: 'error',
+          error: e instanceof Error ? e.message : String(e),
+          missingModel: e instanceof RecognizerError && e.missingModel,
+        })
         throw e
       })
     return entry.loading
@@ -74,13 +108,15 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SpeechContextValue>(() => {
     const s = state?.key === key ? state : null
     const device = s?.device ?? (gpu ? 'gpu' : 'cpu')
-    const label = desktop ? `whisper.cpp ${whisperModel(model)?.label.replace(/^Whisper /, '') ?? model}` : (modelInfo(model)?.label ?? model)
+    const label = desktop
+      ? `whisper.cpp ${whisperModel(model)?.label.replace(/^Whisper /, '') ?? model}`
+      : (modelInfo(model)?.label ?? model)
     return {
       status: s?.status ?? 'idle',
       progress: s?.progress ?? 0,
       error: s?.error ?? null,
       missingModel: s?.missingModel ?? false,
-      engineLabel: `${label} · ${DEVICE_LABEL[device] ?? device}`,
+      engineLabel: `${label} · ${deviceLabel(device)}`,
       ensureLoaded,
     }
   }, [state, key, gpu, model, desktop, ensureLoaded])

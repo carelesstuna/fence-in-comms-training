@@ -20,9 +20,9 @@ Anflugkarte oder im Funkblock, in der Sim im Flugplatzfenster der Karte.
 | Hilfe | Das gibt sie dir | Band laut AIM |
 |---|---|---|
 | **TACAN** | Richtung (Radial) und Entfernung zur Station | UHF, Pulssystem |
-| **VOR** | Richtung (Radial) | VHF, 108.0 bis 117.95 MHz |
+| **VOR** | Richtung (Radial) | VHF, 108,0 bis 117,95 MHz |
 | **DME** | Entfernung zur Station | meist zusammen mit VOR oder ILS |
-| **ILS** | seitliche und senkrechte Führung auf die Bahn | Localizer VHF 108.10 bis 111.95 MHz, Gleitpfad UHF 329.15 bis 335.00 MHz |
+| **ILS** | seitliche und senkrechte Führung auf die Bahn | Localizer VHF 108,10 bis 111,95 MHz, Gleitpfad UHF 329,15 bis 335,00 MHz |
 | **NDB** | Peilung zur Station mit dem Funkkompass (ADF) | 190 bis 535 kHz |
 
 ## TACAN

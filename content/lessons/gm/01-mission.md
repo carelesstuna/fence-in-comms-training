@@ -6,6 +6,11 @@ title: Eine ganze Mission
 summary: Was in der Frag steht, welche Phasen daraus folgen und wo die Nahtstellen liegen – der Fahrplan für die Missionen dieses Moduls.
 minutes: 11
 xp: 100
+goals:
+  - text: "Du liest deine Zeile der Frag und weißt, wofür du sie brauchst."
+    steps: [gm-mission-match-frag, gm-mission-frag-form, gm-mission-spins]
+  - text: "Du kennst die Phasen einer Mission und ihre Nahtstellen."
+    steps: [gm-mission-phases, gm-mission-call-push, gm-mission-seam-choice]
 sources:
   - title: "Wikipedia: Air tasking order (ATO, Frag, „as fragged“)"
     url: https://en.wikipedia.org/wiki/Air_tasking_order
@@ -22,7 +27,7 @@ sources:
 ## Nichts Neues – alles zusammen
 
 In diesem Modul lernst du kein neues Wort. Eine Mission reiht aneinander, was du schon kannst: Am Boden und beim Start
-sprichst du für den Flight (Modul 4, Lektion 6), auf dem Weg in den Einsatz meldest du dich beim AWACS an (Modul E1,
+sprichst du für den Flight (Modul 4, Lektion 7), auf dem Weg in den Einsatz meldest du dich beim AWACS an (Modul E1,
 Lektion 2), dort erledigst du den Auftrag – Luftkampf (Modul E2), CAS (Modul E3) oder Tanker (Modul Z3) – und am Ende
 landest du an Land (Modul 5) oder auf dem Träger (Modul Z4).
 
@@ -48,6 +53,10 @@ Was in ATO, SPINS und SOP sonst noch steht: [Comm Plan, Comm Card und Missionsun
 
 ---
 
+::hangar{id=ato-ein-tag}
+
+---
+
 ## Die Phasen einer Mission
 
 Aus der Frag ergibt sich die Reihenfolge. Für eine Mission ab Land sieht sie so aus:
@@ -55,13 +64,13 @@ Aus der Frag ergibt sich die Reihenfolge. Für eine Mission ab Land sieht sie so
 | Phase | Mit wem | Was du sagst | Gelernt in |
 |---|---|---|---|
 | Vorbereitung | – | Frag, SPINS und Comm Card lesen, Kneeboard füllen | Modul 2, Lektion 4 |
-| Boden | Flight, ATIS, Ground | „check“, Rollfreigabe für den Flight | Modul 4, Lektion 6 |
-| Start und Abflug | Tower, Departure | push und check, Readbacks | Modul 2, Lektion 11 und 13 |
+| Boden | Flight, ATIS, Ground | „check“, Rollfreigabe für den Flight | Modul 4, Lektion 7 |
+| Start und Abflug | Tower, Departure | push und check, Readbacks | Modul 2, Lektion 12 und 14 |
 | In den Einsatz | Flight, AWACS | push aufs AWACS-Netz, „as fragged“, fence in | Modul E1, Lektion 1 und 2 |
 | Auftrag | AWACS, JTAC, Tanker | je nach Tasking | Module E2, E3, Z3 |
-| Ende der Arbeit | Flight | joker, bingo, RTB, fence out | Modul 4, Lektion 8; Modul E1, Lektion 1 |
+| Ende der Arbeit | Flight | joker, bingo, RTB, fence out | Modul 4, Lektion 9; Modul E1, Lektion 1 |
 | Rückweg | AWACS | RTB, pigeons | Modul E1, Lektion 2 |
-| Landung | Approach, Tower – am Träger Marshal | Erstanruf, Readbacks | Modul 1, Lektion 10; Modul 5, Lektion 6; Modul Z4 |
+| Landung | Approach, Tower – am Träger Marshal | Erstanruf, Readbacks | Modul 1, Lektion 11; Modul 5, Lektion 6; Modul Z4 |
 
 Hinweg und Rückweg sind Spiegelbilder: Flugsicherung – Einsatz – Flugsicherung. :term[FENCE IN] und :term[FENCE OUT]
 rahmen den Einsatzraum ein, das An- und Abmelden beim AWACS den Teil ohne Lotsen.
@@ -102,7 +111,7 @@ So klingt die erste Nahtstelle am Stück – drei Stellen in einem Atemzug:
 ::call{id=gm-naht-awacs}
 
 Dabei arbeiten zwei Funkgeräte: Die Stelle, mit der du gerade sprichst, liegt auf dem einen, die Flight-Frequenz auf dem
-anderen (Modul 4, Lektion 3). In der A-10C kommt für den JTAC das FM-Gerät dazu.
+anderen (Modul 4, Lektion 4). In der A-10C kommt für den JTAC das FM-Gerät dazu.
 
 :::layer{layer=community}
 Wer eine Stelle verlässt, ohne sich abzumelden, wird dort weiter gesucht: Der AWACS ruft dich, während du schon bei Approach
@@ -147,10 +156,6 @@ Die SPINS liefern die Regeln, die für alle Flights gleich sind – so ein Auszu
 ---
 
 ::drill{id=gm-mission-spins}
-
----
-
-::hangar{id=ato-ein-tag}
 
 ---
 

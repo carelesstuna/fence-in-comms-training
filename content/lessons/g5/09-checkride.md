@@ -6,6 +6,11 @@ title: "Checkride: IFR-Verbandsflug"
 summary: Ein ganzer Flug nach Instrumenten als Lead – vorbereitet an der Anflugkarte, von der Freigabe für den Flight bis zur Landefreigabe, mit einem Zwischenfall in den Wolken.
 minutes: 22
 xp: 200
+goals:
+  - text: "Du bereitest einen IFR-Flug an der Anflugkarte vor."
+    steps: [g5-s1-ifr-verband]
+  - text: "Du führst einen Flight nach Instrumenten von der Freigabe bis zur Landefreigabe."
+    steps: [g5-s1-ifr-verband]
 sources:
   - title: "FAA JO 7110.65 – 4-3-3 Abbreviated Departure Clearance, 4-5-7 Altitude Information, 5-9-4 Arrival Instructions"
     url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap4_section_3.html

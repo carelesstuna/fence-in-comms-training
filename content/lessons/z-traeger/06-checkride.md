@@ -6,6 +6,11 @@ title: "Checkride: Zurück an Bord"
 summary: Eine ganze Rückkehr zum Träger – bei Tag im Case I als Lead oder nachts im Case III, in der Hornet allein oder in der Tomcat als Crew. Mit Marshal, Readback, Ball Call und einem Anflug, der nicht beim ersten Mal klappt.
 minutes: 16
 xp: 170
+goals:
+  - text: "Du meldest dich bei Marshal an und liest die Zuweisung zurück."
+    steps: [z-traeger-s1-case1]
+  - text: "Du fliegst den Anflug mit Ball Call bis an Bord – auch wenn er nicht gleich klappt."
+    steps: [z-traeger-s1-case1]
 sources:
   - title: "CNATRA P-1211 Carrier Qualification (T-45, 7-01)"
     url: http://navyflightmanuals.tpub.com/P-1211/index.htm

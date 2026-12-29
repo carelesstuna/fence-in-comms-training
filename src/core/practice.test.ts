@@ -23,23 +23,21 @@ import {
   isPracticeDrill,
   pickWarmup,
   planRecap,
+  practiceMemory,
+  practicePagesOn,
+  PRACTICE_SPACING_HOURS,
+  recapFor,
   recapPosition,
   RECAP_GAP,
+  warmupFor,
   WARMUP_SIZE,
   WARMUP_SIZE_MANY,
   withPracticePages,
 } from './progress/practice'
+import { EMPTY_PROGRESS, type ProgressState } from './progress/progress'
 import { isProductionDrill } from './progress/exam'
 import { fitsProfile, readSavedRun, runProfileFields } from '../features/lesson/savedRun'
-
-const rawFiles = import.meta.glob(
-  ['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'],
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  },
-) as Record<string, string>
+import { miniContentFiles } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
 const allProfiles = { sims: [], aircraft: [] }
@@ -150,38 +148,41 @@ describe('Serien', () => {
   })
 
   it('Validator: series nur bei gewürfelten Übungen, mit gültigen Werten, nicht mit repeat', () => {
-    const file = Object.keys(rawFiles).find((p) => p.endsWith('content/lessons/m1/02-alphabet.md'))!
-    const files = { ...rawFiles }
-    files[file] = files[file]
-      .replace('::drill{id=m1-l2-spelling}', '::drill{id=m1-l2-spelling series}')
-      .replace('::drill{id=m1-l2-german}', '::drill{id=m1-l2-german serie=3/5}')
-      .replace('::drill{id=m1-l2-reciprocal series}', '::drill{id=m1-l2-reciprocal series=4/3}')
-      .replace(
-        '::drill{id=m1-l2-runway-spoken}',
-        '::drill{id=m1-l2-runway-spoken series=2/4 repeat=2}',
-      )
-      .replace('::drill{id=m1-l2-chart-active}', '::drill{id=m1-l2-chart-active series=2/4}')
+    // Kleiner Testinhalt (test-fixtures/mini-content.ts): platz-l1-choice würfelt nichts, die übrigen Übungen
+    // würfeln Flugplatz und Wetter
+    const files = miniContentFiles()
+    const edit = (path: string, from: string, to: string) => {
+      expect(files[path]).toContain(from)
+      files[path] = files[path].replace(from, to)
+    }
+    const rollen = 'content/lessons/platz/01-rollen.md'
+    const radioCheck = 'content/lessons/basis/02-radio-check.md'
+    edit(rollen, '::drill{id=platz-l1-choice}', '::drill{id=platz-l1-choice series}')
+    edit(rollen, '::drill{id=platz-l1-anatomy}', '::drill{id=platz-l1-anatomy serie=3/5}')
+    edit(rollen, '::drill{id=platz-l1-taxi}', '::drill{id=platz-l1-taxi series=4/3}')
+    edit(radioCheck, '::drill{id=basis-l2-call}', '::drill{id=basis-l2-call series=2/4 repeat=2}')
+    edit(radioCheck, '::drill{id=basis-l2-build}', '::drill{id=basis-l2-build series=2/4}')
     const r = buildContentIndex(files)
     const msgs = r.errors.map((e) => e.message)
     expect(msgs).toContainEqual(
       expect.stringMatching(
-        /m1-l2-spelling series\}: Die Übung bekommt beim Würfeln keine neuen Werte/,
+        /platz-l1-choice series\}: Die Übung bekommt beim Würfeln keine neuen Werte/,
       ),
     )
     expect(msgs).toContainEqual(
-      expect.stringMatching(/m1-l2-german\}: unbekanntes Attribut "serie"/),
+      expect.stringMatching(/platz-l1-anatomy\}: unbekanntes Attribut "serie"/),
     )
     expect(msgs).toContainEqual(
-      expect.stringMatching(/m1-l2-reciprocal\}: series=4\/3: Das Ziel \(4 in Folge\) ist größer/),
+      expect.stringMatching(/platz-l1-taxi\}: series=4\/3: Das Ziel \(4 in Folge\) ist größer/),
     )
     expect(msgs).toContainEqual(
-      expect.stringMatching(/m1-l2-runway-spoken\}: repeat und series zusammen geht nicht/),
+      expect.stringMatching(/basis-l2-call\}: repeat und series zusammen geht nicht/),
     )
-    expect(msgs.some((m) => m.includes('m1-l2-chart-active'))).toBe(false)
-    const steps = r.index!.lessons.get('m1-l2')!.steps
+    expect(msgs.some((m) => m.includes('basis-l2-build'))).toBe(false)
+    const steps = r.index!.lessons.get('basis-l2')!.steps
     expect(steps).toContainEqual({
       kind: 'drill',
-      drillId: 'm1-l2-chart-active',
+      drillId: 'basis-l2-build',
       series: { goal: 2, max: 4 },
     })
   })
@@ -368,6 +369,88 @@ describe('Aufwärmen', () => {
     expect(pickWarmup(fx4, fx4.lessons.get('q')!, allProfiles, never, createRng('x'))).toEqual([])
   })
 
+  // Fortschritt mit gespielten Lektionen, Wiederholungskarten und der Liste „Zum Nacharbeiten“
+  const t = new Date(2026, 10, 20, 18, 0, 0)
+  const HOUR = 3_600_000
+  const state = (
+    lessonIds: string[],
+    cards: Record<string, { lastHours: number; dueHours: number }> = {},
+    mistakes: string[] = [],
+  ): ProgressState => ({
+    ...EMPTY_PROGRESS,
+    lessons: Object.fromEntries(
+      lessonIds.map((id) => [id, { completedAt: t.toISOString(), bestScore: 1, attempts: 1 }]),
+    ),
+    reviews: Object.fromEntries(
+      Object.entries(cards).map(([id, c]) => [
+        id,
+        {
+          last_review: new Date(t.getTime() - c.lastHours * HOUR).toISOString(),
+          due: new Date(t.getTime() + c.dueHours * HOUR).toISOString(),
+        },
+      ]),
+    ) as unknown as ProgressState['reviews'],
+    mistakes: Object.fromEntries(mistakes.map((id) => [id, { at: t.toISOString() }])),
+  })
+
+  it('zuerst, was auf der Liste „Zum Nacharbeiten“ steht – auch wenn es eben erst dran war', () => {
+    const p = state(['la', 'lb'], { 'b-choice2': { lastHours: 1, dueHours: 1 } }, ['b-choice2'])
+    for (const seed of SEEDS) {
+      const picked = warmupFor(fx, L('lc'), profile, p, createRng(seed), t)
+      expect(picked, seed).toContain('b-choice2')
+      // Die zweite Übung kommt aus einer anderen Lektion: die Produktionsübung aus la
+      expect(picked, seed).toContain('a-prod')
+    }
+  })
+
+  it('was in den letzten Stunden beantwortet wurde, kommt nicht – Abstand hilft beim Behalten', () => {
+    expect(PRACTICE_SPACING_HOURS).toBe(12)
+    const p = state(['la', 'lb'], { 'a-prod': { lastHours: 2, dueHours: 72 } })
+    for (const seed of SEEDS)
+      expect(warmupFor(fx, L('lc'), profile, p, createRng(seed), t), seed).not.toContain('a-prod')
+    expect(practiceMemory(p, t).recent('a-prod')).toBe(true)
+    // Nach dem Abstand wieder dabei
+    expect(
+      practiceMemory(state([], { 'a-prod': { lastHours: 13, dueHours: 72 } }), t).recent('a-prod'),
+    ).toBe(false)
+    // Alles eben erst beantwortet: zu wenig Kandidaten, kein Aufwärmen
+    const all = Object.fromEntries(
+      ['a-prod', 'a-choice', 'b-choice1', 'b-choice2'].map((id) => [
+        id,
+        { lastHours: 1, dueHours: 24 },
+      ]),
+    )
+    expect(warmupFor(fx, L('lc'), profile, state(['la', 'lb'], all), createRng('x'), t)).toEqual([])
+  })
+
+  it('fällige Karten vor solchen, die noch Zeit haben – auch vor Produktionsübungen', () => {
+    const p = state(['la', 'lb'], {
+      'a-prod': { lastHours: 48, dueHours: 120 },
+      'a-choice': { lastHours: 72, dueHours: -24 },
+      'b-choice1': { lastHours: 48, dueHours: 120 },
+      'b-choice2': { lastHours: 24, dueHours: 2 },
+    })
+    for (const seed of SEEDS)
+      expect([...warmupFor(fx, L('lc'), profile, p, createRng(seed), t)].sort(), seed).toEqual([
+        'a-choice',
+        'b-choice2',
+      ])
+  })
+
+  it('in den Einstellungen abgeschaltet: kein Aufwärmen', () => {
+    const p = state(['la', 'lb'])
+    expect(
+      warmupFor(fx, L('lc'), { ...profile, practicePages: false }, p, createRng('x'), t),
+    ).toEqual([])
+    expect(
+      warmupFor(fx, L('lc'), { ...profile, practicePages: true }, p, createRng('x'), t),
+    ).toHaveLength(WARMUP_SIZE)
+    // Fehlt die Angabe (älteres Profil), ist es an
+    expect(warmupFor(fx, L('lc'), profile, p, createRng('x'), t)).toHaveLength(WARMUP_SIZE)
+    expect(practicePagesOn({})).toBe(true)
+    expect(practicePagesOn({ practicePages: false })).toBe(false)
+  })
+
   it('gleicher Seed, gleiche Auswahl – andere Seeds würfeln anders', () => {
     const a = pickWarmup(fx, L('lc'), allProfiles, never, createRng('K7Q2/warmup'))
     expect(pickWarmup(fx, L('lc'), allProfiles, never, createRng('K7Q2/warmup'))).toEqual(a)
@@ -379,8 +462,15 @@ describe('Aufwärmen', () => {
 })
 
 describe('Kurz-Check', () => {
-  const drills = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'].map((id) => choice(id))
-  drills.push(build('p1'), choice('x1', { exam: true }), heavy('m1', 'memory'))
+  // Gewürfelte Werte: Der Kurz-Check nimmt nur Übungen, die beim Würfeln neue Werte bekommen
+  const rolled = { vars: { rwy: { number: 'runway' } } } as unknown as Partial<Drill>
+  const drills = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'].map((id) => choice(id, rolled))
+  drills.push(
+    { ...build('p1'), ...rolled } as Drill,
+    choice('x1', { exam: true, ...rolled }),
+    heavy('m1', 'memory'),
+  )
+  drills.push(choice('f1'), choice('f2'), choice('f3'), choice('f4'), build('fp'))
   const fx = fakeIndex([], drills)
 
   it('vor der Seite „Merke“, sonst vor der letzten Seite', () => {
@@ -447,6 +537,43 @@ describe('Kurz-Check', () => {
     }
   })
 
+  it('in den Einstellungen abgeschaltet: kein Kurz-Check', () => {
+    const steps = [read('A'), drill('d1'), drill('d2'), drill('d3'), drill('d4'), read('## Merke')]
+    const l = lesson('l', steps)
+    expect(recapFor(fx, l, steps, { practicePages: false }, createRng('x'))).toBeNull()
+    expect(recapFor(fx, l, steps, {}, createRng('x'))).toEqual(
+      planRecap(fx, l, steps, createRng('x')),
+    )
+    expect(recapFor(fx, l, steps, { practicePages: true }, createRng('x'))).not.toBeNull()
+  })
+
+  it('nur Übungen, die neu gewürfelt werden – feste Aufgaben wären nur Wiedererkennen', () => {
+    const steps = [
+      drill('f1'),
+      drill('d1'),
+      drill('fp'),
+      drill('d2'),
+      drill('f2'),
+      drill('f3'),
+      drill('f4'),
+      read('## Merke'),
+    ]
+    for (const seed of SEEDS) {
+      const plan = planRecap(fx, lesson('l', steps), steps, createRng(seed))!
+      expect([...plan.drillIds].sort()).toEqual(['d1', 'd2'])
+    }
+    // Nur feste Übungen: kein Kurz-Check
+    const fixed = [
+      drill('f1'),
+      drill('fp'),
+      drill('f2'),
+      drill('f3'),
+      drill('f4'),
+      read('## Merke'),
+    ]
+    expect(planRecap(fx, lesson('l', fixed), fixed, createRng('x'))).toBeNull()
+  })
+
   it('Seiten werden fest eingefügt: Aufwärmen vorn, Kurz-Check vor „Merke“', () => {
     const steps = [read('A'), drill('d1'), drill('d2'), drill('d3'), drill('d4'), read('## Merke')]
     const plan = planRecap(fx, lesson('l', steps), steps, createRng('x'))!
@@ -485,7 +612,12 @@ describe('Kurz-Check', () => {
     // Am Ende: Leseseiten vor dem Kurz-Check und „Merke“ dahinter an die Übung davor
     const end = [drill('d1'), drill('d2'), drill('d3'), drill('d4'), read('X'), read('## Merke')]
     const atEnd = compactSteps(withPracticePages(end, [], { before: 5, drillIds: ['d1', 'd2'] }))
-    expect(atEnd.at(-2)).toEqual({ kind: 'drill', drillId: 'd4', theory: [], after: ['X', '## Merke'] })
+    expect(atEnd.at(-2)).toEqual({
+      kind: 'drill',
+      drillId: 'd4',
+      theory: [],
+      after: ['X', '## Merke'],
+    })
     expect(atEnd.at(-1)).toEqual({ kind: 'practice', mode: 'recap', drillIds: ['d1', 'd2'] })
     // Mittendrin: an die Übung danach
     const mid = [drill('d1'), drill('d2'), drill('d3'), drill('d4'), read('X'), drill('d5')]
@@ -498,7 +630,8 @@ describe('Kurz-Check', () => {
     for (const l of index.lessons.values()) {
       const recap = planRecap(index, l, l.steps, createRng('x'))
       const compact = compactSteps(withPracticePages(l.steps, ['w1', 'w2'], recap))
-      for (const s of compact) if (s.kind === 'practice') expect(s, l.id).not.toHaveProperty('after')
+      for (const s of compact)
+        if (s.kind === 'practice') expect(s, l.id).not.toHaveProperty('after')
     }
   })
 })
@@ -599,7 +732,8 @@ describe('Stand der Lektion: Durchgänge und Aufwärmen', () => {
 
 describe('Stand der Lektion: Abschluss und Profil', () => {
   const profile = { compact: false, sims: ['dcs', 'srs'], aircraft: ['f16'] }
-  const saved = (extra: object) => readSavedRun({ lessonRun: { seed: 'a', step: 5, results: { 1: 1 }, ...extra } })
+  const saved = (extra: object) =>
+    readSavedRun({ lessonRun: { seed: 'a', step: 5, results: { 1: 1 }, ...extra } })
 
   it('merkt sich das Ergebnis nach dem Abschluss: zurück ins Debriefing ohne neue Wertung', () => {
     expect(saved({ outcome: { score: 0.5, xp: 30 } })?.outcome).toEqual({ score: 0.5, xp: 30 })
@@ -607,12 +741,31 @@ describe('Stand der Lektion: Abschluss und Profil', () => {
       expect(saved({ outcome: bad }), JSON.stringify(bad)).not.toHaveProperty('outcome')
   })
 
-  it('liest Kompaktmodus, Sims und Flugzeuge zum Start, verwirft Unpassendes', () => {
+  it('liest Kompaktmodus, Aufwärmen/Kurz-Check, Sims und Flugzeuge zum Start, verwirft Unpassendes', () => {
     const fields = runProfileFields(profile)
-    expect(fields).toEqual({ compact: false, sims: ['dcs', 'srs'], aircraft: ['f16'] })
+    expect(fields).toEqual({
+      compact: false,
+      practicePages: true,
+      sims: ['dcs', 'srs'],
+      aircraft: ['f16'],
+    })
     expect(saved(fields)).toMatchObject(fields)
-    const bad = saved({ compact: 'ja', sims: [1], aircraft: 'f16' })
-    for (const key of ['compact', 'sims', 'aircraft']) expect(bad).not.toHaveProperty(key)
+    expect(runProfileFields({ ...profile, practicePages: false }).practicePages).toBe(false)
+    const bad = saved({ compact: 'ja', practicePages: 'nein', sims: [1], aircraft: 'f16' })
+    for (const key of ['compact', 'practicePages', 'sims', 'aircraft'])
+      expect(bad).not.toHaveProperty(key)
+  })
+
+  it('Aufwärmen und Kurz-Check umgeschaltet: der Stand passt nicht mehr, die Lektion beginnt neu', () => {
+    const on = saved(runProfileFields(profile))!
+    expect(fitsProfile(on, { ...profile, practicePages: false })).toBe(false)
+    const off = saved(runProfileFields({ ...profile, practicePages: false }))!
+    expect(fitsProfile(off, { ...profile, practicePages: false })).toBe(true)
+    expect(fitsProfile(off, profile)).toBe(false)
+    // Stand von vor dem Schalter (ohne das Feld): Beide Seiten waren an
+    const old = saved({ compact: false, sims: ['dcs', 'srs'], aircraft: ['f16'] })!
+    expect(fitsProfile(old, profile)).toBe(true)
+    expect(fitsProfile(old, { ...profile, practicePages: false })).toBe(false)
   })
 
   it('setzt nur fort, wenn Kompaktmodus, Sims und Flugzeuge noch dieselben sind', () => {

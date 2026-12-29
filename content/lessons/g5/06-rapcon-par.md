@@ -7,6 +7,11 @@ summary: Recovery bei der Radar-Anflugkontrolle einer Air Base und der Präzisio
 minutes: 11
 xp: 100
 requiredFor: jets
+goals:
+  - text: "Du meldest dich bei der Radar-Anflugkontrolle einer Air Base."
+    steps: [g5-rapcon-par-build-checkin, g5-rapcon-par-angels]
+  - text: "Du folgst einem PAR-Anflug und weißt, wann du nicht mehr antwortest."
+    steps: [g5-rapcon-par-commcheck, g5-rapcon-par-one-freq, g5-rapcon-par-silence, g5-rapcon-par-match, g5-rapcon-par-sequence]
 sources:
   - title: "FAA Pilot/Controller Glossary (Radar Approach Control Facility, Ground Controlled Approach, Precision Approach Radar)"
     url: https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/glossary-r.html

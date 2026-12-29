@@ -21,7 +21,7 @@
   type: call
   call: m4-lead-directive
   situation: Der Lead gibt eine Anweisung an den ganzen Flight.
-  prompt: Bestätige die Anweisung des Leads.
+  prompt: Was tust du jetzt?
   explain: Nur die Nummer, in der Reihenfolge 2-3-4. Kein roger, kein wilco, keine Wiederholung.
 
 - id: m4-l1-three-fence
@@ -56,7 +56,7 @@
   call: m4-push-net
   expect: silence
   situation: Der Lead schickt den Flight auf ein anderes Netz.
-  prompt: Reagiere auf den Ruf des Leads.
+  prompt: Was tust du jetzt?
   explain: Nichts. Du wechselst sofort die Frequenz und meldest dich dort beim Check mit deiner Nummer.
 
 - id: m4-l1-ack-order
@@ -108,10 +108,10 @@
   layer: community
   prompt: Wer im Flight darf im Training „knock it off“ rufen?
   options:
-    - Jeder im Flight
-    - Nur der Lead – die Wingmen melden ihm die Gefahr, und er entscheidet
+    - Jeder im Flight, der eine Gefahr sieht
+    - Nur der Lead
     - Nur der AWACS
-    - Nur der Element Lead (Three)
+    - Nur Lead und Element Lead (Three)
   answer: 0
   explain: >-
     Knock it off ist die Notbremse. Wer eine gefährliche Lage sieht, ruft es – und muss es, egal, welche
@@ -123,7 +123,7 @@
   prompt: "Du bist Lead und hast „{flightName}, fence in“ gefunkt. Two und Three bestätigen, Four nicht. Was tust du?"
   options:
     - "Kurz warten, dann gezielt nachfragen: „{element2|spoken}, fence in“"
-    - Die Anweisung an alle wiederholen, damit alle noch einmal bestätigen
+    - Die Anweisung an alle wiederholen, damit alle neu bestätigen
     - Nichts – Four hat es sicher gehört
     - Den Flight sofort auf eine andere Frequenz schicken
   answer: 0
@@ -174,7 +174,7 @@
     Laut Missionsbriefing ist die Push-Zeit **{push}Z**. Auf dem Strike-Netz hörst du „rolex plus
     {rx|spoken}“. Wann pushst du jetzt?
   accept: ["{pushNew}", "{pushNew|spoken}", "{pushNew}z", "{pushNew} zulu"]
-  placeholder: z. B. 1435
+  placeholder: Uhrzeit, vierstellig
   explain: Plus heißt später – {push} + {rx} Minuten = **{pushNew}**. ROLEX läuft in Fünf-Minuten-Schritten.
 
 - id: m4-l2-rolex-minus
@@ -187,7 +187,7 @@
     Push-Zeit laut Briefing: **{push}Z**. Die Missionsleitung funkt „rolex minus {rx|spoken}“.
     Wann pushst du jetzt?
   accept: ["{pushNew}", "{pushNew|spoken}", "{pushNew}z", "{pushNew} zulu"]
-  placeholder: z. B. 1425
+  placeholder: Uhrzeit, vierstellig
   explain: Minus heißt früher – {push} − {rx} Minuten = **{pushNew}**. ROLEX bezieht sich immer auf die ursprünglich geplante Zeit.
 
 - id: m4-l2-rolex-noplus
@@ -210,13 +210,13 @@
   layer: community
   prompt: "Du bist Lead. Nach „push Strike“ und „{flightName}, check“ melden sich Two und Three – Four bleibt still. Was ist der beste nächste Schritt?"
   options:
-    - Kurz warten, dann Four über das Intraflight-Funkgerät holen und den push wiederholen
-    - "Auf Strike so lange „Four, check“ rufen, bis er antwortet"
+    - Four auf der Intraflight-Frequenz rufen und den push wiederholen
+    - Auf Strike so lange „Four, check“ rufen, bis er antwortet
     - Mit dem ganzen Flight zurück auf die alte Frequenz wechseln
-    - Ohne Four weiterfliegen – er kommt schon nach
+    - Ohne Four weiterfliegen – er findet die Frequenz schon selbst
   answer: 0
   explain: >-
-    Auf Strike kann Four dich nicht hören – er ist ja nicht da. Das zweite Funkgerät mit der
+    Auf Strike kann Four dich nicht hören – er ist ja nicht da. Kurz warten, dann über das zweite Funkgerät: Die
     Intraflight-Frequenz hört der ganze Flight dauernd mit. Dort erreichst du ihn: „{element2|spoken},
     {callsign|spoken}, push Strike“.
 
@@ -252,8 +252,8 @@
     | {cp.strike.name} | {cp.strike.channel} | {cp.strike.freq} |
     | {cp.approach.name} | {cp.approach.channel} | {cp.approach.freq} |
   fields:
-    - { label: "Kanal für {cp.strike.name}", accept: ["{cp.strike.channel}", "{cp.strike.channel|spoken}"], placeholder: z. B. 7 }
-    - { label: "Kanal für {cp.awacs.name}", accept: ["{cp.awacs.channel}", "{cp.awacs.channel|spoken}"], placeholder: z. B. 12 }
+    - { label: "Kanal für {cp.strike.name}", accept: ["{cp.strike.channel}", "{cp.strike.channel|spoken}"], placeholder: Kanal eintippen … }
+    - { label: "Kanal für {cp.awacs.name}", accept: ["{cp.awacs.channel}", "{cp.awacs.channel|spoken}"], placeholder: Kanal eintippen … }
   explain: >-
     „push {cp.strike.name}“ → Kanal {cp.strike.channel} ({cp.strike.freq}), „push {cp.awacs.name}“ →
     Kanal {cp.awacs.channel} ({cp.awacs.freq}). Der Netzname im Funk, der Kanal auf der Comm Card.
@@ -286,7 +286,7 @@
   prompt: "Auf „{flightName}, fence in“ antwortet Two: „Roger, fence in, Two.“ Was stimmt?"
   options:
     - Nur „Two“ wäre richtig
-    - Alles richtig – so ist es am deutlichsten, und der Lead hört genau, was bestätigt wurde
+    - Alles richtig – so ist es am deutlichsten
     - Es fehlt noch „wilco“
     - Two hätte gar nicht antworten dürfen
   answer: 0
@@ -388,10 +388,10 @@
     Dein Flugzeug trägt Außentanks. Der Lead ruft einen Pflicht-Ops-Check. Was kommt in deiner Meldung
     zusätzlich dazu?
   options:
-    - „Tank(s) feeding“ bzw. „dry“, bis du sie leer gemeldet hast
-    - Die Anzahl der Außentanks in Tausend Pfund
+    - "Ob die Tanks noch fördern: „tanks feeding“ bzw. „dry“"
+    - Wie viele Außentanks du noch unter dem Flügel trägst
     - Nichts – die Außentanks zählen zum Gesamttreibstoff
-    - „Tiger“
+    - Den Treibstoff in den Außentanks getrennt vom Rest
   answer: 0
   explain: >-
     Mit Außentanks meldet jeder zusätzlich „tank(s) feeding“ oder „dry“. Sind sie als leer bestätigt,
@@ -407,12 +407,12 @@
     - „fuel yellow“
     - „fuel red“
     - „fuel green“
-    - „joker“
+    - „weapons yellow“
   answer: 0
   explain: >-
-    YELLOW heißt: noch genau eine Einsatzoption, und das muss der Flight der Leitstelle melden. RED
-    heißt: keine Option mehr, GREEN: alles normal (ATP 3-52.4 (2021), Abschnitt Einsatzbereitschaft).
-    JOKER und BINGO sind dagegen Schwellen aus dem Briefing deines eigenen Flights.
+    YELLOW heißt: noch genau eine Einsatzoption, und das muss der Flight der Leitstelle melden. RED heißt: keine Option
+    mehr, GREEN: alles normal (ATP 3-52.4 (2021), Abschnitt Einsatzbereitschaft). Der Grund steht davor – hier der
+    Treibstoff, nicht die Waffen. JOKER und BINGO sind dagegen Schwellen aus dem Briefing deines eigenen Flights.
 
 - id: m4-l4-match
   type: match
@@ -504,7 +504,7 @@
     fuel: { derive: sum, of: [joker, margin], kind: fuel }
   prompt: "Gebrieft: Joker **{joker}**, Bingo **{bingo}**. Du bist Two, der Lead hat nicht nach dem Stand gefragt, und dein Treibstoff zeigt **{fuel}**. Was funkst du?"
   options:
-    - Nichts – Joker ist noch nicht erreicht
+    - Nichts – noch über Joker
     - "{two|spoken}, joker"
     - "{two|spoken}, bingo"
     - "{two|spoken}, {fuel|spoken}"
@@ -547,7 +547,7 @@
   as: two
   situation: Du fliegst auf **{a2.feet} Fuß**. Beim Kurswechsel hast du den Lead aus den Augen verloren.
   prompt: Melde das sofort dem Lead.
-  hint: Rufzeichen – Brevity – Höhe auf hundert Fuß (z. B. 16.9)
+  hint: Rufzeichen – Brevity – Höhe auf hundert Fuß (z. B. 16,9)
   explain: >-
     Sofort melden, mit vollem Rufzeichen und Höhe auf hundert Fuß genau: „blind {a2|spoken}“ (AFMAN 11-2F-16 V3,
     Abs. 3.12.2.1). „angels {a2.angels|spoken}“ gilt mit Abzug, verschenkt aber bis zu 500 Fuß Genauigkeit – im
@@ -559,13 +559,14 @@
   prompt: "Two funkt: „{two|spoken}, blind.“ Was fehlt?"
   options:
     - Die eigene Höhe – auf hundert Fuß genau
-    - Das Wort „no joy“
-    - Die Bitte „say position“
+    - Das Wort „no joy“ für den fehlenden Sichtkontakt
+    - Die Bitte „say position“ an den Lead
     - Nichts – der Funkspruch ist vollständig
   answer: 0
   explain: >-
-    Mit der Höhe sieht der Lead sofort, ob ihr euch gefährlich nahe kommen könnt, und kann euch staffeln.
-    Die Vorschrift (AFMAN 11-2F-16 V3, Abs. 3.12.2.1) verlangt die Höhe auf hundert Fuß genau.
+    Mit der Höhe sieht der Lead sofort, ob ihr euch gefährlich nahe kommen könnt, und kann euch staffeln. Die Vorschrift
+    (AFMAN 11-2F-16 V3, Abs. 3.12.2.1) verlangt die Höhe auf hundert Fuß genau. „no joy“ gilt für Gegner, und „blind“
+    sagt schon, dass du ihn nicht siehst.
 
 - id: m4-l5-blind-exact
   type: input
@@ -598,7 +599,7 @@
     hdgNew: { derive: sum, of: [hdg, chk], kind: heading }
   prompt: Der Flight fliegt Kurs **{hdg}**. Der Lead funkt „{flightName}, check right {chk|spoken}“. Welchen Kurs fliegst du danach?
   accept: ["{hdgNew}", "{hdgNew|spoken}", "heading {hdgNew}"]
-  placeholder: dreistellig, z. B. 030
+  placeholder: dreistellig
   explain: Rechts heißt plus – {hdg} + {chk} = **{hdgNew}**.
 
 - id: m4-l5-check-left
@@ -609,7 +610,7 @@
     hdg: { derive: sum, of: [hdgNew, chk], kind: heading }
   prompt: Der Flight fliegt Kurs **{hdg}**. Der Lead funkt „{flightName}, check left {chk|spoken}“. Welchen Kurs fliegst du danach?
   accept: ["{hdgNew}", "{hdgNew|spoken}", "heading {hdgNew}"]
-  placeholder: dreistellig, z. B. 330
+  placeholder: dreistellig
   explain: Links heißt minus – {hdg} − {chk} = **{hdgNew}**. Über Norden hinweg einfach 360 dazurechnen.
 
 - id: m4-l5-check-meaning
@@ -618,7 +619,7 @@
   options:
     - Um 30 Grad nach links drehen und den neuen Kurs halten
     - Nach links auf Kurs 030 drehen
-    - Nach links schauen und prüfen, ob dort in 30 Meilen Entfernung etwas fliegt
+    - Nach links schauen und prüfen, ob in 30 Meilen etwas fliegt
     - Den Funk auf Kanal 30 prüfen
   answer: 0
   explain: CHECK nennt die Drehung, nicht den Zielkurs. Wer auf 030 dreht, fliegt im Zweifel in die falsche Richtung.
@@ -681,7 +682,7 @@
   call: m4-posit
   as: two
   situation: >-
-    Getrennt vom Lead fliegst du auf **{a2}.000 Fuß**, etwa **{pdist} Meilen „{pcard}“** von **{af.name}** – den
+    Getrennt vom Lead fliegst du auf **{a2}.000 Fuß**, etwa **{pdist} Meilen {pcard.lich}** von **{af.name}** – den
     Platz kennt ihr beide.
   prompt: Beantworte die Frage des Leads nach deiner Position.
   hint: Nummer – Position über einen Bezugspunkt – Höhe im taktischen Format
@@ -704,7 +705,7 @@
     Auf push antwortet niemand, und was die Lotsen dem Flight sagen, bestätigt der Lead. Den Check beantwortest du mit
     deiner Nummer, den Ops Check mit Nummer und Treibstoff.
 
-# Regeln des Checkrides in der App – bewusst Lektionsübungen, keine Prüfungsfragen (P1-11)
+# Regeln des Checkrides in der App – bewusst Lektionsübungen, keine Prüfungsfragen
 - id: m4-l6-critical
   type: choice
   layer: community
@@ -726,9 +727,9 @@
   layer: community
   prompt: Du bist im Checkride durchgefallen, etwa wegen eines kritischen Fehlers. Was gilt jetzt?
   options:
-    - Du kannst ihn jederzeit wiederholen, und jeder Versuch ist neu gewürfelt
+    - Jederzeit wiederholen, jedes Mal neu gewürfelt
     - Du musst zuerst Modul 4 noch einmal komplett durcharbeiten
-    - Du kannst ihn nur einmal pro Woche wiederholen
+    - Du kannst ihn erst nach einer Woche Pause wiederholen
     - Du wiederholst genau denselben Flug mit denselben Werten
   answer: 0
   explain: >-
@@ -746,7 +747,7 @@
     Du fliegst auf **{a2.feet} Fuß**. In einer Kurve habt ihr euch aus den Augen verloren; auch du siehst den Lead
     nicht.
   prompt: Melde das dem Lead.
-  hint: Rufzeichen – Brevity – Höhe auf hundert Fuß (z. B. 16.9)
+  hint: Rufzeichen – Brevity – Höhe auf hundert Fuß (z. B. 16,9)
   explain: >-
     Auch der zweite meldet „blind“ mit seiner Höhe. Dann ordnet der Lead die Staffelung an (AFMAN 11-2F-16
     V3, Abs. 3.12.2.2).
@@ -757,16 +758,16 @@
     Beide Flugzeuge eines Elements haben „blind“ mit Höhe gemeldet. Wer sorgt jetzt für die
     Höhenstaffelung, und was gilt?
   options:
-    - Der Lead – direktiv, mit mindestens 500 Fuß Abstand (über 5.000 Fuß über Grund, AGL, 1.000 Fuß), ohne Steig-
-      oder Sinkflug durch die Trennhöhe
-    - Der Wingman – er steigt einfach über den Lead
-    - Der AWACS – er teilt die Höhen zu
-    - Keiner – beide fliegen weiter und suchen visuell
+    - Der Lead – er teilt die Höhen zu, mindestens 500 Fuß Abstand
+    - Der Wingman – er steigt einfach über die Höhe des Leads
+    - Der AWACS – er sieht beide und teilt die Höhen zu
+    - Keiner – beide halten ihre Höhe und suchen weiter visuell
   answer: 0
   explain: >-
-    Der Lead ist direktiv und stellt die Höhenstaffelung sicher, alle schauen dabei auf ihren Flugweg
-    (AFMAN 11-2F-16 V3, Abs. 3.12.2.2). Antwortet der Partner nicht rechtzeitig auf einen „blind“-Ruf,
-    dreht der Rufer von der letzten bekannten Position des anderen weg.
+    Der Lead ist direktiv und stellt die Höhenstaffelung sicher: mindestens 500 Fuß Abstand (über 5.000 Fuß über Grund
+    1.000 Fuß), ohne Steig- oder Sinkflug durch die Trennhöhe. Alle schauen dabei auf ihren Flugweg (AFMAN 11-2F-16 V3,
+    Abs. 3.12.2.2). Antwortet der Partner nicht rechtzeitig auf einen „blind“-Ruf, dreht der Rufer von der letzten
+    bekannten Position des anderen weg.
 
 - id: m4-l7-nordo-first
   type: choice
@@ -775,16 +776,16 @@
     Du fliegst als Wingman im engen Verband, und dein Funk fällt komplett aus (NORDO). Wie lenkst du die
     Aufmerksamkeit des Leads auf dich?
   options:
-    - Innerhalb der Positionsgrenzen auffällig manövrieren, bis ein Partner aufmerksam wird, dann Sichtzeichen geben
+    - Innerhalb der Positionsgrenzen auffällig manövrieren
     - Auf der Frequenz immer wieder „Mayday“ rufen
-    - Sofort ausscheren und allein landen
-    - Den Transponder ausschalten
+    - Sofort aus dem Verband ausscheren und allein zum Platz fliegen
+    - Den Transponder auf 7600 stellen und warten, bis er es merkt
   answer: 0
   explain: >-
-    Wer perfekt in Position hängt, fällt niemandem auf. Der NORDO-Pilot manövriert deshalb innerhalb der Grenzen
-    seiner Position (close bzw. route), bis ein Partner aufmerksam wird, und gibt dann Sichtzeichen. Die Mission
-    wird beendet und die Maschine zum Landeplatz geführt (AFMAN 11-2F-16 V3, Abs. 7.6.1.1). Die einzelnen Zeichen
-    stehen in AFPAM 11-205.
+    Wer perfekt in Position hängt, fällt niemandem auf. Der NORDO-Pilot manövriert deshalb innerhalb der Grenzen seiner
+    Position (close bzw. route), bis ein Partner aufmerksam wird, und gibt dann Sichtzeichen. Die Mission wird beendet
+    und die Maschine zum Landeplatz geführt (AFMAN 11-2F-16 V3, Abs. 7.6.1.1). Die einzelnen Zeichen stehen in AFPAM
+    11-205. Funk geht nicht, und den Transpondercode sieht nur die Flugsicherung, nicht der Lead.
 
 - id: m4-l7-nordo-match
   type: match

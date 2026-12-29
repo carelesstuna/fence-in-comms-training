@@ -5,11 +5,14 @@
  *   mit den Werten der Zeichnung – Platz, aktive Piste, Seite der Runde, Richtung und Höhe des Anflugs, Vorfeld als
  *   Standort – und dem Rufzeichen des Durchlaufs. So stimmt die Piste im Funkspruch mit der Zeichnung überein.
  * - Ohne (plain, meist Tower und Lotse): ein einziges Stück (info) aus dem Beispieltext, mit Sprechform für ▶.
+ *
+ * Erklärung und Beispieltext je Stelle stehen in content/sketches/pattern.yaml (Index: `sketches.pattern`).
  */
 import type { Airfield, Exchange, VarSpec } from '../content/schema'
 import type { ResolvedExchange } from '../drills/types'
-import { resolveExchange } from '../drills/resolve'
+import { resolveExchange } from '../drills/exchange'
 import { spokenAltitude, spokenCallsign, spokenRunway } from '../phraseology/spoken'
+import { taxiFields } from '../random/taxi'
 import { value, type Value } from '../random/template'
 import {
   airfieldValue,
@@ -27,6 +30,7 @@ import {
   type PatternAtc,
   type PatternLayout,
   type PatternPos,
+  type PatternTexts,
   type PatternVariant,
   type PatternVars,
 } from './pattern'
@@ -79,14 +83,17 @@ function narrowOneOf(x: Exchange, name: string, spoken: string): VarSpec | undef
 }
 
 /**
- * Der Funkspruch der Stelle als Beispiel im Kärtchen – undefined, wo hier niemand funkt (silent). Ohne env (kein
- * Durchlauf, keine Inhalte) nur als ein Stück aus dem Beispieltext.
+ * Der Funkspruch der Stelle als Beispiel im Kärtchen – undefined, wo hier niemand funkt (silent) oder die Texte des
+ * Schemas fehlen. Ohne env (kein Durchlauf) nur als ein Stück aus dem Beispieltext; die Texte kommen dann als
+ * Parameter.
  */
 export function patternExample(
   input: PatternExampleInput,
   env?: ResolveEnv,
+  texts: PatternTexts | undefined = env?.content.sketches.pattern,
 ): ResolvedExchange | undefined {
-  const radio = patternRadio(input.pos, input.variant, input.atc)
+  if (!texts) return undefined
+  const radio = patternRadio(texts, input.pos, input.variant, input.atc)
   if (!radio.call && !input.exchange) return undefined
   const callsign = callsignValue(input.vars?.callsign, env)
   const runway = input.layout.activeEnd
@@ -104,10 +111,15 @@ export function patternExample(
     const wx = a
       ? weatherValue({ weather: true, airfield: 'af', wind: 'any', sky: 'vmc' }, env.rng, a).value
       : value('—')
-    // Werte der Zeichnung; der Platz behält seine Daten (id), damit abhängige Variablen zu ihm passen
+    // Werte der Zeichnung; der Platz behält seine Daten (id), damit abhängige Variablen zu ihm passen. Die Rollwege
+    // folgen der Bahn der Zeichnung.
+    const taxi: Partial<ReturnType<typeof taxiFields>> = a ? taxiFields(a, runway) : {}
     const drawn: Record<string, Value> = {
-      af: { ...af, fields: { ...af.fields, runway: rwy } },
-      wx: { ...wx, fields: { ...wx.fields, runway: rwy } },
+      af: { ...af, fields: { ...af.fields, runway: rwy, ...taxi } },
+      wx: {
+        ...wx,
+        fields: { ...wx.fields, runway: rwy, ...(taxi.taxi ? { taxi: taxi.taxi } : {}) },
+      },
       alt: formatNumber('altitude', altFt),
     }
     const want: Record<string, string> = {
@@ -119,7 +131,13 @@ export function patternExample(
     const extra: Record<string, VarSpec> = {}
     const values: Record<string, Value> = { callsign }
     for (const [k, spoken] of Object.entries(want)) {
-      if (!x.vars?.[k]) continue
+      const spec = x.vars?.[k]
+      if (!spec) continue
+      // Als Himmelsrichtung gewürfelt: die Richtung der Zeichnung, mit den deutschen Feldern (.de, .lich)
+      if (k === 'dir' && 'number' in spec && spec.number === 'cardinal') {
+        values[k] = formatNumber('cardinal', input.layout.approachFrom)
+        continue
+      }
       const narrowed = narrowOneOf(x, k, spoken)
       if (narrowed) extra[k] = narrowed
       else values[k] = value(spoken)

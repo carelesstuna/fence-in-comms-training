@@ -2,6 +2,7 @@
  * Tippen oder Sprechen – der Umschalter über jeder Eingabe eines eigenen Funkspruchs (Funkspruch- und
  * Freitext-Übungen). Die Wahl gilt für alle Übungen (`speak-mode.ts`).
  */
+import { t } from '../../core/i18n'
 import { setSpeakMode, useSpeakMode } from './speak-mode'
 
 export function SpeakToggle({ className = '' }: { className?: string }) {
@@ -10,7 +11,7 @@ export function SpeakToggle({ className = '' }: { className?: string }) {
     <div
       className={`flex items-center gap-1 text-xs ${className}`}
       role="group"
-      aria-label="Eingabe"
+      aria-label={t('scenario.speech.inputGroup')}
     >
       <button
         type="button"
@@ -18,7 +19,7 @@ export function SpeakToggle({ className = '' }: { className?: string }) {
         onClick={() => setSpeakMode(false)}
         className={`rounded-md px-2.5 py-1 ${!speak ? 'bg-white/10 text-text' : 'text-muted hover:text-text'}`}
       >
-        ⌨ Tippen
+        {t('scenario.speech.type')}
       </button>
       <button
         type="button"
@@ -26,7 +27,7 @@ export function SpeakToggle({ className = '' }: { className?: string }) {
         onClick={() => setSpeakMode(true)}
         className={`rounded-md px-2.5 py-1 ${speak ? 'bg-white/10 text-text' : 'text-muted hover:text-text'}`}
       >
-        🎙 Sprechen
+        {t('scenario.speech.speak')}
       </button>
     </div>
   )

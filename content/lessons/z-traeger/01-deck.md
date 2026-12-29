@@ -6,6 +6,13 @@ title: Deck und Katapult – Handzeichen statt Funk
 summary: Wer am Träger mit dir spricht, warum auf dem Flugdeck niemand funkt, wie du am Katapult „bereit“ sagst – und wie du dich nach dem Schuss bei Departure meldest.
 minutes: 12
 xp: 100
+goals:
+  - text: "Du weißt, wer am Träger wofür zuständig ist."
+    steps: [z-traeger-deck-stations]
+  - text: "Du kennst den Katapultstart mit Handzeichen statt Funk."
+    steps: [z-traeger-deck-cat-order, z-traeger-deck-night, z-traeger-deck-director, z-traeger-deck-call-suspend]
+  - text: "Du fliegst den Case-I-Abflug und meldest dich bei Departure."
+    steps: [z-traeger-deck-clearing, z-traeger-deck-case1-departure, z-traeger-deck-call-departure]
 sources:
   - title: "CNATRA P-1211 Carrier Qualification (T-45, 7-01) – Flight Deck Procedures, Catapult Procedures, Deck Procedures, Departures"
     url: http://navyflightmanuals.tpub.com/P-1211/index.htm

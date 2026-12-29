@@ -9,7 +9,11 @@ import { basename, dirname, join, resolve } from 'node:path'
 /** Wurzel des Haupt-Checkouts (über das gemeinsame `.git`), sonst das aktuelle Verzeichnis. */
 export function mainRepoRoot(cwd = process.cwd()): string {
   try {
-    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    const common = execFileSync(
+      'git',
+      ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+      { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).trim()
     return dirname(common)
   } catch {
     return resolve(cwd)

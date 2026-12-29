@@ -85,6 +85,42 @@ describe('Aussprache (G2P)', () => {
     expect(wordPhonemes('Z', lookup, 'gb').phonemes).toBe('zˈɛd')
   })
 
+  it('spricht unbekannte Wörter nach der Schreibung statt sie zu buchstabieren', () => {
+    expect(wordPhonemes('Rage', lookup, 'us')).toEqual({
+      word: 'Rage',
+      phonemes: 'ɹˈAʤ',
+      via: 'graphemes',
+    })
+    expect(wordPhonemes('Blade', lookup, 'us').phonemes).toBe('blˈAd')
+    expect(wordPhonemes('Hammer', lookup, 'us').phonemes).toBe('hˈæməɹ')
+    expect(wordPhonemes('Hammer', lookup, 'gb').phonemes).toBe('hˈamə')
+    expect(wordPhonemes('Storm', lookup, 'us').phonemes).toBe('stˈɔɹm')
+    expect(wordPhonemes('Knight', lookup, 'us').phonemes).toBe('nˈIt')
+    expect(wordPhonemes('Sky', lookup, 'us').phonemes).toBe('skˈI')
+    expect(wordPhonemes('Maverick', lookup, 'us').phonemes).toBe('mˈAvəɹɪk')
+    // Abkürzungen bleiben buchstabiert
+    expect(wordPhonemes('EPU', lookup, 'us').via).toBe('spelled')
+    // Nur Zeichen aus Kokoros Vokabular, immer mit Betonung
+    for (const w of [
+      'Thunder',
+      'Phoenix',
+      'Wraith',
+      'Quixote',
+      'Jazz',
+      'Yankee',
+      'Shadow',
+      'Cyclops',
+    ])
+      for (const d of ['us', 'gb'] as const) {
+        const p = wordPhonemes(w, lookup, d).phonemes
+        expect(
+          [...p].filter((c) => KOKORO_VOCAB[c] === undefined),
+          `${w} ${d}: ${p}`,
+        ).toEqual([])
+        expect(p).toContain('ˈ')
+      }
+  })
+
   it('hängt Satzzeichen ohne Leerzeichen an', () => {
     expect(phonemize('Viper 1-1, Kutaisi Tower, runway 25.', lookup, 'us')).toBe(
       'vˈIpəɹ wˈʌn wˈʌn, kˌutɑˈisi tˈWəɹ, ɹˈʌnwˌA tˈu fˈIv.',

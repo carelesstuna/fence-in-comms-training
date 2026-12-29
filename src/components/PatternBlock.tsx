@@ -7,6 +7,7 @@
 import { useMemo, useState } from 'react'
 import { resolvePatternScene } from '../core/charts/block'
 import type { PatternAtc, PatternPos, PatternSide, PatternVariant } from '../core/charts/pattern'
+import { t } from '../core/i18n'
 import { builtinVars } from '../core/random/vars'
 import { useRun } from '../ui/run'
 import { PatternSketch } from './PatternSketch'
@@ -51,7 +52,7 @@ export function PatternBlock({
           onClick={() => setRoll((r) => r + 1)}
           className="rounded-md border border-line px-2.5 py-1 text-xs text-muted hover:border-phosphor-dim hover:text-phosphor"
         >
-          ⟳ {airfield ? 'Neu würfeln' : 'Anderer Platz'}
+          {t(airfield ? 'sketch.reroll' : 'sketch.otherAirfield')}
         </button>
       </div>
     </div>

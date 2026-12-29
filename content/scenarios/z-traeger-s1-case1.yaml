@@ -73,11 +73,11 @@ steps:
         segments:
           - { text: Marshal, role: addressee, critical: true }
           - { text: "{modex|spoken}", role: callsign, critical: true }
-          - { text: flight of two, role: info, critical: true, alt: ["two {ac.radio}s", "flight of two {ac.radio}s"] }
+          - { text: flight of two, role: info, critical: true, free: true, alt: ["two ship", "two {ac.radio}s", "flight of two {ac.radio}s"] }
           - text: "mother's {rad|spoken} for {dme|spoken}"
             role: position
             critical: true
-            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
           - { text: "angels {ang|spoken}", role: value, critical: true }
           - { text: "low state {low|spoken}", role: value, critical: true, alt: ["state {low|spoken}"] }
           - { text: "holding hands with {modex2|spoken}", role: info, optional: true, free: true }
@@ -154,7 +154,7 @@ steps:
           - { text: "{modex|spoken}", role: callsign, critical: true }
           - { text: overhead, role: position, critical: true }
           - { text: "angels {hold|spoken}", role: value, critical: true }
-          - { text: flight of two, role: info, optional: true, alt: ["holding hands with {modex2|spoken}"] }
+          - { text: flight of two, role: info, optional: true, alt: ["two ship", "holding hands with {modex2|spoken}"] }
           - { text: "low state {low3|spoken}", role: value, critical: true, alt: ["state {low3|spoken}"] }
     reply:
       - speaker: Tower
@@ -184,7 +184,7 @@ steps:
     situation: >-
       Ihr kommt in 800 ft über das Initial knapp rechts am Schiff vorbei. Vor dem Bug ziehst du in die Linkskurve, dein Wingman
       folgt 15 Sekunden später. Im Downwind gehst du auf 600 ft, Fahrwerk, Klappen, Haken.
-    task: Reagiere auf die Lage.
+    task: Was tust du jetzt?
     silence: true
     explain: >-
       Im Break und in der Runde wird nicht gefunkt – im Groove landet vielleicht gerade jemand. Der nächste Funkspruch ist der
@@ -215,7 +215,7 @@ steps:
 
   - stage: Groove
     situation: In der Mitte des Groove sackst du etwas unter den Gleitpfad.
-    task: Reagiere auf den LSO.
+    task: Was tust du jetzt?
     hear:
       - speaker: Paddles
         segments:
@@ -225,7 +225,7 @@ steps:
 
   - stage: Wave-off
     situation: Dicht vor dem Heck blinken neben dem Ball plötzlich die roten Lichter.
-    task: Reagiere.
+    task: Was tust du jetzt?
     hear:
       - speaker: Paddles
         segments:
@@ -240,7 +240,7 @@ steps:
   - stage: Wave-off
     place: Runde am Schiff
     situation: Du fliegst wieder im Downwind, mit Abstand hinter deinem Wingman, der jetzt vor dir landet.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{modex2}"
         segments:

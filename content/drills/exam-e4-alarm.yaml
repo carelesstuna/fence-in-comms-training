@@ -1,0 +1,192 @@
+# Prüfungsfragen für Modul E4, Teil „Alarm“ (e4-luftraum, e4-scramble, e4-identifizieren). Sie kommen nur in der
+# Modulprüfung vor (exam: true), nicht in Lektionen. Pflichtfragen (in jeder Prüfung): die Meldung nach dem Start und die
+# ID-Meldung.
+
+# ------------------------------------------------------------ e4-luftraum
+- id: e4-luftraum-x-declare
+  type: call
+  exam: true
+  call: e4-declare
+  transmission: 0
+  situation: >-
+    Du fliegst Patrouille an der Küste. Dein Radar zeigt einen einzelnen Kontakt bei **bullseye {pic.g1.bulls}**, **{kft}
+    thousand**, der auf das Staatsgebiet zufliegt. Gemeldet hat ihn dir niemand.
+  prompt: Frag die Leitstelle, wer das ist.
+
+- id: e4-luftraum-x-inside
+  type: choice
+  exam: true
+  vars:
+    dist: { number: distance, range: [4, 10] }
+  prompt: >-
+    Ein fremdes Militärflugzeug ohne Erlaubnis fliegt **{dist} NM** vor der Küste. Was gilt für den Luftraum dort?
+  options:
+    - Er gehört dem Küstenstaat, das Flugzeug braucht eine Erlaubnis
+    - Er ist international, der Staat darf nur zusehen und mitfliegen
+    - Er ist eine ADIZ, dort reicht eine Anmeldung kurz vor dem Einflug
+    - Er ist frei, solange das Flugzeug ohne Halt und friedlich durchfliegt
+  answer: 0
+  explain: >-
+    Bis 12 NM vor der Küste reicht das Staatsgebiet, und der Luftraum darüber gehört dazu. Das Recht auf friedliche Durchfahrt
+    gibt es dort nur für Schiffe, nicht für Flugzeuge.
+
+- id: e4-luftraum-x-adiz
+  type: choice
+  exam: true
+  prompt: Ein Flugzeug fliegt in die ADIZ eines Landes ein, 60 NM vor der Küste. Was heißt das?
+  options:
+    - Es soll sich zu erkennen geben, verletzt ist noch nichts
+    - Es hat das Staatsgebiet verletzt, weil die ADIZ dazugehört
+    - Es darf dort nur mit einem Jäger an der Seite weiterfliegen
+    - Es muss umkehren, bis eine Freigabe des Militärs vorliegt
+  answer: 0
+  explain: >-
+    Eine ADIZ ist eine Zone zum Erkennen, kein Hoheitsgebiet. Sie verschafft der Luftverteidigung Zeit, bevor jemand die
+    12-NM-Grenze erreicht.
+
+- id: e4-luftraum-x-chain
+  type: choice
+  exam: true
+  prompt: Ein NATO-Land schickt seine Alarmrotte los. Wen hörst du danach im Funk als deine Führung?
+  options:
+    - Die Radarleitstelle am Boden, das CRC
+    - Das CAOC, das den Start befohlen hat
+    - Den Tower des nächsten Flugplatzes auf der Strecke
+    - Die zivile Flugsicherung, die das Flugzeug vermisst
+  answer: 0
+  explain: >-
+    Das CAOC ordnet den Start an, spricht aber nicht mit dir. Führen, Ziele zuweisen und Meldungen annehmen macht das CRC, im
+    Funk mit einem Rufzeichen wie Lighthouse oder Sentinel.
+
+- id: e4-luftraum-x-bogey-dope
+  type: call
+  exam: true
+  call: e4-bogey-dope
+  transmission: 0
+  situation: >-
+    Die Leitstelle hat dich zu einem unbekannten Flugzeug geschickt. Auf deinem Radar ist noch nichts zu sehen, und ihre
+    letzte Positionsmeldung ist einige Minuten alt.
+  prompt: Lass dir Peilung, Entfernung und Höhe von dir aus geben.
+
+# ------------------------------------------------------------ e4-scramble
+- id: e4-scramble-pflicht-airborne
+  type: call
+  exam: true
+  call: e4-airborne
+  transmission: 0
+  situation: >-
+    Alarmstart zu zweit. Fahrwerk und Klappen sind drin, du steigst durch **{pas}.000 ft**. Die Frequenz der Leitstelle ist
+    eingestellt, sie weiß noch nicht, dass ihr gestartet seid.
+  prompt: Melde deine Rotte bei der Leitstelle.
+
+- id: e4-scramble-x-answer
+  type: call
+  exam: true
+  call: e4-scramble-order
+  transmission: 1
+  show: 1
+  situation: >-
+    Die Sirene hat euch in die Flugzeuge geholt, die Triebwerke stehen noch. Auf der Alarmleitung hörst du das.
+  prompt: Was tust du jetzt?
+
+- id: e4-scramble-x-tally
+  type: call
+  exam: true
+  call: e4-tally
+  transmission: 1
+  show: 1
+  situation: >-
+    Ihr seid auf Abfangkurs, nur noch wenige Meilen entfernt. {sight}
+  prompt: Was tust du jetzt?
+
+- id: e4-scramble-x-frequency
+  type: form
+  exam: true
+  call: e4-scramble-order
+  transmission: 0
+  prompt: Schreib aus dem Befehl mit, wohin du fliegst und wo du dich nach dem Start meldest.
+  fields:
+    - { label: Kurs, accept: ["{v}", "{v|spoken}"], placeholder: drei Ziffern }
+    - { label: Frequenz (MHz), accept: ["{gf}", "{gf|spoken}"], placeholder: MHz }
+  explain: "Kurs {v}, Frequenz {gf} MHz. Beides brauchst du, bevor dich die Leitstelle auf dem Radar hat."
+
+- id: e4-scramble-x-buster
+  type: choice
+  exam: true
+  prompt: Im Scramble-Befehl steht „buster“. Wie fliegst du?
+  options:
+    - Mit voller Dauerleistung, aber ohne Nachbrenner
+    - Mit Nachbrenner, bis du das Ziel auf dem Radar hast
+    - Mit dem Tempo, das am weitesten reicht
+    - So langsam, dass dein Two nach dem Start aufschließt
+  answer: 0
+  explain: >-
+    BUSTER ist die höchste Dauerleistung ohne Nachbrenner. Mit Nachbrenner heißt es GATE, für die größte Reichweite LINER (ATP
+    1-02.1).
+
+# ------------------------------------------------------------ e4-identifizieren
+- id: e4-identifizieren-pflicht-id
+  type: call
+  exam: true
+  call: e4-id-report
+  transmission: 0
+  situation: >-
+    Du fliegst links neben einem Flugzeug, das auf keinen Ruf antwortet: **{typ}**, **{nat}** Kennung, nichts unter den
+    Flügeln. Es hält Kurs **{hdg}**.
+  prompt: Melde der Leitstelle, was du siehst.
+
+- id: e4-identifizieren-x-military
+  type: call
+  exam: true
+  call: e4-id-military
+  transmission: 0
+  situation: >-
+    Internationaler Luftraum, weit vor der Küste. Neben dir fliegt **{typ}** mit einem roten Stern am Leitwerk, dem russischen
+    Hoheitszeichen. {wpn}. Der Kurs bleibt bei **{hdg}**.
+  prompt: Melde der Leitstelle, was du siehst.
+
+- id: e4-identifizieren-x-shadow
+  type: call
+  exam: true
+  call: e4-id-military
+  transmission: 2
+  show: 2
+  situation: Du hast das Flugzeug neben dir gemeldet. Jetzt antwortet die Leitstelle.
+  prompt: Was tust du jetzt?
+
+- id: e4-identifizieren-x-flavor
+  type: choice
+  exam: true
+  prompt: In einer ID-Meldung hörst du „flavor Swedish“. Was hat der Pilot gesehen?
+  options:
+    - Schwedische Kennzeichen oder Hoheitszeichen am Flugzeug
+    - Ein Flugzeug, das in Schweden gebaut worden ist
+    - Einen Piloten, der auf Guard Schwedisch gesprochen hat
+    - Ein Flugzeug, das aus Richtung Schweden gekommen ist
+  answer: 0
+  explain: FLAVOR ist die Nationalität, die man am Flugzeug erkennt (ATP 1-02.1). Woher es kommt oder wer es gebaut hat, sagt das Wort nicht.
+
+- id: e4-identifizieren-x-two
+  type: choice
+  exam: true
+  prompt: Dein Lead fliegt links neben einem Verkehrsflugzeug, um es zu identifizieren. Wo bist du als Two?
+  options:
+    - Hinter und über dem Flugzeug, mit Blick auf beide
+    - Rechts neben dem Cockpit, damit beide Seiten besetzt sind
+    - Direkt vor dem Flugzeug, damit es nicht wegfliegen kann
+    - Zehn Meilen voraus, um den Luftraum frei zu halten
+  answer: 0
+  explain: >-
+    Two bleibt sicher hinten und darüber. Er sieht jede Bewegung des Fremden, stört den Lead nicht und schweigt, solange
+    nichts passiert.
+
+- id: e4-identifizieren-x-silent
+  type: call
+  exam: true
+  call: e4-id-order
+  as: two
+  expect: silence
+  situation: >-
+    Alarmrotte im Anflug auf ein unbekanntes Flugzeug. Der Lead geht vor, du bleibst zur Deckung hinten.
+  prompt: Was tust du jetzt?
+  explain: Der Auftrag gilt dem Lead, und er hat geantwortet. Du hörst mit und bleibst auf deinem Platz.

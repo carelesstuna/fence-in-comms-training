@@ -1,10 +1,11 @@
 /**
- * Sprachausgabe im Hauptthread: startet den Worker, reicht ihm Modell, Lexika und Stimmen und ordnet
+ * Sprachausgabe im Hauptthread: startet den Worker, reicht ihm Modell und Stimmen und ordnet
  * die Aufträge. Was gleich gespielt werden soll, geht vor; Vorab-Rechnen (alles, was eine Seite zum Abspielen
  * anbietet, und der nächste Schritt im Szenario) läuft, wenn nichts anderes ansteht. Fertige Stimmen bleiben
  * eine Weile im Arbeitsspeicher – nie auf der Platte; nach dem Beenden der App sind sie weg.
  */
-import { lexiconFiles, MODEL_FILE, TTS_RATE, VOICES, voiceFile } from './tts-config'
+import { t } from '../core/i18n'
+import { MODEL_FILE, TTS_RATE, VOICES, voiceFile } from './tts-config'
 import type { TtsStore } from './tts-files'
 import type { TtsDevice, TtsRequest, TtsResponse } from './tts-worker'
 
@@ -49,7 +50,7 @@ export class TtsEngine {
     return this.device !== null
   }
 
-  /** Modell, Lexika und Stimmen laden und einmal aufwärmen (die Grafikkarte übersetzt dabei ihre Shader). */
+  /** Modell und Stimmen laden und einmal aufwärmen (die Grafikkarte übersetzt dabei ihre Shader). */
   load(onProgress?: (fraction: number) => void): Promise<void> {
     this.loading ??= this.start(onProgress).catch((e: unknown) => {
       this.loading = null
@@ -61,12 +62,7 @@ export class TtsEngine {
   }
 
   private async start(onProgress?: (fraction: number) => void): Promise<void> {
-    const names = [
-      MODEL_FILE,
-      ...lexiconFiles('us'),
-      ...lexiconFiles('gb'),
-      ...VOICES.map((v) => voiceFile(v.id)),
-    ]
+    const names = [MODEL_FILE, ...VOICES.map((v) => voiceFile(v.id))]
     const files: Record<string, ArrayBuffer> = {}
     let n = 0
     for (const name of names) {
@@ -87,24 +83,14 @@ export class TtsEngine {
         else if (m.type === 'error' && m.id === undefined) reject(new Error(m.message))
         else this.onMessage(m)
       }
-      w.onerror = (e) => reject(new Error(`Sprachausgabe abgestürzt: ${e.message}`))
+      w.onerror = (e) => reject(new Error(t('app.tts.crashed', e.message)))
     })
     const send = (m: TtsRequest, transfer: Transferable[] = []) => w.postMessage(m, transfer)
     for (const v of VOICES)
       send({ type: 'voice', id: v.id, data: files[voiceFile(v.id)] }, [files[voiceFile(v.id)]])
-    const lexicons = {
-      us: lexiconFiles('us').map((f) => files[f]),
-      gb: lexiconFiles('gb').map((f) => files[f]),
-    }
-    send(
-      {
-        type: 'init',
-        model: files[MODEL_FILE],
-        lexicons,
-        device: this.wantGpu ? 'webgpu' : 'wasm',
-      },
-      [files[MODEL_FILE], ...lexicons.us, ...lexicons.gb],
-    )
+    send({ type: 'init', model: files[MODEL_FILE], device: this.wantGpu ? 'webgpu' : 'wasm' }, [
+      files[MODEL_FILE],
+    ])
     const device = await ready.finally(() => (this.failStart = null))
     w.onmessage = (e: MessageEvent<TtsResponse>) => this.onMessage(e.data)
     onProgress?.(0.8)

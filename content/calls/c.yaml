@@ -39,12 +39,13 @@
           role: callsign
           critical: true
           note: Dein Rufzeichen bzw. deine Missionsnummer.
-        - text: "{flightSize|spoken} A-10C"
+        - text: "two A-10C"
           role: info
-          alt: ["{flightSize} A-10C", "{flightSize} A-10"]
+          alt: ["2 A-10C", "2 A-10", "two A-10"]
           note: Anzahl und Typ. Daran sieht der JTAC, welche Waffen und Sensoren er erwarten kann.
         - text: "IP {cas.ip}"
           role: position
+          alt: ["at IP {cas.ip}", "at {cas.ip}"]
           note: >-
             Wo du bist – meist ein IP oder eine Halteposition. Position und Höhe, dann Bewaffnung, dann Playtime: Diese
             Reihenfolge nennen DCS-Handbücher, der JTAC-Leitfaden der Community und die BMS-Blätter übereinstimmend.
@@ -170,6 +171,7 @@
         - text: ready to copy
           role: request
           critical: true
+          alt: ["ready for nine-line", "ready for the nine-line", "ready to copy nine-line"]
           note: Bereit zum Mitschreiben. In DCS ist das ein Menüpunkt („Ready to copy“).
 
 - id: track-c-keyhole
@@ -235,16 +237,16 @@
         - { text: "{jtac}", role: callsign }
         - text: "IP {cas.ip}"
           role: position
-          note: "**Line 1 – IP:** der Punkt, an dem dein Anflug beginnt."
+          note: "Line 1 – IP: der Punkt, an dem dein Anflug beginnt."
         - text: "{cas.hdg|spoken} offset {cas.offset}"
           role: value
           note: >-
-            **Line 2 – Heading und Offset:** Kurs vom IP zum Ziel (missweisend) und die Seite, zu der du den Anflug versetzt
+            Line 2 – Heading und Offset: Kurs vom IP zum Ziel (missweisend) und die Seite, zu der du den Anflug versetzt
             – weg von den eigenen Leuten.
         - text: "{cas.dist|spoken}"
           role: value
           note: >-
-            **Line 3 – Distance:** vom IP zum Ziel in NM. Von einer Battle Position (Hubschrauber) käme sie in Metern.
+            Line 3 – Distance: vom IP zum Ziel in NM. Von einer Battle Position (Hubschrauber) käme sie in Metern.
     - speaker: "{jtac}"
       pace: lines
       radio: fm
@@ -252,15 +254,15 @@
         - text: "{cas.elev|spoken} feet"
           role: value
           note: >-
-            **Line 4 – Target Elevation:** Höhe des Ziels in Fuß über Meer. Sie geht direkt in die Waffe – deshalb
+            Line 4 – Target Elevation: Höhe des Ziels in Fuß über Meer. Sie geht direkt in die Waffe – deshalb
             liest du sie zurück.
         - text: "{cas.target}"
           role: info
-          note: "**Line 5 – Target Description:** was es ist und wie viele."
+          note: "Line 5 – Target Description: was es ist und wie viele."
         - text: "{cas.grid|spoken}"
           role: position
           note: >-
-            **Line 6 – Target Location:** die Koordinate (MGRS), zwei Buchstaben und acht Ziffern. Zweite Pflicht im
+            Line 6 – Target Location: die Koordinate (MGRS), zwei Buchstaben und acht Ziffern. Zweite Pflicht im
             Readback.
     - speaker: "{jtac}"
       pace: lines
@@ -269,16 +271,16 @@
         - text: "{cas.mark|spoken}"
           role: info
           note: >-
-            **Line 7 – Mark:** wie das Ziel markiert wird – Laser mit Code, Willie Pete (weißer Phosphor), sparkle
+            Line 7 – Mark: wie das Ziel markiert wird – Laser mit Code, Willie Pete (weißer Phosphor), sparkle
             (IR-Pointer bei Nacht) oder none.
         - text: "{cas.friend|spoken}"
           role: position
           note: >-
-            **Line 8 – Friendlies:** Richtung und Abstand in Metern vom Ziel zu den eigenen Leuten. „South“ heißt: Sie
+            Line 8 – Friendlies: Richtung und Abstand in Metern vom Ziel zu den eigenen Leuten. „South“ heißt: Sie
             stehen südlich des Ziels.
         - text: "egress {cas.egress}"
           role: instruction
-          note: "**Line 9 – Egress:** wohin du nach dem Angriff abfliegst. Bedrohungen gehören in die Remarks."
+          note: "Line 9 – Egress: wohin du nach dem Angriff abfliegst. Bedrohungen gehören in die Remarks."
         - text: advise when ready for remarks
           role: request
           note: Jetzt kommen die Remarks (so in den DCS-Handbüchern).
@@ -289,6 +291,7 @@
         - { text: "{callsign|spoken}", role: callsign }
         - text: ready to copy remarks
           role: request
+          alt: [ready for remarks, ready to copy]
           note: Bereit für die Remarks (Wortlaut aus dem DCS-Handbuch der F-5E).
     - speaker: "{jtac}"
       pace: lines

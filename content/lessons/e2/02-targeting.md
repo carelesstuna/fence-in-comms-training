@@ -6,6 +6,13 @@ title: Targeted und sorted – Ziele im 2-ship aufteilen
 summary: Erst bekommt jeder eine Gruppe, dann jedes Flugzeug darin einen Schützen – mit und ohne Datenlink, und was du sagst, wenn das Radar die Gruppe verliert.
 minutes: 13
 xp: 110
+goals:
+  - text: "Du teilst Gruppen mit „target“ und „targeted“ zu, auch ohne Datenlink."
+    steps: [e2-targeting-meaning, e2-targeting-call-target, e2-targeting-call-two, e2-targeting-who, e2-targeting-call-bulls, e2-targeting-datalink, e2-targeting-threat-cancel]
+  - text: "Du teilst innerhalb einer Gruppe mit „sort“ und „sorted“ auf."
+    steps: [e2-targeting-call-strength, e2-targeting-build-sort, e2-targeting-call-sorted, e2-targeting-sort-match, e2-targeting-locked]
+  - text: "Du meldest „clean“, wenn das Radar die Gruppe verliert."
+    steps: [e2-targeting-call-clean]
 sources:
   - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), Kap. IV-2 und IV-8 (GROUP, CONTACTS, STRENGTH), V-5 (TARGETED mit und ohne Datenlink, S. 49–50), V-8 (CLEAN, S. 51), V-18 (THREAT entfällt nach TARGETED)"
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021), S. 25 (CONTACT), S. 42 (LOCKED), S. 59 (SORT, SORTED), S. 65 (TARGET, TARGETED)"

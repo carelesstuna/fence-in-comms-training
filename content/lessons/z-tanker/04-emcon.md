@@ -6,6 +6,13 @@ title: EMCON – tanken (fast) ohne Worte
 summary: Vier Stufen von „alles erlaubt“ bis „völlige Funkstille“. Im Normalfall bleibt am Tanker nur ein Pflichtruf, Lichter ersetzen die Freigaben – und einen Ruf gibt es immer.
 minutes: 11
 xp: 100
+goals:
+  - text: "Du kennst die vier EMCON-Stufen beim Tanken."
+    steps: [z-tanker-emcon-match, z-tanker-emcon-what-stays]
+  - text: "Du tankst in EMCON 2 nach Lichtern und schweigst, wo nötig."
+    steps: [z-tanker-emcon-silent-ready, z-tanker-emcon-f-light]
+  - text: "Du rufst „breakaway“ in jeder EMCON-Stufe."
+    steps: [z-tanker-emcon-call-breakaway]
 sources:
   - title: "Korea-BEM Vol. 5 (Korean AF TTP 3-3, 2005), Kap. 6.5.1, 6.6 (Emission Control Options), 6.10–6.11 (Freigabe per Licht) und 6.15 (liegt Falcon BMS bei)"
   - title: "C-141 Dash-2 Air Refueling Supplement – EMCON-Optionen 1–4, Lichter unter dem Tanker"
@@ -71,7 +78,7 @@ selbst Rückfragen weg, ob dein Radar aus ist – das ist dann allein deine Sach
 
 Eine Ausnahme für die Funkstille nennen die Handbücher beim Breakaway nicht: Wer eine Gefahr sieht, ruft **auf der
 Tankerfrequenz** das Rufzeichen des Tankers und dreimal „breakaway“ (TO 1F-16CM/AM-1 BMS, 37.13.1). Gleichzeitig blinken alle
-Lichter unter dem Tanker (Korea-BEM 6.15.1), laut BMS-Handbuch schaltet er dazu das untere Drehlicht ein. Sicherheit geht
+Lichter unter dem Tanker (Korea-BEM 6.15.1). Laut BMS-Handbuch schaltet er dazu das untere Drehlicht ein. Sicherheit geht
 vor Stille. ⚠ Die NATO-Vorschrift zur Luftbetankung regelt es im Einzelnen, sie ist aber nicht öffentlich.
 
 Was ohne Funk noch zählt:

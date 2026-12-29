@@ -3,9 +3,10 @@
  * Stelle –, darunter die Lage (was ist, was du weißt) und der Auftrag (was du tun sollst).
  */
 import type { RadioTaskFrame } from '../core/drills/types'
+import { t } from '../core/i18n'
 import { InlineMarkdown } from './Markdown'
 
-const label = 'font-mono text-[10px] tracking-[0.2em] text-muted uppercase'
+const label = 'font-mono text-[0.6875rem] tracking-[0.2em] text-muted uppercase'
 
 /** Rahmenleiste. `idle`: Funkgerät noch nicht eingestellt (Szenario) – „Funk“ dann grau statt grün. */
 export function FrameBar({
@@ -20,9 +21,10 @@ export function FrameBar({
   idle?: boolean
 }) {
   const cells = [
-    { name: 'Rufzeichen', value: self, tone: 'text-amber-hud' },
-    { name: 'Ort', value: place, tone: 'text-text' },
-    { name: 'Funk', value: freq, tone: idle ? 'text-muted' : 'text-phosphor' },
+    // Das Rufzeichen spricht man englisch; Ort und Funk können deutsch sein („nicht eingestellt“)
+    { name: t('drills.frame.callsign'), value: self, tone: 'text-amber-hud', lang: 'en' },
+    { name: t('drills.frame.place'), value: place, tone: 'text-text' },
+    { name: t('drills.frame.radio'), value: freq, tone: idle ? 'text-muted' : 'text-phosphor' },
   ].filter((c) => c.value)
   if (cells.length === 0) return null
   return (
@@ -32,7 +34,9 @@ export function FrameBar({
       {cells.map((c) => (
         <div key={c.name} className="min-w-[9rem] flex-1 bg-panel-2 px-3 py-1.5">
           <div className={label}>{c.name}</div>
-          <div className={`font-mono text-sm ${c.tone}`}>{c.value}</div>
+          <div lang={c.lang} className={`font-mono text-sm ${c.tone}`}>
+            {c.value}
+          </div>
         </div>
       ))}
     </div>
@@ -45,7 +49,7 @@ export function SituationTask({ situation, task }: { situation?: string; task?: 
     <div className="space-y-3">
       {situation && (
         <div>
-          <div className={label}>Lage</div>
+          <div className={label}>{t('drills.frame.situation')}</div>
           <div className="mt-0.5 text-[0.95rem]">
             <InlineMarkdown text={situation} />
           </div>
@@ -53,7 +57,7 @@ export function SituationTask({ situation, task }: { situation?: string; task?: 
       )}
       {task && (
         <div>
-          <div className={label}>Auftrag</div>
+          <div className={label}>{t('drills.frame.task')}</div>
           <div className="mt-0.5 text-lg font-medium text-white">
             <InlineMarkdown text={task} />
           </div>
@@ -89,7 +93,7 @@ export function RadioTaskHeader({
   drill: RadioTaskFrame & { prompt: string }
 }) {
   const kindLabel = (
-    <div className="font-mono text-[11px] tracking-[0.2em] text-phosphor uppercase">{kind}</div>
+    <div className="font-mono text-xs tracking-[0.2em] text-phosphor uppercase">{kind}</div>
   )
   if (!drill.self && !drill.situation) {
     return (

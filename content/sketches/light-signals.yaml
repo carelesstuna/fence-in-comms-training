@@ -1,0 +1,60 @@
+# Lichtsignale des Towers (::sketch{kind=light-signals}, Modul 3, Funkausfall): sechs Signale zum Antippen.
+# Je Signal: Bezeichnung deutsch (de) und englisch (en, oben in der Skizze), Bedeutung in der Luft (air) und am Boden
+# (ground) – jeweils deutsch und im Wortlaut der FAA AIM (TBL 4-3-1).
+# Quellen: FAA AIM 4-3-13 (TBL 4-3-1) und JO 7110.65 3-2-1; ICAO-Abweichung beim weißen Blinklicht in der Luft.
+# Farbe und Blinken zeichnet der Code (src/components/BullseyeSketch.tsx); die ids müssen zu SKETCH_SPOTS in
+# src/core/content/schema.ts passen, die Reihenfolge hier ist die der Knöpfe.
+- id: steady-green
+  de: Grün, Dauerlicht
+  en: steady green
+  air:
+    de: Landung frei
+    en: cleared to land
+  ground:
+    de: Start frei
+    en: cleared for takeoff
+- id: flashing-green
+  de: Grün, blinkend
+  en: flashing green
+  air:
+    de: Zur Landung zurückkommen – grünes Dauerlicht folgt, wenn es so weit ist
+    en: return for landing
+  ground:
+    de: Rollen frei
+    en: cleared for taxi
+- id: steady-red
+  de: Rot, Dauerlicht
+  en: steady red
+  air:
+    de: Anderen Verkehr vorlassen und weiter kreisen
+    en: give way to other aircraft and continue circling
+  ground:
+    de: Halt
+    en: stop
+- id: flashing-red
+  de: Rot, blinkend
+  en: flashing red
+  air:
+    de: Platz nicht sicher – nicht landen
+    en: airport unsafe, do not land
+  ground:
+    de: Runter von der Piste, die in Benutzung ist
+    en: taxi clear of the runway in use
+- id: flashing-white
+  de: Weiß, blinkend
+  en: flashing white
+  air:
+    de: "Bei der FAA nicht vorgesehen. Nach ICAO: hier landen und zum Vorfeld rollen"
+    en: not applicable
+  ground:
+    de: Zurück zum Ausgangspunkt am Platz
+    en: return to starting point on airport
+- id: alternating
+  de: Rot und Grün im Wechsel
+  en: alternating red and green
+  air:
+    de: "Allgemeine Warnung: äußerste Vorsicht"
+    en: exercise extreme caution
+  ground:
+    de: "Allgemeine Warnung: äußerste Vorsicht"
+    en: exercise extreme caution

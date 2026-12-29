@@ -1,0 +1,45 @@
+# Case I am Träger von oben (::sketch{kind=traeger-case1}, Modul Z4): Stack, Initial, Break, Downwind, Abeam, 90, 45, Groove.
+# Quellen: CNATRA P-1211 (Carrier Pattern Entry, Carrier Approach), DCS Supercarrier Operations Guide S. 63–68.
+# Je Stelle: Name deutsch (de) und englisch (en, Beschriftung in der Skizze), Erklärung (text) und was dort gefunkt wird
+# (radio). Die Lage in der Skizze zeichnet der Code (src/components/BullseyeSketch.tsx); die ids müssen zu SKETCH_SPOTS
+# in src/core/content/schema.ts passen, die Reihenfolge hier ist die der Knöpfe.
+- id: stack
+  de: Stack
+  en: stack
+  text: "Der Warteraum über dem Schiff: ein Linkskreis, das Schiff auf drei Uhr, nicht weiter als 5 NM. Jeder Flight hat eine Etage, ab 2.000 ft im Abstand von 1.000 ft. Gestiegen wird zwischen Punkt 1 und 3, gesunken zwischen 3 und 1."
+  radio: Vorher „see you at ten“ an Marshal, dann Tower. Mit „Charlie“ verlässt der Flight den Stack – sonst Funkstille.
+- id: initial
+  de: Initial
+  en: initial
+  text: Etwa 3 NM hinter dem Schiff, 800 ft, parallel zur BRC. Der Flight fliegt knapp rechts (an Steuerbord) am Schiff vorbei.
+  radio: In der Navy-Ausbildung meldet der Lead dem Tower die Zahl im Flight und „initial“. Im Flottenbetrieb und in DCS meist Funkstille.
+- id: break
+  de: Break
+  en: break
+  text: Die Linkskurve vor dem Bug, waagerecht in 800 ft. Jeder bricht 15 bis 20 Sekunden nach dem Vordermann – das gibt 40 bis 60 Sekunden zwischen den Landungen. Nicht später als 4 NM voraus.
+  radio: Keiner. Wer hier funkt, blockiert die Frequenz für den, der gerade im Groove ist.
+- id: downwind
+  de: Downwind
+  en: downwind
+  text: Gegenkurs zur BRC, auf 600 ft sinken. Fahrwerk, Klappen, Haken, Landecheck.
+  radio: Keiner.
+- id: abeam
+  de: Abeam (180)
+  en: abeam
+  text: Querab vom Schiff, etwa 1¼ bis 1½ NM daneben (je Muster etwas anders). Von hier beginnt die Kurve in den Endanflug – im richtigen Abstand zum Vordermann.
+  radio: Im Case I keiner. Nach einem Bolter im Case III meldest du hier Approach deinen Treibstoff.
+- id: ninety
+  de: Die 90
+  en: the 90
+  text: "Die Hälfte der Kurve: du fliegst quer zum Endanflug. Wegen des Winds über Deck wirkt die Kurve hier hoch und eng."
+  radio: "Der LSO kann sagen, was er sieht: „you're wide abeam“, „deep 90“ … Du antwortest mit dem Flugzeug, nicht mit dem Funk."
+- id: fortyfive
+  de: Die 45
+  en: the 45
+  text: "Noch 45 Grad bis zum Endanflug. Der Blick geht zum Schiff: Mittellinie der schrägen Landebahn und der Ball."
+  radio: Keiner.
+- id: groove
+  de: Groove
+  en: groove
+  text: Ausgerollt hinter dem Schiff auf der Mittellinie der schrägen Landebahn, etwa ¾ NM vor dem Heck. Ab hier fliegst du nach dem Ball und dem LSO.
+  radio: "Dein Ball Call: Side Number, Typ, „ball“, Treibstoff. Der LSO: „roger ball“."

@@ -5,9 +5,12 @@
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useShallow } from 'zustand/react/shallow'
+import { t } from '../../core/i18n'
 import { mirrorLocation } from '../../platform/desktop'
 import { useApp } from '../../state/store'
-import { openMistakes } from '../../core/progress/mistakes'
+import { openMistakes, openScenarioMistakes } from '../../core/progress/mistakes'
+import { rich } from '../../ui/rich'
 import { content } from '../../ui/run'
 import { AchievementList } from '../../components/Achievements'
 import { FastTrackSection } from '../path/FastTrackSection'
@@ -17,8 +20,13 @@ import { MISTAKES_PATH } from '../mistakes/links'
 export function ProgressPage() {
   const resetAll = useApp((s) => s.resetAll)
   const progress = useApp((s) => s.progress)
-  const profile = useApp((s) => s.profile)
+  // Nur was die Liste filtert – Änderungen an Hören oder Sprechen rendern die Seite nicht neu
+  const profile = useApp(
+    useShallow((s) => ({ sims: s.profile.sims, aircraft: s.profile.aircraft })),
+  )
   const mistakes = openMistakes(content, progress, profile).length
+  // Schritte aus Checkride-Lektionen stehen auf derselben Liste
+  const steps = openScenarioMistakes(content, progress, profile).length
   const navigate = useNavigate()
   const [confirm, setConfirm] = useState(false)
   const [mirror, setMirror] = useState<string | null>(null)
@@ -27,30 +35,31 @@ export function ProgressPage() {
   }, [])
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-white">Fortschritt</h1>
+      <h1 className="text-2xl font-semibold text-white">{t('settings.progress.title')}</h1>
       <section className="rounded-xl border border-line bg-panel p-5">
-        <h3 className="mb-1 font-semibold">Stand</h3>
+        <h2 className="mb-1 font-semibold">{t('settings.progress.statusHeading')}</h2>
         <p className="text-sm text-muted">
-          {Object.keys(progress.lessons).length} Lektionen abgeschlossen, {progress.xp} XP.{' '}
-          {mirror ? (
-            <>
-              Gespeichert in der App und zusätzlich als Datei: <span className="font-mono text-xs break-all">{mirror}</span>
-            </>
-          ) : (
-            'Der Fortschritt wird nur in diesem Browser gespeichert.'
-          )}
+          {t('settings.progress.summary', Object.keys(progress.lessons).length, progress.xp)}{' '}
+          {mirror
+            ? rich(t('settings.progress.mirror'), {
+                path: () => <span className="font-mono text-xs break-all">{mirror}</span>,
+              })
+            : t('settings.progress.browserOnly')}
         </p>
       </section>
       <section id="nacharbeiten" className="rounded-xl border border-line bg-panel p-5">
-        <h3 className="mb-1 font-semibold">Zum Nacharbeiten</h3>
+        <h2 className="mb-1 font-semibold">{t('settings.progress.mistakesHeading')}</h2>
         <p className="text-sm text-muted">
-          {mistakes > 0
-            ? `${mistakes} ${mistakes === 1 ? 'Übung ist' : 'Übungen sind'} noch offen – falsch beantwortet, noch nicht wieder richtig.`
-            : 'Nichts offen. Falsch beantwortete Übungen aus Lektionen landen hier, bis du sie einmal richtig hast.'}
+          {mistakes + steps > 0
+            ? t('settings.progress.mistakesOpen', mistakes, steps)
+            : t('settings.progress.mistakesNone')}
         </p>
-        {mistakes > 0 && (
-          <Link to={MISTAKES_PATH} className="mt-3 inline-block rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim">
-            Liste ansehen und üben
+        {mistakes + steps > 0 && (
+          <Link
+            to={MISTAKES_PATH}
+            className="mt-3 inline-block rounded-lg border border-line px-3 py-1.5 text-sm text-text hover:border-phosphor-dim"
+          >
+            {t('settings.progress.mistakesLink')}
           </Link>
         )}
       </section>
@@ -60,15 +69,18 @@ export function ProgressPage() {
       <FastTrackSection />
       <ProgressTransfer />
       <section className="rounded-xl border border-red-400/20 bg-panel p-5">
-        <h3 className="mb-1 font-semibold">Neu anfangen</h3>
-        <p className="text-sm text-muted">Löscht Fortschritt, XP, Abzeichen und alle Einstellungen.</p>
+        <h2 className="mb-1 font-semibold">{t('settings.progress.resetHeading')}</h2>
+        <p className="text-sm text-muted">{t('settings.progress.resetText')}</p>
         {!confirm ? (
-          <button onClick={() => setConfirm(true)} className="mt-3 rounded-lg border border-red-400/40 px-3 py-1.5 text-sm text-red-300 hover:bg-red-500/10">
-            Alles zurücksetzen …
+          <button
+            onClick={() => setConfirm(true)}
+            className="mt-3 rounded-lg border border-red-400/40 px-3 py-1.5 text-sm text-red-300 hover:bg-red-500/10"
+          >
+            {t('settings.progress.resetButton')}
           </button>
         ) : (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-sm">Fortschritt, XP und Profil wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
+            <span className="text-sm">{t('settings.progress.resetConfirm')}</span>
             <button
               onClick={() => {
                 resetAll()
@@ -76,10 +88,13 @@ export function ProgressPage() {
               }}
               className="rounded-lg bg-red-500/80 px-3 py-1.5 text-sm font-semibold text-white"
             >
-              Ja, zurücksetzen
+              {t('settings.progress.resetYes')}
             </button>
-            <button onClick={() => setConfirm(false)} className="rounded-lg border border-line px-3 py-1.5 text-sm">
-              Abbrechen
+            <button
+              onClick={() => setConfirm(false)}
+              className="rounded-lg border border-line px-3 py-1.5 text-sm"
+            >
+              {t('common.cancel')}
             </button>
           </div>
         )}

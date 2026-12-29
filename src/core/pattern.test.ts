@@ -9,13 +9,10 @@ import { segmentDistanceToRunway } from './charts/hold-bars'
 import {
   GROUND_POSITIONS,
   HIT_WIDTH,
-  OVERHEAD_TEXT,
-  PATTERN_ALTITUDE,
   PATTERN_ATC,
   PATTERN_PLACEHOLDERS,
   PATTERN_PLACES,
   PATTERN_POSITIONS,
-  PATTERN_TEXT,
   PATTERN_VARIANTS,
   VARIANT_POSITIONS,
   activeRunway,
@@ -39,6 +36,8 @@ import {
 } from './charts/pattern'
 
 const index = contentResult.index!
+/** Erklärungen, Beispiel-Ansagen und Rundenhöhen aus content/sketches/pattern.yaml. */
+const texts = index.sketches.pattern!
 
 /** Bezugssystem der aktiven Piste: Mitte, Startrichtung, Normale nach links. */
 function frame(layout: PatternLayout) {
@@ -180,7 +179,7 @@ describe('Platzrunde: Positionen und Texte', () => {
         for (const key of ['de', 'en', 'where'] as const)
           expect(t[key].trim(), `${v}/${p}.${key}`).not.toBe('')
         for (const atc of PATTERN_ATC) {
-          const r = patternRadio(p, v, atc)
+          const r = patternRadio(texts, p, v, atc)
           const tag = `${v}/${p}/${atc}`
           expect(r.body.trim(), tag).not.toBe('')
           // Entweder ein Beispiel (mit Sprecher) oder ausdrücklich keins
@@ -195,21 +194,21 @@ describe('Platzrunde: Positionen und Texte', () => {
         expect(t.where.toLowerCase()).not.toContain(t.en.toLowerCase())
       }
     }
-    for (const p of Object.keys(OVERHEAD_TEXT)) expect(VARIANT_POSITIONS.overhead).toContain(p)
-    expect(PATTERN_TEXT.upwind.de).toBe('Abflug')
-    expect(PATTERN_TEXT.crosswind.de).toBe('Querabflug')
-    expect(PATTERN_TEXT.downwind.de).toBe('Gegenanflug')
-    expect(PATTERN_TEXT.base.de).toBe('Queranflug')
-    expect(PATTERN_TEXT.final.de).toBe('Endanflug')
+    for (const p of Object.keys(texts.overhead)) expect(VARIANT_POSITIONS.overhead).toContain(p)
+    expect(patternText('upwind').de).toBe('Abflug')
+    expect(patternText('crosswind').de).toBe('Querabflug')
+    expect(patternText('downwind').de).toBe('Gegenanflug')
+    expect(patternText('base').de).toBe('Queranflug')
+    expect(patternText('final').de).toBe('Endanflug')
     // FAA AIM 4-3-3: Jets fliegen die Runde mindestens 1.500 ft über Grund
-    expect(PATTERN_ALTITUDE.rect).toMatch(/1\.000 ft.*mind\. 1\.500 ft/)
-    expect(PATTERN_ALTITUDE.overhead).toMatch(/2\.000 ft/)
+    expect(texts.altitude.rect).toMatch(/1\.000 ft.*mind\. 1\.500 ft/)
+    expect(texts.altitude.overhead).toMatch(/2\.000 ft/)
   })
 
   it('ohne Tower nur Selbstansagen: „Platz Traffic, Rufzeichen, …, Platz“, kein Tower, kein Ground', () => {
     for (const v of PATTERN_VARIANTS) {
       for (const p of VARIANT_POSITIONS[v]) {
-        const r = patternRadio(p, v, 'none')
+        const r = patternRadio(texts, p, v, 'none')
         const tag = `${v}/${p}`
         expect(r.body, tag).not.toMatch(/Tower sagt|Freigabe des Towers|bei Ground/)
         if (!r.call) continue
@@ -222,21 +221,21 @@ describe('Platzrunde: Positionen und Texte', () => {
     }
     // Overhead ohne Tower ist Praxis, kein fester Wortlaut
     for (const p of ['initial', 'base', 'closed'] as const) {
-      expect(patternRadio(p, 'overhead', 'none').practice, p).toBe(true)
+      expect(patternRadio(texts, p, 'overhead', 'none').practice, p).toBe(true)
     }
-    expect(patternRadio('base', 'rect', 'none').practice).toBeUndefined()
+    expect(patternRadio(texts, 'base', 'rect', 'none').practice).toBeUndefined()
     // Wo ohne Tower niemand funkt, sagt das Kärtchen es ausdrücklich
     for (const p of ['upwind', 'crosswind', 'landed'] as const) {
-      expect(patternRadio(p, 'rect', 'none').silent, p).toMatch(/^Keine Ansage/)
+      expect(patternRadio(texts, p, 'rect', 'none').silent, p).toMatch(/^Keine Ansage/)
     }
     // Im Break allein Schweigen (wie im Szenario m3-s3); der Ruf im Flight ist nur als Praxis erwähnt
-    const brk = patternRadio('break', 'overhead', 'none')
+    const brk = patternRadio(texts, 'break', 'overhead', 'none')
     expect(brk.call).toBeUndefined()
     expect(brk.silent).toMatch(/^Allein keine Ansage/)
     expect(brk.silent).toMatch(/in the break.*Praxis/)
     // Mit Tower bleiben die Tower-Texte
-    expect(patternRadio('downwind', 'rect', 'tower').call).toContain('{af} Tower')
-    expect(patternRadio('downwind', 'rect').call).toBe(PATTERN_TEXT.downwind.none.call)
+    expect(patternRadio(texts, 'downwind', 'rect', 'tower').call).toContain('{af} Tower')
+    expect(patternRadio(texts, 'downwind', 'rect').call).toBe(texts.positions.downwind.none.call)
   })
 
   it('setzt Platzhalter ein, Werte aus den Props haben Vorrang', () => {
@@ -250,10 +249,10 @@ describe('Platzrunde: Positionen und Texte', () => {
       alt: '3,000',
     })
     expect(patternVars('Nellis', layout, 1870).alt).toBe('4,500')
-    expect(fillPatternCall(PATTERN_TEXT.downwind.tower.call!, vars)).toBe(
+    expect(fillPatternCall(texts.positions.downwind.tower.call!, vars)).toBe(
       'Batumi Tower, Viper 1-1, midfield right downwind, runway 31, full stop.',
     )
-    expect(fillPatternCall(PATTERN_TEXT.entry.none.call!, vars)).toBe(
+    expect(fillPatternCall(texts.positions.entry.none.call!, vars)).toBe(
       'Batumi Traffic, Viper 1-1, entering right downwind runway 31, full stop, Batumi',
     )
     expect(
@@ -263,7 +262,9 @@ describe('Platzrunde: Positionen und Texte', () => {
     for (const v of PATTERN_VARIANTS) {
       for (const p of VARIANT_POSITIONS[v])
         for (const atc of PATTERN_ATC)
-          expect(fillPatternCall(patternRadio(p, v, atc).call ?? '', vars)).not.toMatch(/[{}]/)
+          expect(fillPatternCall(patternRadio(texts, p, v, atc).call ?? '', vars)).not.toMatch(
+            /[{}]/,
+          )
     }
   })
 
@@ -304,10 +305,7 @@ describe('Platzrunde: Positionen und Texte', () => {
 function checkLabels(layout: PatternLayout, tag: string) {
   const inside = (p: Pt, l: PatternLayout) =>
     p.x >= 0 && p.x <= l.w && p.y >= l.header - 0.5 && p.y <= l.h
-  const labels = [
-    ...layout.spots.flatMap((s) => (s.label ? [s.label] : [])),
-    ...layout.numbers,
-  ]
+  const labels = [...layout.spots.flatMap((s) => (s.label ? [s.label] : [])), ...layout.numbers]
   for (const lb of labels) {
     const b = lb.box
     expect(
@@ -320,8 +318,7 @@ function checkLabels(layout: PatternLayout, tag: string) {
     for (let j = i + 1; j < labels.length; j++) {
       const a = labels[i].box
       const b = labels[j].box
-      const overlap =
-        a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+      const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
       expect(overlap, `${tag}: ${labels[i].text} / ${labels[j].text}`).toBe(false)
     }
   }

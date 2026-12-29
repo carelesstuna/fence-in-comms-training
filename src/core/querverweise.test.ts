@@ -1,5 +1,5 @@
 /**
- * Querverweise in den Inhalten (S-22):
+ * Querverweise in den Inhalten:
  * - „Modul N, Lektion M“ führt zu einer Lektion, die es gibt. Gezählt wird wie in der App nach der Position im
  *   Modul (`curriculum.yaml`), nicht nach der ID (`m4-l7` steht in Modul 4 an Position 8). Codes sind 1–5, Z1, E1, GM …
  * - Verweise auf geplante Module (status: planned, ohne Lektionen) stehen als „später geplant“, damit niemand dort
@@ -7,17 +7,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import { contentResult } from '../content'
+import { pickContent as pick } from './content/test-files'
 
 const index = contentResult.index!
 
-const raw = import.meta.glob(
-  ['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md', '!/content/curriculum.yaml'],
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  },
-) as Record<string, string>
+const raw = pick((p) => p !== '/content/curriculum.yaml')
 
 const lessonCount = new Map([...index.modules.values()].map((m) => [m.code, m.lessons.length]))
 
@@ -90,9 +84,13 @@ describe('Querverweise in den Inhalten', () => {
     const g4 = lessonCount.get('4')!
     expect(kaputteLektionsverweise(`siehe Modul 4, Lektion ${g4}.`)).toEqual([])
     expect(kaputteLektionsverweise(`siehe Modul 4, Lektion ${g4 + 1}.`)).toHaveLength(1)
-    expect(kaputteLektionsverweise(`siehe Modul Z2, Lektion ${lessonCount.get('Z2')! + 1}.`)).toHaveLength(1)
+    expect(
+      kaputteLektionsverweise(`siehe Modul Z2, Lektion ${lessonCount.get('Z2')! + 1}.`),
+    ).toHaveLength(1)
     expect(kaputteLektionsverweise('siehe Modul GM, Lektion 1.')).toEqual([])
-    expect(kaputteLektionsverweise(`siehe Modul GM, Lektion ${lessonCount.get('GM')! + 1}.`)).toHaveLength(1)
+    expect(
+      kaputteLektionsverweise(`siehe Modul GM, Lektion ${lessonCount.get('GM')! + 1}.`),
+    ).toHaveLength(1)
     expect(kaputteLektionsverweise('siehe Modul 9, Lektion 1.')).toHaveLength(1)
     expect(kaputteLektionsverweise('siehe Modul 1, Lektion 0.')).toHaveLength(1)
   })

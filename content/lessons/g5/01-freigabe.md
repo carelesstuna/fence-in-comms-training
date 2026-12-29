@@ -6,6 +6,13 @@ title: Die IFR-Freigabe
 summary: Freigabegrenze, Route, Höhe, Frequenz und Squawk – die Streckenfreigabe vor dem Rollen anfordern, mitschreiben und vollständig zurücklesen, auch für den ganzen Flight.
 minutes: 12
 xp: 110
+goals:
+  - text: "Du kennst die Teile einer IFR-Freigabe in ihrer Reihenfolge."
+    steps: [g5-freigabe-order, g5-freigabe-expect-meaning]
+  - text: "Du schreibst die Freigabe mit und liest sie vollständig zurück."
+    steps: [m3-l3-build-clearance-readback, m3-l3-memory-clearance, g5-freigabe-call-expect]
+  - text: "Du forderst die Freigabe für den ganzen Flight an."
+    steps: [g5-freigabe-flight-ack, g5-freigabe-call-request]
 sources:
   - title: "FAA JO 7110.65 – 4-2-1 Clearance Items (Reihenfolge der Freigabe, CLEARED TO … AIRPORT)"
     url: https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap4_section_2.html
@@ -51,7 +58,8 @@ die Reihenfolge selbst steht dort genau so. Tipp die Teile an:
 ::call{id=m3-ifr-clearance}
 
 Wer die Stellen sind, steht auf der Seite [Die ATC-Stellen](/wissen/atc-stellen), was ein Squawk ist, auf der Seite
-[Squawk, Transponder und IFF](/wissen/squawk-transponder-iff).
+[Squawk, Transponder und IFF](/wissen/squawk-transponder-iff). Die App übt die Freigabe in der US-Form – was davon
+nach ICAO anders klingt, steht unter [Wenn du BZF/AZF kennst](/wissen/wenn-du-bzf-azf-kennst).
 
 ---
 
@@ -111,7 +119,7 @@ kommt in Modul 5, Lektion 7.
 ## Eine Freigabe für den ganzen Flight
 
 Im Verband holt **der Lead** die Freigabe – für alle, so wie er auch sonst nach außen spricht. Für die Flugsicherung ist
-eine Formation ein einziger Verkehr mit einem Squawk (Modul 2, Lektion 13). Den Erstanruf ergänzt er deshalb um die
+eine Formation ein einziger Verkehr mit einem Squawk (Modul 2, Lektion 14). Den Erstanruf ergänzt er deshalb um die
 Größe des Flights: „flight of two“ bzw. „flight of four“.
 
 Nach dem Readback sind die Wingmen dran: Laut USAF-Vorschrift für die F-16 bestätigen **alle im Flight**, dass sie die

@@ -80,8 +80,8 @@
     departure …“. Du bist gestartet und hältst {alt} ft. Zehn Minuten später hat Departure noch nichts gesagt, der Funk
     funktioniert. Was tust du?
   options:
-    - Du bleibst auf {alt} ft und fragst bei Gelegenheit nach – „expect“ ist keine Freigabe.
-    - Du steigst auf Flight Level {fl}0 – die Zeit ist um, damit gilt die neue Höhe.
+    - Du bleibst auf {alt} ft und fragst bei Gelegenheit nach.
+    - Du steigst auf Flight Level {fl}0 – die Zeit ist ja um.
     - Du steigst schon ein Stück, damit es nachher schneller geht.
     - Du meldest Funkausfall und stellst den Transponder auf 7600.
   answer: 0
@@ -95,15 +95,15 @@
     Du fliegst als Two in einem Flight, der eben seine IFR-Freigabe bekommen hat. Du hast mitgehört: Der Lead hat sie
     zurückgelesen, Clearance hat „readback correct“ gesagt. Was gilt für dich?
   options:
-    - Du bestätigst, dass du die Freigabe verstanden hast – wie, regelt das Briefing, üblich ist deine Nummer.
+    - Du bestätigst sie kurz, meist mit deiner Nummer.
     - Nichts – die Freigabe geht nur den Lead etwas an.
     - Du liest die ganze Freigabe noch einmal selbst zurück.
     - Du forderst bei Clearance eine eigene Freigabe mit eigenem Squawk an.
   answer: 0
   explain: >-
-    Laut AFMAN 11-2F-16 V3 (Abs. 3.30.2) bestätigen alle Flight-Mitglieder, dass sie die erste Freigabe verstanden haben.
-    Zurückgelesen wird sie nur einmal, vom Lead. Eine eigene Freigabe bekommt ein Wingman erst, wenn sich der Flight
-    aufteilt.
+    Laut AFMAN 11-2F-16 V3 (Abs. 3.30.2) bestätigen alle Flight-Mitglieder, dass sie die erste Freigabe verstanden haben
+    – wie, regelt das Briefing, üblich ist die eigene Nummer. Zurückgelesen wird sie nur einmal, vom Lead. Eine eigene
+    Freigabe bekommt ein Wingman erst, wenn sich der Flight aufteilt.
 
 - id: g5-freigabe-call-request
   type: call
@@ -164,9 +164,9 @@
     - Flight Level 190
   answer: 0
   explain: >-
-    Bei 29.92 inHg oder mehr ist FL 180 das niedrigste nutzbare Flight Level. Liegt der Druck zwischen 29.91 und 29.42,
-    ist es FL 185 – sonst lägen Flugzeuge mit Standarddruck zu dicht an denen, die darunter mit dem Luftdruck vom Platz
-    fliegen (14 CFR 91.121).
+    Bei 29,92 inHg oder mehr ist FL 180 das niedrigste nutzbare Flight Level. Liegt der Druck zwischen 29,91 und 29,42,
+    ist es FL 185 – sonst lägen Flugzeuge mit Standarddruck zu dicht an denen, die darunter mit dem Altimeter bzw. QNH
+    (dem auf Meereshöhe umgerechneten Luftdruck) fliegen (14 CFR 91.121).
 
 - id: g5-abflug-match-icao
   type: match
@@ -275,9 +275,9 @@
     Du fliegst auf Flight Level {fl2}0. Center sagt: „{callsign|spoken}, descend at pilot's discretion, maintain flight level
     {fl|spoken} zero.“ Was darfst du?
   options:
-    - Sinken, wann und wie schnell du willst, auch mit Zwischenstufen – aber eine verlassene Höhe nicht wieder anfliegen.
+    - Beginn und Rate frei wählen, auch Zwischenstufen halten.
     - Sinken nur sofort und zügig, wie bei jeder Sinkfreigabe.
-    - Auf jeder Höhe zwischen beiden Flight Levels bleiben und wieder steigen, solange du willst.
+    - Zwischen beiden Flight Levels bleiben und auch wieder steigen.
     - Gar nichts – „pilot's discretion“ ist nur eine Ankündigung.
   answer: 0
   explain: >-
@@ -320,8 +320,8 @@
     Laut Missionsbriefing übt dein Flight in einem MOA (Military Operations Area). Wer entscheidet, ob ihr dort hinein
     dürft?
   options:
-    - Die militärische Seite – das Gebiet ist für die Übung angemeldet; die Flugsicherung hält nur anderen Verkehr fern.
-    - Der Center-Lotse, je nach Verkehrslage.
+    - Die militärische Planung, die das Gebiet angemeldet hat.
+    - Der Center-Lotse, je nach Verkehrslage im Gebiet.
     - Niemand – ein MOA ist für alle Militärflugzeuge jederzeit frei.
     - Der Tower des Startplatzes mit der Startfreigabe.
   answer: 0
@@ -394,7 +394,7 @@
   chart: apc
   prompt: Brief den Anflug auf {af.name} – lies die Werte von der Karte ab.
   fields:
-    - { label: Endanflugkurs, accept: ["{apc.course}", "{apc.course|spoken}"], placeholder: "z. B. 130" }
+    - { label: Endanflugkurs, accept: ["{apc.course}", "{apc.course|spoken}"], placeholder: Kurs eintippen … }
     - { label: "Höhe am FAF (ft)", accept: ["{apc.faf.alt}", "{apc.faf.alt|spoken}"] }
     - { label: "Mindesthöhe, DA bzw. MDA (ft)", accept: ["{apc.da}", "{apc.da|spoken}"] }
     - { label: "Fehlanflug: steigen auf (ft)", accept: ["{apc.missedAlt}", "{apc.missedAlt|spoken}"] }
@@ -438,7 +438,7 @@
     Approach gibt dir die Freigabe für den ILS-Anflug. Auf der Karte stehen die Höhe am FAF und die Entscheidungshöhe, der
     Lotse hat sie nicht genannt. Liest du sie zurück?
   options:
-    - Nein – Höhen von der Karte liest du nur zurück, wenn der Lotse sie ausdrücklich nennt.
+    - Nein – nur, was der Lotse selbst nennt.
     - Ja, alle Höhen des Anflugs gehören in den Readback.
     - Nur die Entscheidungshöhe, damit der Lotse weiß, wann du durchstartest.
     - Nur die Höhe am FAF, weil dort der Tower übernimmt.
@@ -448,6 +448,18 @@
     (AIM 4-4-7). Was er sagt – etwa „maintain … until established“ –, liest du zurück.
 
 # ------------------------------------------------------------ g5-anflug: Approach, Warteschleife, ILS
+- id: g5-anflug-atis-form
+  type: form
+  call: g5-arrival-atis
+  prompt: Du hörst die ATIS des Zielplatzes. Schreib mit, was du für den Anflug brauchst.
+  fields:
+    - { label: Kennbuchstabe, accept: ["{info}", "{info.letter}"], placeholder: Buchstabe oder Wort }
+    - { label: Bahn des Anflugs in Betrieb, accept: ["{apc.runway}"], placeholder: Bahn eintippen … }
+    - { label: "Luftdruck ({wx.pressure.unit})", accept: ["{wx.pressure}", "{wx.pressure|spoken}"], placeholder: Zahl eintippen … }
+  explain: >-
+    Kennung {info}, Anflug {apc.type} Runway {apc.runway}, {wx.pressure.word} {wx.pressure} ({wx.pressure.unit}). Mit der
+    Bahn weißt du, welche Karte du briefst („{apc.navaid}“); den Buchstaben nennst du beim Erstanruf bei Approach.
+
 - id: g5-anflug-build-checkin
   type: build
   call: g5-app-checkin
@@ -512,9 +524,9 @@
     Approach führt dich mit Kursen an den Endanflug heran. Die Anzeige des Localizers wandert schon zur Mitte, eine Freigabe
     für den Anflug hast du aber noch nicht bekommen. Was tust du?
   options:
-    - Kurs halten und nicht eindrehen – bei Bedarf kurz nachfragen.
+    - Kurs halten und nicht eindrehen.
     - Eindrehen, der Lotse wollte das offensichtlich so.
-    - Eindrehen und nach der Karte sinken.
+    - Eindrehen und schon nach der Karte sinken.
     - Durchstarten und den Fehlanflug fliegen.
   answer: 0
   explain: >-
@@ -542,33 +554,36 @@
   call: g5-rapcon-checkin
   transmission: 0
   situation: >-
-    Dein Flight hat **{flightSize}** Flugzeuge und ist rund **{nm} NM {dir}** der Basis auf **{alt} ft**. Die ATIS **{info}**
+    Dein Flight hat **{flightSize}** Flugzeuge und ist rund **{nm} NM {dir.lich}** der Basis auf **{alt.feet} ft**. Die ATIS **{info}**
     hast du gehört. Die Wolken hängen tief, ihr wollt einen Radaranflug mit Höhenführung auf Bahn **{wx.runway}**.
   prompt: Melde dich bei der Radar-Anflugkontrolle.
   distractors:
-    - "angels {alt|spoken}"
+    - "angels {alt.angels|spoken}"
     - request overhead
     - "request GCA runway {wx.runway|spoken}"
     - "{af.name} Tower"
     - "fence out"
   pick: 3
   explain: >-
-    Adressat, Rufzeichen, Größe des Flights, Position, Höhe, ATIS, Anfrage. „angels“ und „fence out“ gehören zum AWACS bzw.
+    Adressat, Rufzeichen, Größe des Flights, Position, Höhe (ab der Übergangsfläche als Flight Level), ATIS, Anfrage.
+    „angels“ und „fence out“ gehören zum AWACS bzw.
     in den Flight, nicht zur Flugsicherung. Den Radaranflug nennst du „PAR“ – „GCA“ ist der Name der Stelle, nicht des
     Anflugs (Pilot/Controller Glossary).
 
 - id: g5-rapcon-par-angels
   type: input
+  # Die Höhe hängt am Platz: über der Übergangsfläche der Karte (Korea FL140, USA FL180) spricht ATC Flight Levels.
   vars:
-    ang: { int: [10, 17] }
+    af: { pool: airfields }
+    alt: { number: altitude, range: [10000, 17000], step: 1000, airfield: af }
   prompt: >-
-    Dem AWACS hast du eben „angels {ang|spoken}“ gemeldet. Jetzt meldest du dich bei Approach, um zur Basis
-    zurückzufliegen. Wie nennst du dort dieselbe Höhe?
-  accept: ["{ang|spoken} thousand", "level {ang|spoken} thousand"]
+    Dem AWACS hast du eben „angels {alt.angels|spoken}“ gemeldet. Jetzt meldest du dich bei {af.name} Approach, um zur
+    Basis zurückzufliegen. Wie nennst du dort dieselbe Höhe?
+  accept: ["{alt|spoken}", "level {alt|spoken}"]
   placeholder: Höhe eintippen …
   explain: >-
-    „{ang|spoken} thousand“ – bei der Flugsicherung in Fuß (über 18.000 ft in den USA als Flight Level), nie in „angels“.
-    „angels“ ist Brevity für taktische Stellen wie AWACS und GCI.
+    „{alt|spoken}“ – bei der Flugsicherung in Fuß, ab der Übergangsfläche als Flight Level (in Korea ab FL140, in den USA
+    ab FL180), nie in „angels“. „angels“ ist Brevity für taktische Stellen wie AWACS und GCI.
 
 - id: g5-rapcon-par-commcheck
   type: call
@@ -576,7 +591,7 @@
   transmission: 3
   show: 1
   situation: Du hast zum Final Controller gewechselt und hörst ihn klar und deutlich.
-  prompt: Antworte auf seine Frage.
+  prompt: Was tust du jetzt?
   hint: Rufzeichen – Lesbarkeit
   explain: >-
     „{callsign|spoken}, loud and clear.“ Danach kommt „do not acknowledge further transmissions“ – und ab dann sprichst du
@@ -589,7 +604,7 @@
   situation: >-
     Du bist im PAR-Anflug. Der Final Controller hat „do not acknowledge further transmissions“ gesagt und gibt dir jetzt
     laufend Korrekturen.
-  prompt: Was antwortest du?
+  prompt: Was tust du jetzt?
   explain: >-
     Nichts. Du fliegst nur noch: zurück auf den Gleitpfad, auf den neuen Kurs. Der Lotse spricht etwa alle fünf Sekunden
     (JO 7110.65, 5-12-4) – jede Antwort würde ihn blockieren.
@@ -628,10 +643,10 @@
     Bei Militärjets mit nur einem Piloten vermeiden die Lotsen im Anflug bei Wolken oder Nacht Frequenz- und
     Transponderwechsel, so gut es geht – vor allem in Kurven und tief über dem Boden. Warum?
   options:
-    - Das Umgreifen und Umschauen im Cockpit kann die räumliche Orientierung stören.
+    - Umgreifen im Cockpit kann die Orientierung stören.
     - Die Funkgeräte der Jets können im Anflug nur eine Frequenz empfangen.
     - Auf den anderen Frequenzen ist im Anflug niemand zu erreichen.
-    - Damit der Wingman nicht mithören kann.
+    - Damit der Wingman die Frequenz nicht verliert.
   answer: 0
   explain: >-
     Die FAA nennt den Grund ausdrücklich: Ablenkung und ungewollte Bewegungen am Steuer beim Drehen, Greifen oder Vorbeugen
@@ -658,7 +673,7 @@
     Du hast eine Freigabe für einen ILS-Anflug. An der Entscheidungshöhe siehst du die Bahn nicht, eine andere Anweisung hat
     dir niemand gegeben. Was fliegst du?
   options:
-    - Den Fehlanflug, wie er auf der Anflugkarte steht – die Anflugfreigabe schließt ihn ein.
+    - Den Fehlanflug, wie er auf der Anflugkarte steht.
     - Einen Vollkreis über dem Platz und einen zweiten Versuch.
     - Geradeaus und steigen, bis dir jemand einen Kurs gibt.
     - Unter die Entscheidungshöhe weitersinken, bis die Bahn auftaucht.
@@ -727,7 +742,7 @@
   situation: >-
     Dein Funkgerät empfängt noch, senden kann es nicht mehr – die Lotsen hören dich nicht. Den Transponder hast du auf 7600
     gestellt. Approach ruft dich.
-  prompt: Was tust du?
+  prompt: Was tust du jetzt?
   explain: >-
     Nichts sagen – du drückst die Ident-Taste. Das ist die Antwort, die der Lotse sehen kann („ident observed“). So bestätigst
     du weiter: mit dem Transponder oder mit Kurven, wie er es verlangt (JO 7110.65, 10-4-4).
@@ -739,7 +754,7 @@
     Regel?
   options:
     - Nach Sicht weiterfliegen und so bald wie sinnvoll landen.
-    - Genau nach Freigabe bis zum Zielplatz weiterfliegen, auch wenn es Stunden dauert.
+    - Genau nach Freigabe bis zum Zielplatz weiterfliegen.
     - In die Wolken sinken und den nächsten Instrumentenanflug fliegen.
     - Über dem Ort kreisen, bis der Funk wieder geht.
   answer: 0
@@ -756,9 +771,9 @@
     Du fliegst als Two in einem 2-ship (Flight aus zwei Flugzeugen) durch Wolken und verlierst den Anschluss an den Lead – „lost
     wingman“. Was hat **zuerst** Vorrang?
   options:
-    - Sicheren Abstand zu den anderen Flugzeugen herstellen
+    - Abstand zu den anderen Flugzeugen herstellen
     - Dem Lead per Funk erklären, was passiert ist
-    - Sofort wieder an den Lead anschließen
+    - Sofort wieder an den Lead heranfliegen und anschließen
     - Eine neue Freigabe von der Flugsicherung einholen
   answer: 0
   explain: >-
@@ -803,9 +818,9 @@
     Du bist Two und hast nach „lost wingman“ wieder eine sichere Lage und siehst den Lead in der Ferne.
     Wann darfst du wieder an ihn heranfliegen?
   options:
-    - Erst nach ausdrücklicher Freigabe des Leads
-    - Sofort, sobald du ihn siehst
-    - Sobald du auf seiner Höhe bist
+    - Erst, wenn der Lead es freigibt
+    - Sofort, sobald du ihn wieder sicher siehst
+    - Sobald du wieder auf seiner Höhe bist
     - Nach 60 Sekunden ohne Funkspruch
   answer: 0
   explain: >-
@@ -833,10 +848,10 @@
     Du fliegst als Two in den Wolken, hast den Anschluss verloren, bist nach dem Verfahren weggedreht und hast den Lead
     informiert. Was kommt als Nächstes?
   options:
-    - Eine eigene Freigabe von der Flugsicherung – für Abstand zu Gelände und anderem Verkehr.
+    - Eine eigene Freigabe von der Flugsicherung.
     - Sofort wieder in Richtung Lead drehen, damit der Abstand nicht zu groß wird.
     - Nichts – die Freigabe des Leads gilt weiter für dich mit.
-    - Den Transponder auf 7700 stellen.
+    - Den Transponder auf 7700 stellen und warten.
   answer: 0
   explain: >-
     Erst Abstand zu den anderen Flugzeugen, dann eine eigene Freigabe, die Hindernis- und Verkehrsfreiheit sichert (AFMAN

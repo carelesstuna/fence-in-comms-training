@@ -21,7 +21,7 @@ du dann tiefer als angezeigt. Eine alte Merkregel der Piloten lautet:
 Deshalb stellst du am Höhenmesser den aktuellen Luftdruck ein (das **altimeter setting**). Dann zeigt
 er dir die Höhe über dem Meer.
 
-- **In den USA** in Zoll Quecksilbersäule (inHg). Standard: **29.92**
+- **In den USA** in Zoll Quecksilbersäule (inHg). Standard: **29,92**
 - **In Europa** in Hektopascal (hPa). Standard: **1013**
 - **Faustregel:** Ein Zoll Fehler sind rund 1.000 Fuß, ein Hektopascal rund 30 Fuß.
 
@@ -29,5 +29,5 @@ er dir die Höhe über dem Meer.
 Höhe, aber für alle gleich falsch – und genau darauf kommt es bei der Staffelung (dem Sicherheitsabstand zwischen Flugzeugen) an. Das sind die
 **Flight Levels**.
 
-Deshalb liest du die Höhenmesser-Einstellung immer zurück: Ein Zahlendreher von 29.92 zu 29.29 wären
+Deshalb liest du die Höhenmesser-Einstellung immer zurück: Ein Zahlendreher von 29,92 zu 29,29 wären
 rund 600 Fuß – über Gebirge ein echtes Problem.

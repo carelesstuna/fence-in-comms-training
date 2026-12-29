@@ -1,5 +1,7 @@
 # Prüfungsfragen für Modul Z4 (Trägerbetrieb). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen.
 # Fragen nur für ein Muster tragen `aircraft:` wie die Übungen in z-traeger.yaml.
+# Pflichtfragen (`<lektion>-pflicht-…`, in jeder Prüfung), je Lektion eine: nach dem Katapultstart bei Departure melden,
+# Marshal-Check-in, Ball Call, im Case III commencing, Bingo.
 
 # ------------------------------------------------------------ z-traeger-deck
 - id: z-traeger-deck-x-suspend
@@ -12,7 +14,7 @@
     sind. Salutiert hast du noch nicht.
   prompt: Halte den Start über Funk an.
 
-- id: z-traeger-deck-x-departure
+- id: z-traeger-deck-pflicht-departure
   type: call
   exam: true
   call: z-traeger-departure-checkin
@@ -29,8 +31,8 @@
   options:
     - Beim Rollen und am Katapult wird nicht gefunkt – geführt wird mit Handzeichen
     - Rollfreigaben gibt der Tower über Funk, wie an Land
-    - Der Plane Director spricht über Funk mit dir, die Handzeichen sind nur Ergänzung
-    - "Zum Start meldest du dich mit „ready for departure“ beim Tower"
+    - Der Plane Director spricht über Funk mit dir, Handzeichen ergänzen nur
+    - Zum Start meldest du dich mit „ready for departure“ beim Tower
   answer: 0
   explain: >-
     Auf dem Deck führen die gelben Westen mit Handzeichen; Funk beim Rollen ist tabu (DCS Supercarrier Operations Guide). Den
@@ -67,7 +69,7 @@
     (DCS Supercarrier Operations Guide).
 
 # ------------------------------------------------------------ z-traeger-marshal
-- id: z-traeger-marshal-x-checkin
+- id: z-traeger-marshal-pflicht-checkin
   type: call
   exam: true
   call: z-traeger-marshal-checkin
@@ -96,7 +98,7 @@
     d: { derive: offset, from: a, add: 15 }
   prompt: Im Case III hält jedes Flugzeug hinter dem Schiff. Auf welcher Entfernung (DME) liegt der Warteplatz für **angels {a}**?
   accept: ["{d}", "{d|spoken}", "{d} DME", "{d|spoken} DME"]
-  placeholder: z. B. 23
+  placeholder: Entfernung eintippen …
   explain: Höhe in Tausend Fuß plus 15 – angels {a} liegt auf {d} DME (NAVEDTRA 14342A, Tab. 11-11).
 
 - id: z-traeger-marshal-x-position
@@ -146,7 +148,7 @@
     Sicht.
   prompt: Melde es Marshal.
 
-- id: z-traeger-case1-x-ball
+- id: z-traeger-case1-pflicht-ball
   type: call
   exam: true
   call: z-traeger-ball
@@ -195,7 +197,7 @@
   explain: Nachts gilt immer Case III, egal wie gut das Wetter ist (DCS Supercarrier Guide; NAVEDTRA 14342A).
 
 # ------------------------------------------------------------ z-traeger-case3
-- id: z-traeger-case3-x-commencing
+- id: z-traeger-case3-pflicht-commencing
   type: call
   exam: true
   call: z-traeger-commencing
@@ -222,10 +224,10 @@
   exam: true
   prompt: Case III – was meldest du mit „platform“?
   options:
-    - Ich bin durch 5.000 ft und sinke ab jetzt langsamer
+    - Ich bin durch 5.000 ft im Sinkflug
     - Ich bin auf 1.200 ft und waagerecht
-    - Ich habe das Schiff in Sicht
-    - Ich verlasse die Warteschleife
+    - Ich habe das Schiff jetzt in Sicht
+    - Ich verlasse jetzt die Warteschleife
   answer: 0
   explain: >-
     Platform ist der 5.000-ft-Punkt im Anflug, normalerweise etwa 20 NM vor dem Schiff: ab hier höchstens 2.000 ft pro Minute
@@ -270,7 +272,7 @@
     Du rollst hinter dem Schiff in den Groove aus, aber den Ball siehst du im Dunst nicht. Du fliegst eine **{ac.type}**.
   prompt: Sag es dem LSO.
 
-- id: z-traeger-lso-x-bingo
+- id: z-traeger-lso-pflicht-bingo
   type: call
   exam: true
   call: z-traeger-bingo
@@ -285,22 +287,23 @@
   exam: true
   prompt: Im Groove ruft der LSO „right for lineup“. Was tust du?
   options:
-    - Sofort nach rechts zurück auf die Mittellinie, dann Flügel gerade – ohne Funk
-    - "„roger“ funken und dann korrigieren"
-    - Durchstarten
-    - Nichts – das ist nur ein Hinweis
+    - Sofort nach rechts korrigieren, ohne zu funken
+    - Erst „roger“ funken, dann nach rechts korrigieren
+    - Durchstarten und neu anfliegen
+    - Nichts ändern – das ist nur ein Hinweis des LSO
   answer: 0
   explain: >-
-    „right for lineup“ ist ein Befehl (imperative call): sofort ausführen. Geantwortet wird mit dem Flugzeug (CNATRA P-1211).
+    „right for lineup“ ist ein Befehl (imperative call): sofort zurück auf die Mittellinie, dann Flügel gerade.
+    Geantwortet wird mit dem Flugzeug, nicht mit Funk (CNATRA P-1211).
 
 - id: z-traeger-lso-x-lights
   type: choice
   exam: true
   prompt: Zip Lip, kein Funk. Beim Einrollen in den Groove leuchten über dem Ball kurz die grünen Cut Lights auf. Was heißt das?
   options:
-    - "„roger ball“ – du darfst landen"
-    - Sofort durchstarten
-    - Mehr Leistung
+    - „roger ball“ – du darfst landen
+    - Sofort durchstarten, Deck nicht frei
+    - Mehr Leistung geben, du bist zu tief
     - Zum Ausweichflugplatz fliegen
   answer: 0
   explain: >-
@@ -312,11 +315,12 @@
   exam: true
   prompt: Der LSO ruft „wave off, wave off, wave off, foul deck“. Was bedeutet der Zusatz?
   options:
-    - Die Landebahn ist nicht frei – der Wave-off ist nicht dein Fehler
+    - Die Landefläche ist nicht frei
     - Dein Fahrwerk ist nicht ausgefahren
     - Du sollst zum Ausweichflugplatz fliegen
     - Du darfst trotzdem landen, aber vorsichtig
   answer: 0
   explain: >-
-    „Foul deck“: Im Landebereich stehen Flugzeuge oder Menschen. Durchstarten musst du trotzdem sofort – benotet wird so ein
-    Anflug nicht (CNATRA P-1211). Für ein vergessenes Fahrwerk heißt es „wave off, gear“ (DCS Supercarrier Guide).
+    „Foul deck“: Im Landebereich stehen Flugzeuge oder Menschen – der Wave-off ist nicht dein Fehler. Durchstarten musst
+    du trotzdem sofort, benotet wird so ein Anflug nicht (CNATRA P-1211). Für ein vergessenes Fahrwerk heißt es „wave
+    off, gear“ (DCS Supercarrier Guide).

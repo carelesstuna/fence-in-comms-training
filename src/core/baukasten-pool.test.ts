@@ -1,5 +1,5 @@
 /**
- * Baukasten mit einem Pool an Störbausteinen (Spieltest T-04): Mit `pick` zieht jeder Durchlauf eine Auswahl,
+ * Baukasten mit einem Pool an Störbausteinen: Mit `pick` zieht jeder Durchlauf eine Auswahl,
  * gewürfelt mit dem Seed. Störbausteine, die einem Teil der Lösung oder einer seiner Varianten (`alt`) gleichen,
  * kommen nie in den Baukasten – sonst gäbe es zwei richtige Bausteine.
  */
@@ -38,7 +38,7 @@ const drawn = (d: BuildDef, seed: string) => {
 
 const POOL = ['over', 'please', 'roger', 'wilco', 'say again', 'affirm', 'negative']
 
-describe('Baukasten: Störbausteine aus dem Pool (T-04)', () => {
+describe('Baukasten: Störbausteine aus dem Pool', () => {
   it('ohne pick erscheinen alle Störbausteine – wie bisher', () => {
     const { r, segments, distractors } = drawn(startup(POOL), 'p1')
     expect(distractors.sort()).toEqual([...POOL].sort())
@@ -61,7 +61,8 @@ describe('Baukasten: Störbausteine aus dem Pool (T-04)', () => {
     const b = drawn(startup(POOL, 3), 'gleich')
     expect(b.r.tiles).toEqual(a.r.tiles)
     const sets = new Set<string>()
-    for (let i = 0; i < 30; i++) sets.add(drawn(startup(POOL, 3), `wechsel-${i}`).distractors.sort().join('|'))
+    for (let i = 0; i < 30; i++)
+      sets.add(drawn(startup(POOL, 3), `wechsel-${i}`).distractors.sort().join('|'))
     expect(sets.size).toBeGreaterThan(5)
     // Jeder Störbaustein kommt irgendwann vor
     const seen = new Set([...sets].flatMap((s) => s.split('|')))
@@ -69,7 +70,14 @@ describe('Baukasten: Störbausteine aus dem Pool (T-04)', () => {
   })
 
   it('Teile der Lösung, ihre Varianten und Doppelte fallen aus dem Pool, bevor gezogen wird', () => {
-    const pool = ['request start up', '{airfield.name} Ground', 'request startup', 'roger', 'Roger', 'over']
+    const pool = [
+      'request start up',
+      '{airfield.name} Ground',
+      'request startup',
+      'roger',
+      'Roger',
+      'over',
+    ]
     for (let i = 0; i < 10; i++) {
       const { distractors, r } = drawn(startup(pool, 2), `p4-${i}`)
       expect(distractors.sort()).toEqual(['over', 'roger'])
@@ -84,7 +92,9 @@ describe('Baukasten: Störbausteine aus dem Pool (T-04)', () => {
     expect(k).toBeGreaterThanOrEqual(0)
     const withPick = (pick: number | undefined): Scenario => ({
       ...sc,
-      steps: sc.steps.map((st, i) => (i === k ? { ...st, you: { ...st.you!, distractors: POOL, pick } } : st)),
+      steps: sc.steps.map((st, i) =>
+        i === k ? { ...st, you: { ...st.you!, distractors: POOL, pick } } : st,
+      ),
     })
     const sets = new Set<string>()
     for (let i = 0; i < 15; i++) {
@@ -105,7 +115,12 @@ describe('Baukasten: Störbausteine aus dem Pool (T-04)', () => {
 // ---------------------------------------------------------------------------
 
 /** Alle Baukästen der Inhalte mit ihrem Pool (Übungen und Szenario-Schritte). */
-function pools(): { where: string; pool: string[]; pick?: number; resolve: (seed: string) => { tiles: { text: string }[]; segments: BuildSegment[] } }[] {
+function pools(): {
+  where: string
+  pool: string[]
+  pick?: number
+  resolve: (seed: string) => { tiles: { text: string }[]; segments: BuildSegment[] }
+}[] {
   const out: ReturnType<typeof pools> = []
   for (const d of index.drills.values()) {
     if (d.type !== 'build') continue
@@ -122,7 +137,12 @@ function pools(): { where: string; pool: string[]; pick?: number; resolve: (seed
   for (const sc of index.scenarios.values()) {
     sc.steps.forEach((st, k) => {
       if (st.you?.mode !== 'build') return
-      const whole: Scenario = { ...sc, steps: sc.steps.map((s, i) => (i === k ? { ...s, you: { ...s.you!, pick: undefined } } : s)) }
+      const whole: Scenario = {
+        ...sc,
+        steps: sc.steps.map((s, i) =>
+          i === k ? { ...s, you: { ...s.you!, pick: undefined } } : s,
+        ),
+      }
       out.push({
         where: `${sc.id}#${k}`,
         pool: st.you.distractors,
@@ -137,18 +157,26 @@ function pools(): { where: string; pool: string[]; pick?: number; resolve: (seed
   return out
 }
 
-describe('Inhalte: Pools der Baukästen (T-04)', () => {
+/**
+ * Würfe je Baukasten. Manche Fehler zeigen sich nur bei einzelnen Würfen (ein Zielplatz gleich dem Startplatz macht
+ * einen Störbaustein zur Lösung) – deshalb viele Seeds; alle zusammen brauchen ein bis drei Sekunden.
+ */
+const SEEDS = 32
+
+describe('Inhalte: Pools der Baukästen', () => {
   it('kein Störbaustein gleicht einem Teil der Lösung, einer Variante oder einem anderen Störbaustein', () => {
     const failed: string[] = []
     for (const p of pools()) {
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < SEEDS; i++) {
         const { tiles, segments } = p.resolve(`pool-${p.where}-${i}`)
         const got = extras(tiles, segments).length
-        if (got !== p.pool.length) failed.push(`${p.where} (Seed ${i}): ${got} von ${p.pool.length} Störbausteinen übrig`)
+        if (got !== p.pool.length)
+          failed.push(`${p.where} (Seed ${i}): ${got} von ${p.pool.length} Störbausteinen übrig`)
       }
     }
     expect(failed).toEqual([])
-  })
+    // Unter Last (alle Testdateien parallel) wären die Standard-5 s knapp
+  }, 30_000)
 
   it('jeder Baukasten zieht aus einem Pool, der größer ist als die Auswahl – sonst lernt man die Störbausteine auswendig', () => {
     const failed = pools()

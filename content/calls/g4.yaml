@@ -11,11 +11,10 @@
   place: "{af.name}"
   perspective: [two]
   vars:
-    af: { pool: airfields }
+    # Rollweg zur Bahn laut Platzkarte ({af.taxi}) – nur Plätze mit belegten Rollwegen
+    af: { pool: airfields, require: [taxiways] }
     wx: { weather: true, airfield: af }
     info: { letter: true }
-    twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
-    twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot], distinctFrom: [twA] }
   transmissions:
     - speaker: "{lead}"
       station: lead
@@ -30,18 +29,18 @@
           critical: true
           note: Wie viele Flugzeuge kommen. Ground plant die Rollwege und den Platz am Rollhalt danach.
         - { text: "information {info}", role: info, optional: true, free: true, alt: ["with {info}", "with information {info}"] }
-        - { text: request taxi, role: request, critical: true, alt: ["ready to taxi"] }
+        - { text: request taxi, role: request, critical: true, alt: ["ready to taxi", "taxi"] }
     - speaker: "{af.name} Ground"
       segments:
         - { text: "{lead|spoken}", role: addressee, note: Ground spricht nur den Lead an – gemeint ist trotzdem der ganze Flight. }
         - { text: "runway {wx.runway|spoken}", role: value }
-        - { text: "taxi via {twA}, {twB}", role: instruction }
+        - { text: "taxi via {af.taxi}", role: instruction }
         - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
     - speaker: "{lead}"
       station: lead
       segments:
         - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
-        - { text: "via {twA}, {twB}", role: instruction, alt: ["taxi via {twA}, {twB}"] }
+        - { text: "via {af.taxi}", role: instruction, alt: ["taxi via {af.taxi}"] }
         - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"] }
         - text: "{lead|spoken}"
           role: callsign

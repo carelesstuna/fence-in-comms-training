@@ -5,6 +5,8 @@
   --color-panel: #101a16;
   --color-panel-2: #15221d;
   --color-line: #233630;
+  /* Rahmen von Eingabefeldern: mindestens 3:1 zu Seite, Kasten und Feld (siehe unten) */
+  --color-line-field: #587366;
   --color-text: #d9e5dd;
   --color-muted: #8fa69a;
   --color-phosphor: #7dd87d;
@@ -32,7 +34,17 @@ body {
 
 /* Tastaturfokus gut sichtbar – nur bei Tastaturbedienung (:focus-visible), nicht beim Klicken. Textfelder haben
    ihren eigenen Rahmen; Elemente mit tabIndex -1 (Seitenanfang nach „Weiter“) und SVG-Teile bekommen keinen. */
-:where(button, a[href], summary, select, input[type='checkbox'], input[type='radio'], input[type='range'], [role='button'], [tabindex]:not([tabindex='-1'])):not(svg *):focus-visible {
+:where(
+    button,
+    a[href],
+    summary,
+    select,
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='range'],
+    [role='button'],
+    [tabindex]:not([tabindex='-1'])
+  ):not(svg *):focus-visible {
   outline: 2px solid var(--color-phosphor);
   outline-offset: 2px;
 }
@@ -44,6 +56,52 @@ body {
   stroke: #2563eb;
   stroke-width: 1.6;
   fill: #2563eb22;
+}
+
+/* Eingabefelder: Der Rahmen hebt sich deutlicher ab als die übrigen Linien, damit ein leeres Feld auch ohne Fokus als
+   Feld erkennbar ist. Gilt für Felder mit border-line und für Rahmen um ein Textfeld (Suche, Funkspruch, Frequenz).
+   Fokus- und Bewertungsfarben (focus:border-phosphor, border-red-400 …) bleiben unberührt. */
+:is(input, textarea, select).border-line:not(:focus),
+.border-line:has(> input:is([type='text'], [type='search'], [type='number'], :not([type]))):not(
+    :focus-within
+  ) {
+  border-color: var(--color-line-field);
+}
+
+/* Animationen aus – per Einstellung (data-motion auf html, App.tsx) oder per Systemeinstellung. Die Varianten
+   motion-reduce: und motion-safe: folgen beiden; Puls und Blinken in Karten und Skizzen hängen daran. */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-motion='reduced'] *) {
+    @slot;
+  }
+}
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:not([data-motion='reduced'] *)) {
+      @slot;
+    }
+  }
+}
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Auswahllisten nie breiter als ihr Platz – lange Einträge werden im geschlossenen Feld gekürzt,
@@ -143,5 +201,9 @@ select {
 }
 
 .scanlines {
-  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 3px);
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.015) 0 1px,
+    transparent 1px 3px
+  );
 }

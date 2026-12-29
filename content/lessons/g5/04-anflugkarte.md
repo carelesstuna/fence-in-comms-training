@@ -6,6 +6,11 @@ title: Anflugkarten lesen
 summary: Die vier Teile einer Anflugkarte, die Frequenzen im Kopf, den Anflug vorher briefen – und was von der Karte im Funk vorkommt.
 minutes: 10
 xp: 100
+goals:
+  - text: "Du findest die Frequenzen im Kopf einer Anflugkarte."
+    steps: [m2-l7-strip-order, m2-l7-tap-tower, m2-l7-tower-bold]
+  - text: "Du briefst einen Anflug mit Entscheidungshöhe und Fehlanflug von der Karte."
+    steps: [g5-anflugkarte-form, g5-anflugkarte-tap-missed, g5-anflugkarte-tap-da, g5-anflugkarte-readback-chart]
 sources:
   - title: "FAA Aeronautical Chart Users' Guide, 9 Jul 2026 – Terminal Procedures Publication (S. 100–103, 122–123)"
     url: https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/aero_guide/

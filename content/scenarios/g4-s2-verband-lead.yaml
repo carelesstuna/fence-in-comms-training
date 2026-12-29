@@ -20,20 +20,17 @@ sources:
   - title: "Wikipedia: Multiservice tactical brevity code (ATP 1-02.1, Stand 25.04.2025)"
     url: https://en.wikipedia.org/wiki/Multiservice_tactical_brevity_code
 vars:
-  af: { pool: airfields, neighbor: true }
-  dest: { pool: airfields, sameMap: af, distinctFrom: [af] }
+  af: { pool: airfields, neighbor: true, require: [taxiways] }
+  dest: { pool: airfields, sameMap: af, distinctFrom: [af], require: [taxiways] }
   wx: { weather: true, airfield: af, sky: vmc, wind: light }
   wxd: { weather: true, airfield: dest, sky: vmc, wind: light }
   info: { letter: true }
   cp: { commplan: true, airfield: af }
   cpd: { commplan: true, airfield: dest }
-  twA: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
-  twB: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot], distinctFrom: [twA] }
-  # Reiseflughöhe nach Sicht (x.500 ft) mindestens 2.000 ft über beiden Plätzen, wie im Szenario als Two
-  crA: { int: [4, 8], above: { airfield: af, add: 1500, unit: 1000 } }
-  crB: { int: [4, 8], above: { airfield: dest, add: 1500, unit: 1000 } }
-  crMax: { derive: max, of: [crA, crB] }
-  cruise: { derive: offset, from: crMax, add: 0.5, kind: thousands }
+  # Reiseflughöhe nach der VFR-Halbkreisregel (x.500 ft), mindestens 2.000 ft über beiden Plätzen, wie im Szenario als Two;
+  # `cruise` im Format `thousands` (5.5 = 5.500 ft)
+  crAlt: { number: altitude, range: [4500, 8500], step: 1000, above: { airfield: af, add: 2000 }, vfr: { from: af, to: dest } }
+  cruise: { derive: offset, from: crAlt.thousands, add: 0 }
   sq: { number: squawk }
   bingo: { number: fuel, range: [2.5, 3.5] }
   jadd: { oneOf: ["1.0", "1.5", "2.0"] }
@@ -56,7 +53,6 @@ vars:
       - { text: rechts auf zwei Uhr, spoken: right two o'clock }
       - { text: rechts auf vier Uhr, spoken: right four o'clock }
   dist: { oneOf: [{ text: eine Meile, spoken: one mile }, { text: zwei Meilen, spoken: two miles }] }
-  p: { number: pressure, airfield: dest }
   nm: { oneOf: [{ text: "10", spoken: one zero }, { text: "12", spoken: one two }] }
   dir: { number: cardinal }
   pk: { int: [2, 3], above: { airfield: dest, add: 1000, unit: 1000 } }
@@ -66,7 +62,8 @@ sketch: { airfield: af, weather: wx }
 kneeboard:
   title: "Comm Card {flight}: {af.name} → {dest.name}"
   commplan: cp
-  stations: [flight, atis, ground, tower, departure]
+  # In BMS stehen die Stellen des Zielplatzes mit auf der Comm Card (Presets 7/8/9, ATIS auf VHF 7)
+  stations: [flight, atis, ground, tower, departure, arrivalApproach, arrivalTower, arrivalGround]
   airfield: af
   rows:
     - { label: Route, value: "{af.name} → {dest.name}, VFR, cruise {cruise.ft} ft" }
@@ -79,7 +76,7 @@ kneeboard:
     - { label: Ops check, value: "number and fuel" }
   where:
     dcs: "Missionsbriefing bzw. Comm Card im Kneeboard. Die Flight-Frequenz legt der Missionsersteller fest; die Tower-Frequenz zeigt auch das Flugplatzfenster der F10-Karte. Die Frequenzen des Zielplatzes stehen unten auf der Comm Card."
-    bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard. In BMS gilt am Startplatz: UHF-Preset 2 Ground, 3 Tower, 4 Departure, die ATIS auf VHF 2 und die Flight-Frequenz auf VHF 15. Die Frequenzen des Zielplatzes stehen unten auf der Comm Card."
+    bms: "Comm Plan im Briefing bzw. Line-up-Card im Kneeboard – so auch die Comm Card hier. Am Startplatz UHF-Preset 2 Ground, 3 Tower, 4 Departure, die ATIS auf VHF 2, die Flight-Frequenz auf VHF 15; am Zielplatz UHF 7 Approach, 8 Tower, 9 Ground."
     srs: "SRS zeigt nur, was am Funkgerät eingestellt ist – die Werte kommen aus Briefing und Comm Card."
 steps:
   # ------------------------------------------------------------ Vorfeld und Ground
@@ -127,22 +124,22 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{af.name} Ground", role: addressee, alt: ["{af.alias} Ground", "Ground"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "flight of {flightSize|spoken}", role: info, critical: true, alt: ["{flightSize|spoken} ship"] }
           - { text: at the ramp, role: position, optional: true, alt: ["on the ramp"] }
           - { text: "VFR to {dest.name}", role: intent, alt: ["VFR {dest.name}", "VFR to {dest.alias}"] }
           - { text: "information {info}", role: info, optional: true, free: true, alt: ["with information {info}", "with {info}"] }
-          - { text: request taxi, role: request, critical: true, alt: ["ready to taxi"] }
+          - { text: request taxi, role: request, critical: true, alt: ["ready to taxi", "taxi"] }
     reply:
       - speaker: "{af.name} Ground"
         segments:
           - { text: "{callsign|spoken}", role: addressee }
           - { text: "runway {wx.runway|spoken}", role: value }
-          - { text: "taxi via {twA}, {twB}", role: instruction }
+          - { text: "taxi via {af.taxi}", role: instruction }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction }
     explain: >-
       Dein eigenes Rufzeichen steht für den ganzen Flight, „flight of {flightSize}“ sagt Ground, wie viele kommen
-      (Modul 4, Lektion 6).
+      (Modul 4, Lektion 7).
 
   - stage: Ground
     pos: parking
@@ -155,9 +152,9 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
-          - { text: "via {twA}, {twB}", role: instruction, alt: ["taxi via {twA}, {twB}"] }
+          - { text: "via {af.taxi}", role: instruction, alt: ["taxi via {af.taxi}"] }
           - { text: "hold short of runway {wx.runway|spoken}", role: instruction, critical: true, alt: ["hold short runway {wx.runway|spoken}", "holding short of runway {wx.runway|spoken}", "holding short runway {wx.runway|spoken}"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: Du liest für alle zurück. Die Wingmen haben mitgehört, sagen nichts und rollen hinter dir her.
 
   # ------------------------------------------------------------ Tower und Start
@@ -216,8 +213,8 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "holding short runway {wx.runway|spoken}", role: position, alt: ["holding short of runway {wx.runway|spoken}", "holding short"] }
           - { text: ready for departure, role: request, critical: true }
     reply:
@@ -240,7 +237,7 @@ steps:
         segments:
           - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
           - { text: cleared for takeoff, role: instruction, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Die Startfreigabe gilt dem ganzen Flight – für den Tower ist eine Formation ein einziger Verkehr (FAA JO 7110.65,
       2-1-13). Laut Comm Card quittierst nur du. Gestartet wird im Abstand nach Briefing.
@@ -262,7 +259,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "departure {cp.departure.freq|spoken}", role: value, critical: true, alt: ["contact departure {cp.departure.freq|spoken}", "{cp.departure.freq|spoken}"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
   - stage: Departure
     pos: airborne
@@ -318,8 +315,8 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{af.name} Departure", role: addressee, alt: ["Departure", "{af.alias} Departure"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "climbing {cruise.feet|spoken}", role: value, critical: true, alt: ["climbing to {cruise.feet|spoken}", "{cruise.feet|spoken}", "for {cruise.feet|spoken}"] }
           - { text: "VFR to {dest.name}", role: intent, alt: ["VFR {dest.name}", "VFR to {dest.alias}"] }
           - { text: request flight following, role: request, critical: true, alt: ["request traffic advisories", "request radar advisories"] }
@@ -340,7 +337,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "squawk {sq|spoken}", role: value, critical: true, alt: ["{sq|spoken}"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     reply:
       - speaker: "{af.name} Departure"
         segments:
@@ -436,7 +433,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true, weak: [One], weakNote: "Vorschrift: volles Flight-Rufzeichen „{callsign}“ – die Antwort ist mehr als eine Quittung (AFMAN 11-2F-16 V3, Abs. 3.30)" }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, weak: [One], weakNote: "Vorschrift: volles Flight-Rufzeichen „{callsign}“ – die Antwort ist mehr als eine Quittung (AFMAN 11-2F-16 V3, Abs. 3.30)", alt: ["{flight|spoken}"] }
           - { text: visual, role: brevity, critical: true }
           - { text: "your {clk|spoken}", role: position, critical: true, alt: ["{clk|spoken}"] }
           - { text: "{dist|spoken}", role: position }
@@ -455,7 +452,7 @@ steps:
     pos: airborne
     freq: "{cp.flight.name} · {cp.flight.freq}"
     situation: Die Kurswechsel laufen weiter. Da meldet sich Two.
-    task: Reagiere auf die Meldung von Two.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{two}"
         station: two
@@ -494,7 +491,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{dest.name} Approach {cpd.approach.freq|spoken}", role: value, critical: true, alt: ["Approach {cpd.approach.freq|spoken}", "{cpd.approach.freq|spoken}", "contact {dest.name} Approach {cpd.approach.freq|spoken}"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
   - stage: Approach
     pos: airborne
@@ -512,7 +509,7 @@ steps:
 
   - stage: Approach
     pos: airborne
-    tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}" }
+    tune: { name: "{dest.name} Approach", freq: "{cpd.approach.freq}", channel: "{cpd.approach.preset}" }
     situation: Deine Wingmen wechseln gerade zu Approach.
     task: Stell Approach selbst ein und prüf, ob alle mitgekommen sind.
     you:
@@ -547,15 +544,15 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{dest.name} Approach", role: addressee, alt: ["Approach", "{dest.alias} Approach"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "{cruise.feet|spoken}", role: value, critical: true, alt: ["level {cruise.feet|spoken}", "at {cruise.feet|spoken}", "maintaining {cruise.feet|spoken}"] }
     reply:
       - speaker: "{dest.name} Approach"
         segments:
           - { text: "{callsign|spoken}", role: addressee }
           - { text: "{dest.name} Approach", role: callsign }
-          - { text: "{p.word} {p|spoken}", role: value }
+          - { text: "{wxd.pressure.word} {wxd.pressure|spoken}", role: value }
 
   - stage: Tower Ziel
     sketch: { airfield: dest, weather: wxd, kind: pattern, side: left, variant: rect, atc: tower }
@@ -575,7 +572,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{dest.name} Tower {cpd.tower.freq|spoken}", role: value, critical: true, alt: ["Tower {cpd.tower.freq|spoken}", "{cpd.tower.freq|spoken}", "contact {dest.name} Tower {cpd.tower.freq|spoken}"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
   - stage: Tower Ziel
     pos: inbound
@@ -593,7 +590,7 @@ steps:
 
   - stage: Tower Ziel
     pos: inbound
-    tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}" }
+    tune: { name: "{dest.name} Tower", freq: "{cpd.tower.freq}", channel: "{cpd.tower.preset}" }
     situation: Deine Wingmen wechseln gerade zum Tower.
     task: Stell den Tower selbst ein und prüf, ob alle mitgekommen sind.
     you:
@@ -619,7 +616,7 @@ steps:
 
   - stage: Tower Ziel
     pos: inbound
-    situation: Alle sind da. Ihr seid rund **{nm} NM {dir}** von {dest.name} auf **{altd.feet} ft**.
+    situation: Alle sind da. Ihr seid rund **{nm} NM {dir.lich}** von {dest.name} auf **{altd.feet} ft**.
     task: Melde den Flight beim Tower an.
     you:
       mode: type
@@ -628,8 +625,8 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: "flight of {flightSize|spoken}", role: info }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "flight of {flightSize|spoken}", role: info, alt: ["{flightSize|spoken} ship"] }
           - { text: "{nm|spoken} miles {dir}", role: position, critical: true, alt: ["{nm|spoken} miles {dir} of the field"] }
           - { text: "{altd.feet|spoken}", role: value, optional: true }
           - { text: inbound for landing, role: intent, critical: true, alt: ["landing", "inbound full stop", "full stop"] }
@@ -650,7 +647,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{dest.name} Tower", role: addressee, alt: ["{dest.alias} Tower", "Tower"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "midfield left downwind runway {wxd.runway|spoken}", role: position, critical: true, alt: ["midfield left downwind", "left downwind runway {wxd.runway|spoken}"] }
     reply:
       - speaker: "{dest.name} Tower"
@@ -672,9 +669,9 @@ steps:
         segments:
           - { text: "runway {wxd.runway|spoken}", role: value, critical: true, free: true }
           - { text: cleared to land, role: instruction, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
-      Die Landefreigabe gilt dem ganzen Flight, du hast für alle zurückgelesen. Nach der Landung geht es wie beim Abflug
+      Die Landefreigabe gilt dem ganzen Flight, der Lead liest für alle zurück. Nach der Landung geht es wie beim Abflug
       weiter: Tower schickt dich zu Ground, du schickst den Flight mit push hinterher und machst den Check. Von der
-      Flight-Frequenz am Start bis hierher hast du jede Stelle für den Flight bedient, jeden Wechsel mit push und Check
-      abgesichert und im Flight die Anweisungen gegeben – das ist der Job des Leads.
+      Flight-Frequenz am Start bis hierher: jede Stelle für den Flight bedienen, jeden Wechsel mit push und Check absichern
+      und im Flight die Anweisungen geben – das ist der Job des Leads.

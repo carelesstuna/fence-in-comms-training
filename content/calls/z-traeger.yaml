@@ -128,14 +128,18 @@
         - text: flight of two
           role: info
           critical: true
-          alt: ["two {ac.radio}s", "flight of two {ac.radio}s"]
-          note: Wie viele ihr seid – Marshal plant danach den Platz im Stack (CNATRA P-1211).
+          # Das DCS-Funkmenü nennt die Anzahl erst nach angels (Supercarrier Guide S. 64) – beide Reihenfolgen gelten
+          free: true
+          alt: ["two ship", "two {ac.radio}s", "flight of two {ac.radio}s"]
+          note: >-
+            Wie viele ihr seid – Marshal plant danach den Platz im Stack (CNATRA P-1211). Das DCS-Funkmenü sagt es erst nach
+            der Höhe; beide Stellen gelten.
         - text: "mother's {rad|spoken} for {dme|spoken}"
           role: position
           critical: true
-          alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}"]
+          alt: ["marking mom's {rad|spoken} for {dme|spoken}", "mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}"]
           note: >-
-            Wo du bist – **vom Schiff aus**: das Radial des TACAN auf dem Schiff und die Entfernung in NM. Zeigt dein TACAN
+            Wo du bist – vom Schiff aus: das Radial des TACAN auf dem Schiff und die Entfernung in NM. Zeigt dein TACAN
             die Peilung zum Schiff, ist das Radial der Gegenkurs. DCS sagt dazu „marking mom's …“.
         - text: "angels {ang|spoken}"
           role: value
@@ -146,7 +150,7 @@
           critical: true
           alt: ["state {low|spoken}"]
           note: >-
-            Der **niedrigste** Treibstoff im Flight, in Tausend Pfund. Nach ihm richtet sich, wer zuerst landen muss.
+            Der niedrigste Treibstoff im Flight, in Tausend Pfund. Nach ihm richtet sich, wer zuerst landen muss.
         - text: "holding hands with {modex2|spoken}"
           role: info
           optional: true
@@ -271,7 +275,7 @@
         - text: "expected approach time {eat|spoken}"
           role: value
           critical: true
-          alt: ["approach time {eat|spoken}", "EAT {eat|spoken}"]
+          alt: ["approach time {eat|spoken}", "EAT {eat|spoken}", "push time {eat|spoken}"]
           note: Pflichtteil – die Minute, zu der du die Schleife verlässt.
         - text: "approach button {btn|spoken}"
           role: value
@@ -336,7 +340,7 @@
         - text: "approach time {eat|spoken}"
           role: value
           critical: true
-          alt: ["expected approach time {eat|spoken}", "EAT {eat|spoken}"]
+          alt: ["expected approach time {eat|spoken}", "EAT {eat|spoken}", "push time {eat|spoken}"]
           note: Wann es losgeht. Die Minute behaltet ihr beide im Blick.
     - speaker: Pilot
       channel: intercom
@@ -755,7 +759,7 @@
           critical: true
           alt: ["needles {gs|spoken} and {crs|spoken}"]
           note: >-
-            Erst der Gleitpfad, dann der Kurs – und zwar, **wohin du fliegen musst**: Bist du {gs} und {crs}, zeigen die
+            Erst der Gleitpfad, dann der Kurs – und zwar, wohin du fliegen musst: Bist du {gs} und {crs}, zeigen die
             Nadeln „{gs|spoken} and {crs|spoken}“ (DCS Supercarrier Guide S. 80).
     - speaker: Approach
       radio: uhf

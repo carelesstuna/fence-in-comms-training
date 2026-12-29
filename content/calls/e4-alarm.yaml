@@ -1,0 +1,350 @@
+# Annotierte Funksprüche zu den Lektionen e4-luftraum, e4-scramble und e4-identifizieren (Modul E4, Luftpolizei und
+# Abfangen, Teil „Alarm“). Ansprechen auf Guard: e4-guard.yaml, vom Träger: e4-traeger.yaml.
+# Belegt ist das Vokabular (ATP 1-02.1: SCRAMBLE, VECTOR, ANGELS, BUSTER, BOGEY, TALLY, NO JOY, ID, FLAVOR, SHADOW) und
+# die Form von Bogey Dope und Declare (ATP 3-52.4, wie in Modul E1, calls/m5.yaml). Für den ganzen Scramble-Befehl, die Meldung nach
+# dem Start und die ID-Meldung gibt es öffentlich keinen amtlichen Wortlaut: Sie sind ein typischer Aufbau und
+# deshalb `layer: community`.
+# Lage: `pic` (geo) liefert Peilung, Entfernung, Kurs und Aspekt. Die Höhe des Fremden würfelt `kft` (18–36 Tausend Fuß),
+# nicht `pic.g1.alt` – ein Reiseflugzeug in 5.000 ft passt nicht zum Fall, und so gibt es auch das Flight Level.
+
+# ------------------------------------------------------------ e4-luftraum
+- id: e4-coast-bogey
+  title: Ein Kontakt vor der Küste
+  layer: community
+  context: >-
+    Du fliegst Patrouille über dem eigenen Land. Die Leitstelle sieht auf dem Radar ein Flugzeug, das niemand angemeldet
+    hat, und sagt dir, wo es von dir aus steht und wie weit es noch vor der Küste ist.
+  freq: "{gci} · UHF"
+  place: Auf Patrouille
+  vars:
+    gci: { pool: callsigns.gci }
+    pic: { geo: true, groups: 1, id: bogey }
+    kft: { number: distance, range: [18, 36] }
+    coast: { number: distance, range: [20, 40] }
+    rest: { derive: offset, from: coast, add: -12, kind: distance }
+  transmissions:
+    - speaker: "{gci}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee, note: Die Leitstelle ruft dich. }
+        - { text: "{gci}", role: callsign, note: "Die Radarleitstelle am Boden. Sie führt dich – wie ein AWACS, nur vom Boden aus." }
+        - text: "group BRAA {pic.g1.braa|spoken}"
+          role: position
+          note: "Von dir aus gerechnet: Peilung und Entfernung, hier {pic.g1.braa}."
+        - { text: "{kft|spoken} thousand", role: value, note: "Seine Höhe: {kft}.000 ft. Bei Fremden sagt man thousand, nicht angels." }
+        - { text: "{pic.g1.aspect}", role: brevity, note: Wie er zu dir fliegt. }
+        - { text: bogey, role: brevity, note: "Identität unbekannt. Mehr sagt das Wort nicht – kein Feind, kein Verdacht." }
+        - text: "{coast|spoken} miles off the coast"
+          role: info
+          note: >-
+            Klartext, kein Brevity: noch {coast} NM vor der Küste. Das Staatsgebiet beginnt bei 12 NM, bis dahin sind es
+            also {rest} NM.
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: "Du bestätigst mit dem Rufzeichen, wie beim AWACS." }
+
+- id: e4-bogey-dope
+  title: Bogey Dope bei der Leitstelle
+  # Form laut ATP 3-52.4 (2021), S. 51–52, wie m5-bogey-dope, hier mit einer Leitstelle am Boden.
+  context: >-
+    Du willst wissen, wo der unbekannte Kontakt von dir aus steht. Die Leitstelle antwortet mit BRAA: Peilung, Entfernung,
+    Höhe, Aspekt.
+  freq: "{gci} · UHF"
+  place: Auf Patrouille
+  vars:
+    gci: { pool: callsigns.gci }
+    pic: { geo: true, groups: 1, id: bogey }
+    kft: { number: distance, range: [18, 36] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{gci}", role: addressee, critical: true, note: Wen du rufst – die Leitstelle. }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - { text: bogey dope, role: brevity, critical: true, note: "„Gib mir BRAA zur nächsten Gruppe.“ Du fragst nur, du greifst nichts an." }
+    - speaker: "{gci}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{gci}", role: callsign }
+        - { text: "group BRAA {pic.g1.braa|spoken}", role: position, note: "Von dir aus: {pic.g1.braa}." }
+        - { text: "{kft|spoken} thousand", role: value }
+        - { text: "{pic.g1.aspect}", role: brevity }
+        - { text: bogey, role: brevity, note: Weiter unbekannt. }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+
+- id: e4-declare
+  title: Declare – wer ist das?
+  # Form laut ATP 3-52.4 (2021), S. 50–51, wie m5-declare.
+  context: >-
+    Der Kontakt steht jetzt auch auf deinem Radar. Du nennst Position und Höhe und fragst, wer das ist.
+  freq: "{gci} · UHF"
+  place: Unterwegs zum Kontakt
+  vars:
+    gci: { pool: callsigns.gci }
+    pic: { geo: true, groups: 1, id: bogey }
+    kft: { number: distance, range: [18, 36] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{gci}", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - { text: declare, role: brevity, critical: true, free: true, note: "„Welche Identität hat diese Gruppe?“" }
+        - text: "bullseye {pic.g1.bulls|spoken}"
+          role: position
+          critical: true
+          tolerance: 3
+          alt: ["group bullseye {pic.g1.bulls|spoken}"]
+          note: "Welchen Kontakt du meinst – vom Bullseye aus, abgelesen von deinem Radar ({pic.g1.bulls})."
+        - { text: "{kft|spoken} thousand", role: value, tolerance: 2, note: Die Höhe trennt ihn von anderen Flugzeugen an derselben Stelle. }
+    - speaker: "{gci}"
+      segments:
+        - { text: "{gci}", role: callsign, note: "Die Antwort beginnt mit dem Namen der Stelle, die antwortet." }
+        - { text: "group bullseye {pic.g1.bulls|spoken}", role: position }
+        - { text: "{kft|spoken} thousand", role: value }
+        - { text: "track {pic.g1.track}", role: info }
+        - { text: bogey, role: brevity, note: "Auch die Leitstelle weiß nicht, wer es ist. „Unknown“ sagt sie nie." }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+
+# ------------------------------------------------------------ e4-scramble
+- id: e4-scramble-order
+  title: Der Scramble-Befehl
+  # Kein amtliches Format gefunden. Reihenfolge SCRAMBLE – VECTOR – Höhe – Tempo – Frequenz nach zwei Zeitzeugen der RAF;
+  # die Wörter selbst nach ATP 1-02.1.
+  layer: community
+  context: >-
+    Die Sirene geht, ihr lauft zu den Flugzeugen. Über die Alarmleitung kommt der Befehl. Er sagt nur, was du für die ersten
+    Minuten brauchst: wohin, wie hoch, wie schnell und bei wem du dich meldest. ⚠ Typischer Aufbau, kein amtlicher Wortlaut.
+  freq: Alarmleitung
+  place: In der Alarmhalle
+  vars:
+    gci: { pool: callsigns.gci }
+    v: { number: heading }
+    ang: { number: angels, range: [18, 32] }
+    gf: { number: uhf }
+  transmissions:
+    - speaker: "{gci}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee, note: Wer startet. Du führst die Rotte. }
+        - { text: "{gci}", role: callsign, note: "Die Leitstelle gibt den Befehl weiter. Entschieden hat ihn eine Stelle darüber." }
+        - { text: scramble, role: brevity, note: "SCRAMBLE – so schnell wie möglich starten." }
+        - { text: "vector {v|spoken}", role: brevity, note: "Der Kurs nach dem Start: {v}." }
+        - { text: "angels {ang|spoken}", role: value, note: "Deine Höhe: {ang}.000 ft. „Angels“ gilt nur für eigene Flugzeuge." }
+        - { text: buster, role: brevity, note: "Höchste Dauerleistung ohne Nachbrenner. Mit Nachbrenner hieße es GATE." }
+        - { text: "contact {gci} on {gf|spoken}", role: instruction, note: "Hier meldest du dich nach dem Start: {gf} MHz." }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: "Verstanden, wir starten. Mehr braucht es nicht." }
+        - { text: "{gf|spoken}", role: value, optional: true, free: true, note: Die Frequenz darfst du zurücklesen – dann fällt ein Hörfehler sofort auf. }
+
+- id: e4-airborne
+  title: Die erste Meldung nach dem Start
+  # Wortlaut Praxis. Dass sich die Alarmrotte nach dem Start beim CRC meldet und authentifiziert, beschreibt die Bundeswehr
+  # (Laage 2020); den Wortlaut nennt sie nicht.
+  layer: community
+  context: >-
+    Fahrwerk drin, Frequenz gewechselt. Du sagst der Leitstelle, dass ihr da seid, wie viele und wie hoch. Sie antwortet mit
+    dem Ziel. ⚠ Der Wortlaut ist Praxis.
+  freq: "{gci} · UHF"
+  place: Im Steigflug
+  vars:
+    gci: { pool: callsigns.gci }
+    pas: { number: angels, range: [4, 8] }
+    pic: { geo: true, groups: 1, id: bogey }
+    kft: { number: distance, range: [18, 36] }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{gci}", role: addressee, critical: true, note: "Die Leitstelle, die im Befehl stand." }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: Du sprichst für die ganze Rotte. }
+        - { text: airborne, role: info, critical: true, note: "In der Luft. Damit weiß die Leitstelle, dass die Echos an deinem Platz ihr seid." }
+        - { text: flight of two, role: info, alt: [two ship, two-ship], note: Eine Alarmrotte besteht aus zwei Jägern. }
+        - text: "passing angels {pas|spoken}"
+          role: value
+          critical: true
+          alt: ["angels {pas|spoken}", "climbing through angels {pas|spoken}", "passing {pas|spoken} thousand"]
+          note: "Durch welche Höhe ihr gerade steigt: {pas}.000 ft. So prüft sie, ob ihr Radar die richtige Höhe zeigt."
+    - speaker: "{gci}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{gci}", role: callsign }
+        - { text: contact, role: info, note: „Ich habe euch auf dem Schirm.“ In echt folgt davor oft ein Codeabgleich (Authentifizierung). }
+        - { text: "vector {pic.g1.cutoff|spoken}", role: brevity, note: "Der genaue Abfangkurs: {pic.g1.cutoff}. Er zielt dorthin, wo der Kontakt gleich sein wird." }
+        - { text: "group BRAA {pic.g1.braa|spoken}", role: position, note: "Wo er jetzt ist: {pic.g1.braa} von dir aus." }
+        - { text: "{kft|spoken} thousand", role: value }
+        - { text: "{pic.g1.aspect}", role: brevity }
+        - { text: bogey, role: brevity }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"], note: Bestätigung mit dem Rufzeichen – dann auf den neuen Kurs. }
+
+- id: e4-tally
+  title: Tally oder no joy
+  layer: community
+  context: >-
+    Die letzten Meilen. Die Leitstelle sagt dir noch einmal, wo der Kontakt steht. Du schaust hin und meldest, ob du ihn
+    siehst.
+  freq: "{gci} · UHF"
+  place: Kurz vor dem Kontakt
+  vars:
+    gci: { pool: callsigns.gci }
+    pic: { geo: true, groups: 1, id: bogey }
+    kft: { number: distance, range: [18, 36] }
+    near: { number: distance, range: [5, 9] }
+    sight:
+      oneOf:
+        - { text: "Genau dort hängt ein dunkler Punkt am Himmel, dahinter ein Kondensstreifen.", spoken: tally }
+        - { text: "Dort ist nur Dunst, du siehst kein Flugzeug.", spoken: no joy }
+  transmissions:
+    - speaker: "{gci}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{gci}", role: callsign }
+        - { text: "group BRAA {pic.g1.braa.bearing|spoken}, {near|spoken}", role: position, note: "Auf Kurs {pic.g1.braa.bearing}, noch {near} NM." }
+        - { text: "{kft|spoken} thousand", role: value }
+        - { text: "{pic.g1.aspect}", role: brevity }
+        - { text: bogey, role: brevity }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - text: "{sight|spoken}"
+          role: brevity
+          critical: true
+          note: "TALLY: Ich sehe den Fremden. NO JOY: Ich sehe ihn nicht. VISUAL und BLIND gelten nur für eigene Flugzeuge."
+
+# ------------------------------------------------------------ e4-identifizieren
+- id: e4-id-order
+  title: Der Auftrag „ID“
+  # ID als Auftrag: ATP 1-02.1. „wilco“, weil es ein Auftrag ist, den du ausführst.
+  layer: community
+  context: >-
+    Der Kontakt ist weiter unbekannt. Die Leitstelle will wissen, wer es ist – das geht nur aus der Nähe.
+  freq: "{gci} · UHF"
+  place: Hinter dem Kontakt
+  perspective: [lead, two]
+  vars:
+    gci: { pool: callsigns.gci }
+  transmissions:
+    - speaker: "{gci}"
+      segments:
+        - { text: "{lead|spoken}", role: addressee, note: "Der Auftrag geht an den Lead. Two hört ihn mit." }
+        - { text: "{gci}", role: callsign }
+        - { text: bogey, role: brevity, note: Von wem die Rede ist. }
+        - { text: ID, role: brevity, note: "Hier ein Auftrag: Stell fest, was das für ein Flugzeug ist." }
+    - speaker: "{lead}"
+      station: lead
+      segments:
+        - { text: "{lead|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - { text: wilco, role: proword, critical: true, note: "Verstanden, wird gemacht. Bei einem Auftrag sagt „wilco“ mehr als nur das Rufzeichen." }
+
+- id: e4-id-report
+  title: Die ID-Meldung
+  # Kein amtliches Schema gefunden. Bausteine nach ATP 1-02.1 (ID, FLAVOR), Reihenfolge Typ – Nationalität angelehnt an
+  # ältere Unterlagen; Bewaffnung und Verhalten im Klartext.
+  layer: community
+  context: >-
+    Du fliegst links neben dem Fremden und siehst ihn genau. Die Leitstelle sieht nur einen Punkt auf dem Radar – was du
+    meldest, ist alles, was sie über ihn weiß. ⚠ Typischer Aufbau, kein amtlicher Wortlaut.
+  freq: "{gci} · UHF"
+  place: Neben dem Fremden
+  vars:
+    gci: { pool: callsigns.gci }
+    typ:
+      oneOf:
+        - { text: ein Learjet, spoken: Learjet }
+        - { text: eine King Air, spoken: King Air }
+        - { text: eine Citation, spoken: Citation }
+        - { text: eine Gulfstream, spoken: Gulfstream }
+        - { text: eine Challenger, spoken: Challenger }
+    nat:
+      oneOf:
+        - { text: schwedischer, spoken: Swedish }
+        - { text: schweizerischer, spoken: Swiss }
+        - { text: irischer, spoken: Irish }
+        - { text: portugiesischer, spoken: Portuguese }
+        - { text: österreichischer, spoken: Austrian }
+        - { text: belgischer, spoken: Belgian }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{gci}", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - { text: "ID {typ|spoken}", role: brevity, critical: true, note: "ID und der Typ: Identifizierung fertig, es ist {typ}." }
+        - text: "flavor {nat|spoken}"
+          role: brevity
+          critical: true
+          alt: ["flavour {nat|spoken}"]
+          note: "FLAVOR – die Nationalität, die du am Flugzeug siehst: Flagge, Kennzeichen, Hoheitszeichen."
+        - text: no weapons seen
+          role: info
+          critical: true
+          alt: [no weapons, no weapons visible, unarmed]
+          note: "Klartext. „Seen“ ist ehrlich: Du sagst, was du siehst, nicht, was drin ist. Mit Waffen hieße es „armed“."
+        - text: "steady, heading {hdg|spoken}"
+          role: value
+          alt: ["heading {hdg|spoken}", "steady heading {hdg|spoken}"]
+          tolerance: 5
+          note: "Was er tut: Er hält Kurs {hdg}. Reagiert er auf dich, meldest du das hier."
+    - speaker: "{gci}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{gci}", role: callsign }
+        - { text: shadow, role: brevity, note: "SHADOW – folge dem Ziel und bleib dran. Begleiten, nicht angreifen." }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - { text: wilco, role: proword, critical: true, note: "Ein Auftrag, den du ausführst." }
+
+- id: e4-id-military
+  title: ID-Meldung bei einem Militärflugzeug
+  layer: community
+  context: >-
+    Dieselbe Meldung, anderer Fall: ein fremdes Militärflugzeug über internationalem Gewässer. Typen nennt man hier mit
+    ihrem NATO-Namen. ⚠ Typischer Aufbau, kein amtlicher Wortlaut.
+  freq: "{gci} · UHF"
+  place: Neben dem Fremden
+  vars:
+    gci: { pool: callsigns.gci }
+    typ:
+      oneOf:
+        - { text: eine Su-27 (NATO-Name Flanker), spoken: Flanker }
+        - { text: eine MiG-31 (NATO-Name Foxhound), spoken: Foxhound }
+        - { text: eine Su-24 (NATO-Name Fencer), spoken: Fencer }
+    wpn:
+      oneOf:
+        - { text: "Unter den Flügeln hängen Raketen", spoken: armed }
+        - { text: "Unter den Flügeln hängt nichts", spoken: no weapons seen }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{gci}", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - { text: "ID {typ|spoken}", role: brevity, critical: true, note: "Du siehst {typ}. NATO-Namen sind kurz und im Funk eindeutig." }
+        - { text: "flavor Russian", role: brevity, critical: true, alt: [flavour Russian], note: "Die Nationalität nach dem Hoheitszeichen, hier dem roten Stern." }
+        - { text: "{wpn|spoken}", role: info, critical: true, note: "Was du siehst. „Armed“ ist eine Beobachtung, keine Bedrohung – Alarmrotten fliegen selbst bewaffnet." }
+        - { text: "steady, heading {hdg|spoken}", role: value, tolerance: 5, alt: ["heading {hdg|spoken}", "steady heading {hdg|spoken}"] }
+    - speaker: "{gci}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{gci}", role: callsign }
+        - { text: shadow, role: brevity, note: "Begleiten, bis er abdreht oder eine andere Rotte übernimmt." }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - { text: wilco, role: proword, critical: true }

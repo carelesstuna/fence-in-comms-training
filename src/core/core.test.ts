@@ -35,9 +35,14 @@ describe('Inhalte', () => {
     expect(contentResult.errors).toEqual([])
     expect(index.lessons.size).toBeGreaterThan(0)
   })
-  it('meldet Steuerzeichen im Text (P2-14)', () => {
-    const { errors } = buildContentIndex({ '/content/lessons/m2/x.md': 'Ordner Docs\u0003 KTO Charts\n' })
-    expect(errors).toContainEqual({ file: 'content/lessons/m2/x.md', message: 'Zeile 1: Steuerzeichen (Byte 0x03) im Text' })
+  it('meldet Steuerzeichen im Text', () => {
+    const { errors } = buildContentIndex({
+      '/content/lessons/g2/x.md': 'Ordner Docs\u0003 KTO Charts\n',
+    })
+    expect(errors).toContainEqual({
+      file: 'content/lessons/g2/x.md',
+      message: 'Zeile 1: Steuerzeichen (Byte 0x03) im Text',
+    })
   })
 })
 
@@ -51,6 +56,10 @@ describe('Funksprache', () => {
     expect(spokenAltitude(15500)).toBe('one five thousand five hundred')
     expect(spokenAltitude(9000)).toBe('niner thousand')
     expect(spokenAltitude(500)).toBe('five hundred')
+    // Hunderter, die auf zehn runden, zählen zum nächsten Tausender
+    expect(spokenAltitude(950)).toBe('one thousand')
+    expect(spokenAltitude(9960)).toBe('one zero thousand')
+    expect(spokenAltitude(2449)).toBe('two thousand four hundred')
     expect(spokenFrequency(251.25)).toBe('two five one point two five')
     expect(spokenFrequency(132.55)).toBe('one three two point five five')
     expect(spokenFrequency(260)).toBe('two six zero point zero')
@@ -84,7 +93,12 @@ describe('Normalisierer', () => {
     expect(sameCall('twenty five thousand', '25 thousand')).toBe(true)
     expect(sameCall('twenty thousand', 'two zero thousand')).toBe(true)
     expect(sameCall('fifteen thousand', 'one five thousand')).toBe(true)
-    expect(sameCall('trail group thirty-two thousand, hostile', 'trail group three two thousand hostile')).toBe(true)
+    expect(
+      sameCall(
+        'trail group thirty-two thousand, hostile',
+        'trail group three two thousand hostile',
+      ),
+    ).toBe(true)
     expect(sameCall('twenty-five thousand', 'two four thousand')).toBe(false)
     // ohne „thousand“ bleibt es bei der Regel: Zahlwörter sind etwas anderes als Ziffern
     expect(sameCall('two fifty', 'two five zero')).toBe(false)
@@ -95,7 +109,11 @@ describe('Zufall', () => {
   it('ist mit gleichem Seed reproduzierbar', () => {
     const a = createRng('K7Q2')
     const b = createRng('K7Q2')
-    expect([a.next(), a.int(1, 100), a.pick(['x', 'y', 'z'])]).toEqual([b.next(), b.int(1, 100), b.pick(['x', 'y', 'z'])])
+    expect([a.next(), a.int(1, 100), a.pick(['x', 'y', 'z'])]).toEqual([
+      b.next(),
+      b.int(1, 100),
+      b.pick(['x', 'y', 'z']),
+    ])
     expect(createRng('AAAA').next()).not.toBe(createRng('BBBB').next())
   })
   it('würfelt Rufzeichen und Flugplätze durch', () => {
@@ -113,8 +131,13 @@ describe('Zufall', () => {
   })
   it('füllt Platzhalter inkl. Unterfeldern und gesprochener Form', () => {
     const rng = createRng('T1')
-    const vars = resolveVars({ af: { pool: 'airfields', where: { id: 'batumi' } } }, { rng, content: index, self: { name: 'Colt', flight: 3, position: 1 } })
-    expect(fillTemplate('{af.name} Tower, {callsign|spoken}, {af.uhf}', vars)).toBe('Batumi Tower, Colt three one, 260.0')
+    const vars = resolveVars(
+      { af: { pool: 'airfields', where: { id: 'batumi' } } },
+      { rng, content: index, self: { name: 'Colt', flight: 3, position: 1 } },
+    )
+    expect(fillTemplate('{af.name} Tower, {callsign|spoken}, {af.uhf}', vars)).toBe(
+      'Batumi Tower, Colt three one, 260.0',
+    )
     expect(fillTemplate('{af.uhf|spoken}', vars)).toBe('two six zero point zero')
   })
 })
@@ -125,14 +148,17 @@ function allText(d: ResolvedDrill): string[] {
   if (d.kind === 'match') t.push(...d.left, ...d.right)
   if (d.kind === 'input') t.push(...d.accept)
   if (d.kind === 'build' || d.kind === 'anatomy') {
-    for (const tr of d.exchange.transmissions) t.push(tr.speaker, ...tr.segments.map((s) => s.text + (s.note ?? '')))
+    for (const tr of d.exchange.transmissions)
+      t.push(tr.speaker, ...tr.segments.map((s) => s.text + (s.note ?? '')))
   }
   if (d.kind === 'build') t.push(...d.tiles.map((x) => x.text))
-  if (d.kind === 'cloze') for (const tr of d.exchange.transmissions) t.push(...tr.segments.map((s) => s.text))
+  if (d.kind === 'cloze')
+    for (const tr of d.exchange.transmissions) t.push(...tr.segments.map((s) => s.text))
   if (d.kind === 'sequence') t.push(...d.items.map((i) => i.label))
   if (d.kind === 'form') {
     t.push(d.context ?? '', ...d.fields.flatMap((f) => [f.label, ...f.accept]))
-    if (d.exchange) for (const tr of d.exchange.transmissions) t.push(...tr.segments.map((s) => s.text))
+    if (d.exchange)
+      for (const tr of d.exchange.transmissions) t.push(...tr.segments.map((s) => s.text))
   }
   return t
 }
@@ -144,13 +170,17 @@ describe('Übungen', () => {
         const rng = createRng(`${drill.id}/${i}`)
         const env = { rng, content: index, self: randomSelf(rng, index) }
         const d = resolveDrill(drill, env)
-        for (const text of allText(d)) expect(findPlaceholders(text), `${drill.id}: ${text}`).toEqual([])
+        for (const text of allText(d))
+          expect(findPlaceholders(text), `${drill.id}: ${text}`).toEqual([])
         if (d.kind === 'choice') for (const c of d.correct) expect(d.options[c]).toBeDefined()
         if (d.kind === 'build') {
           expect(checkBuild(d.solution, d.solution)).toBe(true)
           for (const s of d.solution) expect(d.tiles.some((t) => t.text === s)).toBe(true)
         }
-        if (d.kind === 'anatomy') expect(d.exchange.transmissions[d.transmission].segments.some((s) => s.role === d.target)).toBe(true)
+        if (d.kind === 'anatomy')
+          expect(
+            d.exchange.transmissions[d.transmission].segments.some((s) => s.role === d.target),
+          ).toBe(true)
       }
     }
     // Läuft über alle Übungen mit je 25 Seeds und braucht allein rund 1,5 s; bei Last wären die Standard-5 s zu knapp.
@@ -159,7 +189,8 @@ describe('Übungen', () => {
     for (const x of index.exchanges.values()) {
       const rng = createRng(x.id)
       const r = resolveExchange(x, { rng, content: index, self: randomSelf(rng, index) })
-      for (const t of r.transmissions) for (const s of t.segments) expect(findPlaceholders(s.text)).toEqual([])
+      for (const t of r.transmissions)
+        for (const s of t.segments) expect(findPlaceholders(s.text)).toEqual([])
     }
   })
   it('Generatoren liefern eindeutige, lösbare Aufgaben', () => {
@@ -179,7 +210,11 @@ describe('Übungen', () => {
   })
   it('number-to-spoken respektiert den gewünschten Zahlentyp', () => {
     for (const kind of NUMBER_KINDS) {
-      const d = runGenerator('number-to-spoken', { kind }, { rng: createRng(kind), content: index, self: { name: 'Uzi', flight: 1, position: 1 } })
+      const d = runGenerator(
+        'number-to-spoken',
+        { kind },
+        { rng: createRng(kind), content: index, self: { name: 'Uzi', flight: 1, position: 1 } },
+      )
       expect(d.kind).toBe('choice')
     }
   })
@@ -211,6 +246,7 @@ describe('Fortschritt', () => {
     expect(rankFor(index, EMPTY_PROGRESS).current.id).toBe('cadet')
     // Ränge ohne Checkride gibt es allein über XP (mit Checkride: siehe checkride.test.ts)
     const wingman = index.curriculum.ranks[1]
-    if (!wingman.checkride) expect(rankFor(index, { ...EMPTY_PROGRESS, xp: wingman.xp + 50 }).current.id).toBe(wingman.id)
+    if (!wingman.checkride)
+      expect(rankFor(index, { ...EMPTY_PROGRESS, xp: wingman.xp + 50 }).current.id).toBe(wingman.id)
   })
 })

@@ -23,7 +23,7 @@
   layer: community
   context: >-
     Der Flight nähert sich dem Einstiegspunkt der Tankerstrecke (ARIP). Laut Missionsbriefing wartet dort {tanker}
-    {tkn} auf **FL {tfl}0**. Der Lead meldet den Flight auf der Tankerfrequenz an – so früh, dass beide noch Zeit
+    {tkn} auf FL {tfl}0. Der Lead meldet den Flight auf der Tankerfrequenz an – so früh, dass beide noch Zeit
     zum Planen haben.
   freq: "{tanker} {tkn} · UHF"
   place: Vor dem ARIP

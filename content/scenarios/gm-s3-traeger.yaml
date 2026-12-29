@@ -35,7 +35,8 @@ vars:
   joker: { number: fuel, range: [7.5, 8.5] }
   pb: { number: bearing }
   pr: { oneOf: [{ text: "60", spoken: sixty }, { text: "75", spoken: seventy-five }, { text: "90", spoken: ninety }] }
-  rad: { number: bearing }
+  # Auf dem Kurs der Pigeons fliegst du zum Schiff – das TACAN zeigt dich also auf dem Gegenkurs
+  rad: { derive: reciprocal, from: pb }
   dme: { number: distance, range: [30, 45] }
   ang: { int: [14, 22] }
   low: { number: fuel, range: [5.6, 7.0] }
@@ -77,10 +78,10 @@ steps:
     form:
       prompt: "Frag und Comm Card lesen: Bei wem meldest du dich im Einsatz an, womit – und auf welchem Kanal meldest du dich zurück an Bord?"
       fields:
-        - { label: Missionsnummer, accept: ["{mn}", "{mn|spoken}"], placeholder: z. B. 4711 }
+        - { label: Missionsnummer, accept: ["{mn}", "{mn|spoken}"], placeholder: Nummer eintippen … }
         - { label: Rufzeichen des AWACS (E-2), accept: ["{awacs}"], placeholder: Name eintippen … }
-        - { label: Kanal von Marshal, accept: ["{cp.approach.channel}", "{cp.approach.channel|spoken}"], placeholder: z. B. 6 }
-        - { label: Deine Side Number, accept: ["{modex}", "{modex|spoken}"], placeholder: z. B. 301 }
+        - { label: Kanal von Marshal, accept: ["{cp.approach.channel}", "{cp.approach.channel|spoken}"], placeholder: Kanal eintippen … }
+        - { label: Deine Side Number, accept: ["{modex}", "{modex|spoken}"], placeholder: dreistellig }
     explain: >-
       Missionsnummer {mn} und {awacs} brauchst du beim Check-in, Kanal {cp.approach.channel} für Marshal auf dem Heimweg – und
       ab dort meldest du dich mit der Side Number {modex}, nicht mit dem taktischen Rufzeichen.
@@ -159,7 +160,7 @@ steps:
     task: Melde deinen Flight beim AWACS an.
     you:
       mode: type
-      hint: Adressat – Flight-Rufzeichen – mission number … – checking in as fragged
+      hint: Adressat – Flight-Rufzeichen – mission number … – checking in as fragged – (request alpha check)
       transmission:
         speaker: "{callsign}"
         segments:
@@ -167,12 +168,17 @@ steps:
           - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
           - { text: "mission number {mn|spoken}", role: info, critical: true }
           - { text: checking in as fragged, role: intent, critical: true, alt: [as fragged] }
+          - { text: request alpha check bullseye, role: request, optional: true, alt: [request alpha check, alpha check, alpha check bullseye] }
     reply:
       - speaker: "{awacs}"
         segments:
           - { text: "{flight|spoken}", role: addressee }
           - { text: "{awacs}", role: callsign }
           - { text: contact, role: info }
+          - { text: "alpha check bullseye {pic.ingress|spoken}", role: value, note: "Deine Position vom Bullseye aus: {pic.ingress}." }
+    explain: >-
+      Missionsnummer und „as fragged“ (Modul E1, Lektion 2). Den Alpha Check gibt der E-2 mit dem Contact (ATP 3-52.4,
+      S. 8); anfragen darfst du ihn, musst du hier aber nicht.
 
   - stage: E-2
     situation: Die CAP liegt voraus.
@@ -210,8 +216,8 @@ steps:
         segments:
           - { text: "{awacs}", role: callsign }
           - { text: "{pic.label|spoken}", role: info, note: Gesamtzahl der Gruppen. }
-          - { text: "{pic.g1.call|spoken}", role: value, note: "{pic.g1.call}" }
-          - { text: "{pic.g2.call|spoken}", role: value, note: "{pic.g2.call}" }
+          - { text: "{pic.g1.call|spoken}", role: value, note: "„{pic.g1.call}“" }
+          - { text: "{pic.g2.call|spoken}", role: value, note: "„{pic.g2.call}“" }
 
   - stage: CAP
     situation: >-
@@ -225,7 +231,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{awacs}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: declare, role: brevity, critical: true, free: true }
           - { text: "bullseye {pic.near.bulls|spoken}", role: position, critical: true, tolerance: 3, alt: ["group bullseye {pic.near.bulls|spoken}"] }
           - { text: "{pic.near.alt|spoken}", role: value, tolerance: 2 }
@@ -250,7 +256,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Bandit heißt feindlich, aber nicht freigegeben – laut Frag bekämpft ihr nur HOSTILE. Also kein Commit: bestätigen und
       die Gruppe im Auge behalten (Modul E1, Lektion 7).
@@ -258,7 +264,7 @@ steps:
   # ------------------------------------------------------------ Ende der Arbeit
   - stage: Heimweg
     situation: Die Gruppe ist abgedreht. Kurz darauf meldet sich Two.
-    task: Reagiere auf die Meldung von Two.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{two}"
         station: two
@@ -276,7 +282,7 @@ steps:
         segments:
           - { text: copy, role: proword }
     explain: >-
-      Joker heißt: das laufende Ereignis zu Ende bringen, kein neues anfangen (Modul 4, Lektion 8). Ein knappes „copy“ reicht
+      Joker heißt: das laufende Ereignis zu Ende bringen, kein neues anfangen (Modul 4, Lektion 9). Ein knappes „copy“ reicht
       (⚠ informell, aber verbreitet). Bingo ist bei der Navy der Treibstoff für den Weg zum Ausweichplatz an Land – den willst
       du hier nicht.
 
@@ -344,7 +350,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
   # ------------------------------------------------------------ Zurück an Bord: Case I
   - stage: Marshal
@@ -391,11 +397,11 @@ steps:
         segments:
           - { text: Marshal, role: addressee, critical: true }
           - { text: "{modex|spoken}", role: callsign, critical: true }
-          - { text: flight of two, role: info, critical: true, alt: ["two {ac.radio}s", "flight of two {ac.radio}s"] }
+          - { text: flight of two, role: info, critical: true, free: true, alt: ["two ship", "two {ac.radio}s", "flight of two {ac.radio}s"] }
           - text: "mother's {rad|spoken} for {dme|spoken}"
             role: position
             critical: true
-            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+            alt: ["marking mom's {rad|spoken} for {dme|spoken}", "mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
           - { text: "angels {ang|spoken}", role: value, critical: true }
           - { text: "low state {low|spoken}", role: value, critical: true, alt: ["state {low|spoken}"] }
           - { text: "holding hands with {modex2|spoken}", role: info, optional: true, free: true }
@@ -466,7 +472,7 @@ steps:
           - { text: "{modex|spoken}", role: callsign, critical: true }
           - { text: overhead, role: position, critical: true }
           - { text: "angels {hold|spoken}", role: value, critical: true }
-          - { text: flight of two, role: info, optional: true, alt: ["holding hands with {modex2|spoken}"] }
+          - { text: flight of two, role: info, optional: true, alt: ["two ship", "holding hands with {modex2|spoken}"] }
           - { text: "low state {low3|spoken}", role: value, critical: true, alt: ["state {low3|spoken}"] }
     reply:
       - speaker: Tower
@@ -493,7 +499,7 @@ steps:
     situation: >-
       Ihr kommt in 800 ft über das Initial knapp rechts am Schiff vorbei. Vor dem Bug ziehst du in die Linkskurve, dein Wingman
       folgt 15 Sekunden später. Im Downwind gehst du auf 600 ft, Fahrwerk, Klappen, Haken.
-    task: Reagiere auf die Lage.
+    task: Was tust du jetzt?
     silence: true
     explain: Im Break und in der Runde wird nicht gefunkt – der nächste Funkspruch ist der Ball Call.
 
@@ -519,6 +525,6 @@ steps:
         segments:
           - { text: roger ball, role: proword }
     explain: >-
-      „Roger ball“ – deine Landefreigabe. Vom Salut am Katapult über den E-2 und Marshal bis zum Ball Call hast du jede
-      Nahtstelle gefunden, das Rufzeichen gewechselt, wo es sich ändert, und geschwiegen, wo Funk stört – eine ganze Mission
-      vom Träger.
+      „Roger ball“ – deine Landefreigabe. Vom Salut am Katapult über den E-2 und Marshal bis zum Ball Call: jede Nahtstelle
+      finden, das Rufzeichen wechseln, wo es sich ändert, und schweigen, wo Funk stört – das ist eine ganze Mission vom
+      Träger.

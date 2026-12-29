@@ -14,7 +14,13 @@ const index = contentResult.index!
 
 describe('Bahn in Kurzschrift', () => {
   it('„21R“, „21 right“ und „two one right“ sind dasselbe', () => {
-    const same = ['taxiing to runway 21R', 'taxiing to runway 21 right', 'taxiing to runway two one right', 'Taxiing to runway 21r', 'taxiing to runway 2-1 right']
+    const same = [
+      'taxiing to runway 21R',
+      'taxiing to runway 21 right',
+      'taxiing to runway two one right',
+      'Taxiing to runway 21r',
+      'taxiing to runway 2-1 right',
+    ]
     for (const a of same) for (const b of same) expect(sameCall(a, b), `${a} ↔ ${b}`).toBe(true)
   })
 
@@ -22,7 +28,15 @@ describe('Bahn in Kurzschrift', () => {
     expect(sameCall('runway 03L', 'runway zero three left')).toBe(true)
     expect(sameCall('runway 31C', 'runway three one center')).toBe(true)
     expect(sameCall('runway 9R', 'runway niner right')).toBe(true)
-    expect(normalizeTokens('hold short of runway 09L')).toEqual(['hold', 'short', 'of', 'runway', '0', '9', 'left'])
+    expect(normalizeTokens('hold short of runway 09L')).toEqual([
+      'hold',
+      'short',
+      'of',
+      'runway',
+      '0',
+      '9',
+      'left',
+    ])
   })
 
   it('falsche Seite oder fehlende Seite bleiben falsch', () => {
@@ -43,15 +57,34 @@ describe('Bahn in Kurzschrift', () => {
   it('Funkspruch mit gewürfelter Bahn: „21R“ tippen wird als richtig gewertet', () => {
     for (let i = 0; i < 40; i++) {
       const rng = createRng(`bahn/${i}`)
-      const x = resolveExchange(index.exchanges.get('m1-taxi-request')!, { rng, content: index, self: randomSelf(rng, index) })
+      const x = resolveExchange(index.exchanges.get('m1-taxi-request')!, {
+        rng,
+        content: index,
+        self: randomSelf(rng, index),
+      })
       const seg = x.transmissions[2].segments[2] // Readback „hold short of runway …“
       const spoken = seg.text.replace('hold short of runway ', '')
       // zurück in die Kurzschrift: „two one right“ → „21R“
-      const digits = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'niner']
+      const digits = [
+        'zero',
+        'one',
+        'two',
+        'three',
+        'four',
+        'five',
+        'six',
+        'seven',
+        'eight',
+        'niner',
+      ]
       const words = spoken.split(' ')
       const side = ['left', 'right', 'center'].includes(words[words.length - 1]) ? words.pop()! : ''
-      const written = words.map((w) => digits.indexOf(w)).join('') + (side ? side[0].toUpperCase() : '')
-      expect(matchesAny(`hold short of runway ${written}`, segmentAnswers(seg)), `${written} ↔ ${spoken}`).toBe(true)
+      const written =
+        words.map((w) => digits.indexOf(w)).join('') + (side ? side[0].toUpperCase() : '')
+      expect(
+        matchesAny(`hold short of runway ${written}`, segmentAnswers(seg)),
+        `${written} ↔ ${spoken}`,
+      ).toBe(true)
     }
   })
 
@@ -60,14 +93,25 @@ describe('Bahn in Kurzschrift', () => {
     let geprueft = 0
     for (let i = 0; i < 40; i++) {
       const rng = createRng(`bahn/score/${i}`)
-      const x = resolveExchange(index.exchanges.get('m1-taxi-request')!, { rng, content: index, self: randomSelf(rng, index) })
+      const x = resolveExchange(index.exchanges.get('m1-taxi-request')!, {
+        rng,
+        content: index,
+        self: randomSelf(rng, index),
+      })
       const segs = x.transmissions[2].segments
       const spoken = segs.map((s) => s.text).join(', ')
       expect(scoreCall(spoken, segs).correct).toBe(true)
       // dieselbe Antwort mit der Bahn in Kurzschrift: „runway two one right“ → „runway 21R“
-      const rwy = /runway ((?:zero|one|two|three|four|five|six|seven|eight|niner)(?: (?:zero|one|two|three|four|five|six|seven|eight|niner))*)(?: (left|right|center))?/.exec(spoken)
+      const rwy =
+        /runway ((?:zero|one|two|three|four|five|six|seven|eight|niner)(?: (?:zero|one|two|three|four|five|six|seven|eight|niner))*)(?: (left|right|center))?/.exec(
+          spoken,
+        )
       if (!rwy) continue
-      const written = rwy[1].split(' ').map((w) => digits.indexOf(w)).join('') + (rwy[2] ? rwy[2][0].toUpperCase() : '')
+      const written =
+        rwy[1]
+          .split(' ')
+          .map((w) => digits.indexOf(w))
+          .join('') + (rwy[2] ? rwy[2][0].toUpperCase() : '')
       const typed = spoken.replace(rwy[0], `runway ${written}`)
       const r = scoreCall(typed, segs)
       expect(r.correct, `${typed} → ${r.issues.join(' | ')}`).toBe(true)

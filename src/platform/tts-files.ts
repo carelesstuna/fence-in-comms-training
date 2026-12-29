@@ -7,8 +7,9 @@
  * - **Browser:** im Cache Storage des Browsers (`fence-in-comms-training-tts`), bleibt über Neustarts erhalten.
  * - **Dev-Server:** liegen die Dateien in `.asr/tts` (`npm run fetch-asr -- tts`), kommen sie von dort.
  */
+import { t } from '../core/i18n'
 import { TTS_FILES, type TtsFile } from './tts-config'
-import { isTauri } from './speech-context'
+import { isTauri } from './env'
 
 export interface DownloadProgress {
   file: string
@@ -30,6 +31,9 @@ export interface TtsStore {
 const errorText = (e: unknown) =>
   typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
 
+/** Datei verworfen (zu groß, Prüfsumme falsch): Ein neuer Versuch brächte dieselben Daten, daher keiner. */
+export class DiscardedFileError extends Error {}
+
 export function toHex(buf: ArrayBuffer): string {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
@@ -41,43 +45,55 @@ export function toHex(buf: ArrayBuffer): string {
 const CACHE = 'fence-in-comms-training-tts'
 const cacheKey = (name: string) => `/__tts/${name}`
 
+/**
+ * Gehört ein Eintrag im Browser-Speicher zu keiner aktuellen Datei? Dann stammt er von einer älteren Version (z. B.
+ * die vollen Aussprache-Lexika; das Teil-Lexikon liegt inzwischen im Paket) und darf weg.
+ */
+export function isStaleCacheUrl(url: string): boolean {
+  const path = new URL(url, 'http://localhost').pathname
+  return !TTS_FILES.some((f) => cacheKey(f.name) === path)
+}
+
 async function fetchChecked(
   f: TtsFile,
   onBytes: (n: number) => void,
   signal: AbortSignal,
 ): Promise<ArrayBuffer> {
   const res = await fetch(f.url, { signal, cache: 'no-store' })
-  if (!res.ok || !res.body) throw new Error(`${f.name}: Server antwortet mit ${res.status}.`)
+  if (!res.ok || !res.body) throw new Error(t('app.download.serverStatus', f.name, res.status))
   const data = new Uint8Array(f.size)
   let at = 0
   const reader = res.body.getReader()
   for (;;) {
     const { done, value } = await reader.read()
     if (done) break
-    if (at + value.length > f.size) throw new Error(`${f.name}: größer als erwartet – verworfen.`)
+    if (at + value.length > f.size) throw new DiscardedFileError(t('app.download.tooLarge', f.name))
     data.set(value, at)
     at += value.length
     onBytes(value.length)
   }
-  if (at !== f.size) throw new Error(`${f.name}: unvollständig (${at} von ${f.size} Bytes).`)
+  if (at !== f.size) throw new Error(t('app.download.incomplete', f.name, at, f.size))
   const hash = toHex(await crypto.subtle.digest('SHA-256', data))
-  if (hash !== f.sha256) throw new Error(`${f.name}: Prüfsumme stimmt nicht – verworfen.`)
+  if (hash !== f.sha256) throw new DiscardedFileError(t('app.download.checksum', f.name))
   return data.buffer
 }
+
+/** Versuche je Datei im Browser, bevor der Download aufgibt. */
+const MAX_ATTEMPTS = 3
 
 export const browserStore: TtsStore = {
   kind: 'browser',
   async missing() {
     if (typeof caches === 'undefined') return [...TTS_FILES]
     const cache = await caches.open(CACHE)
+    for (const req of await cache.keys()) if (isStaleCacheUrl(req.url)) await cache.delete(req)
     const have = await Promise.all(
       TTS_FILES.map(async (f) => (await cache.match(cacheKey(f.name))) !== undefined),
     )
     return TTS_FILES.filter((_, i) => !have[i])
   },
   async download(onProgress, signal) {
-    if (typeof caches === 'undefined')
-      throw new Error('Dieser Browser kann keine Dateien dauerhaft speichern.')
+    if (typeof caches === 'undefined') throw new Error(t('app.tts.noPersistentStorage'))
     const todo = await this.missing()
     const total = todo.reduce((n, f) => n + f.size, 0)
     const cache = await caches.open(CACHE)
@@ -94,12 +110,12 @@ export const browserStore: TtsStore = {
           )
         } catch (e) {
           done = before
-          if (signal.aborted || attempt >= 3 || /Prüfsumme|größer/.test(errorText(e))) throw e
+          if (signal.aborted || attempt >= MAX_ATTEMPTS || e instanceof DiscardedFileError) throw e
           onProgress({
             file: f.name,
             done,
             total,
-            retry: `Verbindung abgerissen, Versuch ${attempt + 1} von 3 …`,
+            retry: t('app.download.retry', attempt + 1, MAX_ATTEMPTS),
           })
         }
       }
@@ -113,7 +129,7 @@ export const browserStore: TtsStore = {
   },
   async read(name) {
     const hit = await (await caches.open(CACHE)).match(cacheKey(name))
-    if (!hit) throw new Error(`${name} fehlt.`)
+    if (!hit) throw new Error(t('app.tts.fileMissing', name))
     return hit.arrayBuffer()
   },
 }
@@ -145,7 +161,7 @@ export const devStore: TtsStore = {
   },
   async read(name) {
     const res = await fetch(`/tts/${name}`)
-    if (!res.ok) throw new Error(`${name} fehlt.`)
+    if (!res.ok) throw new Error(t('app.tts.fileMissing', name))
     return res.arrayBuffer()
   },
 }
@@ -180,7 +196,7 @@ export const desktopStore: TtsStore = {
           file: e.file,
           done: finished,
           total,
-          retry: `Verbindung abgerissen, Versuch ${e.attempt} von ${e.max} …`,
+          retry: t('app.download.retry', e.attempt, e.max),
         })
       else finished += TTS_FILES.find((f) => f.name === e.file)?.size ?? 0
     }

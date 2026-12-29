@@ -1,8 +1,12 @@
 /**
- * „Direkt zu Modul X“: ein gesperrtes Modul bewusst freischalten – mit Warnhinweis und Bestätigung. Gilt für alle
- * Module: Kernmodule öffnen die Kernmodule davor mit, Zusatz-, Einsatz- und Abschlussmodule nur sich selbst.
+ * „Direkt zu Modul X“: ein Modul öffnen, das erst später empfohlen ist – mit Hinweis und Bestätigung, ohne Warnton.
+ * Gilt für alle Module: Kernmodule öffnen die Kernmodule davor mit, Zusatz-, Einsatz- und Abschlussmodule nur sich
+ * selbst.
+ *
+ * Tastatur: Der Knopf öffnet die Rückfrage, der Fokus steht dann auf der Bestätigung. Esc oder „Abbrechen“ schließen sie
+ * und geben den Fokus an den Knopf zurück; nach dem Öffnen steht er auf der Überschrift des Moduls (`moduleHeadingId`).
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   checkridesRequiring,
   moduleState,
@@ -10,28 +14,37 @@ import {
   recommendedBefore,
   unlockModule,
 } from '../../core/progress/progress'
+import { t } from '../../core/i18n'
 import { useApp } from '../../state/store'
 import { content } from '../../ui/run'
-
-const list = (items: string[]) =>
-  items.length <= 1
-    ? items.join('')
-    : `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}`
+import { moduleHeadingId, skipConfirmLabel } from './skip'
 
 export function SkipToModule({ moduleId }: { moduleId: string }) {
   const progress = useApp((s) => s.progress)
   const setProgress = useApp((s) => s.setProgress)
   const [asking, setAsking] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const yes = useRef<HTMLButtonElement>(null)
+  /** Nach dem Schließen ohne Öffnen: Fokus zurück an „Direkt zu Modul …“. */
+  const returnFocus = useRef(false)
+  useEffect(() => {
+    if (asking) yes.current?.focus()
+    else if (returnFocus.current) {
+      returnFocus.current = false
+      trigger.current?.focus()
+    }
+  }, [asking])
   const m = content.modules.get(moduleId)
   if (!m || moduleState(content, progress, moduleId) !== 'locked') return null
 
   if (!asking) {
     return (
       <button
+        ref={trigger}
         onClick={() => setAsking(true)}
-        className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted hover:border-amber-hud/60 hover:text-text"
+        className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted hover:border-phosphor-dim hover:text-text"
       >
-        Direkt zu Modul {m.code} …
+        {t('learn.skip.button', m.code)}
       </button>
     )
   }
@@ -46,70 +59,74 @@ export function SkipToModule({ moduleId }: { moduleId: string }) {
       .filter((r) => !progress.checkrides?.[r.id]?.passed && r.checkride?.requires.includes(x.id))
       .map((r) => ({ module: x, rank: r })),
   )
+  const cancel = () => {
+    returnFocus.current = true
+    setAsking(false)
+  }
   const confirm = () => {
     setProgress(unlockModule(content, progress, moduleId))
     setAsking(false)
+    // Das Modul ist jetzt offen, dieser Knopf verschwindet – der Fokus geht an die Überschrift des Moduls
+    requestAnimationFrame(() => document.getElementById(moduleHeadingId(moduleId))?.focus())
+  }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return
+    e.stopPropagation()
+    cancel()
   }
   return (
     <div
       role="alertdialog"
       aria-labelledby={`skip-${m.id}`}
-      className="w-full rounded-lg border border-amber-hud/50 bg-amber-hud/5 p-3 text-sm"
+      aria-describedby={`skip-${m.id}-text`}
+      onKeyDown={onKeyDown}
+      className="w-full rounded-lg border border-line bg-panel-2 p-3 text-sm"
     >
-      <div id={`skip-${m.id}`} className="font-semibold text-amber-hud">
-        ⚠ Direkt zu Modul {m.code}: {m.title}?
+      <div id={`skip-${m.id}`} className="font-semibold text-text">
+        {t('learn.skip.question', m.code, m.title)}
       </div>
-      {core ? (
-        <p className="mt-1">
-          Damit öffnest du Modul {m.code}
-          {skipped.length > 0 && (
-            <>
-              {' '}
-              und überspringst {skipped.length === 1 ? 'Modul' : 'die Module'}{' '}
-              {list(skipped.map((x) => x.code))}
-            </>
-          )}
-          . Übersprungene Module gelten nicht als erledigt – ihre Lektionen kannst du jederzeit
-          nachholen.
-        </p>
-      ) : (
-        <p className="mt-1">
-          Damit öffnest du Modul {m.code}
-          {recommended.length > 0 && (
-            <>
-              , obwohl {recommended.length === 1 ? 'das empfohlene Modul' : 'die empfohlenen Module'}{' '}
-              {list(recommended.map((x) => x.code))} noch nicht erledigt{' '}
-              {recommended.length === 1 ? 'ist' : 'sind'}. Darauf baut es auf – was dort erklärt
-              wird, setzt es voraus
-            </>
-          )}
-          . Du kannst die Module davor jederzeit nachholen.
-        </p>
-      )}
-      {affected.length > 0 && (
-        <p className="mt-1">
-          Für den Checkride zum {list([...new Set(affected.map((a) => a.rank.name))])} zählt{' '}
-          {list([...new Set(affected.map((a) => `Modul ${a.module.code}`))])} erst, wenn alle
-          Lektionen gespielt sind oder die Einstufung bestanden ist.
-        </p>
-      )}
-      {m.placement && (
-        <p className="mt-1 text-muted">
-          Tipp: Mit bestandenem Einstufungstest gilt das Modul gleich als erledigt.
-        </p>
-      )}
+      <div id={`skip-${m.id}-text`}>
+        {core ? (
+          <p className="mt-1">
+            {t(
+              'learn.skip.coreText',
+              m.code,
+              skipped.map((x) => x.code),
+            )}
+          </p>
+        ) : (
+          <p className="mt-1">
+            {t(
+              'learn.skip.otherText',
+              m.code,
+              recommended.map((x) => x.code),
+            )}
+          </p>
+        )}
+        {affected.length > 0 && (
+          <p className="mt-1">
+            {t(
+              'learn.skip.checkrideNote',
+              [...new Set(affected.map((a) => a.rank.name))],
+              [...new Set(affected.map((a) => a.module.code))],
+            )}
+          </p>
+        )}
+        {m.placement && <p className="mt-1 text-muted">{t('learn.skip.placementTip')}</p>}
+      </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
+          ref={yes}
           onClick={confirm}
-          className="rounded-lg bg-amber-hud px-3 py-1.5 font-semibold text-ink"
+          className="rounded-lg bg-phosphor px-3 py-1.5 font-semibold text-ink"
         >
-          Ja, Modul {m.code} freischalten
+          {skipConfirmLabel(m.code)}
         </button>
         <button
-          onClick={() => setAsking(false)}
+          onClick={cancel}
           className="rounded-lg border border-line px-3 py-1.5 text-muted hover:text-text"
         >
-          Abbrechen
+          {t('common.cancel')}
         </button>
       </div>
     </div>

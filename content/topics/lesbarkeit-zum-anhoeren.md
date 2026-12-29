@@ -35,7 +35,7 @@ nacheinander, mit kurzer Pause dazwischen.
 Zwei Dinge machen einen Funkspruch schwer verständlich, und sie klingen verschieden:
 
 - **Rauschen** ist gleichmäßig. Es kommt vom Empfänger selbst und wird lauter, je schwächer das Signal ist, also mit
-  der Entfernung, am Rand des Funkhorizonts (Modul 1, Lektion 8) oder hinter einem Berg (Modul 2, Lektion 16).
+  der Entfernung, am Rand des Funkhorizonts (Modul 1, Lektion 10) oder hinter einem Berg (Modul 2, Lektion 17).
 - **Störungen** sind unruhig: Knacken und Prasseln, kurze Aussetzer, ein Schwund, bei dem die Stimme an- und
   abschwillt, manchmal ein leises Pfeifen von einem fremden Sender. Sie kommen von Gewittern, Zündanlagen, anderen
   Sendern und einem wackeligen Signalweg.
@@ -56,6 +56,6 @@ Militärisch sagt man bei Stufe 5 meist **„loud and clear“** (im Alphabet :t
 
 ## Wo dir das begegnet
 
-- [Readback und Radio Check](/lesson/m1-l6) (Modul 2): die Skala, der Radio Check und eine Hörübung dazu.
+- [Radio Check – wie hörst du mich?](/lesson/g2-radio-check) (Modul 2): die Skala, der Radio Check und eine Hörübung dazu.
 - [Funk und Physik](/lesson/m1-l7) (Modul 1): warum das Rauschen mit der Entfernung zunimmt.
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): Funkcheck im Flight.
+- [Funkgeräte im Cockpit – mehrere Geräte und Intercom](/lesson/g4-cockpit-funk) (Modul 4): Funkcheck im Flight.

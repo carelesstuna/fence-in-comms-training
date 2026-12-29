@@ -6,13 +6,22 @@ import { quotedCalls } from './audio/quoted'
 
 describe('Zitierte Funksprüche in Aufgaben', () => {
   it('erkennt die Station vor dem Doppelpunkt', () => {
-    expect(quotedCalls('Batumi Tower: „Colt three one, contact departure two five four point zero.“ – Lies zurück.')).toEqual([
-      { speaker: 'Batumi Tower', text: 'Colt three one, contact departure two five four point zero.' },
+    expect(
+      quotedCalls(
+        'Batumi Tower: „Colt three one, contact departure two five four point zero.“ – Lies zurück.',
+      ),
+    ).toEqual([
+      {
+        speaker: 'Batumi Tower',
+        text: 'Colt three one, contact departure two five four point zero.',
+      },
     ])
   })
 
   it('erkennt die Station vor dem Verb, ohne Artikel', () => {
-    expect(quotedCalls('Du bist Nummer 2. Dein Lead ruft „Colt, check.“ Was antwortest du?')).toEqual([{ speaker: 'Lead', text: 'Colt, check.' }])
+    expect(
+      quotedCalls('Du bist Nummer 2. Dein Lead ruft „Colt, check.“ Was antwortest du?'),
+    ).toEqual([{ speaker: 'Lead', text: 'Colt, check.' }])
     expect(quotedCalls('Der JTAC sagt „type two in effect“.')[0].speaker).toBe('JTAC')
   })
 
@@ -23,6 +32,8 @@ describe('Zitierte Funksprüche in Aufgaben', () => {
   })
 
   it('nimmt „Gegenstelle“, wenn keine Station dasteht', () => {
-    expect(quotedCalls('Auf der Frequenz hörst du „blocked, say again“.')[0].speaker).toBe('Gegenstelle')
+    expect(quotedCalls('Auf der Frequenz hörst du „blocked, say again“.')[0].speaker).toBe(
+      'Gegenstelle',
+    )
   })
 })

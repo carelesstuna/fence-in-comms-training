@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { newSeed } from '../../core/random/rng'
 import { resolveDrill } from '../../core/drills/resolve'
+import { t } from '../../core/i18n'
 import { useApp } from '../../state/store'
 import { content, makeRun, RunContext } from '../../ui/run'
 import { DrillView } from '../../components/Drills'
@@ -18,9 +19,9 @@ export function DrillPreview() {
 
 function DrillPreviewInner({ id }: { id: string }) {
   const drill = content.drills.get(id)
-  const profile = useApp((s) => s.profile)
   const [seed, setSeed] = useState(newSeed)
-  const run = useMemo(() => makeRun(profile, seed), [profile, seed])
+  // Profil nur beim Würfeln lesen – eine Profiländerung würfelt die Übung nicht neu
+  const run = useMemo(() => makeRun(useApp.getState().profile, seed), [seed])
   const [result, setResult] = useState<boolean | null>(null)
   const resolved = useMemo(() => (drill ? resolveDrill(drill, run.envFor(0)) : null), [drill, run])
 
@@ -28,8 +29,8 @@ function DrillPreviewInner({ id }: { id: string }) {
     const ids = [...content.drills.keys()].sort()
     return (
       <div>
-        <h1 className="text-xl font-semibold text-white">Übung „{id}“ nicht gefunden</h1>
-        <p className="mt-2 text-sm text-muted">Vorhandene Übungen:</p>
+        <h1 className="text-xl font-semibold text-white">{t('learn.drillPreview.notFound', id)}</h1>
+        <p className="mt-2 text-sm text-muted">{t('learn.drillPreview.available')}</p>
         <ul className="mt-2 grid gap-1 font-mono text-sm sm:grid-cols-2">
           {ids.map((d) => (
             <li key={d}>
@@ -47,11 +48,17 @@ function DrillPreviewInner({ id }: { id: string }) {
     <RunContext.Provider value={run}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">Vorschau · {drill.type}</div>
+          <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+            {t('learn.drillPreview.eyebrow', drill.type)}
+          </div>
           <h1 className="font-mono text-lg text-white">{drill.id}</h1>
         </div>
         <div className="flex items-center gap-2">
-          {result !== null && <span className={`text-sm ${result ? 'text-emerald-300' : 'text-red-300'}`}>{result ? 'richtig' : 'falsch'}</span>}
+          {result !== null && (
+            <span className={`text-sm ${result ? 'text-emerald-300' : 'text-red-300'}`}>
+              {result ? t('learn.drillPreview.right') : t('learn.drillPreview.wrong')}
+            </span>
+          )}
           <span className="font-mono text-xs text-muted">#{seed}</span>
           <button
             onClick={() => {
@@ -60,7 +67,7 @@ function DrillPreviewInner({ id }: { id: string }) {
             }}
             className="rounded-md border border-line px-2.5 py-1 text-sm text-muted hover:text-text"
           >
-            ⟳ Neu würfeln
+            {t('learn.drillPreview.reroll')}
           </button>
         </div>
       </div>

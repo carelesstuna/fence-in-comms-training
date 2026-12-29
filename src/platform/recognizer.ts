@@ -1,6 +1,7 @@
 /**
  * Schnittstelle der Spracherkennung. Umsetzungen: transformers.js im Web Worker (Browser, jetzt)
- * und whisper-cli über Tauri (Desktop, Phase 3). Aufnahme und Bewertung sind für beide gleich.
+ * und whisper.cpp über Tauri (Desktop, Phase 3; Kennung `whisper-cli` aus der Zeit, als dort nur das
+ * Begleitprogramm rechnete). Aufnahme und Bewertung sind für beide gleich.
  */
 import type { RecognitionHints } from '../core/speech/hints'
 
@@ -19,6 +20,8 @@ export interface Recognizer {
   /** Modell laden (beim ersten Aufruf; danach sofort fertig). */
   load(onProgress?: (fraction: number) => void): Promise<void>
   transcribe(pcm16k: Float32Array, hints: RecognitionHints): Promise<RawTranscript>
+  /** Laufende Erkennung abbrechen, wo das geht (Desktop); sonst wird ihr Ergebnis nur verworfen. */
+  cancel?(): void
   dispose(): void
 }
 

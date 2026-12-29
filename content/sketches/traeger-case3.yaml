@@ -1,0 +1,41 @@
+# Case-III-Anflug im Seitenprofil (::sketch{kind=traeger-case3}, Modul Z4): Marshal, Commencing, Platform, 8 und 6 DME,
+# Gleitpfad, ¾ NM.
+# Quellen: NAVEDTRA 14342A (CV-1-Marshal, Platform, 8- und 6-NM-Fix, PALS), DCS Supercarrier Guide S. 75–81.
+# Je Stelle: Name deutsch (de) und englisch (en, Beschriftung in der Skizze), Erklärung (text) und was dort gefunkt wird
+# (radio). Die Lage in der Skizze zeichnet der Code (src/components/BullseyeSketch.tsx); die ids müssen zu SKETCH_SPOTS
+# in src/core/content/schema.ts passen, die Reihenfolge hier ist die der Knöpfe.
+- id: marshal
+  de: Marshal-Stack
+  en: marshal
+  text: "Hinter dem Schiff, auf dem Gegenkurs zum Final Bearing. Entfernung = Höhe in Tausend Fuß + 15: angels 6 auf 21 DME, angels 7 auf 22 DME … Eine 6-Minuten-Warteschleife mit Linkskurven, im Case III ein Flugzeug pro Etage."
+  radio: "Zuweisung mit Radial, DME, angels und Anflugzeit – du liest sie zurück. Angekommen: „established“."
+- id: commencing
+  de: Commencing
+  en: commencing
+  text: Zur Anflugzeit (EAT) auf die Minute raus aus der Schleife, Sinkflug mit 4.000 ft pro Minute und 250 kt.
+  radio: "„… commencing“ mit Höhenmesser und Treibstoff. Danach schickt Marshal dich zu Approach: „switch approach“, du meldest dich mit „checking in“."
+- id: platform
+  de: Platform
+  en: platform
+  text: "Durch 5.000 ft, normalerweise etwa 20 NM vor dem Schiff: Sinkrate auf 2.000 ft pro Minute oder weniger."
+  radio: "„… platform“ – Approach: „roger“."
+- id: eight
+  de: 8 DME
+  en: 8 DME
+  text: "Waagerecht in 1.200 ft und 250 kt. Hier beginnt das Konfigurieren: Fahrwerk, Klappen, Haken."
+  radio: "Sobald du auf dem Final Bearing bist: „fly bullseye“ – also nach ICLS fliegen."
+- id: six
+  de: 6 DME
+  en: 6 DME
+  text: Immer noch 1.200 ft, jetzt in Landekonfiguration und mit Anfluggeschwindigkeit.
+  radio: "„ACLS lock on …, say needles“ – du sagst, wohin dich die Nadeln schicken („up and right“). Approach: „concur“."
+- id: glidepath
+  de: Gleitpfad
+  en: glidepath
+  text: "Etwa 3 bis 4 NM vor dem Schiff: Du fängst den Gleitpfad ein und sinkst auf ihm."
+  radio: „… approaching glidepath“ – du quittierst mit der Side Number.
+- id: ball
+  de: ¾ NM
+  en: call the ball
+  text: "Dreiviertel Meilen vor dem Heck: Jetzt siehst du den Ball und fliegst nach ihm."
+  radio: "Approach: Lage zum Gleitpfad und Kurs, „three-quarter mile, call the ball“. Du: Ball Call mit Typ und Treibstoff. LSO: „roger ball“."

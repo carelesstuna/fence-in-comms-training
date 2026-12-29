@@ -1,13 +1,28 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { t } from '../core/i18n'
 import { useApp } from '../state/store'
 import { ERA_NOTE_TITLES, SIM_LABELS } from '../ui/labels'
 import { content } from '../ui/run'
 import { aircraftLabel, eraRelevant, knownAircraft } from '../core/content/aircraft'
 import { ERAS, type Era, type Sim } from '../core/content/schema'
 
-function Box({ tone, title, children }: { tone: string; title: ReactNode; children: ReactNode }) {
+function Box({
+  tone,
+  title,
+  children,
+  ref,
+}: {
+  tone: string
+  title: ReactNode
+  children: ReactNode
+  ref?: Ref<HTMLDivElement>
+}) {
   return (
-    <div className={`rounded-lg border px-4 py-3 ${tone}`}>
+    <div
+      ref={ref}
+      tabIndex={ref ? -1 : undefined}
+      className={`rounded-lg border px-4 py-3 outline-none ${tone}`}
+    >
       <div className="mb-1 text-xs font-semibold tracking-wider uppercase">{title}</div>
       <div className="md text-[0.95rem]">{children}</div>
     </div>
@@ -15,20 +30,39 @@ function Box({ tone, title, children }: { tone: string; title: ReactNode; childr
 }
 
 /** Kasten, der nur aufgeklappt ist, wenn er zum Profil passt – sonst als Einzeiler einklappbar. */
-function Filtered({ relevant, label, tone, children }: { relevant: boolean; label: string; tone: string; children: ReactNode }) {
+function Filtered({
+  relevant,
+  label,
+  tone,
+  children,
+}: {
+  relevant: boolean
+  label: string
+  tone: string
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(relevant)
+  // Aufgeklappt ersetzt der Kasten den Knopf – der Fokus wandert mit, statt ins Leere zu fallen
+  const box = useRef<HTMLDivElement>(null)
+  const opened = useRef(false)
+  useEffect(() => {
+    if (open && opened.current) box.current?.focus({ preventScroll: true })
+  }, [open])
   if (!open) {
     return (
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          opened.current = true
+          setOpen(true)
+        }}
         className="w-full rounded-lg border border-dashed border-line px-4 py-2 text-left text-sm text-muted hover:text-text"
       >
-        ▸ {label} – nicht in deinem Profil, zum Anzeigen klicken
+        ▸ {t('drills.notes.collapsed', label)}
       </button>
     )
   }
   return (
-    <Box tone={tone} title={label}>
+    <Box ref={box} tone={tone} title={label}>
       {children}
     </Box>
   )
@@ -36,9 +70,13 @@ function Filtered({ relevant, label, tone, children }: { relevant: boolean; labe
 
 export function SimNote({ sim, children }: { sim: string; children: ReactNode }) {
   const sims = useApp((s) => s.profile.sims)
-  const label = `In ${SIM_LABELS[sim as Sim] ?? sim}`
+  const label = t('drills.notes.simTitle', SIM_LABELS[sim as Sim] ?? sim)
   return (
-    <Filtered relevant={sims.includes(sim as Sim)} label={label} tone="border-sky-400/30 bg-sky-500/5 text-sky-200">
+    <Filtered
+      relevant={sims.includes(sim as Sim)}
+      label={label}
+      tone="border-sky-400/30 bg-sky-500/5 text-sky-200"
+    >
       {children}
     </Filtered>
   )
@@ -48,10 +86,17 @@ export function SimNote({ sim, children }: { sim: string; children: ReactNode })
 export function AircraftNote({ aircraft, children }: { aircraft: string; children: ReactNode }) {
   const profileAircraft = useApp((s) => s.profile.aircraft)
   const mine = knownAircraft(profileAircraft, content.aircraftTypes)
-  const ids = aircraft.split(',').map((s) => s.trim()).filter(Boolean)
+  const ids = aircraft
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
   const label = ids.map((id) => aircraftLabel(id, content.aircraftTypes)).join(' / ')
   return (
-    <Filtered relevant={mine.length === 0 || ids.some((id) => mine.includes(id))} label={label} tone="border-violet-400/30 bg-violet-500/5 text-violet-200">
+    <Filtered
+      relevant={mine.length === 0 || ids.some((id) => mine.includes(id))}
+      label={label}
+      tone="border-violet-400/30 bg-violet-500/5 text-violet-200"
+    >
       {children}
     </Filtered>
   )
@@ -70,7 +115,11 @@ export function EraNote({ era, children }: { era: string; children: ReactNode })
   const relevant = eras.some((e) => eraRelevant(e, profileAircraft, content.aircraftTypes))
   const label = eras.length ? eras.map((e) => ERA_NOTE_TITLES[e]).join(' / ') : era
   return (
-    <Filtered relevant={relevant} label={label} tone="border-amber-400/30 bg-amber-500/5 text-amber-100">
+    <Filtered
+      relevant={relevant}
+      label={label}
+      tone="border-amber-400/30 bg-amber-500/5 text-amber-100"
+    >
       {children}
     </Filtered>
   )
@@ -78,8 +127,14 @@ export function EraNote({ era, children }: { era: string; children: ReactNode })
 
 export function LayerNote({ layer, children }: { layer: string; children: ReactNode }) {
   // community: echte Verbands-SOP (AFMAN, Einheitsvorschriften) und Gewohnheiten der Sim-Community – beides steht nicht in
-  // den Brevity-Listen und ist je nach Verband bzw. Server verschieden (E1-08)
-  const title = layer === 'community' ? 'Praxis: Verbands-SOP und Sim-Staffeln' : layer === 'sim' ? 'Sim-Detail' : 'Offizielles Verfahren'
+  // den Brevity-Listen und ist je nach Verband bzw. Server verschieden
+  const title = t(
+    layer === 'community'
+      ? 'drills.notes.layerCommunity'
+      : layer === 'sim'
+        ? 'drills.notes.layerSim'
+        : 'drills.notes.layerOfficial',
+  )
   return (
     <Box tone="border-emerald-400/30 bg-emerald-500/5 text-emerald-200" title={title}>
       {children}
@@ -89,11 +144,11 @@ export function LayerNote({ layer, children }: { layer: string; children: ReactN
 
 export function Callout({ kind, children }: { kind: string; children: ReactNode }) {
   const map: Record<string, [string, string]> = {
-    tip: ['Tipp', 'border-phosphor/30 bg-phosphor/5 text-phosphor'],
-    warn: ['Typischer Fehler', 'border-orange-400/40 bg-orange-500/5 text-orange-200'],
-    example: ['Merke', 'border-amber-hud/40 bg-amber-hud/5 text-amber-hud'],
+    tip: [t('drills.notes.tip'), 'border-phosphor/30 bg-phosphor/5 text-phosphor'],
+    warn: [t('drills.notes.warn'), 'border-orange-400/40 bg-orange-500/5 text-orange-200'],
+    example: [t('drills.notes.example'), 'border-amber-hud/40 bg-amber-hud/5 text-amber-hud'],
   }
-  const [title, tone] = map[kind] ?? ['Hinweis', 'border-line bg-panel-2 text-muted']
+  const [title, tone] = map[kind] ?? [t('drills.notes.note'), 'border-line bg-panel-2 text-muted']
   return (
     <Box tone={tone} title={title}>
       {children}

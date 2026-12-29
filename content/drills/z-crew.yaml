@@ -37,7 +37,7 @@
     - Er sendet – auf der Frequenz, die hinten eingestellt ist.
     - Nichts – senden kann nur der Sitz mit der grünen Lampe.
     - Er sendet auf der Frequenz, die vorn eingestellt ist.
-    - Er spricht auf dem Intercom.
+    - Er spricht nur auf dem Intercom – nach vorn ist das ICS.
   answer: 0
   explain: >-
     Die F-4E hat nur einen Sender. COMM CMD regelt, welches Bedienteil ihn einstellt – senden können beide (Schalter nach
@@ -69,14 +69,14 @@
     Laut Missionsbriefing spricht vorn mit den Lotsen und dem Flight, hinten mit dem AWACS. Departure ruft euer
     Rufzeichen und gibt einen neuen Kurs. Wer antwortet?
   options:
-    - Vorn – Departure ist ein Lotse. Hinten hört mit und schweigt.
-    - Hinten – wer die Anweisung zuerst gehört hat.
+    - Vorn – Departure ist ein Lotse, hinten hört nur mit.
+    - Hinten – wer die Anweisung zuerst hört.
     - Beide, damit Departure sicher eine Antwort bekommt.
     - Hinten, weil vorn fliegt und keine Hand frei hat.
   answer: 0
   explain: >-
     Die Absprache gilt, auch wenn es eilig ist. Antworten beide, überlagern sich die Sendungen, und Departure hört keine
-    (Modul 2, Lektion 12). Hört vorn den Ruf nicht, sagt hinten es an Bord – auf dem Intercom.
+    (Modul 2, Lektion 13). Hört vorn den Ruf nicht, sagt hinten es an Bord – auf dem Intercom.
 
 - id: z-crew-wer-spricht-callsign
   type: choice
@@ -127,7 +127,7 @@
     - Alles, ununterbrochen – auch Atmen und Husten.
     - Nur, wenn du sprichst.
     - Nichts – ohne Taste sendet SRS nie.
-    - Alles, und der Flight auf der Frequenz hört mit.
+    - Alles – und der Flight hört auch mit.
   answer: 0
   explain: >-
     Meldet das Cockpit HOT MIC, schickt SRS dein Mikrofon ohne Taste aufs Intercom. Ohne VOX läuft es dauernd, mit VOX nur,
@@ -159,8 +159,8 @@
   show: 2
   situation: >-
     Du sitzt vorn und sprichst laut Absprache mit den Lotsen. Hinten wird gerade der weitere Weg erklärt, da ruft Departure
-    euer Rufzeichen.
-  prompt: Halte das Bordgespräch kurz an – auf dem Intercom.
+    euer Rufzeichen. Solange hinten spricht, bekommst du keinen sauberen Readback heraus.
+  prompt: Was tust du jetzt?
   hint: Ein Standardwort
   explain: >-
     „standby“ auf dem Intercom: Hinten bricht ab, du liest auf dem Funk zurück. Danach gibst du mit „go ahead“ das Wort
@@ -181,7 +181,7 @@
   expect: silence
   show: 1
   situation: Du sitzt vorn. Laut Absprache spricht hinten mit dem AWACS **{awacs}**.
-  prompt: Was funkst du jetzt?
+  prompt: Was tust du jetzt?
   explain: >-
     Nichts. Der AWACS ruft das Flugzeug, und laut Absprache antwortet hinten. Zwei Antworten zugleich würden sich
     überlagern. Auch auf dem Intercom bleibt es still, bis hinten fertig gesendet hat.
@@ -192,10 +192,10 @@
     Der Lead meldet auf der Flight-Frequenz: „{callsign|spoken}, you're transmitting on Flight.“ Eben hast du dem anderen
     Sitz etwas gesagt. Was prüfst du zuerst?
   options:
-    - Welche Taste du gedrückt bzw. welches Gerät du zum Senden gewählt hast.
+    - Welche Taste du gedrückt und welches Gerät du gewählt hast.
     - Ob die Frequenz des Flights auf der Comm Card stimmt.
     - Ob in SRS die Sprachaktivierung (VOX) an ist.
-    - Die Lautstärke des Intercoms.
+    - Ob das Intercom so laut ist, dass es durchschlägt.
   answer: 0
   explain: >-
     Ein Satz für den anderen Sitz ist über das Funkgerät hinausgegangen – also war die falsche Taste gedrückt oder in SRS
@@ -247,9 +247,9 @@
     Hinten liest die Checkliste vor dem Start. Nach „canopy“ – „closed and locked“ ruft Ground euer Rufzeichen mit einer
     Anweisung. Vorn liest zurück. Wie geht es danach an Bord weiter?
   options:
-    - Hinten liest den letzten Punkt ohne Antwort noch einmal und macht von dort weiter.
+    - Hinten liest weiter ab dem ersten Punkt ohne Antwort.
     - Vorn sagt aus dem Gedächtnis, bis wohin ihr gekommen seid.
-    - Ihr fangt die ganze Checkliste von vorn an.
+    - Ihr fangt die ganze Checkliste noch einmal von vorn an.
     - Ihr lasst den Rest weg – die wichtigen Punkte waren am Anfang.
   answer: 0
   explain: >-
@@ -280,8 +280,8 @@
     wird?
   options:
     - Nur hinten steigt aus. Zieht vorn, steigen beide aus.
-    - Beide steigen aus, egal wer zieht.
-    - Nur vorn steigt aus.
+    - Beide steigen aus, egal wer von beiden zieht.
+    - Nur vorn steigt aus – der Hebel leitet den Griff nach vorn.
     - Nichts – in Stellung PILOT kann nur vorn auslösen.
   answer: 0
   explain: >-
@@ -293,10 +293,10 @@
   aircraft: [f4]
   prompt: F-4E im Flug, das Intercom ist ausgefallen. Wie warnt der Pilot den WSO, dass gleich ausgestiegen wird?
   options:
-    - Mit dem EJECT-Licht, das er vorn drückt und das hinten aufleuchtet.
-    - Über Guard, weil das Funkgerät noch geht.
+    - Mit dem EJECT-Licht, das hinten aufleuchtet.
+    - Über Guard – das Funkgerät geht ja noch.
     - Mit COMM CMD – die grüne Lampe blinkt hinten.
-    - Gar nicht – das kann nur der WSO.
+    - Gar nicht – das EJECT-Licht kann nur der WSO auslösen.
   answer: 0
   explain: >-
     Das EJECT-Licht ist genau für diesen Fall da und lässt sich nur von vorn auslösen (Heatblur F-4E Manual, S. 251). Was ohne
@@ -398,7 +398,7 @@
   prompt: Melde es dem Lead.
   hint: Volles Rufzeichen – Brevity
   explain: >-
-    Volles Rufzeichen, dann „joker“ – wie in Modul 4, Lektion 8. Eine Quittung an Bord braucht es nicht: Hinten hört deinen
+    Volles Rufzeichen, dann „joker“ – wie in Modul 4, Lektion 9. Eine Quittung an Bord braucht es nicht: Hinten hört deinen
     Funkspruch.
 
 - id: z-crew-callouts-f4-fuel
@@ -418,9 +418,9 @@
   aircraft: [f4]
   prompt: F-4E im Startlauf. Hinten sagt „seventy knots“. Was macht vorn damit?
   options:
-    - Die Bugradsteuerung aus – bei 80 Knoten kommt der Knüppel nach hinten.
+    - Bugradsteuerung aus; bei 80 Knoten Knüppel nach hinten.
     - Den Knüppel nach hinten – jetzt wird abgehoben.
-    - Den Nachbrenner zuschalten.
+    - Den Nachbrenner zuschalten, falls er noch aus ist.
     - Nichts – Fahrtwerte sagt man nur im Anflug an.
   answer: 0
   explain: >-
@@ -454,8 +454,8 @@
     In einer zweisitzigen F-16 fliegt gerade der hintere Sitz. Das Intercom fällt aus. Was gilt laut USAF-Vorschrift, wenn
     nichts anderes gebrieft ist?
   options:
-    - Vorn wackelt mit den Flügeln und übernimmt Steuerung, Funk und Navigation.
-    - Hinten fliegt weiter, bis das Intercom wieder geht.
+    - Vorn wackelt mit den Flügeln und übernimmt Flug und Funk.
+    - Hinten fliegt weiter und funkt, bis das Intercom wieder geht.
     - Hinten wackelt mit den Flügeln und gibt die Steuerung ab.
     - Beide rufen sich über das Funkgerät, bis die Übergabe geklärt ist.
   answer: 0

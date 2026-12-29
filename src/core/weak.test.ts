@@ -1,5 +1,5 @@
 /**
- * Formen, die gelten, aber nicht der Vorschrift entsprechen (`weak`, Persona-Review E1-06, E1-07):
+ * Formen, die gelten, aber nicht der Vorschrift entsprechen (`weak`):
  * „Two, joker“ statt des vollen Flight-Rufzeichens, „blind, angels 23“ statt „blind 22.6“.
  * Der Funkspruch bleibt richtig, bringt aber Teilpunkte und einen Hinweis mit der Vorschrift.
  */
@@ -21,7 +21,13 @@ const mine = (id: string, seed: string, as: string): ResolvedTransmission =>
 
 describe('scoreCall mit geduldeten Formen (weak)', () => {
   const segs: ScoreSegment[] = [
-    { text: 'Wolf eight two', role: 'callsign', critical: true, weak: ['Two'], weakNote: 'Vorschrift: volles Flight-Rufzeichen' },
+    {
+      text: 'Wolf eight two',
+      role: 'callsign',
+      critical: true,
+      weak: ['Two'],
+      weakNote: 'Vorschrift: volles Flight-Rufzeichen',
+    },
     { text: 'joker', role: 'brevity', critical: true },
   ]
 
@@ -37,12 +43,16 @@ describe('scoreCall mit geduldeten Formen (weak)', () => {
     expect(r.weak).toBe(true)
     expect(r.slots[0]).toMatchObject({ status: 'ok', weak: true })
     expect(r.score).toBeCloseTo(0.75)
-    expect(r.issues).toContain('Gilt, aber nicht nach Vorschrift: „Two“ – Vorschrift: volles Flight-Rufzeichen.')
+    expect(r.issues).toContain(
+      'Gilt, aber nicht nach Vorschrift: „Two“ – Vorschrift: volles Flight-Rufzeichen.',
+    )
   })
 
   it('ohne weakNote nennt der Hinweis die vollständige Form', () => {
     const r = scoreCall('Two, joker', [{ ...segs[0], weakNote: undefined }, segs[1]])
-    expect(r.issues).toContain('Gilt, aber nicht nach Vorschrift: „Two“ – vollständig heißt es „Wolf eight two“.')
+    expect(r.issues).toContain(
+      'Gilt, aber nicht nach Vorschrift: „Two“ – vollständig heißt es „Wolf eight two“.',
+    )
   })
 
   it('gleichwertige alt-Formen bleiben voll richtig', () => {
@@ -83,7 +93,8 @@ describe('Inhalte von Modul 4', () => {
     for (const ex of index.exchanges.values()) {
       for (const t of ex.transmissions) {
         for (const s of t.segments) {
-          if (s.role === 'callsign' && t.speaker === '{two}') expect(s.alt ?? [], `${ex.id}: ${s.text}`).not.toContain('Two')
+          if (s.role === 'callsign' && t.speaker === '{two}')
+            expect(s.alt ?? [], `${ex.id}: ${s.text}`).not.toContain('Two')
         }
       }
     }

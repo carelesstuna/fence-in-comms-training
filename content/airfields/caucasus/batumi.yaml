@@ -11,6 +11,13 @@ ils: "ILS 13: 110.30"
 charts:
   - { sim: dcs, name: "Visual Operation Chart RWY 12/30 (VAD 07)", path: "Mods/terrains/Caucasus/Kneeboard/07_VAD_UGSB_Batumi.png" }
   - { sim: dcs, name: "Aerodrome Chart (GND 07)", path: "Mods/terrains/Caucasus/Kneeboard/07_GND_UGSB_Batumi_18.png" }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 41.6109, lon: 41.60042, source: "DCS Mods/terrains/Caucasus/Beacons.lua, TACAN des Platzes (positionGeo)" }
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "13": [Whiskey]
+  "31": [Delta]
+taxiwaySource: "DCS-Kneeboard Aerodrome Chart (GND 07) – Mods/terrains/Caucasus/Kneeboard/07_GND_UGSB_Batumi_18.png; die Karte nennt die Bahn 12/30"
 verified: dcs-data
 notes:
   - Anflug und Abflug über dem Schwarzen Meer, Gebirge direkt im Nordosten.
@@ -20,3 +27,4 @@ notes:
   - Platzhöhe 33 ft (10 m) laut mitgelieferter Karte VAD 07, passt zu Beacons.lua (10 m).
   - "⚠ Die mitgelieferte Karte (Stand 2012, Missweisung 2010) nennt die Bahn 12/30 und das ILS „RWY 12“. Hier steht 13/31 – im F10-Fenster prüfen, wie DCS die Bahn heute nennt."
   - "HF und tiefes VHF (Flugplatzfenster der F10-Karte) laut DCS-Funkdaten (radio.lua der Karte)."
+  - "Rollwege laut GND 07: vom Apron 1 über W (nördlicher Rollweg) zum Bahnanfang 12 (hier 13), über D zum Rollhalt vor dem Bahnende 30 (hier 31, Holding Position D)."

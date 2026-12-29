@@ -7,6 +7,13 @@ summary: Am Korb fliegst du die Sonde selbst hinein. Zwei können gleichzeitig t
 minutes: 12
 xp: 110
 layer: community
+goals:
+  - text: "Du liest die Lichter am Behälter des Korbs."
+    steps: [z-tanker-korb-lights, z-tanker-korb-bms-back]
+  - text: "Du bittest für den Flight um den Anschluss und liest jede Freigabe zurück."
+    steps: [z-tanker-korb-build-join, z-tanker-korb-call-astern, z-tanker-korb-call-disconnect]
+  - text: "Du kennst die Entsprechungen zwischen Boom und Korb."
+    steps: [z-tanker-korb-match]
 sources:
   - title: "Wikipedia: Aerial refueling (Probe-and-drogue, Lichter am Schlauchbehälter, Korb am Boom, Buddy-Tanken)"
     url: https://en.wikipedia.org/wiki/Aerial_refueling
@@ -39,7 +46,7 @@ Viele dieser Tanker haben **zwei Behälter**, einen unter jedem Flügel – zwei
 ::sketch{kind=tanker-korb}
 
 :::aircraft{aircraft=fa18}
-**F/A-18:** Die Sonde fährt vor dem Anflug aus. Mit Falcon BMS seit 4.36 auch am Korb – mehr im Training Manual, Mission 4D.5.
+**F/A-18:** Die Sonde fährt vor dem Anflug aus. Mit Falcon BMS seit Version 4.36 auch am Korb – mehr im Training Manual, Mission 4D.5.
 :::
 
 :::aircraft{aircraft=f14}
@@ -131,7 +138,7 @@ wie am Boom: „Intent to refuel“, dann „Ready pre-contact“ – einen Abla
 :::
 
 :::sim{sim=bms}
-Seit 4.36 tanken in BMS auch Flugzeuge mit Sonde, etwa F/A-18, Mirage 2000 und Harrier. Hat der Tanker mehrere Schläuche, sagt
+Seit Version 4.36 tanken in BMS auch Flugzeuge mit Sonde, etwa F/A-18, Mirage 2000 und Harrier. Hat der Tanker mehrere Schläuche, sagt
 er dir beim Erstanruf, welchen Korb du nimmst. Schiebst du zu weit vor, trennt der Korb und das Licht wird rot: zurück in
 pre-contact und im Tanker-Menü „Back in Pre-Contact Position“ (Training Manual 4D.5; Comms & Nav Book 2.2.2).
 :::

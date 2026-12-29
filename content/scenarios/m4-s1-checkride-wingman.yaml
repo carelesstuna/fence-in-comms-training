@@ -67,12 +67,12 @@ steps:
     situation: >-
       Dein Flight ist eben gestartet und steigt in Formation. Laut Missionsbriefing meldet sich der Flight
       zuerst beim AWACS.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity }
           - { text: "{cp.awacs.name}", role: info }
     silence: true
@@ -85,12 +85,12 @@ steps:
   - stage: AWACS
     tune: { name: "{awacs} ({cp.awacs.name})", freq: "{cp.awacs.freq}", channel: "{cp.awacs.channel}" }
     situation: Der Lead hat den Flight auf ein anderes Netz geschickt.
-    task: Stell das genannte Netz ein und reagiere auf den Lead.
+    task: Stell das genannte Netz ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -128,12 +128,12 @@ steps:
   - stage: Strike
     place: Unterwegs zum Push Point
     situation: Der Lead hat den Flight beim AWACS angemeldet.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity }
           - { text: "{cp.strike.name}", role: info }
     silence: true
@@ -142,12 +142,12 @@ steps:
   - stage: Strike
     tune: { name: "{cp.strike.name}", freq: "{cp.strike.freq}", channel: "{cp.strike.channel}" }
     situation: Der Lead hat den Flight wieder auf ein anderes Netz geschickt.
-    task: Stell das genannte Netz ein und reagiere auf den Lead.
+    task: Stell das genannte Netz ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -168,7 +168,7 @@ steps:
   - stage: Push Point
     place: Am Push Point
     situation: Der Flight kreist und wartet auf die Push-Zeit. Der Package Commander meldet sich.
-    task: Reagiere auf den Funkspruch.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{pkg} {pkgNum}"
         segments:
@@ -185,7 +185,7 @@ steps:
 
   - stage: Push Point
     situation: Es ist **{pushNew}Z** – die neue Push-Zeit.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
@@ -196,7 +196,7 @@ steps:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: fence in, role: brevity }
     you:
       mode: type
@@ -222,12 +222,12 @@ steps:
     situation: >-
       Dein Treibstoff zeigt **{f2}** (Tausend Pfund). Laut Line-up-Card meldest du beim Ops Check Nummer und
       Treibstoff.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: ops check, role: request }
     you:
       mode: type
@@ -252,12 +252,12 @@ steps:
 
   - stage: Im Gebiet
     situation: Ihr fliegt in Formation, du hältst deine Position am Lead.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: "check {lr|spoken} {chk|spoken}", role: brevity }
     you:
       mode: type
@@ -282,7 +282,7 @@ steps:
     critical: true
     you:
       mode: type
-      hint: Rufzeichen – Brevity – Höhe auf hundert Fuß (z. B. 16.9)
+      hint: Rufzeichen – Brevity – Höhe auf hundert Fuß (z. B. 16,9)
       transmission:
         speaker: "{callsign}"
         segments:
@@ -353,12 +353,12 @@ steps:
 
   - stage: Rückflug
     situation: Du hast dem Lead deinen Treibstoffstand gemeldet.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: RTB, role: brevity }
     you:
       mode: type
@@ -380,12 +380,12 @@ steps:
   - stage: Rückflug
     place: "Rückflug nach {af.name}"
     situation: Der Flight verlässt gerade das Einsatzgebiet.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: fence out, role: brevity }
     you:
       mode: type
@@ -405,12 +405,12 @@ steps:
 
   - stage: Rückflug
     situation: Du kreuzt einmal unter dem Lead durch und schaust ihn dir genau an – kein Schaden zu sehen.
-    task: Sag dem Lead, was du gesehen hast.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: battle damage check, role: request }
     you:
       mode: type
@@ -442,12 +442,12 @@ steps:
 
   - stage: Heimweg
     situation: Ihr seid kurz vor dem Heimatplatz.
-    task: Reagiere auf den Lead.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity }
           - { text: "{cp.approach.name}", role: info }
     silence: true
@@ -456,12 +456,12 @@ steps:
   - stage: Heimweg
     tune: { name: "{af.name} {cp.approach.name}", freq: "{cp.approach.freq}", channel: "{cp.approach.channel}" }
     situation: Der Lead hat den Flight zu Approach geschickt.
-    task: Stell Approach ein und reagiere auf den Lead.
+    task: Stell Approach ein. Was tust du jetzt?
     hear:
       - speaker: "{lead}"
         station: lead
         segments:
-          - { text: "{flightName}", role: addressee }
+          - { text: "{flightName}", role: addressee, alt: ["{flight|spoken}"] }
           - { text: check, role: request }
     you:
       mode: type
@@ -479,5 +479,5 @@ steps:
         segments:
           - { text: Four, role: callsign }
     explain: >-
-      Geschafft. Ein ganzer Einsatz – und als Two hast du nur gesprochen, wenn es nötig war. Genau das
-      ist Funkdisziplin im Verband.
+      Der Einsatz ist vorbei. Als Two sprichst du nur, wenn es nötig ist – genau das ist Funkdisziplin im
+      Verband.

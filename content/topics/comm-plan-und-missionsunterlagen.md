@@ -86,7 +86,8 @@ Fehlt die Karte, frag im Text-Chat nach, nicht auf Guard.
 
 ## Wo dir das begegnet
 
-- [Funkgeräte im Cockpit](/lesson/m2-l1) (Modul 4): die Netze auf den Geräten, Übungen zum Comm Plan.
+- [Funkgeräte – Bänder und Modulation](/lesson/m2-l1) (Modul 4): Welches Band der Comm Plan wofür vorsieht.
+- [Funkgeräte im Cockpit – mehrere Geräte und Intercom](/lesson/g4-cockpit-funk) (Modul 4): die Netze auf den Geräten.
 - [Kanäle, Comm Card und „push“](/lesson/m2-l2) (Modul 4): Presets und die Karte selbst.
 - [Welche Frequenz wann?](/lesson/m2-l6) (Modul 2): Frequenzfahrplan und Rangfolge der Quellen.
 - [Platzinfos und Verfahren in deiner Sim](/lesson/m2-l9) (Modul 2): SPINS, SOP, Briefing.

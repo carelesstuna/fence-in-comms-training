@@ -7,6 +7,10 @@ runways: ["13/31", "08/26"]
 atc: { uhf: 360.6, vhf: 118.3 }
 tacan: 87X
 ils: "ILS 08: 108.70 (ICRR) · ILS 13: 108.50 (ICRS)"
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 36.585, lon: -115.67033, source: "DCS Mods/terrains/Nevada/Beacons.lua, TACAN des Platzes (positionGeo)" }
+# Rollwege offen: ohne belegte Bezeichnungen würfelt die App hier keine Rollfreigaben (content/README.md)
+taxiwaysOpen: "Keine Platzkarte mit Rollwegbezeichnungen: DCS liefert für Creech keine Kneeboard-Karte mit, und die FAA-Kartensammlung (d-TPP, Ausgabe 2612) führt den Platz nicht."
 verified: dcs-data
 notes:
   - Real Heimat von Drohnen-Staffeln (RPA) – gemischter Verkehr.

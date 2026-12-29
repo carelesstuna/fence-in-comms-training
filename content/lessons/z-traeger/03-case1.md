@@ -6,6 +6,13 @@ title: "Case I: see you at ten, Charlie und der Ball Call"
 summary: Bei gutem Wetter über das Schiff – „see you at ten“, der Stack über dem Schiff, Charlie und Delta, ein Break ohne Funk und der Ball Call mit Side Number, Typ und Treibstoff.
 minutes: 13
 xp: 110
+goals:
+  - text: "Du meldest „see you at ten“ und antwortest Marshal mit deinem Stand."
+    steps: [z-traeger-case1-call-seeyou, z-traeger-case1-call-state]
+  - text: "Du verstehst „Charlie“ und „Delta“ und fliegst den Break ohne Funk."
+    steps: [z-traeger-case1-charlie, z-traeger-case1-delta, z-traeger-case1-order, z-traeger-case1-break]
+  - text: "Du gibst den Ball Call mit Side Number, Typ und Treibstoff."
+    steps: [z-traeger-case1-call-ball, z-traeger-case1-build-ball]
 sources:
   - title: "CNATRA P-1211 Carrier Qualification (T-45, 7-01) – Marshal Procedures (Case I), Carrier Pattern Entry, Carrier Approach"
     url: http://navyflightmanuals.tpub.com/P-1211/Marshal-Procedures-Case-1-43.htm
@@ -25,7 +32,7 @@ sources:
 ## Gutes Wetter, wenig Worte
 
 **:term[Case I]** gilt am Tag, wenn die Wolken über 3.000 ft liegen und die Sicht über 5 NM reicht (CNATRA P-1211). Dann
-kommt der Flight über das Schiff und landet nach einem Break – fast wie der Overhead an Land aus Modul 1, Lektion 10. Nur
+kommt der Flight über das Schiff und landet nach einem Break – fast wie der Overhead an Land aus Modul 1, Lektion 11. Nur
 ist der Platz hier ein Schiff, die Runde geht **immer links herum**, und gefunkt wird noch weniger.
 
 Fahr über die Skizze oder tippe die Stellen an:

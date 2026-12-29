@@ -7,6 +7,13 @@ summary: Kurs und Entfernung von hinten, „that's us“ bei einer Freigabe, Jok
 minutes: 12
 xp: 100
 layer: community
+goals:
+  - text: "Du gibst Kurs und Entfernung als kurzen Callout und bestätigst ihn."
+    steps: [z-crew-callouts-call-steer, z-crew-callouts-call-steer-readback]
+  - text: "Du sagst „that's us“ und meldest Joker erst an Bord, dann im Flight."
+    steps: [z-crew-callouts-call-thats-us, z-crew-callouts-call-joker, z-crew-callouts-f4-fuel]
+  - text: "Du übergibst die Steuerung eindeutig – und weißt, wo es keine Übergabe gibt."
+    steps: [z-crew-callouts-f4-takeoff, z-crew-callouts-call-controls, z-crew-callouts-controls-order, z-crew-callouts-nordo, z-crew-callouts-no-stick]
 sources:
   - title: "AFMAN 11-2F-16 Volume 3 (2020), Abs. 3.25.2 (Anflüge vom hinteren Sitz), 3.32 (Change of Aircraft Control), 3.33.1 (Joker Fuel)"
     url: https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2f-16v3/afman11-2f-16v3.pdf
@@ -71,7 +78,7 @@ womöglich gar nicht, was gerade freigegeben wurde. Wie der Readback selbst auss
 
 ## Treibstoff – erst an Bord, dann im Flight
 
-:term[JOKER] und :term[BINGO] kennst du aus Modul 4, Lektion 8. An Bord gelten sie genauso. Wer sie zuerst sieht, hängt
+:term[JOKER] und :term[BINGO] kennst du aus Modul 4, Lektion 9. An Bord gelten sie genauso. Wer sie zuerst sieht, hängt
 vom Muster ab:
 
 :::aircraft{aircraft=f14}

@@ -2,13 +2,20 @@
  * „Zum Nacharbeiten“: Übungen, die nicht saßen – sie bleiben auf der Liste, bis sie einmal richtig beantwortet sind.
  *
  * - Eingetragen werden die falschen Übungen einer Lektion, also dieselben, die das Debriefing zeigt (Ergebnis unter
- *   100 %; bei einer Serie die Übung der Serie, die ID genügt). Szenarien nicht: Sie lassen sich nicht einzeln
- *   nacharbeiten, das Debriefing führt dafür zur Erklärung in der Lektion. Aufwärmen und Kurz-Check tragen nichts ein
- *   (sie zeigt das Debriefing nur als Zahl). Dazu falsche Antworten einer bestandenen Einstufung oder Modulprüfung –
- *   nicht bestanden bringt nichts auf die Liste: Dann bleibt das Modul offen, und seine Lektionen erklären es ohnehin.
+ *   100 %; bei einer Serie die Übung der Serie, die ID genügt – eine geschaffte Serie ist kein Fehler). Szenarien nicht:
+ *   Sie lassen sich nicht einzeln nacharbeiten, das Debriefing führt dafür zur Erklärung in der Lektion. Ausnahme sind
+ *   Checkride-Szenarien in Lektionen: Ihre fehlerhaften Schritte kommen als eigene Einträge auf die Liste
+ *   (`applyScenarioMistakes`) – ohne „Üben“, mit Erklärung und dem Weg zurück in die Lektion. Aufwärmen und Kurz-Check
+ *   tragen nichts ein (sie zeigt das Debriefing nur als Zahl). Dazu falsche Antworten einer bestandenen Einstufung oder
+ *   Modulprüfung – nicht bestanden bringt nichts auf die Liste: Dann bleibt das Modul offen, und seine Lektionen
+ *   erklären es ohnehin.
+ * - Zu einem Eintrag gehört, wenn bekannt, die eigene Eingabe (wie getippt bzw. von der Spracherkennung erkannt) und
+ *   die Musterlösung desselben Durchgangs – die Liste würfelt die Aufgabe zum Anzeigen neu, die Werte von damals
+ *   stehen deshalb getrennt daneben.
  * - Ausgetragen wird eine Übung, sobald sie irgendwo richtig beantwortet ist: in einer Lektion (auch Aufwärmen und
  *   Kurz-Check), im Funk-Drill, im freien Training, beim Nacharbeiten selbst, in Einstufung oder Prüfung. In den Drills
- *   zählt nur der erste Versuch – „nochmal“ am Ende stellt dieselbe Aufgabe direkt nach der Lösung.
+ *   zählt nur der erste Versuch – „nochmal“ am Ende stellt dieselbe Aufgabe direkt nach der Lösung. Die Schritte eines
+ *   Checkride-Szenarios ersetzt der nächste Flug desselben Szenarios in derselben Lektion.
  * - Ist eine Übung im selben Durchgang falsch und richtig beantwortet (z. B. zweimal in einer Lektion), bleibt sie
  *   auf der Liste.
  *
@@ -19,19 +26,40 @@ import type { ContentIndex } from '../content/index'
 import { matchesProfile, type ProfileFilter } from '../drills/resolve'
 import { drillLessonId, type ProgressState } from './progress'
 
-/** Offener Eintrag je Übungs-ID. */
+/**
+ * Offener Eintrag je Übungs-ID – bzw. je Schritt eines Checkride-Szenarios (Schlüssel `scenarioMistakeKey`). Ältere
+ * Stände haben nur `lesson` und `at`; die übrigen Felder sind optional und werden beim Lesen geprüft.
+ */
 export interface MistakeRecord {
   /** Lektion, in der der Fehler passierte bzw. die die Übung erklärt; fehlt, wenn keine bekannt ist. */
   lesson?: string
   /** Zuletzt falsch beantwortet (ISO). */
   at: string
+  /** Eigene Eingabe beim letzten Fehler, wie getippt bzw. erkannt („“ = geschwiegen). */
+  answer?: string
+  /** Musterlösung desselben Durchgangs. */
+  solution?: string
+  /** Checkride-Szenario: Szenario-ID, Schritt (ab 0; fehlt = das Szenario als Ganzes), Abschnitt und Grund. */
+  scenario?: string
+  step?: number
+  stage?: string
+  reason?: string
 }
+
+/** Längere Eingaben werden gekürzt gespeichert. */
+export const MISTAKE_TEXT_MAX = 300
+
+const clip = (s: string | undefined): string | undefined =>
+  typeof s === 'string' ? s.slice(0, MISTAKE_TEXT_MAX) : undefined
 
 export interface MistakeUpdate {
   /** Richtig beantwortete Übungen: fallen von der Liste. */
   correct?: readonly string[]
-  /** Falsch beantwortete Übungen: kommen auf die Liste (oder bleiben, mit neuem Datum). Gewinnt gegen `correct`. */
-  wrong?: readonly { drillId: string; lesson?: string }[]
+  /**
+   * Falsch beantwortete Übungen: kommen auf die Liste (oder bleiben, mit neuem Datum). Gewinnt gegen `correct`. Mit
+   * eigener Eingabe und Musterlösung, wenn bekannt.
+   */
+  wrong?: readonly { drillId: string; lesson?: string; answer?: string; solution?: string }[]
 }
 
 /** Antworten in die Liste übernehmen. Ändert sich nichts, kommt derselbe Stand zurück. */
@@ -47,7 +75,69 @@ export function applyMistakes(p: ProgressState, update: MistakeUpdate, now: Date
   const at = now.toISOString()
   for (const w of update.wrong ?? []) {
     if (w.drillId === '__proto__') continue
-    next[w.drillId] = w.lesson ? { lesson: w.lesson, at } : { at }
+    const record: MistakeRecord = w.lesson ? { lesson: w.lesson, at } : { at }
+    const answer = clip(w.answer)
+    if (answer !== undefined) {
+      record.answer = answer
+      const solution = clip(w.solution)
+      if (solution) record.solution = solution
+    }
+    next[w.drillId] = record
+    changed = true
+  }
+  return changed ? { ...p, mistakes: next } : p
+}
+
+/** Schlüssel eines Checkride-Schritts auf der Liste – Übungs-IDs enthalten keinen Doppelpunkt. */
+export function scenarioMistakeKey(scenarioId: string, step?: number): string {
+  return step === undefined ? `szenario:${scenarioId}` : `szenario:${scenarioId}:${step}`
+}
+
+const isScenarioKey = (key: string) => key.startsWith('szenario:')
+
+/** Ein fehlerhafter Schritt eines Checkride-Szenarios. `step` fehlt, wenn nur das Ergebnis des Szenarios bekannt ist. */
+export interface ScenarioFault {
+  step?: number
+  stage: string
+  reason?: string
+  answer?: string
+  solution?: string
+}
+
+/**
+ * Ein Flug eines Checkride-Szenarios in einer Lektion: Die Einträge dieses Szenarios aus dieser Lektion fallen von der
+ * Liste, die fehlerhaften Schritte dieses Flugs kommen neu darauf (keine Fehler – nichts bleibt offen). Ändert sich
+ * nichts, kommt derselbe Stand zurück.
+ */
+export function applyScenarioMistakes(
+  p: ProgressState,
+  run: { lesson: string; scenario: string; faults: readonly ScenarioFault[] },
+  now: Date,
+): ProgressState {
+  const before = p.mistakes ?? {}
+  const next: Record<string, MistakeRecord> = {}
+  let changed = false
+  for (const [key, r] of Object.entries(before)) {
+    if (isScenarioKey(key) && r?.scenario === run.scenario && r.lesson === run.lesson)
+      changed = true
+    else next[key] = r
+  }
+  const at = now.toISOString()
+  for (const f of run.faults) {
+    const record: MistakeRecord = {
+      lesson: run.lesson,
+      at,
+      scenario: run.scenario,
+      stage: f.stage.slice(0, MISTAKE_TEXT_MAX),
+    }
+    if (f.step !== undefined) record.step = f.step
+    const reason = clip(f.reason)
+    if (reason) record.reason = reason
+    const answer = clip(f.answer)
+    if (answer !== undefined) record.answer = answer
+    const solution = clip(f.solution)
+    if (solution) record.solution = solution
+    next[scenarioMistakeKey(run.scenario, f.step)] = record
     changed = true
   }
   return changed ? { ...p, mistakes: next } : p
@@ -95,11 +185,20 @@ export interface OpenMistake {
   /** Lektion zum Nachlesen (gespeichert, sonst nach der Übungs-ID gesucht); fehlt, wenn es keine gibt. */
   lessonId?: string
   at: string
+  /** Eigene Eingabe und Musterlösung beim letzten Fehler – fehlen, wenn nicht bekannt (ältere Einträge, Antippen …). */
+  answer?: string
+  solution?: string
 }
+
+/** Gespeicherte Texte nur als Text übernehmen – ältere oder beschädigte Stände können hier alles enthalten. */
+const text = (v: unknown): string | undefined =>
+  typeof v === 'string' ? v.slice(0, MISTAKE_TEXT_MAX) : undefined
+const sortKey = (at: unknown) => (typeof at === 'string' ? at : '')
 
 /**
  * Offene Einträge zum Anzeigen und Üben, der neueste zuerst. Übungen, die es nicht mehr gibt oder die nicht zum Profil
- * passen, fallen weg (sie bleiben gespeichert und tauchen wieder auf, wenn sie wieder passen).
+ * passen, fallen weg (sie bleiben gespeichert und tauchen wieder auf, wenn sie wieder passen). Schritte aus
+ * Checkride-Szenarien liefert `openScenarioMistakes`.
  */
 export function openMistakes(
   index: ContentIndex,
@@ -111,12 +210,81 @@ export function openMistakes(
       const d = index.drills.get(id)
       return !!d && matchesProfile(d, profile)
     })
-    .map(([drillId, r]) => ({
-      drillId,
-      lessonId: r.lesson && index.lessons.has(r.lesson) ? r.lesson : drillLessonId(index, drillId),
-      at: r.at,
-    }))
-    .sort((a, b) => b.at.localeCompare(a.at) || a.drillId.localeCompare(b.drillId))
+    .map(([drillId, r]) => {
+      const m: OpenMistake = {
+        drillId,
+        lessonId:
+          r.lesson && index.lessons.has(r.lesson) ? r.lesson : drillLessonId(index, drillId),
+        at: r.at,
+      }
+      const answer = text(r.answer)
+      if (answer !== undefined) {
+        m.answer = answer
+        const solution = text(r.solution)
+        if (solution) m.solution = solution
+      }
+      return m
+    })
+    .sort(
+      (a, b) => sortKey(b.at).localeCompare(sortKey(a.at)) || a.drillId.localeCompare(b.drillId),
+    )
+}
+
+/** Offener Schritt aus einem Checkride-Szenario einer Lektion. */
+export interface OpenScenarioMistake {
+  /** Schlüssel auf der Liste – zum Entfernen (`removeMistake`). */
+  key: string
+  lessonId: string
+  scenarioId: string
+  /** Schritt ab 0; fehlt, wenn nur das Ergebnis des Szenarios bekannt war. */
+  step?: number
+  stage: string
+  reason?: string
+  answer?: string
+  solution?: string
+  at: string
+}
+
+/**
+ * Offene Schritte aus Checkride-Szenarien, der neueste zuerst (innerhalb eines Flugs nach Schritt). Einträge zu
+ * Szenarien oder Lektionen, die es nicht mehr gibt, und Szenarien, die nicht zum Profil passen, fallen weg.
+ */
+export function openScenarioMistakes(
+  index: ContentIndex,
+  p: ProgressState,
+  profile: ProfileFilter,
+): OpenScenarioMistake[] {
+  return Object.entries(p.mistakes ?? {})
+    .flatMap(([key, r]): OpenScenarioMistake[] => {
+      if (!isScenarioKey(key) || !r) return []
+      const scenario = typeof r.scenario === 'string' ? index.scenarios.get(r.scenario) : undefined
+      if (
+        !scenario ||
+        !matchesProfile(scenario, profile) ||
+        !r.lesson ||
+        !index.lessons.has(r.lesson)
+      )
+        return []
+      const m: OpenScenarioMistake = {
+        key,
+        lessonId: r.lesson,
+        scenarioId: scenario.id,
+        stage: text(r.stage) ?? '',
+        at: sortKey(r.at),
+      }
+      if (Number.isInteger(r.step) && (r.step as number) >= 0) m.step = r.step
+      const reason = text(r.reason)
+      if (reason) m.reason = reason
+      const answer = text(r.answer)
+      if (answer !== undefined) m.answer = answer
+      const solution = text(r.solution)
+      if (solution) m.solution = solution
+      return [m]
+    })
+    .sort(
+      (a, b) =>
+        b.at.localeCompare(a.at) || (a.step ?? -1) - (b.step ?? -1) || a.key.localeCompare(b.key),
+    )
 }
 
 /** Ziel von „Erklärung ansehen“: eine Übung oder ein Szenario der Lektion. */

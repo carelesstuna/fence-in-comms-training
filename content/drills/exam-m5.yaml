@@ -5,8 +5,25 @@
 # Quelle für Check-in, Relay, Picture, Labels, Threat, Declare, Faded und Rangfolge: ATP 3-52.4 „Air Control
 # Communication“ (2021); ANCHOR und die Aspekt-Winkel: ATP 1-02.1. Die Funksprüche stehen in content/calls/m5.yaml.
 # Gewürfelt wird, was nichts an der Antwort ändert (Rufzeichen, Zahlen, Lage) oder was die Antwort mitrechnet.
+# Pflichtfragen (`<lektion>-pflicht-…`, in jeder Prüfung von E1): beim AWACS anmelden (m5-l1-pflicht-checkin), Bogey Dope
+# (m5-l3-pflicht-bogey-dope) und Declare (m5-l5-pflicht-declare); dazu feet wet/dry (exam-m4.yaml) und die Position vom
+# Bullseye (exam-m2.yaml). Weitere Funksprüche zum Tippen: m5-l2-x-call-alpha-check, m5-l4-x-call-picture,
+# m5-l6-x-call-pigeons.
 
 # ------------------------------------------------------------ m5-l1: Anmelden beim AWACS
+- id: m5-l1-pflicht-checkin
+  type: call
+  exam: true
+  call: m5-awacs-checkin-fragged
+  transmission: 0
+  situation: >-
+    Du kommst auf die Frequenz des AWACS. Alles läuft genau wie im Einsatzbefehl geplant, die Missionsnummer ist
+    **{mn}**. Ob deine Navigation stimmt, willst du gleich mit prüfen lassen.
+  prompt: Melde dich beim AWACS an.
+  explain: >-
+    „{awacs}, {callsign|spoken}, mission number {mn|spoken}, checking in as fragged, request alpha check bullseye.“
+    Wen – wer – Missionsnummer – as fragged – und der Alpha Check für deine Position.
+
 - id: m5-l1-x-mnpopca-match
   type: match
   exam: true
@@ -124,6 +141,17 @@
     Die Peilung zeigt immer **vom** Bullseye **zur** Gruppe. Stehst du am Bullseye, ist {gb} direkt dein Kurs; den
     Gegenkurs brauchst du nur, wenn du **zum** Bullseye fliegen willst.
 
+- id: m5-l2-x-call-alpha-check
+  type: call
+  exam: true
+  call: m5-alpha-check
+  transmission: 0
+  situation: Vor dem Einsatz willst du prüfen, ob dein Navigationssystem die richtige Position anzeigt.
+  prompt: Lass dir vom AWACS deine Position bestätigen.
+  explain: >-
+    „{awacs}, {callsign|spoken}, request alpha check bullseye.“ Die Antwort nennt deine Position vom Bullseye aus; liegt
+    sie innerhalb von 3 NM deiner Anzeige, passt die Navigation (ATP 3-52.4).
+
 # ------------------------------------------------------------ m5-l3: BRAA und Bogey Dope
 - id: m5-l3-x-read-braa
   type: form
@@ -135,8 +163,8 @@
   context: "„{callsign|spoken}, {awacs}, group BRAA {pic.near.braa|spoken}, {pic.near.alt|spoken}, {pic.near.aspect}, {pic.near.id}.“"
   fields:
     - { label: Peilung zur Gruppe (von dir aus), accept: ["{pic.near.braa.bearing}", "{pic.near.braa.bearing|spoken}"], placeholder: dreistellig }
-    - { label: "Entfernung (NM)", accept: ["{pic.near.braa.range}", "{pic.near.braa.range|spoken}"], placeholder: z. B. 25 }
-    - { label: "Höhe (tausend Fuß)", accept: ["{pic.near.angels}", "{pic.near.alt}", "{pic.near.alt|spoken}"], placeholder: z. B. 25 }
+    - { label: "Entfernung (NM)", accept: ["{pic.near.braa.range}", "{pic.near.braa.range|spoken}"], placeholder: Entfernung eintippen … }
+    - { label: "Höhe (tausend Fuß)", accept: ["{pic.near.angels}", "{pic.near.alt}", "{pic.near.alt|spoken}"], placeholder: Höhe eintippen … }
   explain: >-
     BRAA heißt Bearing, Range, Altitude, Aspect – alles von dir aus gesehen: Peilung {pic.near.braa.bearing}, Entfernung
     {pic.near.braa.range} Meilen, Höhe {pic.near.alt} (bei Kontakten „thousand“), dazu der Aspekt.
@@ -189,12 +217,12 @@
     „BRAA“, und die Zahlen gelten von dir aus (ATP 3-52.4, S. 61) – hier {pic.threat.braa.range} Meilen, also innerhalb
     der Standard-Reichweite von 35 NM.
 
-- id: m5-l3-x-call-bogey-group
+- id: m5-l3-pflicht-bogey-dope
   type: call
   exam: true
   call: m5-bogey-dope-group
   situation: Der AWACS hat dir ein Picture mit benannten Gruppen gegeben ({pic.label}).
-  prompt: Frag den AWACS, wo die **{pic.g1.name}** von dir aus liegt – nicht die nächste Gruppe.
+  prompt: Frag den AWACS, wo die **„{pic.g1.name}“** von dir aus liegt – nicht die nächste Gruppe.
   explain: >-
     Adressat, dein Rufzeichen, „bogey dope“ und der Gruppenname. Ohne Namen bekommst du das BRAA zur nächsten Gruppe;
     mit Namen zu genau dieser (ATP 3-52.4, S. 22).
@@ -271,8 +299,18 @@
     „Faded“ gilt nur für Gegner. Fehlen Sensordaten zu einem Freund, heißt es „negative contact“ (ATP 3-52.4, S. 64).
     „Vanished“ passt nur zu einer Gegnergruppe, die nach einem erfolgreichen Schuss gestrichen wurde.
 
+- id: m5-l4-x-call-picture
+  type: call
+  exam: true
+  call: m5-picture-core
+  transmission: 0
+  situation: Dein Flight ist noch nicht „commit“ gegangen, und du hast noch keinen Überblick über die Gruppen im Gebiet.
+  prompt: Bitte den AWACS um das Lagebild.
+  explain: >-
+    „{awacs}, {callsign|spoken}, picture.“ Auf vollen Frequenzen sparsam damit umgehen – die Antwort ist lang.
+
 # ------------------------------------------------------------ m5-l5: Declare
-- id: m5-l5-x-call-declare
+- id: m5-l5-pflicht-declare
   type: call
   exam: true
   call: m5-declare
@@ -313,8 +351,8 @@
     Du hast beim AWACS **{awacs}** zwei Gruppen erfragt. Die eine erklärt er als „bandit“, die andere als „hostile“. Was
     heißt das für die Einsatzregeln?
   options:
-    - Die hostile-Gruppe ist nach den Einsatzregeln freigegeben; die bandit-Gruppe ist als Feind identifiziert, aber nicht automatisch freigegeben
-    - Beide Gruppen sind freigegeben, denn bandit und hostile bedeuten beide „Feind“
+    - "Nur die hostile-Gruppe ist freigegeben; bandit heißt nur: als Feind erkannt"
+    - Beide Gruppen sind freigegeben – bandit und hostile heißen beide „Feind“
     - Nur die bandit-Gruppe ist freigegeben, denn bandit ist die höhere Stufe
   answer: 0
   explain: >-
@@ -383,7 +421,7 @@
   options:
     - Über dem Punkt bullseye {ab}/{ar} kreisen – das ist deine Station
     - Die Gruppe bei bullseye {ab}/{ar} sofort abfangen
-    - Dem AWACS melden, ob du den Punkt bullseye {ab}/{ar} auf deinem Radar siehst
+    - Melden, ob du bullseye {ab}/{ar} auf dem Radar siehst
     - Zum Bullseye zurückfliegen
   answer: 0
   explain: >-
@@ -405,3 +443,14 @@
   explain: >-
     In der Rangfolge der ATP 3-52.4 stehen Warnungen wie THREAT (Rang 3) weit vor dem Picture (Rang 6). Nur
     Flugsicherheit und Notfälle sowie die Prüfung von Abschüssen gehen noch davor.
+
+- id: m5-l6-x-call-pigeons
+  type: call
+  exam: true
+  call: m5-awacs-checkout
+  transmission: 0
+  situation: Du bist auf CAP-Station. Dein Treibstoff reicht jetzt nur noch für den Heimweg.
+  prompt: Melde dich beim AWACS ab und lass dir den Weg nach Hause geben.
+  explain: >-
+    „{awacs}, {callsign|spoken}, bingo, RTB, request pigeons.“ Mit RTB weiß der AWACS, dass du die Station verlässt;
+    PIGEONS liefert Kurs und Entfernung nach Hause.

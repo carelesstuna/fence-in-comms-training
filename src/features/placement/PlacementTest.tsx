@@ -2,21 +2,38 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { newSeed } from '../../core/random/rng'
 import { matchesProfile, resolveDrill } from '../../core/drills/resolve'
-import { drillSolution, hideRevealingContext, restatesSolution, withoutHint } from '../../core/drills/solution'
+import {
+  drillSolution,
+  hideRevealingContext,
+  restatesSolution,
+  withoutHint,
+} from '../../core/drills/solution'
 import type { ResolvedDrill } from '../../core/drills/types'
-import { applyExamResult, applyPlacementResult, doneVia, drillLessonId, lessonState, moduleState } from '../../core/progress/progress'
+import {
+  applyExamResult,
+  applyPlacementResult,
+  doneVia,
+  drillLessonId,
+  lessonPlayed,
+  lessonState,
+  moduleState,
+  testXpCap,
+} from '../../core/progress/progress'
 import { hasExam, pickExam, placementDrills } from '../../core/progress/exam'
 import { createRng } from '../../core/random/rng'
+import { t } from '../../core/i18n'
 import { applyExamMistakes, applyReviews } from '../../core/progress/review'
 import { applyTestMistakes } from '../../core/progress/mistakes'
 import { useApp } from '../../state/store'
 import { content, makeRun, RunContext } from '../../ui/run'
+import { rich } from '../../ui/rich'
 import { DrillView } from '../../components/Drills'
 import { RefTag } from '../../components/RefTag'
 import { TaskLine } from '../../components/RadioFrame'
 import { InlineMarkdown } from '../../components/Markdown'
 import { SkipToModule } from '../path/SkipToModule'
-import { ScoreRing, StepFooter, StepHeader } from '../lesson/Stepper'
+import { moduleHeadingId } from '../path/skip'
+import { ScoreRing, StepFooter, StepHeader } from '../../components/Stepper'
 import { MISTAKES_PATH } from '../mistakes/links'
 
 /**
@@ -40,33 +57,46 @@ interface Outcome {
   /** Schon erledigt, aber auf anderem Weg (Lektionen, Einstufung oder Prüfung). */
   wasDoneVia: 'placement' | 'exam' | 'lessons' | null
   passedAt?: string
+  /** XP-Deckel für Tests erreicht: so viele XP höchstens vor dem genannten Rang. */
+  cap?: { xp: number; rank: string }
 }
 
 const DATE = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' })
-const VIA: Record<'placement' | 'exam' | 'lessons', string> = { placement: 'per Einstufung', exam: 'per Modulprüfung', lessons: 'per Lektionen' }
 
 /**
- * Text bei Neuerfolg, wenn ein Modul schon erledigt war (P1-19): Es sagt, wie es erledigt wurde – nicht pauschal „per
+ * Text bei Neuerfolg, wenn ein Modul schon erledigt war: Es sagt, wie es erledigt wurde – nicht pauschal „per
  * Lektionen“.
  */
 function passedAgainText(isExam: boolean, via: Outcome['wasDoneVia']): string {
-  if (!via) return 'Bestanden – das Modul gilt als erledigt.'
-  return `Bestanden – das Modul hattest du schon ${VIA[via]} erledigt${isExam ? ', jetzt ist es auch geprüft' : ''}.`
+  if (!via) return t('learn.placement.passed')
+  return t('learn.placement.passedAlreadyDone', via, isExam)
 }
 
 /** Eine falsch beantwortete Frage: Aufgabe, richtige Antwort, Erklärung und die passende Lektion. */
-function Mistake({ id, drill, moduleId, refParts, seed }: { id: string; drill: ResolvedDrill; moduleId: string; refParts: string[]; seed: string }) {
-  const progress = useApp((s) => s.progress)
+function Mistake({
+  id,
+  drill,
+  moduleId,
+  refParts,
+  seed,
+}: {
+  id: string
+  drill: ResolvedDrill
+  moduleId: string
+  refParts: string[]
+  seed: string
+}) {
   const solution = drillSolution(drill)
   const lessonId = drillLessonId(content, id, moduleId)
   const lesson = lessonId ? content.lessons.get(lessonId) : undefined
-  const open = !!lessonId && lessonState(content, progress, lessonId) !== 'locked'
+  // Nur den Zustand der einen Lektion abonnieren – nicht den ganzen Fortschritt
+  const open = useApp((s) => !!lessonId && lessonState(content, s.progress, lessonId) !== 'locked')
   return (
     <li className="rounded-lg bg-black/20 px-3 py-2.5">
       <TaskLine drill={drill} />
       {solution && solution.length > 0 && (
         <div className="mt-1.5 text-sm">
-          <span className="text-emerald-300">Richtig: </span>
+          <span className="text-emerald-300">{t('learn.placement.right')}</span>
           {solution.length === 1 ? (
             <span className="font-mono">{solution[0]}</span>
           ) : (
@@ -86,11 +116,14 @@ function Mistake({ id, drill, moduleId, refParts, seed }: { id: string; drill: R
       {lesson && (
         <div className="mt-1.5 text-sm">
           {open ? (
-            <Link to={`/lesson/${lesson.id}`} className="text-phosphor underline-offset-2 hover:underline">
-              Zur Lektion „{lesson.title}“ →
+            <Link
+              to={`/lesson/${lesson.id}`}
+              className="text-phosphor underline-offset-2 hover:underline"
+            >
+              {t('learn.placement.toLesson', lesson.title)}
             </Link>
           ) : (
-            <span className="text-muted">Erklärt in der Lektion „{lesson.title}“ (öffnet sich mit dem Modul).</span>
+            <span className="text-muted">{t('learn.placement.explainedLocked', lesson.title)}</span>
           )}
         </div>
       )}
@@ -105,22 +138,29 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
   const queue = (search.get('next') ?? '').split(',').filter(Boolean)
   const navigate = useNavigate()
   const module = content.modules.get(moduleId)
-  const profile = useApp((s) => s.profile)
-  const progress = useApp((s) => s.progress)
   const setProgress = useApp((s) => s.setProgress)
+  // Nur, ob das Modul noch auf später empfohlen steht (für „Direkt zu Modul …“) – nicht den ganzen Fortschritt
+  const locked = useApp((s) => moduleState(content, s.progress, moduleId) === 'locked')
 
   const [seed, setSeed] = useState(newSeed)
-  // Profil bewusst nur beim Start eines Durchlaufs lesen
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useMemo(() => makeRun(profile, seed), [seed])
+  // Profil und Fortschritt nur beim Start eines Durchlaufs lesen (`getState`, kein Abo): Sonst rechnete jede Änderung
+  // die Seite neu, und das Ergebnis würfelte die Prüfung neu
+  const run = useMemo(() => makeRun(useApp.getState().profile, seed), [seed])
   const items = useMemo(() => {
+    const played = useApp.getState().progress
     // Beide ohne Fragen aus Lektionen, die für das Profil nur optional sind (z. B. Crew Chief ohne Jet)
-    const ids = isExam ? pickExam(content, moduleId, createRng(`${seed}/exam`), run.profile).map((q) => q.id) : placementDrills(content, moduleId, run.profile)
+    const ids = isExam
+      ? pickExam(content, moduleId, createRng(`${seed}/exam`), run.profile, (lid) =>
+          lessonPlayed(played, lid),
+        ).map((q) => q.id)
+      : placementDrills(content, moduleId, run.profile)
     return ids.flatMap((id, i) => {
       const d = content.drills.get(id)
-      // Titel und Kontext eines Funkspruchs dürfen die gesuchte Antwort nicht vorsagen (P1-08); Hinweise wie
+      // Titel und Kontext eines Funkspruchs dürfen die gesuchte Antwort nicht vorsagen; Hinweise wie
       // „Nummer – Treibstoff – tiger“ verraten den Aufbau, deshalb gibt es in Einstufung und Prüfung keine
-      return d && matchesProfile(d, run.profile) ? [{ id, drill: withoutHint(hideRevealingContext(resolveDrill(d, run.envFor(i)))) }] : []
+      return d && matchesProfile(d, run.profile)
+        ? [{ id, drill: withoutHint(hideRevealingContext(resolveDrill(d, run.envFor(i)))) }]
+        : []
     })
   }, [run, isExam, moduleId, seed])
   const drills = items.map((x) => x.drill)
@@ -132,10 +172,17 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
   if (!module || passScoreOf === undefined || (isExam && !hasExam(content, moduleId))) {
     return (
       <p>
-        Für dieses Modul gibt es {isExam ? 'keine Modulprüfung' : 'keinen Einstufungstest'}. <Link to="/">Zurück</Link>
+        {rich(t(isExam ? 'learn.placement.noExam' : 'learn.placement.noPlacement'), {
+          link: (text) => <Link to="/">{text}</Link>,
+        })}
       </p>
     )
   }
+
+  /** Referenz für Fehlermeldungen: Art des Tests und Modul. */
+  const refName = isExam
+    ? t('learn.placement.examRef', module.id)
+    : t('learn.placement.placementRef', module.id)
 
   const goOn = () => {
     if (!isExam && queue.length) navigate(`/placement/${queue[0]}?next=${queue.slice(1).join(',')}`)
@@ -153,44 +200,72 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
   if (outcome) {
     const wrong = items.map((x, i) => ({ ...x, i })).filter(({ i }) => !results[i])
     const pass = Math.round(passScoreOf * 100)
-    const locked = moduleState(content, progress, module.id) === 'locked'
     return (
       <RunContext.Provider value={run}>
         <div className="space-y-5">
           <div className="rounded-xl border border-line bg-panel p-5">
-            <div className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-              {isExam ? 'Modulprüfung' : 'Einstufung'} · Modul {module.code}
+            <div className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+              {isExam
+                ? t('learn.placement.examEyebrow', module.code)
+                : t('learn.placement.placementEyebrow', module.code)}
             </div>
-            <h1 className="mt-1 text-2xl font-semibold text-white">{module.title}</h1>
+            {/* Ziel des Fokus nach „Direkt zu Modul …“ */}
+            <h1
+              id={moduleHeadingId(module.id)}
+              tabIndex={-1}
+              className="mt-1 text-2xl font-semibold text-white outline-none"
+            >
+              {module.title}
+            </h1>
             <div className="mt-4 flex flex-wrap items-center gap-6">
               <ScoreRing score={outcome.score} />
               <div className="max-w-md space-y-1">
                 <div className="text-lg">
-                  {drills.length - wrong.length} von {drills.length} Fragen richtig
+                  {t('learn.placement.questionsRight', drills.length - wrong.length, drills.length)}
                 </div>
-                {outcome.passed && outcome.wasPassed && <div className="text-emerald-300">Wieder bestanden – das Modul bleibt erledigt.</div>}
+                {outcome.passed && outcome.wasPassed && (
+                  <div className="text-emerald-300">{t('learn.placement.passedAgain')}</div>
+                )}
                 {outcome.passed && !outcome.wasPassed && (
                   <>
-                    <div className="text-emerald-300">{passedAgainText(isExam, outcome.wasDoneVia)}</div>
-                    {outcome.xp > 0 && <div className="font-mono text-amber-hud">+{outcome.xp} XP</div>}
-                    <p className="text-sm text-muted">Die Lektionen bleiben offen – du kannst sie jederzeit zum Auffrischen spielen.</p>
+                    <div className="text-emerald-300">
+                      {passedAgainText(isExam, outcome.wasDoneVia)}
+                    </div>
+                    {outcome.xp > 0 && (
+                      <div className="font-mono text-amber-hud">
+                        {t('learn.result.xp', outcome.xp)}
+                      </div>
+                    )}
+                    {outcome.cap && (
+                      <p className="text-sm text-muted">
+                        {t(
+                          'learn.placement.xpCap',
+                          outcome.xp > 0,
+                          outcome.cap.xp,
+                          outcome.cap.rank,
+                        )}
+                      </p>
+                    )}
+                    <p className="text-sm text-muted">{t('learn.placement.lessonsStayOpen')}</p>
                   </>
                 )}
                 {!outcome.passed && outcome.wasPassed && (
                   <>
-                    <div className="text-amber-hud">Diesmal nicht bestanden.</div>
+                    <div className="text-amber-hud">{t('learn.placement.failedThisTime')}</div>
                     <p className="text-sm text-muted">
-                      {isExam ? 'Deine Prüfung' : 'Deine Einstufung'}
-                      {outcome.passedAt ? ` vom ${DATE.format(new Date(outcome.passedAt))}` : ''} bleibt gültig – das Modul bleibt erledigt.
+                      {t(
+                        'learn.placement.stillValid',
+                        isExam,
+                        outcome.passedAt ? DATE.format(new Date(outcome.passedAt)) : null,
+                      )}
                     </p>
                   </>
                 )}
                 {!outcome.passed && !outcome.wasPassed && (
                   <>
-                    <div className="text-amber-hud">Noch nicht bestanden – kein Problem.</div>
+                    <div className="text-amber-hud">{t('learn.placement.notYetPassed')}</div>
                     <p className="text-sm text-muted">
-                      Zum Bestehen brauchst du {pass} %. Unten steht, was noch nicht saß – mit der passenden Lektion. Du kannst{' '}
-                      {isExam ? 'die Prüfung' : 'den Test'} jederzeit wiederholen, jedes Mal neu gewürfelt{isExam ? ' und mit anderen Fragen' : ''}.
+                      {t('learn.placement.howToPass', pass, isExam)}
                     </p>
                   </>
                 )}
@@ -201,16 +276,23 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
           {wrong.length > 0 && (
             <div className="rounded-xl border border-line bg-panel p-5">
               <h2 className="mb-3 font-semibold">
-                Falsch beantwortet ({wrong.length} von {drills.length})
+                {t('learn.placement.wrongHeading', wrong.length, drills.length)}
               </h2>
-              {isExam && <p className="mb-3 text-sm text-muted">Diese Fragen kommen in den nächsten Tagen im Funk-Drill wieder.</p>}
+              {isExam && (
+                <p className="mb-3 text-sm text-muted">{t('learn.placement.examReviewNote')}</p>
+              )}
               {outcome.passed && (
                 <p className="mb-3 text-sm text-muted">
-                  Sie stehen jetzt unter{' '}
-                  <Link to={MISTAKES_PATH} className="text-phosphor underline-offset-2 hover:underline">
-                    Zum Nacharbeiten
-                  </Link>
-                  , bis du sie einmal richtig hast.
+                  {rich(t('learn.placement.mistakesNote'), {
+                    link: (text) => (
+                      <Link
+                        to={MISTAKES_PATH}
+                        className="text-phosphor underline-offset-2 hover:underline"
+                      >
+                        {text}
+                      </Link>
+                    ),
+                  })}
                 </p>
               )}
               <ul className="space-y-3">
@@ -220,7 +302,7 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
                     id={x.id}
                     drill={x.drill}
                     moduleId={module.id}
-                    refParts={[`${isExam ? 'Prüfung' : 'Einstufung'} ${module.id}`, `${x.i + 1}/${drills.length}`]}
+                    refParts={[refName, `${x.i + 1}/${drills.length}`]}
                     seed={seed}
                   />
                 ))}
@@ -231,15 +313,25 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
           <div className="flex flex-wrap items-start gap-2">
             <button
               onClick={goOn}
-              className={outcome.passed ? 'rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink' : 'rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim'}
+              className={
+                outcome.passed
+                  ? 'rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink'
+                  : 'rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim'
+              }
             >
-              {!isExam && queue.length ? 'Nächster Einstufungstest →' : 'Zum Ausbildungsweg →'}
+              {!isExam && queue.length
+                ? t('learn.placement.nextPlacement')
+                : t('learn.placement.toPath')}
             </button>
             <button
               onClick={retry}
-              className={outcome.passed ? 'rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim' : 'rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink'}
+              className={
+                outcome.passed
+                  ? 'rounded-lg border border-line px-4 py-2 hover:border-phosphor-dim'
+                  : 'rounded-lg bg-phosphor px-4 py-2 font-semibold text-ink'
+              }
             >
-              ⟳ Nochmal versuchen (neu gewürfelt)
+              {t('learn.placement.retry')}
             </button>
             {!isExam && !outcome.passed && locked && <SkipToModule moduleId={module.id} />}
           </div>
@@ -252,13 +344,19 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
   const finish = () => {
     const correct = drills.filter((_, i) => results[i]).length
     const score = drills.length ? correct / drills.length : 0
+    const progress = useApp.getState().progress
     const before = isExam ? progress.exams?.[module.id] : progress.placements?.[module.id]
-    const r = isExam ? applyExamResult(content, progress, module.id, score) : applyPlacementResult(content, progress, module.id, score)
+    const r = isExam
+      ? applyExamResult(content, progress, module.id, score)
+      : applyPlacementResult(content, progress, module.id, score)
+    const cap = r.capped ? testXpCap(content, progress) : null
     // Einstufungsantworten zählen als Wiederholung für den Funk-Drill des Tages; bei der Prüfung nur die falschen
     // (richtige Prüfungsfragen sollen unbekannt bleiben)
     const answers = items.map((x, i) => ({ drillId: x.id, correct: !!results[i] }))
     const now = new Date()
-    const reviewed = isExam ? applyExamMistakes(r.progress, answers, now) : applyReviews(r.progress, answers, now)
+    const reviewed = isExam
+      ? applyExamMistakes(r.progress, answers, now)
+      : applyReviews(r.progress, answers, now)
     // Zum Nacharbeiten: Richtige Antworten tragen aus, falsche kommen nur bei bestandenem Test auf die Liste
     setProgress(applyTestMistakes(content, reviewed, module.id, answers, r.passed, now))
     setOutcome({
@@ -268,18 +366,37 @@ function PlacementRun({ moduleId, mode }: { moduleId: string; mode: 'placement' 
       wasPassed: !!before?.passed,
       wasDoneVia: before?.passed ? null : doneVia(content, module, progress),
       passedAt: (isExam ? r.progress.exams : r.progress.placements)[module.id]?.passedAt,
+      ...(cap ? { cap: { xp: cap.xp, rank: cap.rank.name } } : {}),
     })
     window.scrollTo({ top: 0 })
   }
 
   return (
     <RunContext.Provider value={run}>
-      <StepHeader title={`${isExam ? 'Modulprüfung' : 'Einstufung'}: ${module.title}`} sub={`Modul ${module.code} · ${drills.length} Fragen`} step={step} total={drills.length} onExit={goOn} />
+      <StepHeader
+        title={
+          isExam
+            ? t('learn.placement.examHeader', module.title)
+            : t('learn.placement.placementHeader', module.title)
+        }
+        sub={t('learn.placement.headerSub', module.code, drills.length)}
+        step={step}
+        total={drills.length}
+        onExit={goOn}
+      />
       <div key={`${seed}-${step}`} className="rounded-xl border border-line bg-panel p-5">
-        {drills[step] && <DrillView drill={drills[step]} onAnswered={(c) => setResults((r) => ({ ...r, [step]: c }))} />}
+        {drills[step] && (
+          <DrillView
+            drill={drills[step]}
+            onAnswered={(c) => setResults((r) => ({ ...r, [step]: c }))}
+          />
+        )}
       </div>
       {/* Die Übungs-ID kann die Antwort verraten – sie erscheint erst nach dem Antworten (Modul und Seed reichen zum Nachbauen) */}
-      <RefTag parts={[`${isExam ? 'Prüfung' : 'Einstufung'} ${module.id}`, `${step + 1}/${drills.length}`, answered && items[step]?.id]} seed={seed} />
+      <RefTag
+        parts={[refName, `${step + 1}/${drills.length}`, answered && items[step]?.id]}
+        seed={seed}
+      />
       <StepFooter
         canBack={false}
         canNext={answered}

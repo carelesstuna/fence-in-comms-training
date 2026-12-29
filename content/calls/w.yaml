@@ -16,7 +16,7 @@
   place: Über dem Wasser
   vars:
     d: { oneOf: [{ text: "10", spoken: ten }, { text: "15", spoken: fifteen }, { text: "20", spoken: twenty }, { text: "30", spoken: thirty }] }
-    dir: { oneOf: [north, east, south, west] }
+    dir: { number: cardinal, range: [0, 270], step: 90 }
     hdg: { number: heading }
     ang: { number: angels, range: [3, 12] }
     act: { oneOf: [bailing out, ditching] }

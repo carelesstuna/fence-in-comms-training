@@ -3,11 +3,10 @@
  * Lektionen nur für bestimmte Flugzeuge, Checkride-Voraussetzungen und Fehlerliste nach der Einstufung.
  */
 import { describe, expect, it } from 'vitest'
-import { parse, stringify } from 'yaml'
 import { contentResult } from '../content'
 import { compactSteps } from './content/compact'
 import { hasJet, meetsRequirement } from './content/aircraft'
-import { buildContentIndex, type ContentIndex, type LessonStep } from './content/index'
+import type { ContentIndex, LessonStep } from './content/index'
 import { resolveDrill } from './drills/resolve'
 import { drillSolution } from './drills/solution'
 import { createRng } from './random/rng'
@@ -39,26 +38,23 @@ import {
   unlockModule,
   type ProgressState,
 } from './progress/progress'
+import {
+  buildMiniContent,
+  miniContentErrors,
+  miniContentFiles,
+  miniCurriculum,
+} from './test-fixtures/mini-content'
 
 const index = contentResult.index!
 const mod = (id: string) => index.modules.get(id)!
 /** Module 1–4 der Grundausbildung (die Freischalt-Tests rechnen mit ihnen; Modul 5 kommt danach). */
 const CORE = ['g1', 'g2', 'g3', 'g4']
 
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
-
-/** Inhalte mit geändertem Lehrplan bauen (Pfade ohne führenden Schrägstrich wie im Loader). */
-function withCurriculum(edit: (cur: { modules: Record<string, unknown>[] }) => void) {
-  const files: Record<string, string> = {}
-  for (const [k, v] of Object.entries(raw)) files[k.replace(/^\//, '')] = v
-  const cur = parse(files['content/curriculum.yaml'])
+/** Kleiner Testinhalt (test-fixtures/mini-content.ts) mit geändertem Lehrplan – für die Prüfungen des Validators. */
+function miniWithCurriculum(edit: (cur: ReturnType<typeof miniCurriculum>) => void) {
+  const cur = miniCurriculum()
   edit(cur)
-  files['content/curriculum.yaml'] = stringify(cur)
-  return buildContentIndex(files)
+  return buildMiniContent({ 'content/curriculum.yaml': cur })
 }
 
 const played = { completedAt: '', bestScore: 1, attempts: 1 }
@@ -83,13 +79,20 @@ const states = (p: ProgressState) => CORE.map((id) => moduleState(index, p, id))
  * ist keins mehr geplant – so bleibt der Mechanismus geprüft.
  */
 function asPlanned(moduleId: string): ContentIndex {
-  const modules = index.curriculum.modules.map((m) => (m.id === moduleId ? { ...m, status: 'planned' as const, lessons: [] } : m))
-  return { ...index, curriculum: { ...index.curriculum, modules }, modules: new Map(modules.map((m) => [m.id, m])) }
+  const modules = index.curriculum.modules.map((m) =>
+    m.id === moduleId ? { ...m, status: 'planned' as const, lessons: [] } : m,
+  )
+  return {
+    ...index,
+    curriculum: { ...index.curriculum, modules },
+    modules: new Map(modules.map((m) => [m.id, m])),
+  }
 }
 
 describe('Freie Lektionswahl', () => {
   it('in offenen Modulen ist jede Lektion wählbar, in gesperrten keine', () => {
-    for (const l of mod('g1').lessons) expect(lessonState(index, EMPTY_PROGRESS, l)).toBe('available')
+    for (const l of mod('g1').lessons)
+      expect(lessonState(index, EMPTY_PROGRESS, l)).toBe('available')
     for (const l of mod('g2').lessons) expect(lessonState(index, EMPTY_PROGRESS, l)).toBe('locked')
   })
 
@@ -114,25 +117,27 @@ describe('Freie Lektionswahl', () => {
 })
 
 describe('Lektionen nur für bestimmte Flugzeuge (requiredFor)', () => {
-  const g2 = mod('g2')
-  const optional = ['m3-l2', 'm3-l4']
-  const required = g2.lessons.filter((id) => !optional.includes(id))
-  const open = withLessons(EMPTY_PROGRESS, 'g1')
+  // Der Overhead (g1-overhead) ist nur mit Jet Pflicht; Crew Chief und EOR in Modul 2 sind Vertiefung (vertiefung.test.ts)
+  const g1 = mod('g1')
+  const optional = ['g1-overhead']
+  const required = g1.lessons.filter((id) => !optional.includes(id))
+  const open = EMPTY_PROGRESS
 
-  it('Crew Chief und EOR sind nur mit Jet Pflicht – für „Modul erledigt“ zählen sie nie', () => {
-    expect(optional.every((id) => index.lessons.get(id)!.requiredFor === 'jets')).toBe(true)
-    expect(requiredLessons(index, g2)).toEqual(required)
-    // Erledigt ohne die beiden – unabhängig vom Profil
+  it('der Overhead ist nur mit Jet Pflicht – für „Modul erledigt“ zählt er nie', () => {
+    expect(g1.lessons.filter((id) => index.lessons.get(id)!.requiredFor)).toEqual(optional)
+    expect(index.lessons.get('g1-overhead')!.requiredFor).toBe('jets')
+    expect(requiredLessons(index, g1)).toEqual(required)
+    // Erledigt ohne ihn – unabhängig vom Profil
     const p = withLessonIds(open, required)
-    expect(isModuleDone(index, g2, p)).toBe(true)
-    expect(moduleState(index, p, 'g2')).toBe('done')
-    expect(recordModulesDone(index, p).modulesDone).toContain('g2')
-    // Nur die beiden gespielt: nicht erledigt
-    expect(isModuleDone(index, g2, withLessonIds(open, optional))).toBe(false)
+    expect(isModuleDone(index, g1, p)).toBe(true)
+    expect(moduleState(index, p, 'g1')).toBe('done')
+    expect(recordModulesDone(index, p).modulesDone).toContain('g1')
+    // Nur er gespielt: nicht erledigt
+    expect(isModuleDone(index, g1, withLessonIds(open, optional))).toBe(false)
   })
 
   it('Jet heißt: modern oder Kalter Krieg, kein Hubschrauber – Sammel-Einträge nach derselben Regel', () => {
-    const duty = (aircraft: string[]) => lessonDuty(index, 'm3-l2', aircraft)
+    const duty = (aircraft: string[]) => lessonDuty(index, 'g1-overhead', aircraft)
     expect(duty(['f16'])).toBe('aircraft')
     expect(duty(['mig15'])).toBe('aircraft')
     expect(duty(['modern-other'])).toBe('aircraft')
@@ -145,61 +150,65 @@ describe('Lektionen nur für bestimmte Flugzeuge (requiredFor)', () => {
   })
 
   it('ohne Flugzeug im Profil gilt wie überall: leer = alles – auch nur unbekannte IDs', () => {
-    expect(lessonDuty(index, 'm3-l2', [])).toBe('aircraft')
-    expect(lessonDuty(index, 'm3-l2', ['gibt-es-nicht'])).toBe('aircraft')
+    expect(lessonDuty(index, 'g1-overhead', [])).toBe('aircraft')
+    expect(lessonDuty(index, 'g1-overhead', ['gibt-es-nicht'])).toBe('aircraft')
     expect(hasJet([], index.aircraftTypes)).toBe(true)
     expect(meetsRequirement('jets', [], index.aircraftTypes)).toBe(true)
     expect(meetsRequirement('jets', ['p51'], index.aircraftTypes)).toBe(false)
     expect(meetsRequirement(undefined, ['p51'], index.aircraftTypes)).toBe(true)
   })
 
-  it('Fortschrittsanzeige: mit Jet (oder ohne Flugzeug) zählen sie mit, sonst nicht', () => {
-    expect(profileLessons(index, g2, ['f16'])).toEqual(g2.lessons)
-    expect(profileLessons(index, g2, [])).toEqual(g2.lessons)
-    expect(profileLessons(index, g2, ['p51'])).toEqual(required)
+  it('Fortschrittsanzeige: mit Jet (oder ohne Flugzeug) zählt er mit, sonst nicht', () => {
+    expect(profileLessons(index, g1, ['f16'])).toEqual(g1.lessons)
+    expect(profileLessons(index, g1, [])).toEqual(g1.lessons)
+    expect(profileLessons(index, g1, ['p51'])).toEqual(required)
   })
 
   it('empfohlene nächste Lektion: mit Jet in der normalen Reihenfolge, sonst übersprungen', () => {
-    // Die ersten fünf Lektionen gespielt (bis ATIS) – danach käme der Crew Chief
-    const atis = g2.lessons.indexOf('m3-l1')
-    const p = withLessonIds(open, g2.lessons.slice(0, atis + 1))
-    expect(nextLesson(index, p, 'g2', ['f16'])).toBe('m3-l2')
-    expect(nextLesson(index, p, 'g2', ['p51'])).toBe('m1-l5')
-    expect(lessonAfter(index, p, 'm3-l1', ['f16'])).toBe('m3-l2')
-    expect(lessonAfter(index, p, 'm3-l1', ['p51'])).toBe('m1-l5')
+    // Alles bis zur Physik (m1-l7) gespielt – danach käme der Overhead
+    const physics = g1.lessons.indexOf('m1-l7')
+    const p = withLessonIds(open, g1.lessons.slice(0, physics + 1))
+    expect(nextLesson(index, p, 'g1', ['f16'])).toBe('g1-overhead')
+    expect(nextLesson(index, p, 'g1', ['p51'])).toBe('g1-checkride')
+    expect(lessonAfter(index, p, 'm1-l7', ['f16'])).toBe('g1-overhead')
+    expect(lessonAfter(index, p, 'm1-l7', ['p51'])).toBe('g1-checkride')
     // Ohne Flugzeug im Profil: alles (leer = alles)
-    expect(lessonAfter(index, p, 'm3-l1')).toBe('m3-l2')
-    // Wer den Crew Chief freiwillig spielt, landet danach wieder auf dem Weg
-    expect(lessonAfter(index, p, 'm3-l2', ['p51'])).toBe('m1-l5')
+    expect(lessonAfter(index, p, 'm1-l7')).toBe('g1-overhead')
+    // Wer den Overhead freiwillig spielt, landet danach wieder auf dem Weg
+    expect(lessonAfter(index, p, 'g1-overhead', ['p51'])).toBe('g1-checkride')
     // Optionale Lektionen bleiben frei wählbar
-    expect(lessonState(index, p, 'm3-l4')).toBe('available')
-    // Alles Pflicht gespielt: ohne Jet ist nichts mehr zu empfehlen, mit Jet noch die beiden
+    expect(lessonState(index, p, 'g1-overhead')).toBe('available')
+    // Alles Pflicht gespielt: ohne Jet ist nichts mehr zu empfehlen, mit Jet noch der Overhead
     const rest = withLessonIds(open, required)
-    expect(nextLesson(index, rest, 'g2', ['p51'])).toBeNull()
-    expect(nextLesson(index, rest, 'g2', ['f16'])).toBe('m3-l2')
-    expect(nextLesson(index, rest, 'g2', [])).toBe('m3-l2')
+    expect(nextLesson(index, rest, 'g1', ['p51'])).toBeNull()
+    expect(nextLesson(index, rest, 'g1', ['f16'])).toBe('g1-overhead')
+    expect(nextLesson(index, rest, 'g1', [])).toBe('g1-overhead')
   })
 
   it('Validator: requiredFor nur mit bekanntem Wert, und ein Modul braucht eine Lektion für alle', () => {
-    const fresh = () => Object.fromEntries(Object.entries(raw).map(([k, v]) => [k.replace(/^\//, ''), v]))
-    let files = fresh()
-    const file = 'content/lessons/w/01-warbird-funk.md'
-    files[file] = files[file].replace(/^order: (.*)$/m, 'order: $1\nrequiredFor: helis')
-    expect(buildContentIndex(files).errors.map((e) => e.file)).toContain(file)
-    // Alle Lektionen von Z2 nur für Jets: das Modul wäre nie erledigt
-    files = fresh()
-    for (const f of Object.keys(files).filter((k) => k.startsWith('content/lessons/w/'))) {
-      files[f] = files[f].replace(/^order: (.*)$/m, 'order: $1\nrequiredFor: jets')
-    }
-    const msgs = buildContentIndex(files).errors.map((e) => e.message)
-    expect(msgs).toEqual(['Modul "z-warbirds": Alle Lektionen haben requiredFor – mindestens eine muss für alle Pflicht sein'])
+    const files = miniContentFiles()
+    const file = 'content/lessons/flug/01-unterwegs.md'
+    const withFor = (path: string, value: string) =>
+      files[path].replace(/^order: (.*)$/m, `order: $1\nrequiredFor: ${value}`)
+    expect(withFor(file, 'helis')).not.toBe(files[file])
+    const unknown = buildMiniContent({ [file]: withFor(file, 'helis') }).errors
+    expect(unknown.some((e) => e.file === file && e.message.startsWith('requiredFor'))).toBe(true)
+    // Alle Lektionen des Moduls nur für Jets: das Modul wäre nie erledigt
+    const msgs = miniContentErrors({ [file]: withFor(file, 'jets') })
+    expect(msgs).toEqual([
+      'Modul "flug": Alle Lektionen haben requiredFor – mindestens eine muss für alle Pflicht sein',
+    ])
   })
 })
 
 describe('Module überspringen', () => {
   it('„Direkt zu Modul 4“ öffnet Modul 2–4, ohne etwas zu erledigen', () => {
     expect(states(EMPTY_PROGRESS)).toEqual(['available', 'locked', 'locked', 'locked'])
-    expect(modulesSkippedBy(index, EMPTY_PROGRESS, 'g4').map((m) => m.id)).toEqual(['g1', 'g2', 'g3'])
+    expect(modulesSkippedBy(index, EMPTY_PROGRESS, 'g4').map((m) => m.id)).toEqual([
+      'g1',
+      'g2',
+      'g3',
+    ])
     const p = unlockModule(index, EMPTY_PROGRESS, 'g4')
     expect(p.unlocked).toEqual(['g4'])
     expect(states(p)).toEqual(['available', 'available', 'available', 'available'])
@@ -248,7 +257,12 @@ describe('Module überspringen', () => {
     expect(ids(EMPTY_PROGRESS, 'e3')).toEqual(['g1', 'g2', 'g3', 'g4', 'e1'])
     expect(ids(EMPTY_PROGRESS, 'z-warbirds')).toEqual(['g1', 'g2', 'g3', 'g4'])
     expect(ids(withLessons(EMPTY_PROGRESS, 'g1', 'g2'), 'e3')).toEqual(['g3', 'g4', 'e1'])
-    expect(ids(applyPlacementResult(index, EMPTY_PROGRESS, 'e1', 1).progress, 'e3')).toEqual(['g1', 'g2', 'g3', 'g4'])
+    expect(ids(applyPlacementResult(index, EMPTY_PROGRESS, 'e1', 1).progress, 'e3')).toEqual([
+      'g1',
+      'g2',
+      'g3',
+      'g4',
+    ])
     // Kernmodule haben keine Empfehlungen, sondern übersprungene Module
     expect(ids(EMPTY_PROGRESS, 'g4')).toEqual([])
   })
@@ -271,7 +285,9 @@ describe('Module überspringen', () => {
     expect(modulePrerequisites(index, 'g4')).toEqual([])
     expect(moduleState(index, EMPTY_PROGRESS, 'z-warbirds')).toBe('locked')
     // „Direkt zu Modul 4“ öffnet Modul 4, erledigt es aber nicht
-    expect(moduleState(index, unlockModule(index, EMPTY_PROGRESS, 'g4'), 'z-warbirds')).toBe('locked')
+    expect(moduleState(index, unlockModule(index, EMPTY_PROGRESS, 'g4'), 'z-warbirds')).toBe(
+      'locked',
+    )
     // Per Einstufung erledigt zählt wie gespielt
     const p = applyPlacementResult(index, EMPTY_PROGRESS, 'g4', 1).progress
     expect(moduleState(index, p, 'z-warbirds')).toBe('available')
@@ -281,25 +297,33 @@ describe('Module überspringen', () => {
   })
 
   it('ohne opensAfter: nach der ganzen Grundausbildung; Validator prüft die IDs', () => {
-    const { index: idx, errors } = withCurriculum((cur) => {
-      delete cur.modules.find((m) => m.id === 'e1')!.opensAfter
+    const { index: idx, errors } = miniWithCurriculum((cur) => {
+      delete cur.modules.find((m) => m.id === 'einsatz')!.opensAfter
     })
     expect(errors).toEqual([])
-    // Modul 5 (IFR) gehört zur Grundausbildung, auch wenn die Tests oben mit Modul 1–4 rechnen
-    expect(modulePrerequisites(idx!, 'e1').map((m) => m.id)).toEqual([...CORE, 'g5'])
-    const three = withLessons(EMPTY_PROGRESS, 'g1', 'g2', 'g3')
-    expect(moduleState(idx!, three, 'e1')).toBe('locked')
-    const four = applyPlacementResult(idx!, three, 'g4', 1).progress
-    expect(moduleState(idx!, four, 'e1')).toBe('locked')
-    expect(moduleState(idx!, withLessons(four, 'g5'), 'e1')).toBe('available')
+    const core = ['basis', 'platz', 'flug', 'ziel']
+    expect(modulePrerequisites(idx!, 'einsatz').map((m) => m.id)).toEqual(core)
+    const lessonsOf = (p: ProgressState, ...ids: string[]) =>
+      withLessonIds(
+        p,
+        ids.flatMap((id) => idx!.modules.get(id)!.lessons),
+      )
+    const two = lessonsOf(EMPTY_PROGRESS, 'basis', 'flug')
+    expect(moduleState(idx!, two, 'einsatz')).toBe('locked')
+    // Per Einstufung erledigt zählt wie gespielt – es fehlt aber noch das letzte Kernmodul
+    const three = applyPlacementResult(idx!, two, 'platz', 1).progress
+    expect(moduleState(idx!, three, 'einsatz')).toBe('locked')
+    expect(moduleState(idx!, lessonsOf(three, 'ziel'), 'einsatz')).toBe('available')
 
-    const msgs = withCurriculum((cur) => {
-      cur.modules.find((m) => m.id === 'e3')!.opensAfter = ['e1', 'gibt-es-nicht', 'e3']
-      cur.modules.find((m) => m.id === 'g2')!.opensAfter = ['g1']
+    const msgs = miniWithCurriculum((cur) => {
+      cur.modules.find((m) => m.id === 'einsatz')!.opensAfter = ['ziel', 'gibt-es-nicht', 'einsatz']
+      cur.modules.find((m) => m.id === 'platz')!.opensAfter = ['basis']
     }).errors.map((e) => e.message)
-    expect(msgs).toContain('Modul "e3": opensAfter – Modul "gibt-es-nicht" existiert nicht')
-    expect(msgs).toContain('Modul "e3": opensAfter nennt das Modul selbst')
-    expect(msgs).toContain('Modul "g2": opensAfter gibt es nur außerhalb der Grundausbildung (die geht der Reihe nach)')
+    expect(msgs).toContain('Modul "einsatz": opensAfter – Modul "gibt-es-nicht" existiert nicht')
+    expect(msgs).toContain('Modul "einsatz": opensAfter nennt das Modul selbst')
+    expect(msgs).toContain(
+      'Modul "platz": opensAfter gibt es nur außerhalb der Grundausbildung (die geht der Reihe nach)',
+    )
   })
 
   it('„direkt freigeschaltet“ nur, solange das Modul allein dadurch offen ist', () => {
@@ -313,7 +337,11 @@ describe('Module überspringen', () => {
 
   it('von der Umstellung des Lehrplans geöffnet: eigener Hinweis statt „direkt freigeschaltet“, bis man selbst freischaltet', () => {
     // So trägt es die Migration v6 ein: offen über unlocked, gemerkt in openedByUpdate
-    const p: ProgressState = { ...EMPTY_PROGRESS, unlocked: ['g4', 'e1'], openedByUpdate: ['g4', 'e1'] }
+    const p: ProgressState = {
+      ...EMPTY_PROGRESS,
+      unlocked: ['g4', 'e1'],
+      openedByUpdate: ['g4', 'e1'],
+    }
     expect(openedBy(index, p, 'g4')).toBe('update')
     expect(openedBy(index, p, 'e1')).toBe('update')
     // g3 ist offen, weil g4 erreicht ist – nicht wegen einer eigenen Freischaltung
@@ -380,7 +408,9 @@ describe('Checkride-Voraussetzungen', () => {
 
 describe('Einstufung jederzeit und wiederholbar', () => {
   it('jedes spielbare Modul mit Einstufung steht in der Liste – auch außerhalb der Grundausbildung', () => {
-    const withPlacement = index.curriculum.modules.filter((m) => m.status === 'available' && m.placement)
+    const withPlacement = index.curriculum.modules.filter(
+      (m) => m.status === 'available' && m.placement,
+    )
     expect(placeableModules(index).map((m) => m.id)).toEqual(withPlacement.map((m) => m.id))
     expect(placeableModules(index).map((m) => m.id)).toContain('e1')
   })
@@ -390,7 +420,12 @@ describe('Einstufung jederzeit und wiederholbar', () => {
     expect(r.passed).toBe(true)
     expect(r.xpGained).toBeGreaterThan(0)
     expect(states(r.progress)).toEqual(['available', 'available', 'available', 'done'])
-    expect(CORE.map((id) => isModuleSkipped(index, r.progress, id))).toEqual([true, true, true, false])
+    expect(CORE.map((id) => isModuleSkipped(index, r.progress, id))).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ])
     expect(moduleState(index, r.progress, 'e1')).toBe('available')
   })
 

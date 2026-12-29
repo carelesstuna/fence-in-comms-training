@@ -6,6 +6,13 @@ title: Spiked, Notch, Break – wenn du selbst gejagt wirst
 summary: Was der Radarwarner zeigt und wie du es meldest, Ausweichen mit Richtung, und der Break-Ruf, bei dem die Anweisung vor dem Grund kommt.
 minutes: 13
 xp: 110
+goals:
+  - text: "Du meldest „spiked“ mit Richtung und verstehst die Antwort des AWACS."
+    steps: [e2-defensiv-rwr-match, e2-defensiv-call-spiked, e2-defensiv-spike-answer, e2-defensiv-clean, e2-defensiv-buddy]
+  - text: "Du sagst deinem Flight, was du tust und wohin du ausweichst."
+    steps: [e2-defensiv-call-notch, e2-defensiv-terms, e2-defensiv-naked]
+  - text: "Du rufst „break“ mit der Anweisung zuerst und dem Grund danach."
+    steps: [e2-defensiv-call-break, e2-defensiv-call-describe, e2-defensiv-break-order, e2-defensiv-break-answer]
 sources:
   - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021), S. 18 (BUDDY SPIKE), S. 19 (BREAK), S. 28 (DEFENDING, DEFENSIVE), S. 40 (JINK), S. 44–45 (MUD, NAILS, NAKED, NOTCH), S. 57 (SINGER), S. 60 (SPIKE(D))"
     url: https://www.alssa.mil/MTTPs/Brevity/

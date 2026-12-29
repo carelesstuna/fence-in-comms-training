@@ -81,8 +81,8 @@ steps:
       fields:
         - { label: Rufzeichen des Tankers, accept: ["{tanker} {tkn}", "{tanker} {tkn|spoken}"], placeholder: Name und Nummer }
         - { label: Deine Höhe bis Sichtkontakt, accept: ["FL {rfl}0", "FL{rfl}0", "{rfl}0", "flight level {rfl|spoken} zero"], placeholder: Höhe eintippen … }
-        - { label: Menge je Flugzeug (Tausend Pfund), accept: ["{off}", "{off|spoken}"], placeholder: z. B. 3.5 }
-        - { label: Push-Zeit (Zulu), accept: ["{push}", "{push}Z", "{push|spoken}"], placeholder: z. B. 1430 }
+        - { label: Menge je Flugzeug (Tausend Pfund), accept: ["{off}", "{off|spoken}"], placeholder: Zahl mit einer Nachkommastelle }
+        - { label: Push-Zeit (Zulu), accept: ["{push}", "{push}Z", "{push|spoken}"], placeholder: "Uhrzeit, vierstellig" }
     explain: >-
       {tanker} {tkn} wartet auf FL {tfl}0, du fliegst bis zum Sichtkontakt 1.000 Fuß darunter, auf FL {rfl}0 (Modul Z3,
       Lektion 1). Jeder bekommt {off}, gepusht wird um {push}Z.
@@ -123,7 +123,7 @@ steps:
         segments:
           - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity, critical: true }
-          - { text: "{cp.tanker.name}", role: info, critical: true, alt: ["tanker", "tanker frequency", "channel {cp.tanker.channel|spoken}", "button {cp.tanker.channel|spoken}"] }
+          - { text: "{cp.tanker.name}", role: info, critical: true, alt: ["tanker", "tanker frequency", "channel {cp.tanker.channel|spoken}", "{cp.tanker.channel|spoken}", "button {cp.tanker.channel|spoken}"] }
 
   - stage: Tanker
     tune: { name: "{tanker} {tkn}", freq: "{cp.tanker.freq}", channel: "{cp.tanker.channel}" }
@@ -152,8 +152,8 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: flight of two, role: info, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: flight of two, role: info, critical: true, alt: ["two ship"] }
           - { text: approaching ARIP, role: position, alt: ["at the ARIP", "approaching the ARIP"] }
           - { text: "flight level {rfl|spoken} zero", role: value, critical: true }
           - { text: on time, role: info, optional: true }
@@ -177,7 +177,7 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{tanker} {tkn|spoken}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: visual, role: brevity, critical: true, weak: [tally], weakNote: "Ein eigenes Flugzeug in Sicht heißt VISUAL – TALLY meint einen Gegner (ATP 1-02.1)" }
     reply:
       - speaker: "{tanker} {tkn} (Boomer)"
@@ -194,7 +194,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: stabilized and ready, role: info, critical: true, alt: ["stabilized, ready", "stable and ready"] }
     reply:
       - speaker: "{tanker} {tkn} (Boomer)"
@@ -211,15 +211,15 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: cleared contact, role: instruction, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true, free: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, free: true, alt: ["{flight|spoken}"] }
     reply:
       - speaker: "{tanker} {tkn} (Boomer)"
         segments:
           - { text: contact, role: info }
 
   - stage: Boom
-    situation: Du hängst am Boom und tankst. Der Boomer meldet sich.
-    task: Leite die Trennung ein.
+    situation: Du hängst am Boom und tankst – geplant sind **{off}** (Tausend Pfund). Der Boomer meldet sich.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{tanker} {tkn} (Boomer)"
         segments:
@@ -230,7 +230,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: disconnect now, role: intent, critical: true }
     reply:
       - speaker: "{tanker} {tkn} (Boomer)"
@@ -242,7 +242,7 @@ steps:
     critical: true
     place: Rechts neben dem Tanker
     situation: Du stehst rechts neben dem Tanker in der Reform-Position, Tanköffnung zu. Jetzt ist Two dran.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{tanker} {tkn} (Boomer)"
         segments:
@@ -277,7 +277,7 @@ steps:
         segments:
           - { text: "{flightName}", role: addressee, critical: true, alt: ["{flight|spoken}"] }
           - { text: push, role: brevity, critical: true }
-          - { text: "{cp.awacs.name}", role: info, critical: true, alt: ["AWACS", "{awacs}", "channel {cp.awacs.channel|spoken}", "button {cp.awacs.channel|spoken}"] }
+          - { text: "{cp.awacs.name}", role: info, critical: true, alt: ["AWACS", "{awacs}", "channel {cp.awacs.channel|spoken}", "{cp.awacs.channel|spoken}", "button {cp.awacs.channel|spoken}"] }
 
   - stage: Push
     tune: { name: "{awacs} ({cp.awacs.name})", freq: "{cp.awacs.freq}", channel: "{cp.awacs.channel}" }
@@ -324,7 +324,7 @@ steps:
           - { text: "{awacs}", role: addressee, critical: true }
           - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"] }
           - { text: pushing, role: brevity, critical: true }
-    explain: pushing – nicht push. Ihr verlasst den Punkt, die Frequenz bleibt (Modul 4, Lektion 5).
+    explain: pushing – nicht push. Ihr verlasst den Punkt, die Frequenz bleibt (Modul 4, Lektion 6).
 
   # ------------------------------------------------------------ Auftrag: Escort
   - stage: Escort
@@ -349,7 +349,7 @@ steps:
     situation: >-
       Dein eigener Treibstoff: **{f1}**. Raketen im Flight: aktiv {ma}, halbaktiv {ms}, IR {mi}. Laut Frag meldest du dem
       AWACS für den ganzen Flight.
-    task: Beantworte die Frage des AWACS für deinen Flight.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{awacs}"
         segments:
@@ -370,7 +370,7 @@ steps:
           - { text: by, role: info, optional: true }
           - { text: "{f2|spoken}", role: value, critical: true }
     explain: >-
-      „{ma}-{ms}-{mi} by {f2}“ – Twos {f2} ist der niedrigste Stand im Flight, nicht dein eigener {f1} (Modul 4, Lektion 8).
+      „{ma}-{ms}-{mi} by {f2}“ – Twos {f2} ist der niedrigste Stand im Flight, nicht dein eigener {f1} (Modul 4, Lektion 9).
 
   - stage: Escort
     situation: Das Package hat das Einsatzgebiet verlassen, euer Auftrag ist erfüllt.
@@ -422,8 +422,8 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{af.name} Approach", role: addressee, alt: ["Approach", "{af.alias} Approach"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: flight of two, role: info, optional: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: flight of two, role: info, optional: true, alt: ["two ship"] }
           - { text: "{alt|spoken}", role: value, optional: true, alt: ["level {alt|spoken}", "descending {alt|spoken}"] }
           - { text: minimum fuel, role: info, critical: true }
     reply:
@@ -437,8 +437,8 @@ steps:
       reichen, wäre es „mayday fuel“ (Modul 3, Lektion 2).
 
   - stage: Approach
-    situation: Approach führt euch an den Platz heran und ruft dich.
-    task: Lies die Anweisung zurück.
+    situation: Approach führt euch an den Platz heran und meldet sich.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Approach"
         segments:
@@ -451,14 +451,14 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{af.name} Tower {cp.tower.freq|spoken}", role: value, critical: true, alt: ["Tower {cp.tower.freq|spoken}", "{cp.tower.freq|spoken}", "contact {af.name} Tower {cp.tower.freq|spoken}"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
   - stage: Landung
     sketch: { airfield: af, weather: wx }
     pos: final
     tune: { name: "{af.name} Tower", freq: "{cp.tower.freq}", channel: "{cp.tower.channel}" }
     situation: >-
-      Du hast den Flight zum Tower geschickt, Two ist beim Check da. Ihr seid rund **{nm} NM {dir}** im langen Endanflug auf
+      Du hast den Flight zum Tower geschickt, Two ist beim Check da. Ihr seid rund **{nm} NM {dir.lich}** im langen Endanflug auf
       Runway **{wx.runway}**, die ATIS **{info}** hast du nebenbei gehört.
     task: Stell den Tower ein und melde den Flight an.
     you:
@@ -468,8 +468,8 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{af.name} Tower", role: addressee, alt: ["{af.alias} Tower", "Tower"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: flight of two, role: info, optional: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: flight of two, role: info, optional: true, alt: ["two ship"] }
           - { text: "{nm|spoken} miles {dir}", role: position, critical: true, alt: ["{nm|spoken} miles {dir} of the field"] }
           - { text: "straight-in runway {wx.runway|spoken}", role: intent, critical: true, alt: ["straight-in", "straight-in {wx.runway|spoken}"] }
           - { text: minimum fuel, role: info, optional: true, free: true }
@@ -494,7 +494,7 @@ steps:
         segments:
           - { text: "runway {wx.runway|spoken}", role: value, critical: true, free: true }
           - { text: cleared to land, role: instruction, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: >-
       Gelandet mit Reserve. Tanker, Push auf die Minute, Zustand für den Flight und ein ehrlicher Hinweis auf den Treibstoff –
-      eine lange Mission ohne einen überflüssigen Funkspruch.
+      eine lange Mission, in der kein Funkspruch überflüssig sein darf.

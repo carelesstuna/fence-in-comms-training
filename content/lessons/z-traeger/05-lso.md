@@ -6,6 +6,13 @@ title: "Paddles: LSO-Calls, Bolter, Wave-off und Bingo"
 summary: Was nach „roger ball“ kommt – Hinweise und Befehle des LSO, auf die du mit dem Flugzeug antwortest, Lichter statt Funk, Clara, Wave-off und Bolter und der Weg zum Ausweichflugplatz mit Bingo und Pigeons.
 minutes: 14
 xp: 120
+goals:
+  - text: "Du verstehst die Calls des LSO und weißt, welche du sofort befolgst."
+    steps: [z-traeger-lso-match, z-traeger-lso-respond, z-traeger-lso-must, z-traeger-lso-lights]
+  - text: "Du meldest „clara“ und weißt, was bei Wave-off und Bolter zu tun ist."
+    steps: [z-traeger-lso-call-clara, z-traeger-lso-wave-off, z-traeger-lso-bolter, z-traeger-lso-call-state]
+  - text: "Du meldest Bingo und liest den Weg zum Ausweichflugplatz zurück."
+    steps: [z-traeger-lso-call-bingo, z-traeger-lso-call-bingo-readback]
 sources:
   - title: "CNATRA P-1211 Carrier Qualification (T-45, 7-01) – Landing Signal Officer (Informative, Advisory, Imperative Calls)"
     url: http://navyflightmanuals.tpub.com/P-1211/Landing-Signal-Officer-24.htm
@@ -65,7 +72,7 @@ Am :term[Meatball] sitzen zwei Arten Lichter, die der LSO von Hand schaltet (CNA
 Das braucht der LSO unter :term[Zip Lip] – am Tag im Case I oft der Normalfall – und wenn dein Funk ausfällt: Hörst du noch,
 kannst aber nicht senden, führt er dich trotzdem. Geht dein Empfänger kaputt, wackelst du in der Runde mit den Flügeln – dann
 weiß er Bescheid, und beim nächsten Anflug wird gelandet (CNATRA P-1211). Wie Funkausfall an Land geht, steht in Modul 3,
-Lektion 4.
+Lektion 4 und 5.
 
 ---
 

@@ -64,27 +64,30 @@ modules:
   - id: g1
     code: "1"
     title: Platzrunde ohne Tower
-    subtitle: Selbstansage, Platzfrequenz, Zahlen, Alphabet, Rollen, die Platzrunde und ihre Ansagen, Einflug, Funk und Physik, Overhead
+    subtitle: Selbstansage, Platzfrequenz, Zahlen, Alphabet, Rollen, die Platzrunde und ihre Ansagen, Einflug, mit anderem Verkehr sprechen, Funk und Physik, Overhead
     group: core
     status: available
     description: >-
       Dein erster Flug: Auf einem Platz ohne Tower sagst du selbst an, was du tust – vom Rollen über die
       Platzrunde bis zur Landung, und wie du von außen dazukommst. Unterwegs lernst du, wie ein Funkspruch
       aufgebaut ist, wo die Platzfrequenz steht, wie man Zahlen und Buchstaben spricht und warum der Funk nur
-      bis zum Horizont trägt. Zum Schluss eine ganze Platzrunde als Checkride – und mit einem Jet die
-      militärische Runde, der Overhead.
+      bis zum Horizont trägt. Mit einem Jet kommt die militärische Runde dazu, der Overhead. Zum Schluss eine ganze
+      Platzrunde als Checkride.
     # m1-l7 (Physik) steht als Abstand vor dem Checkride; g1-overhead ist Pflicht nur mit Jet im Profil (requiredFor).
-    lessons: [m1-l1, m2-l5, m1-l3, m1-l2, g1-runde, m3-l7, g1-einflug, m1-l7, g1-checkride, g1-overhead]
+    # Der Checkride steht in jedem Modul am Ende – danach kommt kein neuer Stoff mehr.
+    lessons: [m1-l1, m2-l5, m1-l3, m1-l2, g1-rollen, g1-runde, m3-l7, g1-einflug, g1-verkehr, m1-l7, g1-overhead, g1-checkride]
     placement:
       drills:
         - m1-l1-order
         - m1-l3-spoken-to-number
         - m1-l2-letter-to-word
         - m1-l2-reciprocal
+        - m2-l5-send-radio
         - m3-l7-build-taxi
         - g1-runde-legs-order
         - m3-l7-when
         - g1-einflug-entry
+        - g1-einflug-match-words
         - m1-l7-horizon-match
       passScore: 0.8
     exam:
@@ -93,7 +96,7 @@ modules:
   - id: g2
     code: "2"
     title: Überlandflug mit ATC
-    subtitle: Karten, Frequenzfahrplan, ATIS, Crew Chief, roger und wilco, Readback, Ground, Tower, Departure, Flight Following, Ankunft, Funkhorizont
+    subtitle: Karten, Frequenzfahrplan, ATIS, Crew Chief, roger und wilco, Readback, Radio Check, Ground, Tower, Departure, Flight Following, Ankunft, Funkhorizont
     group: core
     status: available
     description: >-
@@ -102,21 +105,29 @@ modules:
       kommen Anweisungen, also auch roger, wilco und der Readback. Zum Schluss ein Checkride: der ganze Flug von A
       nach B.
     # m2-l9 (Platzinfos) steht vor m2-l6 (Frequenzfahrplan); die IDs stammen aus dem alten Lehrplan.
-    lessons: [m2-l8, m2-l7, m2-l9, m2-l6, m3-l1, m3-l2, m1-l5, m1-l6, m3-l3, m3-l4, m3-l5, m2-l4, m3-l6, g2-flight-following, g2-ankunft, g2-funkhorizont, g2-checkride]
+    lessons: [m2-l8, m2-l7, m2-l9, m2-l6, m3-l1, m3-l2, m1-l5, m1-l6, g2-radio-check, m3-l3, m3-l4, m3-l5, m2-l4, m3-l6, g2-flight-following, g2-ankunft, g2-funkhorizont, g2-checkride]
+    # Vertiefung: Crew Chief (m3-l2) und EOR (m3-l4) zeigen Abläufe der echten Luftwaffe – einen gesprochenen Dialog mit der
+    # Bodencrew, Handzeichen und Hot Pit gibt es in DCS nicht. Der Ausbildungsweg empfiehlt sie nicht und zählt sie nicht im
+    # Fortschritt des Moduls; spielen lassen sie sich jederzeit.
+    deepDive: [m3-l2, m3-l4]
     placement:
       drills:
         - m2-l7-match-abbr
         - m2-l6-sequence-plan
         - m3-l1-atis-form
         - m3-l1-atis-letter
-        - m3-l2-match-cc
         - m1-l5-roger-vs-wilco
         - m1-l6-what-readback
         - m1-l6-build-taxi-readback
+        - m1-l6-radio-check-answer
         - m3-l3-match-ground
         - m3-l5-line-up
         - m2-l4-blocked-reply
         - m3-l6-build-checkin
+        - m2-l8-match-basics
+        - g2-flight-following-build-request
+        - g2-ankunft-build-initial
+        - g2-funkhorizont-relay
         # nur mit BMS im Profil (sims: [bms]), sonst übersprungen
         - m2-l9-bms-tower
       passScore: 0.8
@@ -133,9 +144,24 @@ modules:
       Die Frequenz, die alle hören, der vollständige Notruf mit Squawk 7700, Treibstoff-Notfälle, was du tust, wenn
       du dich verflogen hast, Funkausfall mit den Lichtzeichen des Towers, die Notlandung – mit einem Jet auch der
       Flameout-Anflug – und wie du anderen hilfst. Zum Schluss ein Checkride mit einer gewürfelten Notlage.
-    lessons: [m2-l3, g3-notruf, g3-verirrt, g3-funkausfall, g3-notlandung, g3-helfen, g3-checkride]
+    lessons: [m2-l3, g3-notruf, g3-verirrt, g3-funkausfall, g3-lichtzeichen, g3-notlandung, g3-helfen, g3-checkride]
     # Prüfungsfragen: m2-l3 in m2.yaml und exam-m2.yaml, g3-notruf und g3-verirrt in exam-g3-notruf.yaml,
-    # g3-funkausfall in exam-g3-funkausfall.yaml, g3-notlandung und g3-helfen in exam-g3-notlandung.yaml.
+    # g3-funkausfall und g3-lichtzeichen in exam-g3-funkausfall.yaml, g3-notlandung und g3-helfen in exam-g3-notlandung.yaml.
+    placement:
+      drills:
+        - m2-l3-guard-freqs
+        - m2-l3-mayday-or-pan
+        - g3-notruf-build-mayday
+        - g3-notruf-squawk-readback
+        - g3-notruf-match-fuel
+        - g3-verirrt-build-pan
+        - g3-verirrt-no-answer
+        - g3-funkausfall-code
+        - g3-funkausfall-call-blind
+        - g3-funkausfall-match-ground
+        - g3-notlandung-build-mayday
+        - g3-helfen-build-relay
+      passScore: 0.8
     exam:
       size: 12
 
@@ -150,7 +176,7 @@ modules:
       innen, Frequenzwechsel ohne Verluste, Formationsfunk und Treibstoff im Verband – zum Schluss ein Checkride:
       ein Verbandsflug mit Lotsen von A nach B als Two, danach derselbe Flug als Lead.
     # m4-l6 ist der Checkride für den Rang Wingman; m4-l7 (beide blind, NORDO) steht davor. Lost wingman steht seit Etappe 4 in g5.
-    lessons: [m1-l4, m4-l1, m2-l1, m2-l2, m4-l2, g4-boden, m4-l5, m4-l4, m4-l7, g4-physik, m4-l6]
+    lessons: [m1-l4, m4-l1, m2-l1, g4-cockpit-funk, m2-l2, m4-l2, g4-boden, m4-l5, m4-l4, m4-l7, g4-physik, m4-l6]
     placement:
       drills:
         - m1-l4-check-wrong
@@ -158,6 +184,7 @@ modules:
         - m4-l1-no-answer
         - m2-l1-match-bands
         - m2-l1-modulation
+        - m2-l5-no-answer
         - m2-l2-push-meaning
         - m2-l2-commcard-net
         - m4-l2-push-pushing
@@ -167,6 +194,8 @@ modules:
         - m4-l4-match
         - m4-l4-decide-joker
         - m4-l7-nordo-first
+        - g4-boden-build-taxi
+        - g4-physik-order
       passScore: 0.8
     exam:
       size: 14
@@ -298,6 +327,7 @@ modules:
         - m5-l4-plot-g1
         - m5-l5-call-declare
         - m5-l5-bandit
+        - m5-l6-call-anchor
       passScore: 0.8
     exam:
       size: 14
@@ -314,6 +344,23 @@ modules:
       Entfernung bis zum Kurvenkampf auf Sicht, dazu die Rufe, wenn du selbst angegriffen wirst, und wie ihr nach dem Gefecht
       wieder zusammenkommt. Zum Schluss ein Checkride als Lead – danach bist du Flight Lead.
     lessons: [e2-commit, e2-targeting, e2-fox, e2-defensiv, e2-wvr, e2-ergebnis, e2-checkride]
+    placement:
+      drills:
+        - e2-commit-chain-order
+        - e2-commit-call-accept
+        - e2-commit-build-request
+        - e2-targeting-call-target
+        - e2-targeting-sort-match
+        - e2-fox-match
+        - e2-fox-call-shot
+        - e2-fox-timeline-order
+        - e2-defensiv-call-spiked
+        - e2-defensiv-rwr-match
+        - e2-wvr-call-engaged
+        - e2-wvr-roles
+        - e2-ergebnis-call-splash
+        - e2-ergebnis-call-bingo
+      passScore: 0.8
     exam:
       size: 12
 
@@ -332,6 +379,23 @@ modules:
     # Getippt dürfen Zahlen hier in Ziffern stehen: Grids und Höhen sind lang, die Funk-Form sitzt aus der Grundausbildung.
     typedDigits: true
 
+  - id: e4
+    code: E4
+    title: Luftpolizei und Abfangen
+    subtitle: Luftraum und Regeln, Alarmstart, Identifizieren, Ansprechen auf Guard, vom Träger, selbst abgefangen
+    group: ops
+    status: available
+    opensAfter: [e1]
+    description: >-
+      Ein unbekanntes Flugzeug nähert sich, und niemand weiß, wer es ist. Du startest auf Alarm, lässt dich heranführen,
+      identifizierst es auf Sicht und sprichst es auf Guard an – an Land, wo der Staat Anweisungen geben darf, und vom
+      Träger in internationalen Gewässern, wo das Schiff nur fragen, bitten und warnen kann. Dazu die andere Seite: was du
+      tust, wenn neben dir selbst ein Jäger auftaucht. Zum Schluss ein Checkride.
+    # e4-checkride würfelt mit ::scenario{pick=…} zwischen e4-s1-alarmrotte (Land) und e4-s2-traeger (See).
+    lessons: [e4-luftraum, e4-scramble, e4-identifizieren, e4-guard, e4-traeger, e4-abgefangen, e4-checkride]
+    exam:
+      size: 10
+
   # ------------------------------------------------------------ Gesamtmissionen
   - id: gm
     code: GM
@@ -348,5 +412,26 @@ modules:
     # gm-checkride würfelt mit ::scenario{pick=…} eine der vier Missionen (gm-s1 … gm-s4, mit `aircraft:` nach Profil);
     # der Checkride des Rangs Mission Commander ist die DCA-Mission (gm-s1-dca), die allgemeinste.
     lessons: [gm-mission, gm-checkride]
+    placement:
+      drills:
+        - gm-mission-match-frag
+        - gm-mission-phases
+        - gm-mission-call-push
+        - gm-mission-seam-choice
+        - gm-mission-frag-form
+        - gm-mission-spins
+      passScore: 0.8
     exam:
       size: 4
+
+# ------------------------------------------------------------ Empfohlene Pfade
+# Wenige Lektionen quer durch die Module, als Empfehlung auf dem Ausbildungsweg (über den Modulen). Gesperrt wird nichts:
+# Jede Lektion lässt sich direkt öffnen, auch wenn ihr Modul erst später empfohlen ist. Erledigt wird dadurch nichts –
+# es zählen die Lektionen selbst.
+paths:
+  - id: erster-serverabend
+    title: Mein erster Serverabend
+    summary: >-
+      Der kurze Weg für den ersten Abend auf einem Multiplayer-Server: SRS einrichten, sich selbst ansagen, zurücklesen,
+      mit Ground und Tower sprechen und im Flight wissen, wann man schweigt. Alles Weitere kommt danach im Ausbildungsweg.
+    lessons: [m2-l5, m1-l1, m1-l6, m3-l3, m3-l5, m4-l1]

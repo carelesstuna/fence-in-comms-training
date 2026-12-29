@@ -17,6 +17,7 @@
     cp: { commplan: true, airfield: af }
     awacs: { pool: callsigns.awacs }
     mn: { int: [1000, 9999] }
+    pic: { geo: true, groups: 1 }
   transmissions:
     - speaker: "{af.name} Departure"
       segments:
@@ -26,7 +27,7 @@
           note: Ab jetzt navigierst du wieder selbst – keine Kurse mehr vom Lotsen (Modul 5, Lektion 2).
         - text: frequency change approved
           role: instruction
-          note: Du darfst die Frequenz verlassen. Erst damit ist die Flugsicherung für dich zu Ende (Modul 2, Lektion 14).
+          note: Du darfst die Frequenz verlassen. Erst damit ist die Flugsicherung für dich zu Ende (Modul 2, Lektion 15).
     - speaker: "{callsign}"
       you: true
       segments:
@@ -44,7 +45,7 @@
         - text: push
           role: brevity
           critical: true
-          note: Wechselt die Frequenz – niemand antwortet, die Bestätigung kommt auf dem neuen Netz (Modul 4, Lektion 5).
+          note: Wechselt die Frequenz – niemand antwortet, die Bestätigung kommt auf dem neuen Netz (Modul 4, Lektion 6).
         - text: "{cp.awacs.name}"
           role: info
           critical: true
@@ -66,8 +67,14 @@
         - { text: "{flight|spoken}", role: callsign, critical: true, alt: ["{callsign|spoken}"], note: Mit dem AWACS sprichst du für den ganzen Flight. }
         - { text: "mission number {mn|spoken}", role: info, critical: true, note: "Die Missionsnummer aus der Frag – damit findet er dich in der ATO." }
         - { text: checking in as fragged, role: intent, critical: true, alt: [as fragged], note: "Alles wie geplant (Modul E1, Lektion 2)." }
+        - text: request alpha check bullseye
+          role: request
+          optional: true
+          alt: [request alpha check, alpha check, alpha check bullseye]
+          note: Die Bitte um eine Positionsprüfung vom Bullseye – gehört zum Check-in „as fragged“ (ATP 3-52.4, S. 8), darf hier aber fehlen.
     - speaker: "{awacs}"
       segments:
         - { text: "{flight|spoken}", role: addressee }
         - { text: "{awacs}", role: callsign }
         - { text: contact, role: info, note: "„Ich habe dich“ – du bist im Einsatz angekommen." }
+        - { text: "alpha check bullseye {pic.ingress|spoken}", role: value, note: "Deine Position vom Bullseye aus: {pic.ingress}." }

@@ -7,6 +7,13 @@ summary: Challenge and Response auf dem Intercom, Haube und Schleudersitze abspr
 minutes: 11
 xp: 100
 layer: community
+goals:
+  - text: "Du arbeitest Checklisten als Challenge and Response ab, auch nach einer Unterbrechung."
+    steps: [z-crew-checklisten-response, z-crew-checklisten-call-canopy, z-crew-checklisten-interrupt]
+  - text: "Du sprichst Haube und Schleudersitze ab."
+    steps: [z-crew-checklisten-build-canopy, z-crew-checklisten-f14-eject, z-crew-checklisten-f4-eject-light]
+  - text: "Du rollst erst, wenn hinten alles ausgerichtet ist."
+    steps: [z-crew-checklisten-f4-chief, z-crew-checklisten-call-taxi, z-crew-checklisten-order]
 sources:
   - title: "Heatblur F-14 Manual (liegt DCS bei), S. 46 und 472–473 (Ausstiegsfolge PILOT/MCO), S. 533–534 (Jester: Startcheckliste und Vorlesen), S. 543–549 (Pre-Start und Engine Start für Pilot und RIO)"
   - title: "Heatblur F-14 Manual: Intercom (ICS) – Bodencrew an der Buchse im Bugradschacht"

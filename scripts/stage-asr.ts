@@ -2,9 +2,11 @@
  * Vor `tauri build`: Spracherkennung fürs Paket zusammenstellen in `src-tauri/asr-bundle/`
  * (nicht in Git). Von dort nimmt `tauri.release.json` sie als Ressourcen mit:
  *
- * - `whisper/`: whisper-cli.exe mit seinen DLLs (die DLLs müssen neben der exe liegen). Bevorzugt die
- *   selbst gebaute Vulkan-Version aus `.asr/whisper.cpp/v1.9.5-vulkan` (Grafikkarte, sonst CPU; statisch
- *   gegen die C-Laufzeit gelinkt), sonst das CPU-Release – das braucht die Visual-C++-Laufzeit.
+ * - `whisper/`: whisper.dll mit den ggml-DLLs (die App lädt sie selbst) und whisper-cli.exe als Rückfall (die DLLs
+ *   müssen neben der exe liegen). Bevorzugt die selbst gebaute Vulkan-Version aus
+ *   `.asr/whisper.cpp/<WHISPER_VERSION>-vulkan` (Grafikkarte, sonst CPU; statisch gegen die C-Laufzeit gelinkt),
+ *   sonst das CPU-Release – das braucht die Visual-C++-Laufzeit. Die Version steht nur in
+ *   `.github/workflows/release.yml` (gelesen in `fetch-asr.ts`).
  * - `licenses.json`: Einträge für die Seite „Lizenzen“ und LICENSES.txt (liest scripts/license-plugin.ts).
  *
  * Modelle kommen nicht ins Paket: Die App lädt sie auf Klick von der Originalquelle nach
@@ -15,6 +17,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { WHISPER_VERSION } from './fetch-asr.ts'
 import { asrDir } from './local-dirs.ts'
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..')
@@ -55,9 +58,9 @@ function main(): void {
   rmSync(out, { recursive: true, force: true })
   mkdirSync(join(out, 'whisper'), { recursive: true })
 
-  // whisper-cli und DLLs
-  const vulkan = join(asr, 'whisper.cpp', 'v1.9.5-vulkan')
-  const cpu = join(asr, 'whisper.cpp', 'v1.9.5', 'Release')
+  // whisper.dll, whisper-cli und die ggml-DLLs
+  const vulkan = join(asr, 'whisper.cpp', `${WHISPER_VERSION}-vulkan`)
+  const cpu = join(asr, 'whisper.cpp', WHISPER_VERSION, 'Release')
   const useVulkan =
     existsSync(join(vulkan, 'whisper-cli.exe')) && existsSync(join(vulkan, 'ggml-vulkan.dll'))
   const src = useVulkan ? vulkan : cpu
@@ -75,12 +78,16 @@ function main(): void {
   const files = readdirSync(src).filter(wanted)
   for (const f of files) copyFileSync(join(src, f), join(out, 'whisper', f))
   console.log(`• whisper.cpp (${useVulkan ? 'Vulkan + CPU' : 'nur CPU'}): ${files.length} Dateien`)
+  if (!files.some((f) => f.toLowerCase() === 'whisper.dll'))
+    console.warn(
+      '! whisper.dll fehlt: Die App startet dann für jeden Funkspruch whisper-cli (langsamer).',
+    )
 
   // Lizenzen
   const entries: Entry[] = [
     {
-      name: 'whisper.cpp (whisper-cli, ggml)',
-      version: '1.9.5',
+      name: 'whisper.cpp (whisper.dll, whisper-cli, ggml)',
+      version: WHISPER_VERSION.slice(1),
       license: 'MIT',
       url: 'https://github.com/ggml-org/whisper.cpp',
       text: MIT('2023-2026 The ggml authors'),

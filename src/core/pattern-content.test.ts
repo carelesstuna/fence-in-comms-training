@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { stringify } from 'yaml'
 import { contentResult } from '../content'
-import { buildContentIndex, type ContentIndex } from './content/index'
+import type { ContentIndex } from './content/index'
+import { rawContent } from './content/test-files'
 import { parseAttributes } from './content/parse'
 import { resolvePatternScene } from './charts/block'
 import { VARIANT_POSITIONS } from './charts/pattern'
@@ -14,19 +15,26 @@ import { drillSolution } from './drills/solution'
 import { createRng } from './random/rng'
 import { runwayEnds } from './random/vars'
 import { spokenRunway } from './phraseology/spoken'
+import { buildMiniContent, miniIndex } from './test-fixtures/mini-content'
 
 const index = contentResult.index!
-const raw = import.meta.glob(['/content/**/*.yaml', '/content/**/*.md', '!/content/README.md'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
+/** Kleiner Testinhalt (test-fixtures/mini-content.ts) für Validator und Auflösung mit eigenen Übungen und Szenarien. */
+const mini = miniIndex()
 const env = (seed: string, content: ContentIndex = index) => ({
   rng: createRng(seed),
   content,
   self: { name: 'Pontiac', flight: 5, position: 1 },
 })
-const build = (extra: Record<string, string>) => buildContentIndex({ ...raw, ...extra })
+/**
+ * Texte des Schemas (content/sketches/pattern.yaml) für den kleinen Testinhalt: Inhalte mit Platzrunde verlangen sie.
+ * Statt der Funksprüche der echten Inhalte, die es dort nicht gibt, zeigen die Beispiele reinen Text (plain).
+ */
+const PATTERN_TEXTS = rawContent['/content/sketches/pattern.yaml'].replace(
+  /^(\s+)exchange: .+$/gm,
+  '$1plain: true',
+)
+const build = (extra: Record<string, string>) =>
+  buildMiniContent({ 'content/sketches/pattern.yaml': PATTERN_TEXTS, ...extra })
 const messages = (extra: Record<string, string>) =>
   build(extra)
     .errors.map((e) => e.message)
@@ -43,7 +51,7 @@ const TAPS = [
     prompt: 'Alles Zutreffende',
     target: ['base', 'final'],
     side: 'right',
-    airfield: 'batumi',
+    airfield: 'lakeside',
   },
   {
     id: 'zz-p3',
@@ -157,8 +165,8 @@ describe('Platzrunden-Schema im Inhalt', () => {
       expect(d1.scene.wind).toBeDefined()
 
       expect(d2).toMatchObject({ targets: ['base', 'final'], multi: true, side: 'right' })
-      expect(d2.scene.airfield.name).toBe('Batumi')
-      expect(['13', '31']).toContain(d2.scene.runway)
+      expect(d2.scene.airfield.name).toBe('Lakeside')
+      expect(['09', '27']).toContain(d2.scene.runway)
 
       expect(d3).toMatchObject({ targets: ['initial'], variant: 'overhead', atc: 'tower' })
       const a3 = idx.airfields.find((a) => a.name === d3.scene.airfield.name)!
@@ -170,8 +178,8 @@ describe('Platzrunden-Schema im Inhalt', () => {
   })
 
   it('::pattern würfelt Platz und Piste gegen den Wind', () => {
-    const fixed = resolvePatternScene('kutaisi', env('blk'))
-    expect(fixed.airfield.name).toBe('Kutaisi')
+    const fixed = resolvePatternScene('lakeside', env('blk', mini))
+    expect(fixed.airfield.name).toBe('Lakeside')
     for (let i = 0; i < 20; i++) {
       const s = resolvePatternScene(undefined, env(`blk${i}`))
       const a = index.airfields.find((x) => x.name === s.airfield.name)!
@@ -259,8 +267,18 @@ describe('Platzrunden-Schema im Inhalt', () => {
         { id: 'zz-h1', type: 'pattern-tap', prompt: 'x', target: 'base', hear: ['base'] },
         { id: 'zz-h2', type: 'pattern-tap', prompt: 'x' },
         { id: 'zz-h3', type: 'pattern-tap', prompt: 'x', hear: ['crosswind'] },
-        { id: 'zz-h4', type: 'pattern-tap', prompt: 'x', hear: [{ at: 'upwind', call: 'gibt-es-nicht' }] },
-        { id: 'zz-h5', type: 'pattern-tap', prompt: 'x', hear: ['downwind', { at: 'upwind', call: 'g1-traffic-go-around' }] },
+        {
+          id: 'zz-h4',
+          type: 'pattern-tap',
+          prompt: 'x',
+          hear: [{ at: 'upwind', call: 'gibt-es-nicht' }],
+        },
+        {
+          id: 'zz-h5',
+          type: 'pattern-tap',
+          prompt: 'x',
+          hear: ['downwind', { at: 'upwind', call: 'radio-check' }],
+        },
       ]),
     })
     expect(msgs).toContain('Übung "zz-h1": entweder target oder hear')
@@ -284,12 +302,14 @@ describe('Platzrunden-Schema im Inhalt', () => {
       expect(t.speaker).not.toMatch(/^Pontiac/)
       const text = t.segments.map((s) => s.text).join(' ')
       // Piste der Zeichnung (gegen den Wind gewählt) und Seite der Runde im Funkspruch
-      if (d.scene.runway && /runway/.test(text)) expect(text, `h${i}`).toContain(`runway ${spokenRunway(d.scene.runway)}`)
+      if (d.scene.runway && /runway/.test(text))
+        expect(text, `h${i}`).toContain(`runway ${spokenRunway(d.scene.runway)}`)
       if (/downwind|base/.test(text)) expect(text, `h${i}`).toContain(`${d.side} `)
       expect(['left', 'right']).toContain(d.side)
     }
     // Abwechslung: Runde, Boden, Durchstarten
-    for (const p of ['parking', 'holdshort', 'downwind', 'base', 'final', 'upwind', 'clear']) expect(seen).toContain(p)
+    for (const p of ['parking', 'holdshort', 'downwind', 'base', 'final', 'upwind', 'clear'])
+      expect(seen).toContain(p)
     // Eigene Ansage (from: self): „Du“
     const self = resolveDrill(index.drills.get('m3-l7-tap-say-base')!, env('s1'))
     if (self.kind !== 'pattern-tap' || !self.hear) throw new Error('keine Hörprobe')

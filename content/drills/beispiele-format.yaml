@@ -48,7 +48,7 @@
     Advise on initial contact you have information {info}.
   fields:
     - { label: Kennung, accept: ["{info}", "{info.letter}"], placeholder: Buchstabe oder Wort }
-    - { label: Runway, accept: ["{wx.runway}"], placeholder: z. B. 31 }
+    - { label: Runway, accept: ["{wx.runway}"], placeholder: Bahn eintippen … }
     # Luftdruck in der Form des Platzes: 29.92 (altimeter, inHg) oder 1013 (QNH, hPa)
     - { label: "Luftdruck ({wx.pressure.unit})", accept: ["{wx.pressure}", "{wx.pressure|spoken}"], placeholder: Zahl eintippen … }
   explain: >-
@@ -92,7 +92,7 @@
   as: two
   expect: silence
   situation: Ihr fliegt im Verband auf der Flight-Frequenz.
-  prompt: Was antwortest du dem Lead?
+  prompt: Was tust du jetzt?
   explain: Auf „push“ antwortet niemand. Du wechselst die Frequenz und meldest dich dort beim Check-in.
 
 - id: beispiel-bogey-dope-tippen
@@ -165,8 +165,8 @@
   chart: apc
   prompt: Lies die Anflugkarte. In welcher Höhe überfliegst du den FAF, und was ist deine Mindesthöhe?
   fields:
-    - { label: "FAF-Höhe (ft)", accept: ["{apc.faf.alt}", "{apc.faf.alt|spoken}"], placeholder: z. B. 2000 }
-    - { label: "DA / MDA (ft)", accept: ["{apc.da}", "{apc.da|spoken}"], placeholder: z. B. 230 }
+    - { label: "FAF-Höhe (ft)", accept: ["{apc.faf.alt}", "{apc.faf.alt|spoken}"], placeholder: Höhe eintippen … }
+    - { label: "DA / MDA (ft)", accept: ["{apc.da}", "{apc.da|spoken}"], placeholder: Höhe eintippen … }
   explain: Die FAF-Höhe steht im Kopf links und im Profil über dem Kreuz, die Mindesthöhe im Kopf und in der Minima-Zeile.
 
 - id: beispiel-sim-oder-echt
@@ -177,9 +177,9 @@
     In DCS ist der Tower von **{af.name}** auf {af.uhf} (UHF) bzw. {af.vhf} (VHF). Laut echtem AIP
     ist die Tower-Frequenz {af.real.tower}. Welche nimmst du in einer DCS-Mission?
   options:
-    - Die Sim-Frequenz bzw. die aus dem Missionsbriefing – nur dort hört die KI bzw. der Mitspieler-Tower zu.
-    - Die echte Frequenz aus dem AIP – sie ist immer die richtige.
-    - Egal, beide funktionieren.
-    - Guard, weil der Tower dort immer mithört.
+    - Die aus Sim bzw. Briefing – nur dort hört der Tower zu.
+    - Die echte aus dem AIP – die Sim bildet ihn ja nach.
+    - Egal – der Tower der Sim hört auf beiden Frequenzen.
+    - Guard – dort hört jeder Tower in der Sim immer mit.
   answer: 0
   explain: "In der Sim gilt immer, was die Sim bzw. das Briefing sagt. Echte Karten sind gut zum Lernen, aber ihre Frequenzen stimmen in DCS oft nicht ({af.real.source})."

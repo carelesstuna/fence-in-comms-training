@@ -17,7 +17,8 @@ as: lead
 callsignPool: attack
 aircraft: [a10]
 sources:
-  - title: "DCS A-10C Flight Manual, S. 784–788 (JTAC-Ablauf, Laser On, Spot, In, cleared hot, Off)"
+  - title: "DCS A-10C Flight Manual, S. 784–788 (JTAC-Ablauf, Laser On, Spot, In, cleared hot, Off; „continue“ auf IP inbound S. 786)"
+  - title: "ATP 1-02.1 Multi-Service Brevity Codes (Mai 2020, Change 1 April 2021), PDF-S. 25 (CONTINUE), 51 (REMINGTON), 70 (WINCHESTER)"
   - title: "DCS JFO/JTAC Pilot Guide (Community, 562nd Tactical School)"
   - title: "ATP 3-52.4 „Air Control Communication“ (2. Sept. 2021), S. 8 (Check-in)"
   - title: "FAA JO 7110.65 – 5-10 Radar Approaches, 5-12 Precision Approach Radar"
@@ -34,18 +35,15 @@ vars:
   fm: { number: vhf-fm }
   mn: { int: [1000, 9999] }
   cas: { casArea: true, mark: laser, control: 2, time: day }
-  ord:
-    oneOf:
-      - { text: "4 GBU-12, 2 Maverick, 30 mm", spoken: "four GBU-12, two Maverick, thirty millimeter" }
-      - { text: "2 GBU-38, 2 GBU-12, rockets, 30 mm", spoken: "two GBU-38, two GBU-12, rockets, thirty millimeter" }
   playtime: { number: playtime, range: [40, 90], step: 10 }
   corr: { number: meters, range: [100, 300], step: 50 }
   corrDir: { number: cardinal }
   pb: { number: bearing }
   pr: { oneOf: [{ text: "35", spoken: thirty-five }, { text: "45", spoken: forty-five }, { text: "60", spoken: sixty }] }
   nm: { int: [20, 40], step: 5 }
-  dir: { number: cardinal }
-  alt: { number: altitude, range: [10000, 16000], step: 1000, above: { airfield: af, add: 6000 } }
+  # Auf dem Kurs der Pigeons kommt ihr zurück – ihr steht also in der Gegenrichtung vom Platz
+  dir: { derive: offset, from: pb, add: 180, kind: cardinal }
+  alt: { number: altitude, range: [10000, 16000], step: 1000, airfield: af, above: { airfield: af, add: 6000 } }
   dalt: { number: altitude, range: [4000, 6000], step: 1000, above: { airfield: af, add: 2500 } }
   fcf: { number: uhf }
 place: "{af.name}"
@@ -60,7 +58,7 @@ kneeboard:
     - { label: Tasking, value: "CAS – JTAC {jtac}, IP {cas.ip}" }
     - { label: JTAC (VHF-FM), value: "{fm}" }
     - { label: Control, value: "{awacs} (AWACS), check-in as fragged, handoff to JTAC" }
-    - { label: Ordnance (flight), value: "{ord}" }
+    - { label: Ordnance (flight), value: "{cas.load}" }
     - { label: Playtime, value: "{playtime}" }
     - { label: Abort code, value: "in the clear" }
     - { label: Recovery, value: "{af.name} Approach (RAPCON), PAR" }
@@ -80,7 +78,7 @@ steps:
       prompt: "Frag und Comm Card lesen: Wen rufst du am Ziel, auf welcher Frequenz, wo meldest du dich – und wie lange kannst du bleiben?"
       fields:
         - { label: Rufzeichen des JTAC, accept: ["{jtac}"], placeholder: Name eintippen … }
-        - { label: Frequenz des JTAC (VHF-FM), accept: ["{fm}"], placeholder: z. B. 31.25 }
+        - { label: Frequenz des JTAC (VHF-FM), accept: ["{fm}"], placeholder: Frequenz eintippen … }
         - { label: IP, accept: ["{cas.ip}"], placeholder: Name eintippen … }
         - { label: Playtime, accept: ["{playtime}", "{playtime|spoken}"], placeholder: z. B. 1+15 }
     explain: >-
@@ -130,7 +128,7 @@ steps:
 
   - stage: Übergabe
     situation: Kurz vor dem IP meldet sich der AWACS.
-    task: Antworte dem AWACS.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{awacs}"
         segments:
@@ -143,8 +141,8 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: fox mike, role: brevity, critical: true, alt: ["contact {jtac} fox mike", "{jtac} fox mike"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: fox mike, role: brevity, critical: true, alt: ["contact {jtac} fox mike", "{jtac} fox mike", "switching {jtac}", "switching to {jtac}", "switching to {jtac} fox mike", "switching fox mike", "switching to fox mike"] }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
     explain: Die Nahtstelle vom AWACS zum JTAC – die Frequenz kennst du aus der Comm Card (Modul E3, Lektion 1).
 
   # ------------------------------------------------------------ Auftrag: CAS
@@ -162,11 +160,11 @@ steps:
         radio: fm
         segments:
           - { text: "{jtac}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: two A-10C, role: info, alt: ["two A-10", "flight of two A-10C"] }
-          - { text: "IP {cas.ip}", role: position }
+          - { text: "IP {cas.ip}", role: position, alt: ["at IP {cas.ip}", "at {cas.ip}"] }
           - { text: "angels {cas.hold|spoken}", role: value }
-          - { text: "{ord|spoken}", role: info }
+          - { text: "{cas.load|spoken}", role: info }
           - { text: "playtime {playtime|spoken}", role: value }
           - { text: targeting pod, role: info, optional: true, free: true }
           - { text: abort code in the clear, role: info }
@@ -188,8 +186,8 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: ready to copy, role: request, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: ready to copy, role: request, critical: true, alt: ["ready for situation update", "ready to copy situation update"] }
     reply:
       - speaker: "{jtac}"
         radio: fm
@@ -216,8 +214,8 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: ready to copy, role: request, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: ready to copy, role: request, critical: true, alt: ["ready for nine-line", "ready for the nine-line", "ready to copy nine-line"] }
     reply:
       - speaker: "{jtac}"
         radio: fm
@@ -246,7 +244,7 @@ steps:
           - { text: "time on target {cas.tot|spoken}", role: instruction }
 
   - stage: 9-Line
-    situation: 9-Line und Remarks sind durch. Alles steht im Funk-Log.
+    situation: 9-Line und Remarks sind durch.
     task: Schreib den 9-Line und die Remarks mit.
     decode: { area: cas }
 
@@ -262,7 +260,7 @@ steps:
         radio: fm
         segments:
           - { text: "{jtac}", role: addressee, optional: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "{cas.elev|spoken} feet", role: value, critical: true, alt: ["elevation {cas.elev|spoken}", "{cas.elev|spoken}"] }
           - { text: "{cas.grid|spoken}", role: position, critical: true, alt: ["grid {cas.grid|spoken}"] }
           - text: "final attack heading {cas.fah.from|spoken} to {cas.fah.to|spoken}"
@@ -292,8 +290,15 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: IP inbound, role: intent, critical: true }
+    reply:
+      - speaker: "{jtac}"
+        radio: fm
+        segments:
+          - { text: "{callsign|spoken}", role: addressee }
+          - { text: continue, role: brevity, note: "CONTINUE – weiterfliegen; eine Freigabe zum Auslösen ist das nicht." }
+    explain: Der JTAC antwortet auf „IP inbound“ mit „continue“ – weiter Richtung Ziel, ausgelöst wird erst nach „cleared hot“.
 
   - stage: Angriff
     situation: Kurz vor dem Ziel brauchst du den Laserfleck des JTAC.
@@ -304,7 +309,7 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: laser on, role: brevity, critical: true }
     reply:
       - speaker: "{jtac}"
@@ -322,7 +327,7 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: spot, role: brevity, critical: true }
 
   - stage: Angriff
@@ -335,7 +340,7 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "IN from the {cas.inDir}", role: brevity, critical: true, alt: ["IN {cas.inDir}"] }
     reply:
       - speaker: "{jtac}"
@@ -343,7 +348,7 @@ steps:
         segments:
           - { text: "{callsign|spoken}", role: addressee }
           - { text: cleared hot, role: brevity }
-    explain: Kurs {cas.hdg} heißt Anflug aus Richtung {cas.inDir}. Ohne „cleared hot“ fällt keine Waffe (Modul E3, Lektion 6).
+    explain: Kurs {cas.hdg} heißt Anflug aus Richtung {cas.inDir.de}. Ohne „cleared hot“ fällt keine Waffe (Modul E3, Lektion 6).
 
   - stage: Angriff
     situation: Die Waffe ({cas.weapon}) ist ausgelöst.
@@ -354,7 +359,7 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "{cas.weapon.call}", role: info, critical: true }
 
   - stage: Angriff
@@ -367,13 +372,13 @@ steps:
         speaker: "{callsign}"
         radio: fm
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: "OFF {cas.offDir}", role: brevity, critical: true }
 
   - stage: Two
     critical: true
     situation: Der JTAC führt jetzt deinen Wingman auf das zweite Ziel. Du hörst mit.
-    task: Was funkst du jetzt?
+    task: Was tust du jetzt?
     hear:
       - speaker: "{jtac}"
         radio: fm
@@ -402,8 +407,10 @@ steps:
       durchkommen muss.
 
   - stage: Check-out
-    situation: Twos Bomben sind eingeschlagen. Der JTAC meldet das Ergebnis, dein Flight hat keine Munition mehr.
-    task: Melde dich beim JTAC ab.
+    situation: >-
+      Twos Angriff ist durch. Der JTAC meldet das Ergebnis und hat keine weiteren Ziele für euch. Laut Waffenanzeige und
+      Two hat dein Flight noch **{cas.load.after2}**.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{jtac}"
         radio: fm
@@ -418,8 +425,8 @@ steps:
         radio: fm
         segments:
           - { text: "{jtac}", role: addressee, critical: true }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: winchester, role: brevity, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: "remaining {cas.load.after2|spoken}", role: info, alt: ["{cas.load.after2|spoken} remaining", "{cas.load.after2|spoken}"] }
           - { text: checking out, role: intent, critical: true }
     reply:
       - speaker: "{jtac}"
@@ -427,6 +434,9 @@ steps:
         segments:
           - { text: "{callsign|spoken}", role: addressee }
           - { text: cleared off station, role: instruction }
+    explain: >-
+      Abmelden mit dem, was übrig ist – dann weiß der JTAC, was er euch noch geben könnte. WINCHESTER hieße „keine Munition
+      mehr“ (ATP 1-02.1, S. 70) und stimmt hier nicht; REMINGTON wäre „nur noch Kanone“ (S. 51).
 
   # ------------------------------------------------------------ Heimweg
   - stage: Heimweg
@@ -458,7 +468,6 @@ steps:
         segments:
           - { text: "{awacs}", role: addressee, critical: true }
           - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
-          - { text: winchester, role: brevity, optional: true }
           - { text: RTB, role: intent, critical: true }
           - { text: request pigeons, role: request, alt: [pigeons, "say pigeons", "request pigeons home plate"] }
     reply:
@@ -478,7 +487,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
   - stage: Heimweg
     situation: >-
@@ -516,7 +525,7 @@ steps:
   - stage: Approach
     place: "Im Anflug auf {af.name}"
     situation: >-
-      Ihr seid rund **{nm} NM {dir}** der Basis auf **{alt} ft**, Two eng an deinem Flügel. Laut Frag wollt ihr einen
+      Ihr seid rund **{nm} NM {dir.lich}** der Basis auf **{alt.feet} ft**, Two eng an deinem Flügel. Laut Frag wollt ihr einen
       Radaranflug mit Höhenführung auf Bahn **{wx.runway}**.
     task: Melde den Flight bei Approach an.
     you:
@@ -526,8 +535,8 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "{af.name} Approach", role: addressee, alt: ["{af.alias} Approach", "Approach"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
-          - { text: flight of two, role: info, optional: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+          - { text: flight of two, role: info, optional: true, alt: ["two ship"] }
           - { text: "{nm|spoken} miles {dir}", role: position, alt: ["{nm|spoken} miles {dir} of the field"] }
           - { text: "{alt|spoken}", role: value, critical: true, alt: ["level {alt|spoken}", "descending {alt|spoken}"] }
           - { text: "information {info}", role: info, alt: ["with information {info}", "with {info}"] }
@@ -541,7 +550,9 @@ steps:
           - { text: "{af.descend} {dalt|spoken}", role: instruction }
           - { text: "{wx.pressure.word} {wx.pressure|spoken}", role: value }
           - { text: "expect precision approach to runway {wx.runway|spoken}", role: info }
-    explain: Bei ATC wieder Fuß statt angels – und der Radaranflug heißt im Funk „PAR“ (Modul 5, Lektion 6).
+    explain: >-
+      Bei ATC wieder Fuß statt angels – ab der Übergangsfläche des Platzes als Flight Level („flight level one five zero“).
+      Der Radaranflug heißt im Funk „PAR“ (Modul 5, Lektion 6).
 
   - stage: Approach
     situation: Approach hat dir eben geantwortet.
@@ -563,11 +574,11 @@ steps:
             critical: true
             weak: ["{wx.pressure.other} {wx.pressure|spoken}"]
             weakNote: "In der {af.phraseology.form} heißt der Luftdruck „{wx.pressure.word}“"
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
   - stage: PAR
-    situation: Approach hat euch mit Kursen an den Endanflug geführt und ruft dich.
-    task: Lies die Anweisung zurück.
+    situation: Approach hat euch mit Kursen an den Endanflug geführt und meldet sich wieder.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Approach"
         segments:
@@ -580,12 +591,12 @@ steps:
         speaker: "{callsign}"
         segments:
           - { text: "final controller {fcf|spoken}", role: value, critical: true, alt: ["{fcf|spoken}", "final {fcf|spoken}", "contact final controller {fcf|spoken}"] }
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
 
   - stage: PAR
     tune: { name: "{af.name} Final", freq: "{fcf}" }
     situation: Du hast zurückgelesen, Two bleibt in enger Formation an deinem Flügel.
-    task: Stell den Final Controller ein und antworte ihm.
+    task: Stell den Final Controller ein. Was tust du jetzt?
     hear:
       - speaker: "{af.name} Final"
         segments:
@@ -597,7 +608,7 @@ steps:
       transmission:
         speaker: "{callsign}"
         segments:
-          - { text: "{callsign|spoken}", role: callsign, critical: true }
+          - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
           - { text: loud and clear, role: info, critical: true, alt: ["five by five", "read you five", "read you loud and clear"] }
     reply:
       - speaker: "{af.name} Final"
@@ -609,7 +620,7 @@ steps:
     critical: true
     place: "Im Endanflug auf {af.name}"
     situation: Der Final Controller spricht dich durch die Wolken auf die Bahn herunter.
-    task: Reagiere auf den Funkverkehr.
+    task: Was tust du jetzt?
     hear:
       - speaker: "{af.name} Final"
         segments:
@@ -633,5 +644,5 @@ steps:
     silence: true
     explain: >-
       Nichts sagen – „do not acknowledge further transmissions“. Unter den Wolken liegt die Bahn vor dir. Vom AWACS über den
-      JTAC bis zum Final Controller hast du jede Nahtstelle gefunden und gewusst, wann du sprichst und wann nicht – eine ganze
+      JTAC bis zum Final Controller: jede Nahtstelle finden und wissen, wann du sprichst und wann nicht – das ist eine ganze
       CAS-Mission.

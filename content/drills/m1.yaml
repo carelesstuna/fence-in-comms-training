@@ -167,15 +167,16 @@
   type: build
   call: g1-traffic-clear
   vars:
-    # Der Rollweg, über den du abgerollt bist – als Falle: frei meldest du die Piste, nicht den Rollweg.
-    tw: { oneOf: [Alfa, Bravo, Charlie, Delta, Echo, Foxtrot] }
+    # Nur Plätze mit belegten Rollwegen: Der Rollweg, über den du abgerollt bist ({af.taxiIn.first}), dient als Falle –
+    # frei meldest du die Piste, nicht den Rollweg.
+    af: { pool: airfields, require: [taxiways] }
   situation: >-
     Kein Tower besetzt, alle sagen sich auf der Platzfrequenz selbst an. Du bist auf Piste **{wx.runway}** gelandet und
-    über Rollweg **{tw}** hinter die Haltelinie gerollt.
+    über Rollweg **{af.taxiIn.first}** hinter die Haltelinie gerollt.
   prompt: Bau die Ansage, dass die Piste wieder frei ist.
   distractors:
     - "{af.name} Tower"
-    - "clear of taxiway {tw}"
+    - "clear of taxiway {af.taxiIn.first}"
     - "vacating runway {wx.runway|spoken}"
     - "taxiing to runway {wx.runway|spoken}"
     - request taxi
@@ -309,10 +310,10 @@
     rwy: { number: runway }
     back: { derive: reciprocal, from: rwy }
   prompt: >-
-    Ein Ende der Piste trägt die Nummer **{rwy}**. Welche Nummer steht am anderen Ende? Tippe sie als Zahl, zweistellig
-    (z. B. 09).
+    Ein Ende der Piste trägt die Nummer **{rwy}**. Welche Nummer steht am anderen Ende? Tippe sie als Zahl, zweistellig –
+    eine einstellige mit führender Null.
   accept: ["{back}"]
-  placeholder: z. B. 09
+  placeholder: zwei Ziffern …
   explain: >-
     {back}. Das andere Ende zeigt in die Gegenrichtung, also 180° weiter – in der Nummer sind das 18. Auf der Piste
     {rwy} startest du Richtung {rwy}0°, auf der {back} Richtung {back}0°.
@@ -341,7 +342,7 @@
   options:
     - Vor den durchgezogenen Linien halten, Piste und Anflug prüfen, hinhören, dann den Start ansagen.
     - Ohne anzuhalten auf die Piste rollen – die Haltelinie gilt nur, wenn ein Tower besetzt ist.
-    - Vor den durchgezogenen Linien halten und warten, bis jemand auf der Platzfrequenz die Piste freigibt.
+    - Vor den durchgezogenen Linien halten und warten, bis jemand die Piste freigibt.
     - Vor den gestrichelten Linien halten, nach Verkehr schauen und dann „request takeoff“ funken.
   answer: 0
   explain: >-
@@ -356,8 +357,8 @@
     jemand angesagt, dass er gleich landet. Jetzt rollt dieses Flugzeug noch auf der Piste aus, eine Meldung „clear of
     runway“ (Piste frei) kam nicht. Was tust du?
   options:
-    - Warten, bis es hinter einer Haltelinie steht oder „clear of runway“ meldet, dann den Start ansagen.
-    - Den Start ansagen und aufrollen – im Anflug ist niemand, und bis du abhebst, ist das andere Flugzeug abgerollt.
+    - Warten, bis es von der Piste abgerollt ist oder „clear of runway“ meldet, dann den Start ansagen.
+    - Den Start ansagen und aufrollen – „clear of runway“ meldet ohne Tower ohnehin kaum jemand.
     - Schon auf die Piste rollen und dort warten, damit dir niemand zuvorkommt, bis das andere Flugzeug abgerollt ist.
     - „Request runway“ funken und warten, bis der andere Pilot dir die Piste auf der Platzfrequenz freigibt.
   answer: 0
@@ -386,11 +387,11 @@
     - 9 – „niner“
     - 3 – „tree“
     - 5 – „fife“
-    - 0 – „oh“
+    - 4 – „fower“
   answer: 0
   explain: >-
-    „niner“ hört man überall. „tree“ und „fife“ sind strenges ICAO/NATO und werden im US-Militär oft
-    weggelassen. „oh“ statt „zero“ ist Umgangssprache – im Funk heißt es „zero“.
+    „niner“ hört man überall. „tree“, „fife“ und „fower“ sind strenges ICAO/NATO und werden im US-Militär oft
+    weggelassen – dort heißt es meist einfach „three“, „five“ und „four“.
 
 - id: m1-l3-heading-spoken
   type: generated
@@ -500,13 +501,14 @@
   prompt: Du willst auf einem Platz ohne Tower fliegen. Wo schaust du zuerst nach, welche Platzfrequenz gilt?
   options:
     - Im Missionsbriefing bzw. auf der Comm Card im Kneeboard
-    - Ich nehme einfach die Frequenz vom letzten Flug
-    - Ich frage auf irgendeiner Frequenz „any traffic, say frequency“
-    - Gar nicht – ohne Tower braucht man keine Frequenz
+    - Auf der echten Platzkarte des Flugplatzes aus dem Internet
+    - Auf Guard nachfragen, welche Platzfrequenz heute gilt
+    - Die Frequenz vom letzten Flug auf diesem Platz übernehmen
   answer: 0
   explain: >-
     Was die Mission vorgibt, gilt. Steht dort nichts, hilft die Platzkarte oder in DCS das Flugplatzfenster der
-    F10-Karte. In BMS stehen die Frequenzen im Comm Plan bzw. auf der Line-up-Card.
+    F10-Karte. In BMS stehen die Frequenzen im Comm Plan bzw. auf der Line-up-Card. Echte Karten stimmen in der Sim oft
+    nicht, eine andere Mission kann andere Frequenzen haben, und Guard ist für Notfälle da.
 
 - id: m1-l3-where-dcs
   type: choice
@@ -517,7 +519,7 @@
     - Auf der F10-Karte den Platz anklicken – das Flugplatzfenster zeigt sie
     - Im Funkmenü unter „F5 ATC“ – dort sagt die Sim sie beim Aufrufen an
     - In den DCS-Optionen bei den Einstellungen deines Flugzeugmoduls
-    - Nirgends – Plätze in DCS haben keine Frequenzen, du funkst nur über Guard
+    - Nirgends – Plätze in DCS haben keine Frequenzen, nur Guard
   answer: 0
   explain: >-
     Das Flugplatzfenster der F10-Karte zeigt die ATC-Frequenzen des Platzes, je Band eine. Manche Missionen sagen
@@ -766,10 +768,10 @@
   exam: true
   prompt: Du antwortest auf eine Anweisung nur mit „roger“. Was weiß der Lotse jetzt sicher?
   options:
-    - Nur, dass du seine Übertragung empfangen hast.
-    - Dass du die Anweisung verstanden hast und sie ausführen wirst.
-    - Dass du die Anweisung gehört hast, sie aber ablehnst.
-    - Dass du alle Zahlen darin richtig verstanden hast.
+    - Nur, dass du seine ganze Übertragung empfangen hast.
+    - Dass du sie verstehst und ausführst.
+    - Dass du sie gehört hast, aber ablehnst.
+    - Dass du alle Zahlen richtig verstanden hast.
   answer: 0
   explain: >-
     roger = „angekommen“. Ob du es richtig verstanden hast, zeigt erst ein Readback. Ob du es tust,
@@ -851,15 +853,15 @@
     {airfield.name} Ground fragt: „{callsign|spoken}, confirm you have information {atis}?“ Du hast
     die ATIS gehört.
   options:
-    - "affirm, {callsign|spoken}"
-    - "wilco, {callsign|spoken}"
-    - "roger, {callsign|spoken}"
-    - "copy, {callsign|spoken}"
+    - affirm, {callsign|spoken}
+    - negative, {callsign|spoken}
+    - roger, {callsign|spoken}
+    - copy, {callsign|spoken}
   answer: 0
   explain: >-
-    Eine Ja/Nein-Frage beantwortest du mit „affirm“ oder „negative“. „roger“ und „copy“ heißen nur
-    „verstanden“, nicht „ja“. ICAO schreibt „affirm“ vor, die FAA und das US-Militär sagen „affirmative“ –
-    beides wird verstanden.
+    Eine Ja/Nein-Frage beantwortest du mit „affirm“ oder „negative“ – du hast die ATIS gehört, also „affirm“. „roger“
+    und „copy“ heißen nur „verstanden“, nicht „ja“. ICAO schreibt „affirm“ vor, die FAA und das US-Militär sagen
+    „affirmative“ – beides wird verstanden.
 
 - id: m1-l5-roger-wilco
   type: choice
@@ -867,7 +869,7 @@
   prompt: Was ist an „roger wilco“ falsch?
   options:
     - Es ist doppelt – wilco schließt roger schon ein.
-    - Nichts – das ist die vollständige, korrekte Form der Antwort.
+    - Nichts – das ist die vollständige Form.
     - roger und wilco widersprechen sich.
     - Es fehlt „over“ am Ende.
   answer: 0
@@ -927,7 +929,7 @@
     - Ab jetzt spreche ich mit einer anderen Station.
     - Ganzer Flight, sofort maximal eng kurven!
     - Die Funkverbindung ist gerade abgebrochen.
-    - Ich mache Pause, ihr anderen dürft jetzt sprechen.
+    - Ich mache Pause, ihr dürft jetzt sprechen.
   answer: 0
   explain: >-
     Ein einzelnes „break“ trennt Teile EINER Nachricht, „break break“ trennt Nachrichten an
@@ -993,11 +995,11 @@
   situation: Du stehst angelassen auf dem Vorfeld. Ground hat dir eben die Rollfreigabe gegeben.
   prompt: Lies die Rollfreigabe zurück.
   distractors:
-    - "via {twB}, {twA}"
+    - "via {airfield.taxi.wrong}"
     - roger
     - cleared for takeoff
     - "cross runway {airfield.runway|spoken}"
-    - "hold short of taxiway {twB}"
+    - "hold short of taxiway {airfield.taxi.last}"
     - line up and wait
   pick: 3
   explain: >-
@@ -1026,7 +1028,7 @@
     - "departure {airfield.dep|spoken} {callsign|spoken}"
     - "{airfield.dep|spoken} {callsign|spoken}"
     - "contact departure {airfield.dep|spoken} {callsign|spoken}"
-    # Rufzeichen vorn lässt jeder Lotse gelten (E3-07); üblich ist es am Ende
+    # Rufzeichen vorn lässt jeder Lotse gelten; üblich ist es am Ende
     - "{callsign|spoken} departure {airfield.dep|spoken}"
     - "{callsign|spoken} {airfield.dep|spoken}"
   hint: Stelle und Frequenz, dann dein Rufzeichen.
@@ -1043,7 +1045,7 @@
     Beim Readback kommt das Rufzeichen ans Ende. Der Inhalt ist wichtiger, und der Lotse weiß
     ohnehin, wen er gerade angesprochen hat.
 
-- id: m1-l6-match-readability
+- id: g2-radio-check-match-readability
   type: match
   exam: true
   prompt: Ordne die Lesbarkeitsstufen (ICAO) zu.
@@ -1054,7 +1056,7 @@
     - [read you four, gut lesbar]
     - [read you five, einwandfrei lesbar]
 
-- id: m1-l6-five-by-five
+- id: g2-radio-check-five-by-five
   type: choice
   exam: true
   prompt: Was meint „five by five“?
@@ -1204,10 +1206,10 @@
     Ein anderer Pilot verlässt die Platzrunde und fliegt von dir weg. Je weiter er sich entfernt, desto stärker rauscht
     und knistert seine Stimme, bis kaum noch Wörter zu verstehen sind. Warum?
   options:
-    - Sein Signal wird mit der Entfernung schwächer, das Rauschen im Empfänger bleibt gleich.
+    - Sein Signal wird schwächer, das Rauschen im Empfänger bleibt gleich.
     - Seine Frequenz verschiebt sich mit der Entfernung langsam nach oben.
     - Mit der Entfernung wechselt die Modulation von AM auf FM.
-    - Das Funkgerät sendet bei größerem Abstand mit weniger Leistung, um den Akku zu schonen.
+    - Das Funkgerät sendet bei größerem Abstand mit weniger Leistung.
   answer: 0
   explain: >-
     Das Rauschen bleibt, das Signal wird schwächer – die Lesbarkeit sinkt. Bleibt es auch aus der Nähe verrauscht,

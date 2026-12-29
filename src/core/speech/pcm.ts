@@ -7,10 +7,41 @@
 export const ASR_RATE = 16000
 
 /**
+ * Den Aufnahme-Graphen gleich mit `ASR_RATE` bauen: Chromium (auch WebView2) rechnet das Mikrofon dann selbst um,
+ * nativ und neben dem Hauptthread – `resample` nach dem Loslassen kostete 0,2–0,4 s, in denen die Oberfläche stand.
+ * Lehnt der Browser das ab (Firefox verbindet kein Mikrofon mit anderer Abtastrate), mit der Rate des Geräts.
+ *
+ * `create(rate)`: AudioContext mit dieser Rate (`undefined` = die des Geräts). `setup`: Graph bauen; scheitert er,
+ * wird der Kontext geschlossen und es geht mit der Rate des Geräts weiter.
+ */
+export async function atAsrRate<C extends { close(): Promise<void> }, T>(
+  create: (rate: number | undefined) => C,
+  setup: (ctx: C) => Promise<T>,
+): Promise<T> {
+  let failure: unknown
+  for (const rate of [ASR_RATE, undefined]) {
+    let ctx: C | undefined
+    try {
+      ctx = create(rate)
+      return await setup(ctx)
+    } catch (e) {
+      failure = e
+      await ctx?.close().catch(() => undefined)
+    }
+  }
+  throw failure
+}
+
+/**
  * Auf eine andere Abtastrate umrechnen (gefensterter Sinc-Tiefpass). Beim Herunterrechnen
  * wird alles oberhalb der neuen Nyquist-Frequenz gedämpft, damit nichts zurückspiegelt.
  */
-export function resample(input: Float32Array, fromRate: number, toRate = ASR_RATE, zeros = 16): Float32Array {
+export function resample(
+  input: Float32Array,
+  fromRate: number,
+  toRate = ASR_RATE,
+  zeros = 16,
+): Float32Array {
   if (fromRate === toRate) return input.slice()
   const ratio = fromRate / toRate
   // Grenzfrequenz relativ zur Nyquist-Frequenz der Eingabe
@@ -22,7 +53,11 @@ export function resample(input: Float32Array, fromRate: number, toRate = ASR_RAT
     const center = Math.floor(t)
     let sum = 0
     let weight = 0
-    for (let k = Math.max(0, center - half + 1); k <= Math.min(input.length - 1, center + half); k++) {
+    for (
+      let k = Math.max(0, center - half + 1);
+      k <= Math.min(input.length - 1, center + half);
+      k++
+    ) {
       const d = t - k
       const x = d * fc
       const sinc = x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x)
@@ -41,17 +76,44 @@ export interface LevelStats {
   peak: number
   /** Effektivwert, 0–1. */
   rms: number
+  /**
+   * Wie lange etwas zu hören war (ms): alle Rahmen von `VOICE_FRAME_MS`, deren Effektivwert mindestens `VOICE_LEVEL`
+   * erreicht. Ein Tastenklick füllt ein, zwei Rahmen, schon ein einzelnes Wort Hunderte Millisekunden. Fehlt bei
+   * Messwerten, die nur Spitze und Effektivwert kennen (ältere Aufnahmen der Messreihe).
+   */
+  voicedMs?: number
 }
 
+/** Rahmenlänge für `voicedMs`: kurz genug, dass ein Klick nur wenige Rahmen füllt. */
+export const VOICE_FRAME_MS = 20
+/** Ab diesem Effektivwert eines Rahmens (-45 dBFS) ist etwas zu hören; leises Sprechen liegt um -30 dBFS. */
+export const VOICE_LEVEL = 10 ** (-45 / 20)
+
 export function levelStats(samples: Float32Array, rate: number): LevelStats {
+  const frame = Math.max(1, Math.round((rate * VOICE_FRAME_MS) / 1000))
   let peak = 0
   let sq = 0
-  for (const s of samples) {
+  let frameSq = 0
+  let voiced = 0
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i]
     const a = Math.abs(s)
     if (a > peak) peak = a
     sq += s * s
+    frameSq += s * s
+    // Rahmen voll (oder Ende der Aufnahme): hörbar oder nicht?
+    if ((i + 1) % frame === 0 || i === samples.length - 1) {
+      const n = (i % frame) + 1
+      if (Math.sqrt(frameSq / n) >= VOICE_LEVEL) voiced += n
+      frameSq = 0
+    }
   }
-  return { durationMs: (samples.length / rate) * 1000, peak, rms: samples.length ? Math.sqrt(sq / samples.length) : 0 }
+  return {
+    durationMs: (samples.length / rate) * 1000,
+    peak,
+    rms: samples.length ? Math.sqrt(sq / samples.length) : 0,
+    voicedMs: (voiced / rate) * 1000,
+  }
 }
 
 /** Pegel in dBFS (0 = Vollaussteuerung); Stille ergibt -Infinity. */
@@ -146,13 +208,14 @@ export interface DecodedWav {
 export function decodeWav(bytes: Uint8Array): DecodedWav {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const tag = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4))
-  if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('Keine WAV-Datei')
+  if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE')
+    throw new Error('Keine WAV-Datei')
   let format = 0
   let channels = 0
   let rate = 0
   let bits = 0
   let data: Uint8Array | null = null
-  for (let at = 12; at + 8 <= bytes.length; ) {
+  for (let at = 12; at + 8 <= bytes.length;) {
     const id = tag(at)
     const size = v.getUint32(at + 4, true)
     const body = at + 8
@@ -170,7 +233,8 @@ export function decodeWav(bytes: Uint8Array): DecodedWav {
   }
   if (!data || !channels || !rate) throw new Error('WAV ohne Format- oder Datenblock')
   const step = bits / 8
-  if (!((format === 1 && bits === 16) || (format === 3 && bits === 32))) throw new Error(`WAV-Format ${format}/${bits} Bit wird nicht unterstützt`)
+  if (!((format === 1 && bits === 16) || (format === 3 && bits === 32)))
+    throw new Error(`WAV-Format ${format}/${bits} Bit wird nicht unterstützt`)
   const frames = Math.floor(data.length / (step * channels))
   const dv = new DataView(data.buffer, data.byteOffset, data.byteLength)
   const samples = new Float32Array(frames)

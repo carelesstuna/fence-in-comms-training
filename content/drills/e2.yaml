@@ -81,14 +81,15 @@
   type: choice
   prompt: Was ändert sich an den Lagemeldungen des AWACS, sobald dein Flight commit gegangen ist?
   options:
-    - Er gibt das Picture mit Label (z. B. „two groups range 10“) und benennt die Gruppen.
-    - Er spricht nur noch in BRAA.
-    - Er schweigt, bis ihr „targeted“ ruft.
-    - Nichts – das Picture bleibt Core Information.
+    - Er gibt das Picture mit Label und benennt die Gruppen.
+    - Er meldet die Gruppen nur noch in BRAA von dir aus.
+    - Er schweigt, bis ihr mit „targeted“ übernommen habt.
+    - Nichts – es bleibt bei Core Information wie vorher.
   answer: 0
   explain: >-
-    Vor dem Commit gibt es Core Information (Gesamtzahl, je Gruppe Bullseye). Nach dem Commit nutzt der AWACS Labels oder ein
-    LEADING EDGE Picture – mit Gruppennamen, über die ihr gleich die Ziele aufteilt (ATP 3-52.4).
+    Vor dem Commit gibt es Core Information (Gesamtzahl, je Gruppe Bullseye). Nach dem Commit nutzt der AWACS Labels (z.
+    B. „two groups range 10“) oder ein LEADING EDGE Picture – mit Gruppennamen, über die ihr gleich die Ziele aufteilt
+    (ATP 3-52.4). BRAA bekommt nur, wer danach fragt oder bedroht ist.
 
 - id: e2-commit-plot-trail
   type: plot
@@ -108,7 +109,7 @@
   type: call
   call: e2-tac-range
   situation: >-
-    Dein Flight ist commit, das Picture kam mit zwei Gruppen ({pic.head}). Du bist der Gruppe am nächsten, und dein Radar zeigt
+    Dein Flight ist commit, das Picture kam mit zwei Gruppen („{pic.head}“). Du bist der Gruppe am nächsten, und dein Radar zeigt
     sie jetzt genau auf der Entfernung, die laut Briefing als TAC range gilt (Standard). Der AWACS hat noch nichts gesagt.
   prompt: Mach den TAC-range-Ruf.
   hint: Rufzeichen des nächsten Jägers – Name der nächsten Gruppe – Entfernung
@@ -121,14 +122,15 @@
   prompt: >-
     Nach dem Commit ruft der AWACS: „{wingman|spoken}, lead group forty-five miles.“ Was sagt dir das?
   options:
-    - Die lead group ist jetzt 45 NM von Two entfernt, dem Jäger, der ihr am nächsten ist – die gebriefte TAC range.
+    - "Two ist der lead group am nächsten: noch 45 NM."
     - Two soll die lead group bis auf 45 NM verfolgen.
-    - Die lead group fliegt mit 45 Knoten Annäherung.
-    - Two ist 45 NM vom Bullseye entfernt.
+    - Two steht 45 NM vom Bullseye entfernt.
+    - Die lead group fliegt 45 NM vor der trail group.
   answer: 0
   explain: >-
-    Der TAC-range-Ruf nennt den nächsten Jäger und die nächste Gruppe. 45 NM ist der Standard, wenn nichts anderes gebrieft
-    ist (ATP 3-52.4). Was der Flight dann tut, steht im Briefing.
+    Der TAC-range-Ruf nennt den nächsten Jäger und die nächste Gruppe, die Zahl ist ihr Abstand. 45 NM ist der Standard,
+    wenn nichts anderes gebrieft ist (ATP 3-52.4). Eine Bullseye-Angabe hätte das Wort „bullseye“, und was der Flight
+    dann tut, steht im Briefing.
 
 - id: e2-commit-match
   type: match
@@ -147,14 +149,14 @@
   type: choice
   prompt: Was ist der Unterschied zwischen „target“ und „targeted“?
   options:
-    - "target teilt eine Gruppe zu, targeted meldet: Ich habe sie im Sensor und trage die Verantwortung."
-    - target heißt „schieß“, targeted heißt „Schuss abgegeben“.
-    - Kein Unterschied – targeted ist nur die Vergangenheitsform.
-    - targeted sagt nur der AWACS, target nur der Jäger.
+    - „target“ teilt zu, „targeted“ meldet die Übernahme.
+    - „target“ heißt „schieß“, „targeted“ heißt „Schuss abgegeben“.
+    - Kein Unterschied – „targeted“ ist die Vergangenheitsform.
+    - „targeted“ sagt nur der AWACS, „target“ nur der Jäger.
   answer: 0
   explain: >-
-    TARGET ist die Zuweisung – vom Lead an Two oder vom AWACS an einen Jäger. TARGETED ist die Übernahme durch den, der die
-    Gruppe jetzt hat (ATP 1-02.1). Geschossen ist damit noch nichts.
+    TARGET ist die Zuweisung – vom Lead an Two oder vom AWACS an einen Jäger. TARGETED meldet der, der die Gruppe jetzt
+    im Sensor hat und die Verantwortung übernimmt (ATP 1-02.1). Geschossen ist damit noch nichts.
 
 - id: e2-targeting-call-target
   type: call
@@ -162,7 +164,7 @@
   as: lead
   transmission: 0
   situation: >-
-    Nach dem Commit kam das Picture: **{pic.head}**. Laut Briefing nimmt im 2-ship der Lead die nächste Gruppe, Two die
+    Nach dem Commit kam das Picture: **„{pic.head}“**. Laut Briefing nimmt im 2-ship der Lead die nächste Gruppe, Two die
     zweitnächste.
   prompt: Teil Two die Gruppe zu, die laut Briefing seine ist.
   hint: Adressat – Anweisung mit Gruppenname
@@ -175,7 +177,7 @@
   call: e2-target-two
   as: two
   situation: >-
-    Nach dem Commit kam das Picture: **{pic.head}**. Dein Radar zeigt die hintere Gruppe, und der Lead hat sie dir eben
+    Nach dem Commit kam das Picture: **„{pic.head}“**. Dein Radar zeigt die hintere Gruppe, und der Lead hat sie dir eben
     zugeteilt.
   prompt: Melde dem Flight und dem AWACS, dass du die Gruppe übernimmst.
   hint: Rufzeichen – Brevity mit Gruppenname
@@ -191,10 +193,10 @@
     Picture nach dem Commit: „{pic.call}“. Laut Briefing gilt im 2-ship: Lead die nächste Gruppe, Two die zweitnächste. Welche
     Gruppe nimmt Two?
   options:
-    - Die trail group – sie steht hinter der lead group und ist damit die zweitnächste.
+    - Die trail group – sie steht hinter der lead group.
     - Die lead group – Wingmen nehmen immer die vordere.
-    - Beide, der Lead sucht weiter nach neuen Gruppen.
-    - Keine – Two nimmt erst eine Gruppe, wenn der AWACS sie zuteilt.
+    - Beide, während der Lead nach neuen Gruppen sucht.
+    - Keine – erst, wenn der AWACS sie ihm zuteilt.
   answer: 0
   explain: >-
     „two groups range“ heißt: hintereinander aus Sicht der Jäger. Die lead group ist am nächsten (Lead), die trail group die
@@ -204,7 +206,7 @@
   type: call
   call: e2-targeted-bulls
   situation: >-
-    Dein Flugzeug hat keinen Datenlink zum AWACS. Dein Radar zeigt die vordere Gruppe aus dem Picture ({pic.g1.name}) bei
+    Dein Flugzeug hat keinen Datenlink zum AWACS. Dein Radar zeigt die vordere Gruppe aus dem Picture („{pic.g1.name}“) bei
     **bullseye {pic.g1.bulls}**, und laut Briefing ist sie deine.
   prompt: Übernimm die Gruppe so, dass der AWACS sie prüfen kann.
   hint: Rufzeichen – targeted mit Gruppenname – Bullseye
@@ -232,10 +234,10 @@
     Du hast eine Gruppe mit „targeted“ übernommen. Muss der AWACS dich trotzdem mit „threat“ warnen, wenn genau diese Gruppe
     näher als 35 NM kommt?
   options:
-    - Nein – mit deinem „targeted“ gilt die Gruppe als deine. Die Threat-Warnung entfällt für sie.
-    - Ja, jede Gruppe unter 35 NM bekommt immer eine Threat-Warnung.
-    - Nur wenn du „request threat“ sagst.
-    - Nur wenn die Gruppe bandit ist.
+    - Nein – mit „targeted“ entfällt die Threat-Warnung für sie.
+    - Ja – unter 35 NM bekommt jede Gruppe eine Threat-Warnung.
+    - Ja, aber nur, solange sie hot auf dich zufliegt.
+    - Nur, wenn die Gruppe als bandit erklärt ist.
   answer: 0
   explain: >-
     TARGETED beendet die Absprachen für UNTARGETED und THREAT zu dieser Gruppe (ATP 3-52.4, Kap. V-5 und V-18). Andere
@@ -245,7 +247,7 @@
   type: call
   call: e2-strength
   situation: >-
-    Im Picture hatte die vordere Gruppe ({pic.g1.name}) keine Anzahl. Dein Radar zeigt darin jetzt **{st}** Flugzeuge.
+    Im Picture hatte die vordere Gruppe („{pic.g1.name}“) keine Anzahl. Dein Radar zeigt darin jetzt **{st}** Flugzeuge.
   prompt: Melde, wie viele es sind.
   hint: Rufzeichen – Gruppe – Brevity mit Anzahl
   explain: >-
@@ -258,7 +260,7 @@
   as: lead
   transmission: 0
   situation: >-
-    Ihr habt beide die vordere Gruppe ({pic.g1.name}) bei bullseye {pic.g1.bulls} auf dem Radar. Sie besteht aus zwei
+    Ihr habt beide die vordere Gruppe („{pic.g1.name}“) bei bullseye {pic.g1.bulls} auf dem Radar. Sie besteht aus zwei
     Flugzeugen nebeneinander. Two soll das **{sd}** nehmen.
   prompt: Bau deine Anweisung an Two.
   distractors: ["target {sd}", sorted, "targeted {pic.g1.name}", locked, "{pic.g1.angels|spoken}"]
@@ -294,10 +296,10 @@
   type: choice
   prompt: "Two meldet: „locked lead group.“ Ist die lead group damit sortiert?"
   options:
-    - Nein – Two hat ein Flugzeug in der Gruppe aufgeschaltet, aber nicht gesagt, welches. Die Aufteilung steht noch aus.
-    - Ja, locked und sorted heißen dasselbe.
-    - Ja, wenn die Gruppe aus nur zwei Flugzeugen besteht.
-    - Nein, locked heißt, dass Two schon geschossen hat.
+    - Nein – welches Flugzeug Two hält, ist noch offen.
+    - Ja – „locked“ und „sorted“ heißen dasselbe.
+    - Ja, wenn die Gruppe nur zwei Flugzeuge hat.
+    - Nein – „locked“ heißt, Two hat schon geschossen.
   answer: 0
   explain: >-
     LOCKED mit Gruppenname heißt ausdrücklich „Sort nicht angenommen“ (ATP 1-02.1). Das Korea-BEM empfiehlt deshalb, zum
@@ -307,7 +309,7 @@
   type: call
   call: e2-clean-group
   situation: >-
-    Two hat dir die hintere Gruppe ({pic.g2.name}) überlassen, du hast sie mit „targeted“ übernommen. Jetzt zeigt dein Radar
+    Two hat dir die hintere Gruppe („{pic.g2.name}“) überlassen, du hast sie mit „targeted“ übernommen. Jetzt zeigt dein Radar
     sie nicht mehr.
   prompt: Sag es dem AWACS.
   hint: Adressat – Rufzeichen – Brevity mit Gruppenname
@@ -378,7 +380,7 @@
   type: call
   call: e2-fox-call
   situation: >-
-    Du hast die vordere Gruppe ({pic.g1.name}) bei **bullseye {pic.g1.bulls}**, **{pic.g1.alt}** übernommen. Die AIM-120 ist
+    Du hast die vordere Gruppe („{pic.g1.name}“) bei **bullseye {pic.g1.bulls}**, **{pic.g1.alt}** übernommen. Die AIM-120 ist
     eben gestartet.
   prompt: Mach den Fox-Call.
   hint: Rufzeichen – Brevity – Gruppe mit Bullseye – Höhe
@@ -390,7 +392,7 @@
   type: build
   call: e2-fox-call
   situation: >-
-    Deine AIM-120 ist auf die {pic.g1.name} bei bullseye {pic.g1.bulls}, {pic.g1.alt} gestartet.
+    Deine AIM-120 ist auf die „{pic.g1.name}“ bei bullseye {pic.g1.bulls}, {pic.g1.alt} gestartet.
   prompt: Bau den Fox-Call.
   distractors: [fox two, fox one, pitbull, "angels {pic.g1.angels|spoken}", "BRAA {pic.g1.braa|spoken}"]
   pick: 3
@@ -402,10 +404,10 @@
   type: choice
   prompt: Was ist der Unterschied zwischen „fox three two ship“ und „second fox three“?
   options:
-    - "two ship: zwei Raketen auf zwei verschiedene Flugzeuge. second: eine weitere Rakete auf dasselbe Ziel."
-    - "two ship: zwei Jäger haben geschossen. second: der zweite Jäger im Flight."
-    - Kein Unterschied – beides heißt „zwei Raketen“.
-    - "two ship: die Gruppe besteht aus zwei Flugzeugen. second: zweiter Versuch nach einem Fehlstart."
+    - "„two ship“: je eine Rakete auf zwei Ziele. „second“: noch eine aufs selbe Ziel."
+    - "„two ship“: zwei Jäger haben geschossen. „second“: der zweite Jäger im Flight."
+    - "Kein Unterschied – beide heißen: zwei Raketen auf dasselbe Ziel."
+    - "„two ship“: die Zielgruppe hat zwei Flugzeuge. „second“: zweiter Versuch nach Fehlstart."
   answer: 0
   explain: >-
     „fox three 2 ship“ nimmt eine Rakete pro Ziel an (ATP 1-02.1, Beispiel „SWORD 12, FOX THREE 2 SHIP“). „second“ vorn
@@ -415,7 +417,7 @@
   type: call
   call: e2-fox-targeted
   situation: >-
-    Laut Briefing ist die vordere Gruppe ({pic.g1.name}) deine. Dein Radar hält beide Flugzeuge darin bei bullseye
+    Laut Briefing ist die vordere Gruppe („{pic.g1.name}“) deine. Dein Radar hält beide Flugzeuge darin bei bullseye
     **{pic.g1.bulls}**, **{pic.g1.alt}**. Du hast die Gruppe noch nicht gemeldet und eben auf jedes Flugzeug eine AIM-120
     gestartet.
   prompt: Übernimm die Gruppe und melde die Schüsse in einem Funkspruch.
@@ -453,21 +455,22 @@
   type: choice
   prompt: Ein Jäger ruft nach seinem AIM-120-Start „pitbull“. Was heißt das?
   options:
-    - Die Rakete sucht das Ziel jetzt mit ihrem eigenen Radar – das Radar des Schützen wird nicht mehr gebraucht.
-    - Die Rakete hat getroffen.
-    - Der Schütze wird selbst von einem Radar verfolgt.
-    - Der Schütze hat keine Raketen mehr.
+    - Die Rakete sucht das Ziel jetzt mit ihrem eigenen Radar.
+    - Die Rakete hat getroffen, der Treffer ist bestätigt.
+    - Der Schütze wird jetzt selbst von einem Radar verfolgt.
+    - Der Schütze hat seine letzte Rakete verschossen.
   answer: 0
   explain: >-
-    PITBULL heißt: Die AIM-120 ist in der Entfernung, in der ihr eigenes Radar (MPRF) das Ziel verfolgt (ATP 1-02.1). Ab
-    jetzt kann der Schütze abdrehen. Getroffen ist damit noch nichts.
+    PITBULL heißt: Die AIM-120 ist in der Entfernung, in der ihr eigenes Radar (MPRF) das Ziel verfolgt (ATP 1-02.1) –
+    das Radar des Schützen wird nicht mehr gebraucht, er kann abdrehen. Getroffen ist damit noch nichts; das meldet erst
+    SPLASH.
 
 - id: e2-fox-call-timeout
   type: call
   call: e2-fox-timeline
   transmission: 2
   situation: >-
-    Deine AIM-120 auf die {pic.g1.name} hatte gute Startwerte. Nach deiner Rechnung ist ihre Flugzeit jetzt abgelaufen –
+    Deine AIM-120 auf die „{pic.g1.name}“ hatte gute Startwerte. Nach deiner Rechnung ist ihre Flugzeit jetzt abgelaufen –
     einen Treffer hast du nicht gesehen.
   prompt: Melde das Ende des Schusses.
   explain: >-
@@ -478,14 +481,14 @@
   type: choice
   prompt: Was ist der Unterschied zwischen SKATE und BANZAI?
   options:
-    - "SKATE: schießen und auf gebriefte Entfernung abdrehen (launch and leave). BANZAI: schießen und danach in den Kampf auf Sicht gehen."
-    - "SKATE: abdrehen ohne Schuss. BANZAI: schießen ohne Freigabe."
-    - Beides heißt „schießen und weiterfliegen“, nur in verschiedenen Ländern.
-    - "SKATE ist ein Manöver gegen Raketen, BANZAI ein Treffer."
+    - "SKATE: schießen und auf gebriefte Entfernung abdrehen. BANZAI: schießen und in den Kampf auf Sicht."
+    - "SKATE: ohne Schuss abdrehen. BANZAI: schießen, ohne auf Freigabe zu warten."
+    - "SKATE: schießen und weiter auf den Gegner zufliegen. BANZAI: schießen und sofort nach Hause."
+    - Kein Unterschied – beides heißt schießen und abdrehen, BANZAI ist nur die ältere Form.
   answer: 0
   explain: >-
-    Beide sind Absprachen für die Zeitleiste (ATP 1-02.1). Welche gilt, entscheidet das Briefing – oder der Lead mit genau
-    diesem Wort.
+    SKATE ist „launch and leave“, BANZAI „launch and decide“ – beide sind Absprachen für die Zeitleiste und beginnen mit
+    einem Schuss (ATP 1-02.1). Welche gilt, entscheidet das Briefing – oder der Lead mit genau diesem Wort.
 
 - id: e2-fox-call-shoot
   type: call
@@ -554,7 +557,7 @@
   type: call
   call: e2-spiked
   situation: >-
-    Dein Radarwarner zeigt plötzlich ein Jägerradar, das dich verfolgt – aus Peilung **{spk}** ({spkDir}). Eine Gruppe in
+    Dein Radarwarner zeigt plötzlich ein Jägerradar, das dich verfolgt – aus Peilung **{spk}** ({spkDir.de}). Eine Gruppe in
     dieser Richtung kennst du nicht.
   prompt: Meld es dem AWACS.
   hint: Rufzeichen – Brevity mit Richtung (Peilung ziffernweise oder Himmelsrichtung)
@@ -568,14 +571,15 @@
     Du hast „spiked“ mit Peilung gemeldet. Der AWACS antwortet: „{callsign|spoken}, spike range seventeen, thirty thousand,
     hot, hostile.“ Was weißt du jetzt?
   options:
-    - In deiner Richtung steht eine feindliche Gruppe 17 NM entfernt auf 30.000 ft, und sie fliegt auf dich zu.
-    - Der Gegner hat schon geschossen – die Rakete ist 17 NM entfernt.
-    - Du sollst auf Kurs 170 drehen.
-    - Der AWACS hat nichts gefunden.
+    - "In deiner Richtung: feindliche Gruppe, 17 NM, 30.000 ft, auf dich zu."
+    - Der Gegner hat geschossen – die Rakete ist noch 17 NM entfernt.
+    - Du sollst auf Kurs 170 drehen und auf 30.000 ft steigen.
+    - Die Gruppe ist 17 NM entfernt, fliegt aber von dir weg.
   answer: 0
   explain: >-
-    Auf SPIKED antwortet der AWACS mit Entfernung, Höhe, Aspekt und Declaration der Gruppe in dieser Richtung (ATP 3-52.4).
-    Die Peilung wiederholt er nicht. Findet er nichts, sagt er „clean“ und deine Peilung.
+    Auf SPIKED antwortet der AWACS mit Entfernung, Höhe, Aspekt und Declaration der Gruppe in dieser Richtung (ATP
+    3-52.4). „hot“ heißt: Sie fliegt auf dich zu. Die Peilung wiederholt er nicht. Findet er nichts, sagt er „clean“ und
+    deine Peilung.
 
 - id: e2-defensiv-clean
   type: choice
@@ -585,10 +589,10 @@
   prompt: >-
     Nach deinem „spiked {spk|spoken}“ antwortet der AWACS: „{callsign|spoken}, {awacs}, clean {spk|spoken}.“ Was heißt das?
   options:
-    - Er hat in dieser Richtung keine Radardaten – die Bedrohung kann trotzdem da sein, etwa unter seiner Abdeckung.
-    - Es gibt dort sicher keinen Gegner, du kannst den Radarwarner ignorieren.
-    - Dein Flugzeug hat keinen Schaden.
-    - Du sollst auf Peilung {spk} fliegen.
+    - Er hat dort keine Radardaten – die Bedrohung kann trotzdem da sein.
+    - Dort ist sicher kein Gegner – dein Radarwarner irrt sich.
+    - Er sieht dort nur eigene Flugzeuge, die dich erfassen.
+    - Du sollst auf Peilung {spk} fliegen, dort ist es frei.
   answer: 0
   explain: >-
     CLEAN heißt „keine Daten“, nicht „keine Gefahr“ (ATP 3-52.4). Was dein Radarwarner zeigt, bleibt echt – vielleicht
@@ -598,7 +602,7 @@
   type: call
   call: e2-notch
   situation: >-
-    Dein Radarwarner zeigt ein Jägerradar aus **{spkDir}** (Peilung **{pic.threat.braa.bearing}**), und der Gegner ist
+    Dein Radarwarner zeigt ein Jägerradar aus **{spkDir.de}** (Peilung **{pic.threat.braa.bearing}**), und der Gegner ist
     schon nah. Du drehst quer zu ihm ab.
   prompt: Sag deinem Flight, was du tust und wohin.
   hint: Rufzeichen – spiked mit Himmelsrichtung – notch mit Kurs (Peilung ± 90)
@@ -678,27 +682,29 @@
   type: choice
   prompt: Warum kommt bei einem Break-Ruf zuerst die Anweisung und erst danach die Beschreibung des Gegners?
   options:
-    - Wer handeln muss, soll keine Sekunde mit Zuhören verlieren – den Grund versteht er auch noch, während er schon kurvt.
-    - Weil Beschreibungen nur der AWACS geben darf.
-    - Weil die Beschreibung geheim ist.
+    - Damit der Bedrohte sofort handelt – den Grund hört er erst beim Kurven.
+    - Weil eine Beschreibung erst der AWACS bestätigen muss.
+    - Weil der Bedrohte die Beschreibung gar nicht braucht.
     - Damit der Gegner nicht mithört, in welche Richtung gebrochen wird.
   answer: 0
   explain: >-
     „Directive before descriptive“ (Korea-BEM): erst „break right“, kurze Pause, prüfen, ob er reagiert, dann die
-    Beschreibung. Fehlt die Zeit, folgen nur Anweisungen – „jink now“, „extend“.
+    Beschreibung. Gebraucht wird sie – aber erst, wenn er schon kurvt. Fehlt die Zeit, folgen nur Anweisungen – „jink
+    now“, „extend“.
 
 - id: e2-defensiv-break-answer
   type: choice
   prompt: Der Lead bekommt „break left“ von seinem Wingman. Was antwortet er im Funk?
   options:
-    - Erst einmal nichts – die Antwort ist die Kurve. Funken kann er, wenn er den Gegner sieht oder wieder Luft hat.
-    - „Wilco“
-    - „Say again, break left?“
+    - Erst einmal nichts – seine Antwort ist die Kurve.
+    - „wilco“ – damit Two weiß, dass er es ausführt.
+    - „say again“ – zur Sicherheit, ob es „left“ war.
     - Sein Rufzeichen, damit Two weiß, dass er es gehört hat.
   answer: 0
   explain: >-
-    Die Ausführung geht allen anderen Aufgaben vor. Wer den Break-Ruf bekommt, ist der Verteidiger und muss auf niemanden
-    achten (Korea-BEM, Abs. 4.7.5.5). Reagiert er nicht, ruft Two die Anweisung noch einmal.
+    Die Ausführung geht allen anderen Aufgaben vor. Wer den Break-Ruf bekommt, ist der Verteidiger und muss auf
+    niemanden achten (Korea-BEM, Abs. 4.7.5.5). Funken kann er, wenn er den Gegner sieht oder wieder Luft hat. Reagiert
+    er nicht, ruft Two die Anweisung noch einmal.
 
 - id: e2-defensiv-clock-dir
   type: input
@@ -714,7 +720,7 @@
   placeholder: Himmelsrichtung eintippen …
   explain: >-
     Jede Stunde auf der Uhr sind 30°: {clk.oclock} heißt {clk.hour} × 30° rechts herum von der Nase. Zu Kurs {hdg} gezählt
-    liegt die Bedrohung im **{dir}**. So sagst du es auf dem Funk: „spiked {dir}“.
+    liegt die Bedrohung im **{dir.de}**. So sagst du es auf dem Funk: „spiked {dir}“.
 
 - id: e2-defensiv-call-spiked-ic
   type: call
@@ -722,11 +728,11 @@
   aircraft: [f14, f4, f15e]
   situation: >-
     Ihr fliegt Kurs **{hdg}**. Laut Absprache funkt vorn. Hinten hat eben auf dem Intercom „spiked, {clk.oclock|spoken}“
-    gemeldet.
-  prompt: Meld es dem AWACS.
+    gemeldet. Der AWACS weiß noch nichts davon.
+  prompt: Was tust du jetzt?
   hint: Rufzeichen – spiked mit Himmelsrichtung (oder Peilung)
   explain: >-
-    Auf dem Funk die Himmelsrichtung ({dir}) oder die Peilung ({brg}), nie die Uhrzeit – der AWACS kennt eure Nase nicht.
+    Auf dem Funk die Himmelsrichtung („{dir}“) oder die Peilung ({brg}), nie die Uhrzeit – der AWACS kennt eure Nase nicht.
 
 - id: e2-defensiv-call-break-ic
   type: call
@@ -748,7 +754,7 @@
   expect: silence
   show: 1
   situation: Du sitzt vorn. Plötzlich kommt von hinten ein Kommando.
-  prompt: Reagiere.
+  prompt: Was tust du jetzt?
   explain: >-
     Die Antwort auf „break“ ist das Manöver, kein Wort. Wer jetzt „copy“ sagt, verliert eine Sekunde und blockiert das
     Intercom für die nächste Ansage von hinten.
@@ -758,7 +764,7 @@
   type: call
   call: e2-merged
   situation: >-
-    Du bist auf wenige Meilen an die vordere Gruppe ({pic.g1.name}) herangekommen und kurvst jetzt an ihr. Der AWACS meldet
+    Du bist auf wenige Meilen an die vordere Gruppe („{pic.g1.name}“) herangekommen und kurvst jetzt an ihr. Der AWACS meldet
     sich.
   prompt: Antworte dem AWACS.
   hint: Rufzeichen – Brevity mit Gruppenname
@@ -770,14 +776,15 @@
   type: choice
   prompt: Der AWACS ruft dir „merged“ zu. Was ändert sich auf der Frequenz?
   options:
-    - Ab jetzt spricht zuerst, wer kämpft. Der AWACS meldet sich nur noch für Anfragen, Warnungen und wichtige Änderungen.
-    - Der AWACS übernimmt die Führung des Gefechts.
-    - Du sollst die Frequenz wechseln.
-    - Das Gefecht ist vorbei.
+    - Zuerst sprechen die Kämpfenden, der AWACS nur noch bei Bedarf.
+    - Der AWACS übernimmt die Führung und teilt die Gegner zu.
+    - Der Flight wechselt auf seine eigene Frequenz.
+    - Das Gefecht ist vorbei – die Gruppen sind aneinander vorbei.
   answer: 0
   explain: >-
-    MERGED heißt: Freund und Gegner sind im Sichtbereich, meist 3–5 NM oder unter der Auflösung des AWACS. Im Merge sprechen
-    zuerst die kämpfenden, dann die unterstützenden Jäger, zuletzt der AWACS (ATP 3-52.4, Tabelle 7).
+    MERGED heißt: Freund und Gegner sind im Sichtbereich, meist 3–5 NM oder unter der Auflösung des AWACS – der Kampf
+    beginnt erst. Im Merge sprechen zuerst die kämpfenden, dann die unterstützenden Jäger, zuletzt der AWACS mit
+    Anfragen, Warnungen und wichtigen Änderungen (ATP 3-52.4, Tabelle 7).
 
 - id: e2-wvr-sight-match
   type: match
@@ -821,10 +828,10 @@
   type: choice
   prompt: Im Kurvenkampf gibt es drei Rollen. Wer muss auf wen achten (entflechten)?
   options:
-    - Der Verteidiger (defensive) auf niemanden, der Angreifer (engaged) auf den Verteidiger, der Unterstützer (supporting) auf beide.
-    - Jeder auf jeden.
-    - Nur der Lead auf den Wingman.
-    - Der Angreifer auf den Unterstützer, der Unterstützer auf niemanden.
+    - Verteidiger auf niemanden, Angreifer auf den Verteidiger, Unterstützer auf beide.
+    - Jeder auf jeden – im Kurvenkampf entflechtet jeder für sich.
+    - Verteidiger auf den Angreifer, Angreifer auf niemanden, Unterstützer auf beide.
+    - Angreifer auf den Unterstützer, Unterstützer auf niemanden, Verteidiger auf beide.
   answer: 0
   explain: >-
     So steht es im Korea-BEM (Tabelle 4.11): Wer sich verteidigt, hat nur eine Aufgabe – überleben. Darum ist „defensive“ so
@@ -869,7 +876,7 @@
   transmission: 1
   situation: >-
     Dein Lead kurvt am Gegner, kommt aber nicht in Schussposition („engaged neutral“). Du hast eine gute Lage, kommst aus
-    **{ed}** und fliegst **{hl}** (high = höher, low = tiefer als der Kampf).
+    **{ed.de}** und fliegst **{hl}** (high = höher, low = tiefer als der Kampf).
   prompt: Bitte den Lead um den Rollentausch.
   hint: Rufzeichen – Brevity – Richtung – hoch/tief
   explain: >-
@@ -965,7 +972,7 @@
 - id: e2-ergebnis-call-splash
   type: call
   call: e2-splash
-  situation: Du siehst, wie deine Rakete ein Flugzeug der {pic.g1.name} trifft.
+  situation: Du siehst, wie deine Rakete ein Flugzeug der „{pic.g1.name}“ trifft.
   prompt: Meld es.
   hint: Rufzeichen – Brevity mit Gruppenname
   explain: >-
@@ -976,7 +983,7 @@
   type: call
   call: e2-trashed
   situation: >-
-    Der Gegner in der {pic.g1.name} hat deine Rakete ausmanövriert – du hast es auf dem Radar und auf Sicht verfolgt.
+    Der Gegner in der „{pic.g1.name}“ hat deine Rakete ausmanövriert – du hast es auf dem Radar und auf Sicht verfolgt.
   prompt: Meld es.
   hint: Rufzeichen – Brevity mit Gruppenname
   explain: >-
@@ -989,20 +996,21 @@
     Deine AIM-120 ist auf eine Gruppe in 30 NM unterwegs. Laut Display ist ihre Flugzeit vorbei. Einen Treffer hast du nicht
     gesehen, die Gruppe ist aber vom Radar verschwunden. Was rufst du?
   options:
-    - timeout – den Treffer hat niemand gesehen
-    - splash – die Gruppe ist ja weg
-    - trashed – sonst wäre sie noch da
-    - Nichts – das sagt dir der AWACS
+    - timeout – Schuss gültig, Rakete am Ende
+    - splash – die Gruppe ist vom Radar verschwunden
+    - kill – der Schuss war gültig, die Gruppe ist weg
+    - Nichts – das meldet dir der AWACS mit „vanished“
   answer: 0
   explain: >-
-    SPLASH heißt: Treffer beobachtet. Den hast du nicht. TIMEOUT sagt ehrlich, was du weißt: gültiger Schuss, Rakete fertig
-    (ATP 1-02.1). Ob die Gruppe weg ist, bestätigt dir der AWACS mit „vanished“ – oder eben nicht.
+    SPLASH heißt: Treffer beobachtet. Den hast du nicht. TIMEOUT sagt ehrlich, was du weißt: gültiger Schuss, Rakete
+    fertig (ATP 1-02.1). KILL gehört ins Training und verlangt Sicht aufs Ziel. Ob die Gruppe weg ist, bestätigt dir der
+    AWACS mit „vanished“ – oder eben nicht; deinen eigenen Ruf ersetzt das nicht.
 
 - id: e2-ergebnis-call-status
   type: call
   call: e2-vanished
   situation: >-
-    Nach deinem Schuss auf die {pic.g1.name} zeigt dein Radar nichts mehr. Du willst vom AWACS wissen, wie es um die Gruppe
+    Nach deinem Schuss auf die „{pic.g1.name}“ zeigt dein Radar nichts mehr. Du willst vom AWACS wissen, wie es um die Gruppe
     steht.
   prompt: Frag den AWACS.
   hint: Adressat – Rufzeichen – Anfrage mit Gruppenname
@@ -1016,27 +1024,29 @@
     awacs: { pool: callsigns.awacs }
   prompt: "Der AWACS antwortet: „{awacs}, lead group vanished.“ Was unterscheidet das von „faded“?"
   options:
-    - VANISHED passt zu einem erfolgreichen Schuss und liegt außerhalb bekannter Blindzonen – die Gruppe gilt als erledigt.
-    - Kein Unterschied – beides heißt, der AWACS hat sie verloren.
-    - VANISHED heißt, die Gruppe fliegt jetzt sehr tief.
-    - FADED gilt nur im Training, VANISHED im Einsatz.
+    - "VANISHED passt zu einem Schuss: Die Gruppe gilt als erledigt."
+    - "Kein Unterschied – beide heißen: Der AWACS hat sie verloren."
+    - "VANISHED heißt: Die Gruppe ist unter sein Radar abgetaucht."
+    - FADED sagt der AWACS, VANISHED nur der Schütze selbst.
   answer: 0
   explain: >-
-    FADED: 30 Sekunden ohne Sensordaten, die Gruppe kann noch da sein (Modul E1, Lektion 6). VANISHED ist der Sonderfall nach
-    einem passenden Schuss – im Training auch nach dem „dead“ des Trainingsleiters (ATP 3-52.4).
+    FADED: 30 Sekunden ohne Sensordaten, die Gruppe kann noch da sein – etwa sehr tief (Modul E1, Lektion 6). VANISHED
+    ist der Sonderfall nach einem passenden Schuss, außerhalb bekannter Blindzonen – im Training auch nach dem „dead“
+    des Trainingsleiters (ATP 3-52.4). Beides meldet der AWACS.
 
 - id: e2-ergebnis-kill
   type: choice
   prompt: Im Training ruft ein Jäger „kill“. Was heißt das?
   options:
-    - Er hält seinen Schuss für gültig – bei Ende der Rakete hat er das Ziel in Sicht, die Kill-Kriterien sind erfüllt.
-    - Er hat ein echtes Flugzeug abgeschossen.
+    - Er hält seinen Schuss für gültig – das Ziel gilt damit als getroffen.
+    - Er hat das Ziel aufgeschaltet und bittet um die Schussfreigabe.
     - Er fordert den Trainingsleiter auf, die Übung zu beenden.
-    - Er will, dass sein Wingman schießt.
+    - Er meldet, dass er selbst getroffen wurde und ausscheidet.
   answer: 0
   explain: >-
-    KILL ist im Training der Ruf des Schützen (ATP 1-02.1). Was der Getroffene dann tut – aus der Übung gehen, zurück zu einem
-    Punkt –, regeln Trainingsregeln und Briefing.
+    KILL ist im Training der Ruf des Schützen (ATP 1-02.1): Bei Ende der Rakete hat er das Ziel in Sicht, die
+    Kill-Kriterien sind erfüllt. Die Übung beendet „knock it off“, und wer getroffen ist, sagt es nicht selbst – was er
+    dann tut, regeln Trainingsregeln und Briefing.
 
 - id: e2-ergebnis-call-kio
   type: call
@@ -1067,10 +1077,10 @@
   type: choice
   prompt: Was ist der Unterschied zwischen „knock it off“ und „terminate“?
   options:
-    - knock it off stoppt die ganze Übung, terminate nur das eine Gefecht – die Übung läuft weiter.
-    - Kein Unterschied – beides beendet alles.
-    - terminate gilt im Einsatz, knock it off im Training.
-    - knock it off darf nur der Lead rufen, terminate jeder.
+    - „knock it off“ stoppt die ganze Übung, „terminate“ nur das eine Gefecht.
+    - Kein Unterschied – beide beenden sofort die ganze Übung.
+    - „terminate“ gilt im Einsatz, „knock it off“ nur im Training.
+    - „knock it off“ darf nur der Lead rufen, „terminate“ jeder.
   answer: 0
   explain: >-
     KNOCK IT OFF: alle Manöver, Angriffe und Übungen sofort einstellen. TERMINATE: das örtliche Gefecht beenden, ohne die Übung

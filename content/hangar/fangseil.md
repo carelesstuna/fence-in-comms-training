@@ -27,7 +27,7 @@ auf oder mindestens 500 ft davor, damit Luftbremsen und Düse nicht beschädigt 
 
 - **Startabbruch:** In der F-16 kommt der Haken ab 100 Knoten herunter, darunter bei jedem Zweifel, ob die Piste reicht
   (7.4.3). Fängt das Seil am Bahnende den Jet, heißt der Ruf „Cable, Cable, Cable“ (7.4.1) – mehr dazu in Modul 2,
-  Lektion 11.
+  Lektion 12.
 - **Notlandung** mit Bremsen- oder Hydraulikausfall: geplant ins Seil, mit Ansage beim Tower.
 - **Ohne Anfrage:** Landet ein Militärjet mit bekanntem Funkausfall oder mit Problemen, die ein Seil nötig machen
   (Bremsschirm, Hydraulik, Elektrik), fährt der Tower es von sich aus hoch (JO 7110.65, 3-3-6).

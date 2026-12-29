@@ -26,6 +26,8 @@ export interface LicenseList {
   cargo: LicenseEntry[]
   /** Spracherkennung der Desktop-App (whisper.cpp, Modell), von scripts/stage-asr.ts. */
   asr: LicenseEntry[]
+  /** Daten aus fremden Quellen im Bundle, die kein npm-Paket sind (BUNDLED_DATA). */
+  data: LicenseEntry[]
 }
 
 /** Module aus App- und Worker-Bundles (die Worker werden vor dem Haupt-Bundle gebaut). */
@@ -33,7 +35,8 @@ const modules = new Set<string>()
 
 function collect(bundle: Record<string, { type: string; modules?: Record<string, unknown> }>) {
   for (const chunk of Object.values(bundle)) {
-    if (chunk.type === 'chunk' && chunk.modules) for (const id of Object.keys(chunk.modules)) modules.add(id)
+    if (chunk.type === 'chunk' && chunk.modules)
+      for (const id of Object.keys(chunk.modules)) modules.add(id)
   }
 }
 
@@ -63,7 +66,9 @@ export function packageRoot(id: string): string | null {
 function licenseTexts(dir: string): string[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir)
-    .filter((f) => /^(licen[cs]e|copying|notice)([.\-_].*)?$/i.test(f) && statSync(join(dir, f)).isFile())
+    .filter(
+      (f) => /^(licen[cs]e|copying|notice)([.\-_].*)?$/i.test(f) && statSync(join(dir, f)).isFile(),
+    )
     .sort()
     .map((f) => readFileSync(join(dir, f), 'utf8').replace(/\r\n/g, '\n').trim())
 }
@@ -83,17 +88,56 @@ export const EXTRA_TEXTS: Readonly<Record<string, readonly string[]>> = {
   selectors: ['MPL-2.0.txt'],
 }
 
+/**
+ * Daten aus fremden Quellen, die als eigene Module im Bundle landen (kein npm-Paket): Erkennung am Modulpfad,
+ * Lizenztext aus `third-party-licenses/`.
+ */
+export const BUNDLED_DATA: readonly {
+  module: RegExp
+  entry: Omit<LicenseEntry, 'text'>
+  texts: readonly string[]
+}[] = [
+  {
+    // Teil-Lexikon der Sprachausgabe (scripts/build-lexicon.ts)
+    module: /\/src\/core\/audio\/lexicon-subset\.tsv(\?|$)/,
+    entry: {
+      name: 'misaki (Aussprache-Lexika US/GB, Auszug)',
+      version: 'fba1236',
+      license: 'Apache-2.0',
+      url: 'https://github.com/hexgrad/misaki',
+    },
+    texts: ['misaki-LICENSE.txt'],
+  },
+]
+
+/** Welche Einträge aus BUNDLED_DATA die Module eines Bundles brauchen. */
+export function bundledData(ids: Iterable<string>): (typeof BUNDLED_DATA)[number][] {
+  const paths = [...ids].map((id) => id.replace(/^\0/, '').replace(/\\/g, '/'))
+  return BUNDLED_DATA.filter((d) => paths.some((p) => d.module.test(p)))
+}
+
 let extraDir = ''
 
 function extraTexts(name: string): string[] {
-  return (EXTRA_TEXTS[name] ?? []).map((f) => readFileSync(join(extraDir, f), 'utf8').replace(/\r\n/g, '\n').trim())
+  return (EXTRA_TEXTS[name] ?? []).map((f) =>
+    readFileSync(join(extraDir, f), 'utf8').replace(/\r\n/g, '\n').trim(),
+  )
 }
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 12)
 
 function repoUrl(r: unknown): string | undefined {
-  const raw = typeof r === 'string' ? r : r && typeof r === 'object' && 'url' in r ? String((r as { url: unknown }).url) : undefined
-  const url = raw?.replace(/^git\+/, '').replace(/\.git$/, '').replace(/^git:\/\//, 'https://').replace(/^github:/, '')
+  const raw =
+    typeof r === 'string'
+      ? r
+      : r && typeof r === 'object' && 'url' in r
+        ? String((r as { url: unknown }).url)
+        : undefined
+  const url = raw
+    ?.replace(/^git\+/, '')
+    .replace(/\.git$/, '')
+    .replace(/^git:\/\//, 'https://')
+    .replace(/^github:/, '')
   // Kurzform „user/repo“ steht für GitHub
   return url && /^[\w.-]+\/[\w.-]+$/.test(url) ? `https://github.com/${url}` : url
 }
@@ -118,7 +162,13 @@ function npmEntries(c: Collected, roots: string[]): LicenseEntry[] {
   for (const root of roots) {
     const pkgFile = join(root, 'package.json')
     if (!existsSync(pkgFile)) continue
-    const pkg = JSON.parse(readFileSync(pkgFile, 'utf8')) as { name?: string; version?: string; license?: unknown; repository?: unknown; homepage?: string }
+    const pkg = JSON.parse(readFileSync(pkgFile, 'utf8')) as {
+      name?: string
+      version?: string
+      license?: unknown
+      repository?: unknown
+      homepage?: string
+    }
     const entry: LicenseEntry = {
       name: pkg.name ?? root.split(MARKER).pop()!,
       version: pkg.version ?? '?',
@@ -133,17 +183,40 @@ function npmEntries(c: Collected, roots: string[]): LicenseEntry[] {
 }
 
 interface CargoMeta {
-  packages: { id: string; name: string; version: string; license?: string | null; repository?: string | null; manifest_path: string }[]
-  resolve: { root: string | null; nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[] }
+  packages: {
+    id: string
+    name: string
+    version: string
+    license?: string | null
+    repository?: string | null
+    manifest_path: string
+  }[]
+  resolve: {
+    root: string | null
+    nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[]
+  }
 }
 
 /** Crates, die in der exe landen: vom Wurzelpaket über normale Abhängigkeiten erreichbar. */
 function cargoEntries(c: Collected, manifest: string): LicenseEntry[] {
-  const json = execFileSync('cargo', ['metadata', '--format-version', '1', '--locked', '--manifest-path', manifest, '--filter-platform', 'x86_64-pc-windows-msvc'], {
-    encoding: 'utf8',
-    maxBuffer: 64 << 20,
-    stdio: ['ignore', 'pipe', 'inherit'],
-  })
+  const json = execFileSync(
+    'cargo',
+    [
+      'metadata',
+      '--format-version',
+      '1',
+      '--locked',
+      '--manifest-path',
+      manifest,
+      '--filter-platform',
+      'x86_64-pc-windows-msvc',
+    ],
+    {
+      encoding: 'utf8',
+      maxBuffer: 64 << 20,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    },
+  )
   const meta = JSON.parse(json) as CargoMeta
   const nodes = new Map(meta.resolve.nodes.map((n) => [n.id, n]))
   const root = meta.resolve.root
@@ -160,7 +233,12 @@ function cargoEntries(c: Collected, manifest: string): LicenseEntry[] {
   return meta.packages
     .filter((p) => seen.has(p.id))
     .map((p) => {
-      const entry: LicenseEntry = { name: p.name, version: p.version, license: p.license ?? 'siehe Lizenztext', url: p.repository ?? undefined }
+      const entry: LicenseEntry = {
+        name: p.name,
+        version: p.version,
+        license: p.license ?? 'siehe Lizenztext',
+        url: p.repository ?? undefined,
+      }
       const own = licenseTexts(dirname(p.manifest_path))
       addTexts(c, entry, own.length ? own : extraTexts(entry.name))
       return entry
@@ -191,11 +269,18 @@ function renderText(list: LicenseList, c: Collected, own: string[]): string {
     ...own,
     '',
     line,
-    'Drittbausteine (npm-Pakete im App-Bundle' + (list.cargo.length ? ', Rust-Crates der Desktop-App' : '') + (list.asr.length ? ', Spracherkennung' : '') + ')',
+    'Drittbausteine (npm-Pakete im App-Bundle' +
+      (list.cargo.length ? ', Rust-Crates der Desktop-App' : '') +
+      (list.asr.length ? ', Spracherkennung' : '') +
+      (list.data.length ? ', Daten' : '') +
+      ')',
     line,
-    ...[...list.npm.map((e) => ({ ...e, kind: 'npm' })), ...list.cargo.map((e) => ({ ...e, kind: 'crate' })), ...list.asr.map((e) => ({ ...e, kind: 'asr' }))].map(
-      (e) => `${e.kind.padEnd(5)} ${e.name} ${e.version} – ${e.license}`,
-    ),
+    ...[
+      ...list.npm.map((e) => ({ ...e, kind: 'npm' })),
+      ...list.cargo.map((e) => ({ ...e, kind: 'crate' })),
+      ...list.asr.map((e) => ({ ...e, kind: 'asr' })),
+      ...list.data.map((e) => ({ ...e, kind: 'data' })),
+    ].map((e) => `${e.kind.padEnd(5)} ${e.name} ${e.version} – ${e.license}`),
   ]
   // MPL-2.0 (Abschnitt 3.2): sagen, wo es den Quellcode gibt
   const mpl = list.cargo.filter((e) => /MPL-2\.0/.test(e.license))
@@ -205,7 +290,10 @@ function renderText(list: LicenseList, c: Collected, own: string[]): string {
       line,
       'Quellcode der Bausteine unter MPL-2.0 (unverändert verwendet)',
       line,
-      ...mpl.map((e) => `${e.name} ${e.version}: https://crates.io/crates/${e.name}/${e.version}${e.url ? ` und ${e.url}` : ''}`),
+      ...mpl.map(
+        (e) =>
+          `${e.name} ${e.version}: https://crates.io/crates/${e.name}/${e.version}${e.url ? ` und ${e.url}` : ''}`,
+      ),
     )
   }
   for (const t of c.texts.values()) {
@@ -214,9 +302,26 @@ function renderText(list: LicenseList, c: Collected, own: string[]): string {
   return parts.join('\n') + '\n'
 }
 
-/** Pakete ohne Lizenztext (weder im Paket noch in EXTRA_TEXTS). */
-export function missingTexts(list: Pick<LicenseList, 'npm' | 'cargo'>): string[] {
-  return [...list.npm, ...list.cargo].filter((e) => !e.text).map((e) => `${e.name} ${e.version} (${e.license})`)
+/** Pakete ohne Lizenztext (weder im Paket noch in EXTRA_TEXTS bzw. BUNDLED_DATA). */
+export function missingTexts(
+  list: Pick<LicenseList, 'npm' | 'cargo'> & Partial<Pick<LicenseList, 'data'>>,
+): string[] {
+  return [...list.npm, ...list.cargo, ...(list.data ?? [])]
+    .filter((e) => !e.text)
+    .map((e) => `${e.name} ${e.version} (${e.license})`)
+}
+
+function dataEntries(c: Collected): LicenseEntry[] {
+  return bundledData(modules).map((d) => {
+    const entry: LicenseEntry = { ...d.entry }
+    const files = d.texts.filter((f) => existsSync(join(extraDir, f)))
+    addTexts(
+      c,
+      entry,
+      files.map((f) => readFileSync(join(extraDir, f), 'utf8').replace(/\r\n/g, '\n').trim()),
+    )
+    return entry
+  })
 }
 
 /**
@@ -253,18 +358,26 @@ export function licensePlugin(root: string): Plugin {
         cargo: withCargo ? cargoEntries(c, manifest) : [],
         // whisper.cpp und Modell nur im Desktop-Paket (stage-asr.ts legt die Liste vorher an)
         asr: withCargo ? asrEntries(c, join(root, 'src-tauri', 'asr-bundle', 'licenses.json')) : [],
+        data: dataEntries(c),
       }
       // Ohne Lizenztext darf nichts ausgeliefert werden (MIT, BSD, Apache verlangen den Text samt Vermerk)
       const missing = missingTexts(list)
       if (missing.length)
-        this.error(`Ohne Lizenztext: ${missing.join(', ')}. Text aus der Originalquelle in third-party-licenses/ ablegen und in EXTRA_TEXTS (scripts/license-plugin.ts) eintragen.`)
+        this.error(
+          `Ohne Lizenztext: ${missing.join(', ')}. Text aus der Originalquelle in third-party-licenses/ ablegen und in EXTRA_TEXTS bzw. BUNDLED_DATA (scripts/license-plugin.ts) eintragen.`,
+        )
       const own = ['LICENSE', 'LICENSE-CONTENT.md', 'LEGAL.md']
         .filter((f) => existsSync(join(root, f)))
         .map((f) => readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n').trim())
       this.emitFile({ type: 'asset', fileName: 'licenses.json', source: JSON.stringify(list) })
       this.emitFile({ type: 'asset', fileName: 'LICENSES.txt', source: renderText(list, c, own) })
       // Lizenzseite des Installers (tauri.conf.json → bundle.licenseFile): rechtliche Hinweise und MIT-Lizenz
-      if (withCargo) this.emitFile({ type: 'asset', fileName: 'INSTALLER-LIZENZ.txt', source: installerText(root) })
+      if (withCargo)
+        this.emitFile({
+          type: 'asset',
+          fileName: 'INSTALLER-LIZENZ.txt',
+          source: installerText(root),
+        })
     },
   }
 }

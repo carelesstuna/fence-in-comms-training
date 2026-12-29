@@ -25,6 +25,7 @@ import { spokenAltitude, spokenRunway } from './phraseology/spoken'
 import { createRng } from './random/rng'
 
 const index = contentResult.index!
+const texts = index.sketches.pattern!
 const env = (seed = 'x') => ({
   rng: createRng(seed),
   content: index,
@@ -38,7 +39,7 @@ describe('Platzrunde: Beispiel-Funksprüche im Kärtchen', () => {
     for (const v of PATTERN_VARIANTS) {
       for (const p of VARIANT_POSITIONS[v]) {
         for (const atc of PATTERN_ATC) {
-          const r = patternRadio(p, v, atc)
+          const r = patternRadio(texts, p, v, atc)
           const tag = `${v}/${p}/${atc}`
           if (!r.call) {
             expect(r.exchange, tag).toBeUndefined()
@@ -55,7 +56,7 @@ describe('Platzrunde: Beispiel-Funksprüche im Kärtchen', () => {
     }
     // Ohne Tower sind alle festen Ansagen verknüpft (nur das Closed ohne Tower bleibt Text)
     expect(linked).toBeGreaterThanOrEqual(10)
-    expect(patternRadio('closed', 'overhead', 'none').plain).toBe(true)
+    expect(patternRadio(texts, 'closed', 'overhead', 'none').plain).toBe(true)
   })
 
   it('der Funkspruch hat denselben Wortlaut wie das Beispiel – mit Platz, Piste, Seite und Anflug der Zeichnung', () => {
@@ -70,7 +71,7 @@ describe('Platzrunde: Beispiel-Funksprüche im Kärtchen', () => {
       for (const variant of PATTERN_VARIANTS) {
         const layout = patternLayout({ runways, runway, side, variant })
         for (const pos of VARIANT_POSITIONS[variant]) {
-          const r = patternRadio(pos, variant, 'none')
+          const r = patternRadio(texts, pos, variant, 'none')
           if (!r.exchange) continue
           const tag = `${id} ${runway} ${side} ${variant} ${pos}`
           // Mehrere Würfe: Wetter, Platz und Seite des Funkspruchs würfeln nichts Eigenes mehr
@@ -149,14 +150,18 @@ describe('Platzrunde: Beispiel-Funksprüche im Kärtchen', () => {
     expect(
       patternExample({ pos: 'upwind', variant: 'rect', atc: 'none', airfield, layout }, env()),
     ).toBeUndefined()
-    // Ohne Durchlauf (keine Inhalte): auch eine verknüpfte Stelle als ein Stück
-    const bare = patternExample({
-      pos: 'downwind',
-      variant: 'rect',
-      atc: 'none',
-      airfield,
-      layout,
-    })!
+    // Ohne Durchlauf, nur mit den Texten des Schemas: auch eine verknüpfte Stelle als ein Stück
+    const bare = patternExample(
+      {
+        pos: 'downwind',
+        variant: 'rect',
+        atc: 'none',
+        airfield,
+        layout,
+      },
+      undefined,
+      texts,
+    )!
     expect(bare.transmissions[0].segments[0].text).toBe(
       'Batumi Traffic, Viper 1-1, right downwind runway 31, touch-and-go, Batumi',
     )
@@ -181,6 +186,7 @@ describe('Platzrunde: Beispiel-Funksprüche im Kärtchen', () => {
       'Hawg two one',
       'left base',
       'runway two seven',
+      'full stop',
       'Testfeld',
     ])
     expect(x.transmissions[0].speaker).toBe('Hawg 2-1')
@@ -229,7 +235,7 @@ describe('Platzrunde: Beispiel-Funksprüche im Kärtchen', () => {
       'runway zero eight',
       'touch-and-go',
     ]) {
-      expect(html).toContain(`>${part}</button>`)
+      expect(html).toContain(`<span lang="en">${part}</span></button>`)
     }
     expect(html).toContain('aria-label="Funkspruch von dir abspielen"')
     expect(html).toContain('▶')

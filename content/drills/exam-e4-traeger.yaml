@@ -1,0 +1,105 @@
+# Prüfungsfragen für Modul E4, Lektion 5 (e4-traeger). Sie kommen nur in der Modulprüfung vor (exam: true), nicht in der Lektion.
+# Pflichtfrage: e4-traeger-pflicht-turn (der Lead meldet der E-2 ungefragt, dass der Fremde den Kurs ändert).
+
+- id: e4-traeger-pflicht-turn
+  type: call
+  exam: true
+  call: e4-sea-turn
+  transmission: 0
+  situation: >-
+    Über internationalen Gewässern begleitest du mit deiner Rotte eine Bear, die du der E-2 (**{awacs}**) schon gemeldet hast.
+    Plötzlich kurvt sie nach **{side}** und fliegt dann geradeaus weiter, neuer Kurs **{new}**.
+  prompt: Was funkst du der E-2?
+
+- id: e4-traeger-x-red-crown
+  type: call
+  exam: true
+  call: e4-red-crown
+  transmission: 0
+  self: "{modex}"
+  situation: >-
+    Nach dem Begleiten fliegst du zurück zum Träger. Red Crown ist eingestellt, deine Side Number ist **{modex}**. Vom Schiff
+    aus bist du auf **{rad}**, **{dme} NM** entfernt, in **{ang}.000 ft**.
+  prompt: Melde dich bei Red Crown.
+
+- id: e4-traeger-x-shadow
+  type: call
+  exam: true
+  call: e4-sea-id
+  transmission: 2
+  show: 2
+  situation: >-
+    Du fliegst links neben einem fremden Flugzeug über See und hast der E-2 gerade gemeldet, was du siehst.
+  prompt: Was tust du jetzt?
+  explain: >-
+    „{callsign|spoken}, wilco“ – SHADOW ist ein Auftrag: verstanden, wird gemacht. Du folgst dem Flugzeug und meldest, was sich
+    ändert.
+
+- id: e4-traeger-x-silent
+  type: call
+  exam: true
+  call: e4-ship-warning
+  show: 1
+  expect: silence
+  place: Über See, neben dem Fremden
+  vars:
+    brg: { number: heading }
+    hdg: { derive: offset, from: brg, add: -10, kind: heading }
+    new: { derive: offset, from: brg, add: 100, kind: heading }
+    rng: { number: distance, range: [15, 25], step: 5 }
+    spd: { number: speed, range: [280, 400] }
+    alt: { number: altitude, range: [3000, 12000], step: 1000 }
+  situation: >-
+    Du begleitest ein fremdes Flugzeug. Ihr fliegt nebeneinander Kurs **{hdg}** in **{alt} ft**, die E-2 weiß Bescheid. Auf
+    Guard spricht das eigene Schiff.
+  prompt: Was tust du jetzt?
+  explain: >-
+    Schweigen und dranbleiben. Kurs und Höhe passen zwar auch auf dich, aber das Schiff ruft „unidentified aircraft“ – und dich
+    kennt es. Antworten muss der Fremde. Du achtest darauf, ob er wirklich abdreht, und meldest es der E-2.
+
+- id: e4-traeger-x-limits
+  type: choice
+  exam: true
+  prompt: >-
+    Ein Kriegsschiff fährt in internationalen Gewässern und ruft auf Guard ein unbekanntes Flugzeug. Was kann das Schiff
+    verlangen?
+  options:
+    - Nichts – es kann fragen, bitten und warnen
+    - Dass das Flugzeug landet und kontrolliert wird
+    - Dass es 5 NM Abstand hält, denn so weit reicht der Luftraum des Schiffs
+    - Dass es der Aufforderung folgt, sobald es zweimal gerufen wurde
+  answer: 0
+  explain: >-
+    Über internationalen Gewässern ist der Luftraum für alle frei, ein Schiff hat dort keinen eigenen. Es kann bitten und warnen
+    – und sich verteidigen, wenn es angegriffen wird (NWP 1-14M, 2.7.2, 4.4.1 und 4.4.7).
+
+- id: e4-traeger-x-whom
+  type: choice
+  exam: true
+  vars:
+    hdg: { number: heading }
+    alt: { number: altitude, range: [6000, 14000], step: 1000 }
+  prompt: >-
+    Ein Schiff ruft auf Guard: „Unidentified aircraft, heading {hdg|spoken}, altitude {alt|spoken}, this is coalition warship …“
+    Warum nennt es zuerst Kurs und Höhe?
+  options:
+    - Damit der Gemeinte sich an den eigenen Instrumenten erkennt
+    - Damit der Pilot Kurs und Höhe bestätigt und dann hält
+    - Weil Guard-Rufe ohne Kurs und Höhe nicht erlaubt sind
+    - Damit die Jäger des Trägers wissen, wohin sie fliegen sollen
+  answer: 0
+  explain: >-
+    Auf Guard hören alle mit, und jeder ohne Rufzeichen kann „unidentified aircraft“ sein. Kurs, Fahrt und Höhe liest der
+    Pilot auf seinen Instrumenten ab. Dass genau das 1988 nicht klar genug war, steht im Untersuchungsbericht zu Iran Air 655.
+
+- id: e4-traeger-x-return
+  type: match
+  exam: true
+  prompt: Wer macht was, wenn du nach dem Begleiten zum Träger zurückkehrst?
+  pairs:
+    - [Red Crown, Prüft dein IFF und schützt den Luftraum der Gruppe]
+    - [Strike, Übernimmt dich danach und schickt dich weiter]
+    - [Marshal, Ordnet den Anflug ab etwa 50 NM]
+    - [E-2, Führt dich zum Fremden und bekommt deine Meldungen]
+  explain: >-
+    E-2, Red Crown, Strike, Marshal – in dieser Reihenfolge begegnen sie dir auf dem Rückweg. Marshal führt nie ein Abfangen.

@@ -1,5 +1,7 @@
-# Prüfungsfragen für Modul 3 zur Lektion „Funkausfall unter VFR“ (g3-funkausfall).
+# Prüfungsfragen für Modul 3 zu den Lektionen „Funkausfall unter VFR“ (g3-funkausfall) und „Lichtzeichen – landen
+# ohne Funk“ (g3-lichtzeichen).
 # Sie kommen nur in der Modulprüfung vor (exam: true), nicht in Lektionen oder der Einstufung.
+# Pflichtfrage (in jeder Prüfung von Modul 3): blind senden, wenn nur der Empfänger schweigt (g3-funkausfall-pflicht-blind).
 
 - id: g3-funkausfall-x-code
   type: input
@@ -9,20 +11,20 @@
   placeholder: z. B. 1234
   explain: 7600 heißt Funkausfall (FAA AIM 6-4-2). 7700 ist der allgemeine Notfall, 7500 die Entführung.
 
-- id: g3-funkausfall-x-blind
+- id: g3-funkausfall-pflicht-blind
   type: call
   exam: true
   call: g3-blind-receiver
   transmission: 0
   situation: >-
-    Du bist rund **{nm} NM {dir}** von {dest.name} auf **{alt} ft** und willst dort landen. Seit dem Wechsel auf den Tower
+    Du bist rund **{nm} NM {dir.lich}** von {dest.name} auf **{alt} ft** und willst dort landen. Seit dem Wechsel auf den Tower
     hörst du auf keinem Gerät mehr etwas; deine Checks haben nichts gefunden. Ob dein Sender noch geht, weißt du nicht.
   prompt: Ruf den Tower so, wie es die Vorschrift für einen ausgefallenen Empfänger verlangt.
   explain: >-
     Vorwort „transmitting blind due to receiver failure“ (ICAO Annex 10 Bd. II, 5.2.2.7), dann wer, wo, wie hoch, die
     Landeabsicht und die Bitte um Lichtzeichen (FAA AIM 4-2-13) – und das Ganze noch einmal.
 
-- id: g3-funkausfall-x-flashing-red
+- id: g3-lichtzeichen-x-flashing-red
   type: choice
   exam: true
   vars:
@@ -30,7 +32,7 @@
   prompt: >-
     Ohne Funk im Gegenanflug von {dest.name}. Der Tower richtet ein **rot blinkendes** Licht auf dich. Was bedeutet das?
   options:
-    - Der Platz ist nicht sicher – hier nicht landen.
+    - Der Platz ist unsicher – nicht landen.
     - Anderen Verkehr vorlassen und weiter kreisen.
     - Zur Landung zurückkommen, die Freigabe folgt.
     - Allgemeine Warnung, aber Landen ist frei.
@@ -39,7 +41,7 @@
     Rot blinkend in der Luft: Platz unsicher, nicht landen (FAA AIM 4-3-13). Rotes Dauerlicht hieße vorlassen und weiter
     kreisen, grün blinkend wiederkommen, Rot-Grün im Wechsel äußerste Vorsicht.
 
-- id: g3-funkausfall-x-taxi
+- id: g3-lichtzeichen-x-taxi
   type: choice
   exam: true
   prompt: >-
@@ -54,7 +56,7 @@
     Grün blinkend am Boden heißt rollen frei, erst Grün als Dauerlicht ist die Startfreigabe (FAA AIM 4-3-13). Zurück zum
     Ausgangspunkt hieße weiß blinkend.
 
-- id: g3-funkausfall-x-ack-night
+- id: g3-lichtzeichen-x-ack-night
   type: choice
   exam: true
   prompt: >-
@@ -75,10 +77,10 @@
   prompt: >-
     Unter Sichtflugbedingungen fällt dein Funk ganz aus. Was verlangt die FAA für den weiteren Flug?
   options:
-    - Nach Sicht weiterfliegen und landen, sobald es sinnvoll möglich ist – nicht zwingend auf dem nächstbesten Platz.
+    - Nach Sicht weiterfliegen und landen, sobald es sinnvoll möglich ist.
     - Sofort auf dem nächsten Platz landen, egal ob er für dein Flugzeug taugt.
     - Den Flug nach Instrumenten fortsetzen, damit dich die Lotsen staffeln.
-    - Am Ort kreisen, bis der Funk wieder geht.
+    - Am Ort kreisen, bis der Funk wieder geht, und erst dann weiter.
   answer: 0
   explain: >-
     Nach Sicht weiter und „land as soon as practicable“ (FAA AIM 6-4-1, nach 14 CFR 91.185). Das heißt nicht „so schnell

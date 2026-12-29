@@ -21,19 +21,21 @@
   layer: sim
   prompt: Der Moduswähler am Funkgerät deines Warbirds steht auf **T**. Was passiert?
   options:
-    - Du sendest dauernd – und blockierst den Kanal für alle anderen.
+    - Du sendest dauernd und blockierst den Kanal.
     - Du hörst nur zu und kannst nicht senden.
     - Du sendest nur, solange du die Sprechtaste drückst.
-    - Das Funkgerät ist aus.
+    - Das Funkgerät ist im Testbetrieb und sendet gar nicht.
   answer: 0
   explain: >-
-    T heißt Senden, R Empfangen, REM „Senden mit der Sprechtaste“. Im Normalbetrieb steht der Wähler auf
-    REM. Das P-51D-Handbuch kennt T für zwei Fälle: kurz gegen die Feder gedrückt, wenn die Sprechtaste ausfällt,
-    und kurz vor dem Aussteigen über Wasser, damit die Peilstellen dich finden.
+    T heißt Senden (transmit), nicht „Test“. R ist Empfangen, REM „Senden mit der Sprechtaste“. Im Normalbetrieb steht
+    der Wähler auf REM. Das P-51D-Handbuch kennt T für zwei Fälle: kurz gegen die Feder gedrückt, wenn die Sprechtaste
+    ausfällt, und kurz vor dem Aussteigen über Wasser, damit die Peilstellen dich finden.
 
 - id: w-l1-azimuth
   type: choice
   layer: sim
+  # Das ATC-Menü gibt es nur in DCS – die Warbirds fliegen auch in IL-2, dort ohne dieses Menü
+  sims: [dcs]
   aircraft: [spitfire, mosquito, p51, p47, bf109, fw190]
   prompt: >-
     Über einer geschlossenen Wolkendecke hast du die Orientierung verloren. Wie findest du in einem DCS-Warbird
@@ -41,8 +43,8 @@
   options:
     - Im ATC-Menü „I'm lost“ – der Platz gibt dir einen Kurs.
     - Das TACAN des Platzes einstellen und der Nadel folgen.
-    - Den AWACS um „bogey dope“ bitten.
-    - Auf Kanal D dreimal „mayday“ rufen.
+    - Den AWACS um „bogey dope“ zum Platz bitten.
+    - Auf Kanal D dreimal „mayday“ rufen und kreisen.
   answer: 0
   explain: >-
     Ein TACAN gibt es im Warbird nicht, und „bogey dope“ fragt nach Gegnern, nicht nach dem Heimweg. Im ATC-Menü
@@ -66,9 +68,9 @@
   layer: community
   prompt: Warum funken Spieler in IL-2 auf „Kanälen“ statt auf Frequenzen?
   options:
-    - IL-2 hat kein Funkgerät zum Einstellen. SRS für IL-2 bringt zwei Geräte mit, und der Server benennt die Kanäle.
-    - Weil die Funkgeräte des Zweiten Weltkriegs keine Frequenzen hatten.
-    - Weil IL-2 nur einen einzigen Funkkanal für alle simuliert.
+    - Weil IL-2 kein einstellbares Funkgerät hat – die Kanäle legt der Server fest.
+    - Weil die Funkgeräte im Zweiten Weltkrieg noch gar keine Frequenzen kannten.
+    - Weil IL-2 nur einen einzigen Funkkanal für alle Spieler simuliert.
     - Weil Frequenzen in IL-2 geheim sind und nur der Server sie kennt.
   answer: 0
   explain: >-
@@ -154,13 +156,14 @@
   prompt: Du siehst jetzt die Gruppe, zu der dich die Leitstelle geführt hat. Welches Wort meldest du?
   options:
     - tally
-    - tally-ho
+    - no joy
     - contact
     - visual
   answer: 0
   explain: >-
-    TALLY heißt: Gegner in Sicht. „Tally-ho“ war das Wort der RAF von 1940 – im heutigen Katalog steht nur
-    noch TALLY. CONTACT meint einen Kontakt auf dem eigenen Radar, VISUAL die Sicht auf ein eigenes Flugzeug.
+    TALLY heißt: Gegner in Sicht, NO JOY das Gegenteil. CONTACT meint einen Kontakt auf dem eigenen Radar, VISUAL
+    die Sicht auf ein eigenes Flugzeug. Die ältere Form „tally-ho“ kennt schon die RAF von 1940, im Koreakrieg war
+    sie noch zu hören – im heutigen Katalog steht nur noch TALLY.
 
 - id: w-l3-clean
   type: choice
@@ -168,10 +171,10 @@
     Die Leitstelle am Boden beantwortet dein „bogey dope“ mit „clean“. Der Gegner fliegt laut Missionsbriefing
     gern tief über dem Meer. Was heißt das für dich?
   options:
-    - Ihr Radar sieht keine Gruppe – das heißt nicht, dass keine da ist.
+    - Ihr Radar sieht nichts – das heißt nicht, dass nichts da ist.
     - Der Luftraum ist sicher frei, du kannst zurückfliegen.
-    - Du sollst die Frequenz räumen.
-    - Das Gefecht ist beendet.
+    - Die Frequenz ist frei – du darfst jetzt senden.
+    - Alle Gegner sind abgeschossen, das Gefecht ist beendet.
   answer: 0
   explain: >-
     CLEAN heißt: keine Radardaten zu einer Gruppe. Ein Radar am Boden sieht nur bis zum Horizont – hohe Ziele

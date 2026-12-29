@@ -57,8 +57,8 @@
   prompt: Du hörst die ATIS. Schreib die vier Werte mit, die du vor dem Erstanruf aufs Kneeboard notierst.
   fields:
     - { label: Kennbuchstabe, accept: ["{atis}", "{atis.letter}"], placeholder: Buchstabe oder Wort }
-    - { label: Aktive Runway, accept: ["{wx.runway}"], placeholder: z. B. 31 }
-    - { label: Wind, accept: ["{wx.wind}", "{wx.wind|spoken}", "{wx.windShort}"], placeholder: z. B. 310 at 6 oder 310/6 }
+    - { label: Aktive Runway, accept: ["{wx.runway}"], placeholder: Bahn eintippen … }
+    - { label: Wind, accept: ["{wx.wind}", "{wx.wind|spoken}", "{wx.windShort}"], placeholder: "Richtung at Stärke oder Richtung/Stärke" }
     - { label: "Luftdruck ({wx.pressure.unit})", accept: ["{wx.pressure}", "{wx.pressure|spoken}"], placeholder: Zahl eintippen … }
   explain: >-
     Kennung {atis}, Runway {wx.runway}, Wind {wx.wind}, {wx.pressure.word} {wx.pressure} ({wx.pressure.unit}). Den
@@ -71,9 +71,9 @@
   prompt: Warum nennst du beim Erstanruf den ATIS-Buchstaben?
   options:
     - Damit Ground weiß, dass du Wetter, Bahn und Luftdruck schon kennst.
-    - Weil der ATIS-Buchstabe bei der ersten Meldung dein Rufzeichen ersetzt.
+    - Weil der Buchstabe beim Erstanruf dein Rufzeichen ersetzt.
     - Weil Ground sonst nicht weiß, auf welcher Frequenz du bist.
-    - Reine Höflichkeit – Ground liest dir die Werte trotzdem noch einmal komplett vor, damit niemand etwas verpasst.
+    - Reine Höflichkeit – Ground liest die Werte trotzdem vor.
   answer: 0
   explain: >-
     Der Buchstabe ist eine Abkürzung für „ich bin auf dem Stand von Ausgabe X“. Ist er veraltet, gibt
@@ -88,10 +88,10 @@
     Der Wind kommt aus {wx.windDir} Grad mit {wx.windSpeed} Knoten. Die ATIS in {airfield.name} meldet
     „runway {wx.runway|spoken} in use“. Warum genau diese Richtung?
   options:
-    - "Gestartet wird gegen den Wind – Bahn {wx.runway} zeigt dorthin, woher er kommt."
-    - "Weil man mit Rückenwind startet – mit dem Wind im Rücken erreicht man die Abhebegeschwindigkeit deutlich früher."
-    - "Weil die Bahnnummer die höchste erlaubte Windstärke für diese Bahn in Knoten angibt."
-    - "Zufall – der Tower wählt die Bahn nur nach Verkehrslage, der Wind spielt keine Rolle."
+    - Gestartet wird gegen den Wind – Bahn {wx.runway} zeigt dorthin, woher er kommt.
+    - Weil man mit Rückenwind startet – so hebt man früher ab.
+    - Weil die Bahnnummer die höchste erlaubte Windstärke angibt.
+    - Zufall – der Tower wählt die Bahn nur nach Verkehrslage.
   answer: 0
   explain: >-
     Gegenwind verkürzt Start- und Landestrecke. Die Bahnnummer ist die magnetische Richtung der Bahn
@@ -144,10 +144,10 @@
     Während du in {airfield.name} rollst, sagt Ground: „{callsign|spoken}, information {atis2} now current,
     {altim.word} {altim|spoken}.“ Was tust du?
   options:
-    - "Den Höhenmesser zurücklesen und sofort auf {altim} {altim.unit} einstellen."
-    - "Nichts – der neue Höhenmesser gilt erst nach dem Start, bis dahin bleibt der alte Wert eingestellt."
-    - "Anhalten und die ATIS komplett neu hören."
-    - "„roger“ sagen und den alten Wert behalten."
+    - Den Höhenmesser zurücklesen und sofort auf {altim} {altim.unit} einstellen.
+    - Nichts – der neue Wert gilt erst nach dem Start.
+    - Anhalten und die ATIS komplett neu hören.
+    - „roger“ sagen und den alten Wert behalten.
   answer: 0
   explain: >-
     Ein neuer ATIS-Buchstabe heißt: Es gibt eine neue Ausgabe, meist weil sich etwas geändert hat. Den
@@ -162,7 +162,7 @@
   options:
     - Nur, welche Ausgabe der ATIS das ist – über Wetter und Bahn sagt er nichts.
     - Wie gut das Wetter ist – je weiter hinten im Alphabet, desto schlechter.
-    - Welche Bahn aktiv ist, zum Beispiel Alfa für die Bahn mit der niedrigsten Nummer.
+    - Welche Bahn aktiv ist – Alfa steht für die niedrigste Nummer.
     - Dass der Platz geöffnet ist – bei geschlossenem Platz fehlt der Buchstabe.
   answer: 0
   explain: >-
@@ -175,7 +175,7 @@
     Der amtliche Wetterbericht wird erneuert, aber Wind, Sicht, Wolken, Temperatur und Luftdruck sind genau wie vorher.
     Wird die ATIS neu aufgenommen und bekommt den nächsten Buchstaben?
   options:
-    - Ja – jeder neue amtliche Wetterbericht bekommt eine neue Ausgabe, auch wenn sich kein Wert geändert hat.
+    - Ja – auch dann gibt es eine neue Ausgabe.
     - Nein – eine neue Ausgabe gibt es nur, wenn sich mindestens ein Wert ändert.
     - Nein – der Buchstabe wird nur um Mitternacht UTC weitergezählt.
     - Nur, wenn ein Pilot am Funk darum bittet.
@@ -205,7 +205,7 @@
     aircraft, information Zulu current“, und eine Weile später: „attention all aircraft, information Alfa current“.
     Welche Ausgabe ist jetzt die aktuelle?
   options:
-    - „Alfa“ – nach Zulu beginnt die Reihe wieder von vorn, und es ist die zuletzt ausgerufene Ausgabe.
+    - „Alfa“ – die zuletzt ausgerufene Ausgabe.
     - „Zulu“ – es ist der letzte Buchstabe im Alphabet, also die höchste Ausgabe.
     - „X-ray“ – deine Ausgabe, denn du hast sie als Erste gehört.
     - Alle drei – Tower nennt immer alle Ausgaben, die noch nicht abgelaufen sind.
@@ -223,9 +223,9 @@
   prompt: Wie sprichst du vor dem Anlassen mit dem Crew Chief, der neben deinem Flugzeug steht?
   options:
     - Über ein Kabel-Intercom, das er außen am Flugzeug einsteckt.
-    - Über die Ground-Frequenz – so kann Ground das Anlassen mitverfolgen und gleich die Rollfreigabe geben.
-    - Über Guard, weil das am Boden die einzige immer offene Frequenz ist.
-    - Gar nicht über Ton – vor dem Anlassen läuft alles über Handzeichen.
+    - Über die Ground-Frequenz, damit Ground mithört.
+    - Über Guard – das ist am Boden immer offen.
+    - Gar nicht – vor dem Anlassen nur mit Handzeichen.
   answer: 0
   explain: >-
     Der Crew Chief steckt sein Headset per Kabel am Flugzeug ein. So hört nur ihr beide mit, und die
@@ -307,7 +307,7 @@
     Beim Anlassen macht der Crew Chief mit einem Arm hektisch eine liegende Acht und zeigt mit dem
     anderen auf dein Triebwerk. Was heißt das?
   options:
-    - Feuer – jetzt das Notverfahren für Brand beim Anlassen nach Checkliste.
+    - Feuer – Notverfahren nach Checkliste.
     - Triebwerk läuft sauber – du kannst mit den Checks weitermachen.
     - Die Bremsklötze sind entfernt – du kannst gleich rollen.
     - Du sollst den Tower rufen, weil Verkehr auf dem Rollweg ist.
@@ -355,7 +355,7 @@
   prompt: Du stehst zum ersten Mal in {airfield.name} und kennst die Rollwege nicht. Was tust du?
   options:
     - Beim Rollantrag „request progressive taxi“ sagen.
-    - Dem Flugzeug vor dir folgen – es rollt bestimmt zur selben Bahn und kennt den Weg.
+    - Dem Flugzeug vor dir folgen – es kennt den Weg.
     - Die Rollwege nach Gefühl abfahren und notfalls fragen.
     - Den Tower nach dem Weg fragen.
   answer: 0
@@ -371,7 +371,7 @@
     Du stehst angelassen auf dem Vorfeld und hast die ATIS-Ausgabe **{atis.letter}** gehört. Du bist zum ersten Mal
     auf diesem Platz und kennst die Rollwege nicht.
   prompt: Bitte Ground um eine Führung über den Platz.
-  distractors: [request startup, "{airfield.name} Tower", request taxi, "{turn} on {twA}", "{wingman|spoken}"]
+  distractors: [request startup, "{airfield.name} Tower", request taxi, "{turn} on {airfield.taxi.first.full}", "{wingman|spoken}"]
   pick: 3
   explain: >-
     Adressat, Rufzeichen, ATIS, dann der Hinweis, dass du fremd bist, und die Bitte. Mit „request taxi“ bekämst du
@@ -428,7 +428,7 @@
   options:
     - "„hold position“: sofort stehen. „hold short“: vor Bahn {airfield.runway} halten."
     - "Kein Unterschied – beides heißt: an der nächsten Kreuzung anhalten."
-    - "„hold position“ gilt nur für Anweisungen vom Tower, „hold short“ nur für Anweisungen von Ground."
+    - „hold position“ sagt nur der Tower, „hold short“ nur Ground.
     - "„hold short“ heißt: kurz anhalten und dann weiterrollen."
   answer: 0
   explain: >-
@@ -442,9 +442,9 @@
     Du stehst als F-16-Pilot am Bahnende, die EOR-Crew arbeitet am Flugzeug, aber ihr habt kein
     Intercom. Was verlangt AFMAN 11-2F-16 V3?
   options:
-    - Blickkontakt zum Chief herstellen und halten und mit Sichtzeichen arbeiten.
+    - Blickkontakt zum Chief halten, mit Sichtzeichen arbeiten.
     - Auf der Ground-Frequenz funken, bis die Crew fertig ist.
-    - Die Inspektion ausfallen lassen und direkt zum Tower wechseln.
+    - Die Inspektion ausfallen lassen und gleich zum Tower.
     - Das Triebwerk abstellen, bis ein Intercom-Kabel da ist.
   answer: 0
   explain: >-
@@ -458,7 +458,7 @@
     Du sitzt in der F-16 am Bahnende. Die EOR-Crew prüft dein Flugzeug und macht die Waffen scharf. Du
     willst in der Zeit schnell den nächsten Punkt der Checkliste am UFC eingeben. Was gilt?
   options:
-    - Hände sichtbar halten, keine UFC- oder HUD-Eingaben, solange jemand unter dem Flugzeug ist.
+    - Hände sichtbar halten und nichts eingeben.
     - Du darfst eingeben, solange der Master-Arm-Schalter auf SAFE steht.
     - Du darfst alles bedienen, was nicht direkt mit den Waffen zu tun hat.
     - Du gibst der Crew ein Zeichen und tippst trotzdem weiter.
@@ -489,13 +489,14 @@
     Vier F-16 stehen nacheinander am Bahnende. Was sollen die Flugteilnehmer nach AFMAN 11-2F-16 V3 (Abs.
     3.4.2) untereinander tun?
   options:
-    - Sich gegenseitig auf richtige Konfiguration und Auffälligkeiten prüfen.
+    - Sich gegenseitig auf Auffälligkeiten prüfen.
     - Per Funk die Waffenstationen des Vordermanns durchgeben.
-    - Nichts – die EOR-Crew prüft allein.
-    - Nur der Lead wird vom Wingman geprüft.
+    - Nichts – das prüft allein die EOR-Crew am Flugzeug.
+    - Nur der Lead wird vom Wingman angeschaut, nicht umgekehrt.
   answer: 0
   explain: >-
-    Gegenseitige Sichtkontrolle im Flight. Wer etwas sieht, sagt es dem Piloten oder dem Lead.
+    Gegenseitige Sichtkontrolle im Flight: richtige Konfiguration und Auffälligkeiten. Wer etwas sieht, sagt es dem
+    Piloten oder dem Lead – die EOR-Crew prüft nicht allein.
 
 - id: m3-l4-taxi-past
   type: choice
@@ -503,12 +504,14 @@
     Du rollst auf dem Weg zur Bahn an einer F-16 vorbei, die gerade mit nach vorn feuernden Waffen
     scharf gemacht wird. Was verlangt AFMAN 11-2F-16 V3 (Abs. 3.4.1)?
   options:
-    - Nicht vor dem Flugzeug vorbeirollen, das mit Vorwärtswaffen bewaffnet wird.
-    - Die Bahn per Funk freigeben lassen und dicht vorbeirollen.
-    - Nur mit Nachbrenner vorbeirollen, damit es schnell geht.
-    - Es gibt keine Regel – die Crew passt auf.
+    - Nicht vor seiner Nase vorbeirollen.
+    - Vorbeirollen, wenn Ground die Rollfreigabe dafür gegeben hat.
+    - Langsam vorbeirollen und der Crew per Handzeichen Bescheid geben.
+    - Es gibt keine Regel – die Crew achtet selbst auf rollenden Verkehr.
   answer: 0
-  explain: Wer vor ein Flugzeug mit scharf werdenden Vorwärtswaffen rollt, bringt die Crew in Gefahr.
+  explain: >-
+    Nicht vor einem Flugzeug vorbeirollen, das mit nach vorn feuernden Waffen scharf gemacht wird – wer davor rollt,
+    bringt sich und die Crew in Gefahr. Daran ändert auch eine Rollfreigabe von Ground nichts.
 
 - id: m3-l4-terms
   type: match
@@ -538,7 +541,7 @@
     tust du?
   options:
     - Auf die Bahn rollen, ausrichten, zurücklesen – und auf die Startfreigabe warten.
-    - Auf die Bahn rollen, ausrichten und sofort starten – „line up and wait“ ist die Startfreigabe für den Flight.
+    - Auf die Bahn rollen, ausrichten und gleich starten.
     - Am Rollhalt stehen bleiben, bis der Tower die Bahn freigibt.
     - „wilco“ sagen und starten, sobald die Bahn frei ist.
   answer: 0
@@ -587,7 +590,7 @@
   accept:
     - "runway {airfield.runway|spoken} cleared for takeoff {callsign|spoken}"
     - "cleared for takeoff runway {airfield.runway|spoken} {callsign|spoken}"
-    # Rufzeichen vorn lässt jeder Lotse gelten (E3-07); üblich ist es am Ende
+    # Rufzeichen vorn lässt jeder Lotse gelten; üblich ist es am Ende
     - "{callsign|spoken} runway {airfield.runway|spoken} cleared for takeoff"
     - "{callsign|spoken} cleared for takeoff runway {airfield.runway|spoken}"
   explain: Runway und Freigabe, üblich mit dem Rufzeichen am Ende.
@@ -601,7 +604,7 @@
     verschluckt. Du stehst auf der Bahn {airfield.runway}. Was tust du?
   options:
     - "Stehen bleiben und nachfragen: „{airfield.name} Tower, {callsign|spoken}, say again.“"
-    - Losrollen – du stehst auf der Bahn und bist als Nächster dran, also war die Freigabe sicher für dich.
+    - Losrollen – du bist als Nächster dran, also war sie für dich.
     - Losrollen und dabei „rolling“ melden.
     - Auf den Flight warten und mit ihm gemeinsam starten.
   answer: 0
@@ -652,7 +655,7 @@
   options:
     - Der Lotse hat dich auf dem Radar identifiziert und führt dich ab jetzt.
     - Der Lotse sieht ein anderes Flugzeug in deiner Nähe auf dem Radar.
-    - Du hast die Platzzone verlassen und darfst jetzt dein eigenes Radar einschalten und benutzen.
+    - Du hast die Platzzone verlassen und darfst dein Radar einschalten.
     - Du bist aus der Platzzone heraus und sollst dich beim AWACS melden.
   answer: 0
   explain: Ab „radar contact“ bist du unter Radarkontrolle. Vorher weiß der Lotse nur, dass du da sein solltest.
@@ -674,7 +677,7 @@
     fl: { int: [18, 28] }
   prompt: Was ist „flight level {fl|spoken} zero“?
   options:
-    - "Rund {fl}.000 Fuß bei Standard-Luftdruck (29.92 inHg)."
+    - "Rund {fl}.000 Fuß bei Standard-Luftdruck (29,92 inHg)."
     - "Genau {fl}0 Fuß über Grund, gemessen mit dem Radarhöhenmesser des Flugzeugs."
     - "{fl}.000 Meter über dem Meer – Flight Levels sind metrisch."
     - "Die {fl}. Höhenstufe der Warteschleife über dem Platz."

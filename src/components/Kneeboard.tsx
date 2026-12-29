@@ -4,12 +4,19 @@
 import { useState } from 'react'
 import type { ResolvedKneeboard, WhereMap } from '../core/drills/types'
 import type { Sim } from '../core/content/schema'
+import { t } from '../core/i18n'
 import { useApp } from '../state/store'
 import { SIM_LABELS } from '../ui/labels'
 import { Chart } from './Chart'
 
 /** Wo steht das? – gefiltert auf die Sims im Profil (ohne Treffer: alle). */
-export function WhereHint({ where, title = 'Wo steht das?' }: { where?: WhereMap; title?: string }) {
+export function WhereHint({
+  where,
+  title = t('sketch.where.title'),
+}: {
+  where?: WhereMap
+  title?: string
+}) {
   const sims = useApp((s) => s.profile.sims)
   if (!where) return null
   const entries = Object.entries(where) as [Sim, string][]
@@ -17,7 +24,9 @@ export function WhereHint({ where, title = 'Wo steht das?' }: { where?: WhereMap
   const shown = mine.length ? mine : entries
   return (
     <div className="mt-2 rounded-lg border border-sky-400/30 bg-sky-500/5 px-3 py-2 text-sm text-sky-100">
-      <div className="mb-1 text-xs font-semibold tracking-wider text-sky-300 uppercase">{title}</div>
+      <div className="mb-1 text-xs font-semibold tracking-wider text-sky-300 uppercase">
+        {title}
+      </div>
       <ul className="space-y-1">
         {shown.map(([sim, text]) => (
           <li key={sim}>
@@ -32,18 +41,22 @@ export function WhereHint({ where, title = 'Wo steht das?' }: { where?: WhereMap
 export function Kneeboard({ kb, compact = false }: { kb: ResolvedKneeboard; compact?: boolean }) {
   const [showChart, setShowChart] = useState(false)
   return (
-    <div className="rounded-xl border border-[#c9c2ae] bg-[#f3efe4] p-4 font-mono text-[13px] text-[#1d1d1b] shadow-inner">
+    // Simuliertes Material: englisch (nur der Knopf zur Karte ist App-Text)
+    <div
+      lang="en"
+      className="rounded-xl border border-[#c9c2ae] bg-[#f3efe4] p-4 font-mono text-[0.8125rem] text-[#1d1d1b] shadow-inner"
+    >
       <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#1d1d1b]/30 pb-1">
         <span className="font-bold tracking-wide uppercase">{kb.title}</span>
-        <span className="text-[10px] text-[#6b6657]">KNEEBOARD</span>
+        <span className="text-[0.6875rem] text-[#6b6657]">{'KNEEBOARD'}</span>
       </div>
       {kb.stations.length > 0 && (
         <table className="w-full">
           <thead>
-            <tr className="text-left text-[11px] text-[#6b6657]">
-              <th className="py-0.5 font-normal">Station</th>
-              <th className="py-0.5 font-normal">Chan</th>
-              <th className="py-0.5 text-right font-normal">Freq</th>
+            <tr className="text-left text-xs text-[#6b6657]">
+              <th className="py-0.5 font-normal">{'Station'}</th>
+              <th className="py-0.5 font-normal">{'Chan'}</th>
+              <th className="py-0.5 text-right font-normal">{'Freq'}</th>
             </tr>
           </thead>
           <tbody>
@@ -79,11 +92,15 @@ export function Kneeboard({ kb, compact = false }: { kb: ResolvedKneeboard; comp
       )}
       {kb.chart && (
         <div className="mt-2">
-          <button onClick={() => setShowChart(!showChart)} className="text-[12px] text-[#2563eb] underline underline-offset-2">
-            {showChart ? 'Karte ausblenden' : 'Karte anzeigen'}
+          <button
+            lang="de"
+            onClick={() => setShowChart(!showChart)}
+            className="text-xs text-[#2563eb] underline underline-offset-2"
+          >
+            {t(showChart ? 'sketch.kneeboard.hideChart' : 'sketch.kneeboard.showChart')}
           </button>
           {showChart && (
-            <div className="mt-2">
+            <div lang="de" className="mt-2">
               <Chart data={kb.chart} />
             </div>
           )}

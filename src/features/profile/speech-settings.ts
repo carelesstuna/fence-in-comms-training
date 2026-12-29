@@ -3,10 +3,16 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp, type SpeechSettings } from '../../state/store'
-import { listMicrophones, onMicrophonesChanged, revealMicrophones, type MicList } from '../../platform/audio-capture'
+import {
+  listMicrophones,
+  onMicrophonesChanged,
+  revealMicrophones,
+  type MicList,
+} from '../../platform/audio-capture'
 
 /** Sprech-Einstellungen im Profil ändern. */
-export const setSpeech = (patch: Partial<SpeechSettings>) => useApp.getState().setProfile({ speech: { ...useApp.getState().profile.speech, ...patch } })
+export const setSpeech = (patch: Partial<SpeechSettings>) =>
+  useApp.getState().setProfile({ speech: { ...useApp.getState().profile.speech, ...patch } })
 
 export interface MicListState {
   mics: MicList | null
@@ -27,7 +33,13 @@ export function useMicList(auto = false): MicListState {
   const [mics, setMics] = useState<MicList | null>(null)
   const [revealing, setRevealing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const refresh = useCallback(() => void listMicrophones().then(setMics).catch(() => undefined), [])
+  const refresh = useCallback(
+    () =>
+      void listMicrophones()
+        .then(setMics)
+        .catch(() => undefined),
+    [],
+  )
   useEffect(() => {
     refresh()
     return onMicrophonesChanged(refresh)

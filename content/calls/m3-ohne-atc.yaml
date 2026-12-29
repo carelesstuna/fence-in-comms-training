@@ -11,27 +11,26 @@
   freq: "Platzfrequenz · {af.ctaf}"
   place: "{af.name}"
   vars:
-    af: { pool: airfields }
+    # Nur Plätze mit belegten Rollwegen (für den Ort an einem Rollweg, siehe spot)
+    af: { pool: airfields, require: [taxiways] }
     wx: { weather: true, airfield: af }
     # Wo du stehst: auf dem Vorfeld oder an einem Rollweg. Geschrieben steht der Ort auf Deutsch mit dem Buchstaben,
-    # gesprochen mit dem Buchstabierwort (Modul 1, Lektion 4). Die Flugplatzdaten kennen keine Rollwege, darum ein Pool.
+    # gesprochen mit dem Buchstabierwort (Modul 1, Lektion 4). Der Rollweg ist der erste auf dem Weg zur Piste laut
+    # Platzkarte des Platzes; meist stehst du an einem Rollweg, seltener auf dem Vorfeld.
     # `ramp: true` = Vorfeld: Nur dort gelten „on/at the ramp“, „on/at the apron“ und „at parking“ (Positionsteil unten).
     spot:
       oneOf:
         - { text: auf dem Vorfeld, spoken: on the ramp, ramp: true }
-        - { text: auf dem Vorfeld, spoken: on the ramp, ramp: true }
-        - { text: am Rollweg A, spoken: at taxiway Alfa }
-        - { text: am Rollweg B, spoken: at taxiway Bravo }
-        - { text: am Rollweg C, spoken: at taxiway Charlie }
-        - { text: am Rollweg D, spoken: at taxiway Delta }
-        - { text: am Rollweg E, spoken: at taxiway Echo }
-        - { text: am Rollweg F, spoken: at taxiway Foxtrot }
+        - { text: "am Rollweg {af.taxi.first.letter}", spoken: "at taxiway {af.taxi.first}" }
+        - { text: "am Rollweg {af.taxi.first.letter}", spoken: "at taxiway {af.taxi.first}" }
+        - { text: "am Rollweg {af.taxi.first.letter}", spoken: "at taxiway {af.taxi.first}" }
   transmissions:
     - speaker: "{callsign}"
       you: true
       segments:
         - text: "{af.name} Traffic"
           role: addressee
+          alt: ["{af.alias} Traffic"]
           note: >-
             Wen rufst du? Alle, die auf dieser Frequenz zuhören – „Traffic“ heißt der Verkehr am Platz. Der Platzname
             steht vorn, damit jeder sofort weiß, um welchen Platz es geht.
@@ -56,7 +55,7 @@
           when: "!spot.ramp"
           note: >-
             Wo du am Platz stehst. Das FAA AIM sieht hier den Ort am Platz vor: An einem Rollweg nennst du dessen
-            Buchstaben im Alphabet („at taxiway Bravo“). Wer den Ort weglässt, wird trotzdem verstanden – ein falscher
+            Buchstaben im Alphabet („{spot|spoken}“). Wer den Ort weglässt, wird trotzdem verstanden – ein falscher
             Ort dagegen schickt die anderen an die falsche Stelle.
         - text: "taxiing to runway {wx.runway|spoken}"
           role: intent
@@ -66,6 +65,7 @@
             die am besten gegen den Wind liegt, und dieselbe wie der Verkehr, der schon da ist.
         - text: "{af.name}"
           role: info
+          alt: ["{af.alias}"]
           note: >-
             Der Platzname noch einmal am Ende. Benachbarte Plätze nutzen oft dieselbe Frequenz – wer den Anfang verpasst
             hat, hört so trotzdem, welcher Platz gemeint ist.
@@ -80,14 +80,14 @@
   vars:
     af: { pool: airfields }
     wx: { weather: true, airfield: af }
-    dir: { oneOf: [north, east, south, west] }
+    dir: { number: cardinal, range: [0, 270], step: 90 }
     # Steighöhe nach dem Abflug, in Fuß über dem Meer: deutlich über der Platzrunde (mindestens 2.500 ft über Platz)
     alt: { number: altitude, range: [3500, 5500], step: 500, above: { airfield: af, add: 2500 } }
   transmissions:
     - speaker: "{callsign}"
       you: true
       segments:
-        - { text: "{af.name} Traffic", role: addressee }
+        - { text: "{af.name} Traffic", role: addressee, alt: ["{af.alias} Traffic"] }
         - { text: "{callsign|spoken}", role: callsign, critical: true }
         - text: "departing runway {wx.runway|spoken}"
           role: intent
@@ -106,7 +106,7 @@
           note: >-
             Auf welche Höhe du steigst, in Fuß über dem Meer. So steht es im Beispiel des FAA AIM (4-1-9) – wer einfliegt,
             weiß dann, ob er dich über oder unter sich suchen muss. Ohne die Höhe wirst du auch verstanden.
-        - { text: "{af.name}", role: info }
+        - { text: "{af.name}", role: info, alt: ["{af.alias}"] }
 
 - id: m3-traffic-inbound
   title: Ein anderer Pilot im Anflug
@@ -118,7 +118,7 @@
     wx: { weather: true, airfield: af }
     oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
     othNum: { int: [1, 9] }
-    dir: { oneOf: [north, east, south, west] }
+    dir: { number: cardinal, range: [0, 270], step: 90 }
     alt: { number: altitude, range: [2500, 3500], step: 500, above: { airfield: af, add: 2000 } }
   transmissions:
     - speaker: "{oth} {othNum}-1"

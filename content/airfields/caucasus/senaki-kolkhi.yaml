@@ -1,5 +1,7 @@
 id: senaki-kolkhi
 name: Senaki-Kolkhi
+# Im Funk oft kurz „Senaki“ – gilt überall, wo {af.alias} als Alternative steht
+aliases: [Senaki]
 map: caucasus
 icao: UGKS
 elevationFt: 43
@@ -12,9 +14,17 @@ charts:
   - { sim: dcs, name: "Visual Operation Chart RWY 09/27 (VAD 06)", path: "Mods/terrains/Caucasus/Kneeboard/06_VAD_UGKS_Senaki_Kolkhi.png" }
   - { sim: dcs, name: "Aerodrome Chart (GND 06), Seite 1", path: "Mods/terrains/Caucasus/Kneeboard/06_GND_UGKS_Senaki_Kolkhi_18_P1.png" }
   - { sim: dcs, name: "Zusatzblatt PAR, Seite 2", path: "Mods/terrains/Caucasus/Kneeboard/06_PAR_UGKS_Senaki_Kolkhi_18_P2.png" }
+# Lage des Platzes (für Kurse zwischen Plätzen)
+pos: { lat: 42.24209, lon: 42.04702, source: "DCS Mods/terrains/Caucasus/Beacons.lua, TACAN des Platzes (positionGeo)" }
+# Rollwege laut Platzkarte: je Bahnende der Weg vom Vorfeld zum Rollhalt, in Rollreihenfolge (content/README.md)
+taxiways:
+  "27": [November]
+  "09": [November, Alfa]
+taxiwaySource: "DCS-Kneeboard Aerodrome Chart (GND 06, Seite 1) – Mods/terrains/Caucasus/Kneeboard/06_GND_UGKS_Senaki_Kolkhi_18_P1.png"
 verified: dcs-data
 notes:
   - Ausweichplatz nahe Kutaisi, geteilter Luftraum.
   - TACAN und ILS laut DCS-Funkfeuerdaten (Mods/terrains/Caucasus/Beacons.lua) bestätigt.
   - Platzhöhe 43 ft (13 m) und ILS auf RWY 09 laut mitgelieferter Karte VAD 06, passt zu Beacons.lua (13 m).
   - "HF und tiefes VHF (Flugplatzfenster der F10-Karte) laut DCS-Funkdaten (radio.lua der Karte)."
+  - "Rollwege laut GND 06: N ist der Rollweg nördlich der Bahn; über N und A zum Bahnanfang 09, über N zum Bahnende 27. B (Ramp 1), C und D führen zu Rollhalten weiter innen."

@@ -655,7 +655,7 @@
           critical: true
           weak: [Two]
           weakNote: "Vorschrift: volles Flight-Rufzeichen „{two}“ bei selbst begonnenen Meldungen (AFMAN 11-2F-16 V3, Abs. 3.30)"
-          note: Das volle Rufzeichen eures Flugzeugs, wie in Modul 4, Lektion 8.
+          note: Das volle Rufzeichen eures Flugzeugs, wie in Modul 4, Lektion 9.
         - text: joker
           role: brevity
           critical: true

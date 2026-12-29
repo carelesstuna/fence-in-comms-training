@@ -25,14 +25,17 @@ describe('Musterdokumente', () => {
           expect(r.value, `${kind} ${r.label}`).not.toMatch(/undefined|NaN|^\s*$/)
           expect(r.value, `${kind} ${r.label}`).not.toContain('{')
         }
-        for (const s of d.stations ?? []) expect(`${s.name} ${s.channel} ${s.freq}`).not.toMatch(/undefined|NaN/)
+        for (const s of d.stations ?? [])
+          expect(`${s.name} ${s.channel} ${s.freq}`).not.toMatch(/undefined|NaN/)
         expect(d.rows.length + (d.stations?.length ?? 0)).toBeGreaterThan(3)
       }
     })
   }
 
   it('tanker: Boom oder Korb nach den Flugzeugen im Profil', () => {
-    const muster = (aircraft: string[], seed: string) => buildSampleDoc('tanker', { ...env(seed), aircraft }).rows.find((r) => r.label === 'Type')?.value
+    const muster = (aircraft: string[], seed: string) =>
+      buildSampleDoc('tanker', { ...env(seed), aircraft }).rows.find((r) => r.label === 'Type')
+        ?.value
     for (let i = 0; i < 10; i++) {
       expect(muster(['fa18'], `p${i}`)).toContain('drogue')
       expect(muster(['f16', 'a10'], `b${i}`)).toMatch(/· Boom$/)
@@ -46,7 +49,9 @@ describe('Musterdokumente', () => {
 
   it('Zahlen im englischen Format: Treibstoff mit Punkt', () => {
     for (let i = 0; i < 10; i++) {
-      const fuel = buildSampleDoc('sop', env(`fuel${i}`)).rows.find((r) => r.label === 'Fuel')?.value
+      const fuel = buildSampleDoc('sop', env(`fuel${i}`)).rows.find(
+        (r) => r.label === 'Fuel',
+      )?.value
       expect(fuel).toMatch(/^Joker \d\.\d, Bingo \d\.\d \(thousand lb\)$/)
     }
   })

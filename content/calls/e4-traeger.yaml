@@ -1,0 +1,339 @@
+# Funksprüche für Modul E4, Lektion 5 (Vom Träger: fragen, bitten, warnen).
+#
+# Grundlage (zusammengefasst, eigene Worte):
+# - Untersuchungsbericht des US-Verteidigungsministeriums zu Iran Air 655 (1988): Die Rufe der Schiffe auf 121,5 und 243,0
+#   nennen erst das Flugzeug (Kurs, Fahrt, Höhe), dann das Schiff (Peilung und Entfernung vom Flugzeug aus), internationale
+#   Gewässer, die unbekannte Identität und die Bitte. Empfehlung A.6: zusätzlich Squawk und Lage zu einem bekannten Ort. Die
+#   Trennung in „Anfrage“ und „Warnung“ ist die Einteilung dieser App – der Bericht nennt beides „warning“ oder „challenge“.
+# - NWP 1-14M (2022), 2.7.2 und 4.4.7: internationaler Luftraum ist für alle frei, ein Schiff kann dort nur bitten.
+# - AOPA, 26. März 2026: Rufe eines Schiffs an eine Piper („coalition warship operating in international waters“).
+# - ATP 1-02.1 (Mai 2020, Change 1 April 2021): BOGEY, FLAVOR, ID, MOTHER, SHADOW, SWEET, TALLY, VISUAL.
+# - CNATRA-Unterlagen zum Trägerbetrieb: Rückweg über Red Crown (IFF-Prüfung) und Strike zu Marshal.
+# Für die Funksprüche zwischen Jäger und E-2 (ID-Meldung, Kursänderung, Übergabe) gibt es keinen öffentlichen Wortlaut für
+# die ganze Meldung: typischer Aufbau aus belegten Brevity-Wörtern, darum `layer: community`.
+
+# ------------------------------------------------------------ Das Schiff auf Guard
+- id: e4-ship-query
+  title: Das Schiff fragt – Anfrage auf Guard
+  layer: community
+  context: >-
+    Ein Schiff der Trägergruppe sieht auf dem Radar ein Flugzeug, das näher kommt und das niemand kennt. Es ruft auf Guard.
+    Zuerst muss klar werden, wer gemeint ist – dann, wer ruft und was er möchte. Der Wortlaut folgt dem Aufbau aus dem
+    Untersuchungsbericht zu Iran Air 655.
+  freq: "Guard · 243.0 UHF / 121.5 VHF"
+  place: Auf See
+  vars:
+    brg: { number: heading }
+    hdg: { derive: offset, from: brg, add: 10, kind: heading }
+    rng: { number: distance, range: [30, 50], step: 5 }
+    spd: { number: speed, range: [250, 380] }
+    alt: { number: altitude, range: [6000, 17000], step: 1000 }
+  transmissions:
+    - speaker: Warship
+      segments:
+        - text: unidentified aircraft
+          role: addressee
+          critical: true
+          alt: [unknown aircraft]
+          note: >-
+            Einen Namen hat das Schiff nicht. „Unidentified aircraft“ allein könnte aber jeder sein, der gerade zuhört –
+            deshalb folgt sofort, woran sich der Richtige erkennt.
+        - text: "heading {hdg|spoken}"
+          role: position
+          critical: true
+          tolerance: 5
+          alt: ["on course {hdg|spoken}", "course {hdg|spoken}"]
+          note: >-
+            Der Kurs des Flugzeugs. Wer {hdg} auf dem eigenen Kompass liest, horcht auf.
+        - text: "speed {spd|spoken}"
+          role: position
+          tolerance: 10
+          alt: ["speed {spd|spoken} knots"]
+          note: "Die Fahrt des Flugzeugs: {spd} Knoten."
+        - text: "altitude {alt|spoken}"
+          role: position
+          critical: true
+          alt: ["altitude {alt|spoken} feet", "at {alt|spoken}", "at {alt|spoken} feet"]
+          note: >-
+            Die Höhe in Fuß – nicht als „angels“: Das Wort kennt draußen nur, wer Brevity gelernt hat.
+        - text: this is coalition warship
+          role: callsign
+          critical: true
+          alt: ["this is warship", "this is a coalition warship", "coalition warship"]
+          note: >-
+            Wer ruft. Den Schiffsnamen braucht der andere nicht. So meldete sich 2026 eine Trägergruppe bei einer Piper auf
+            Überführung (AOPA).
+        - text: "bearing {brg|spoken}, {rng|spoken} miles from you"
+          role: position
+          critical: true
+          alt: ["bearing {brg|spoken}, {rng.digits|spoken} miles from you", "bearing {brg|spoken}, {rng|spoken} miles"]
+          note: >-
+            Wo das Schiff ist – vom Flugzeug aus gesehen, damit der Pilot nicht umrechnen muss.
+        - text: operating in international waters
+          role: info
+          alt: ["in international waters"]
+          note: >-
+            Sagt beiden Seiten, was gilt: Hier hat das Schiff keinen eigenen Luftraum, und der andere darf fliegen, wo er
+            will.
+        - text: your identity is not known
+          role: info
+          optional: true
+          alt: ["your identity is unknown"]
+          note: Der Grund für den Ruf.
+        - text: request you state your intentions
+          role: request
+          critical: true
+          alt: ["request you identify yourself and state your intentions", "request you identify yourself", "state your intentions"]
+          note: >-
+            „Request“ – eine Bitte. Etwas anderes kann das Schiff in internationalen Gewässern nicht verlangen.
+
+- id: e4-ship-warning
+  title: Das Schiff warnt – die scharfe Form
+  layer: community
+  context: >-
+    Das Flugzeug hat auf mehrere Rufe nicht geantwortet und fliegt weiter auf das Schiff zu. Jetzt nennt das Schiff die
+    Gefahr und bittet um einen neuen Kurs. Es bleibt eine Bitte – aber eine mit Folgen.
+  freq: "Guard · 243.0 UHF / 121.5 VHF"
+  place: Auf See
+  vars:
+    brg: { number: heading }
+    hdg: { derive: offset, from: brg, add: -10, kind: heading }
+    new: { derive: offset, from: brg, add: 100, kind: heading }
+    rng: { number: distance, range: [15, 25], step: 5 }
+    spd: { number: speed, range: [280, 400] }
+    alt: { number: altitude, range: [3000, 12000], step: 1000 }
+  transmissions:
+    - speaker: Warship
+      segments:
+        - { text: unidentified aircraft, role: addressee, critical: true, alt: [unknown aircraft] }
+        - { text: "heading {hdg|spoken}", role: position, critical: true, tolerance: 5, alt: ["on course {hdg|spoken}", "course {hdg|spoken}"] }
+        - { text: "speed {spd|spoken}", role: position, tolerance: 10, alt: ["speed {spd|spoken} knots"] }
+        - { text: "altitude {alt|spoken}", role: position, critical: true, alt: ["altitude {alt|spoken} feet", "at {alt|spoken}"] }
+        - text: this is coalition warship
+          role: callsign
+          critical: true
+          alt: ["this is warship", "this is a coalition warship", "coalition warship"]
+        - text: "bearing {brg|spoken}, {rng|spoken} miles from you"
+          role: position
+          critical: true
+          alt: ["bearing {brg|spoken}, {rng.digits|spoken} miles from you", "bearing {brg|spoken}, {rng|spoken} miles"]
+        - text: you are standing into danger
+          role: info
+          critical: true
+          note: >-
+            Der Satz, der aus der Anfrage eine Warnung macht. In echten Rufen folgt oft der Hinweis, dass sich das Schiff
+            verteidigen könnte. Sparsam verwenden: Wer jedes Verkehrsflugzeug so anspricht, wird nicht mehr ernst genommen.
+        - text: "request you alter course immediately to {new|spoken}"
+          role: request
+          critical: true
+          tolerance: 5
+          alt: ["request you alter course to {new|spoken}", "alter course immediately to {new|spoken}"]
+          note: >-
+            Ein neuer Kurs, den der andere sofort fliegen kann – vom Schiff weg. Immer noch „request“: Zwingen kann ihn hier
+            niemand.
+
+# ------------------------------------------------------------ Lead und E-2
+- id: e4-sea-id
+  title: ID-Meldung an die E-2, dann SHADOW
+  layer: community
+  context: >-
+    Du bist neben dem fremden Flugzeug und siehst es deutlich. Die E-2 bekommt dieselbe Meldung wie die Leitstelle an Land:
+    Typ, Nationalität, Bewaffnung, Verhalten. Danach kommt der Auftrag. Typischer Aufbau, kein amtlicher Wortlaut.
+  freq: "{awacs} (E-2) · UHF"
+  place: Über See, neben dem Fremden
+  vars:
+    awacs: { pool: callsigns.awacs }
+    hdg: { number: heading }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{awacs}", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - text: ID Bear
+          role: brevity
+          critical: true
+          note: "ID – Identifizierung fertig, der Typ folgt. Bear ist der NATO-Name für die Tu-95 und Tu-142."
+        - text: flavor Russian
+          role: brevity
+          critical: true
+          alt: [flavour Russian]
+          note: "FLAVOR – die Nationalität, die du am Flugzeug erkennst. Hier am roten Stern auf dem Leitwerk."
+        - text: no weapons seen
+          role: info
+          critical: true
+          alt: ["no weapons", "no weapons visible"]
+          note: "Was du siehst, nicht was du vermutest. Siehst du Waffen, heißt es „armed“."
+        - text: "steady, heading {hdg|spoken}"
+          role: info
+          critical: true
+          tolerance: 5
+          alt: ["steady heading {hdg|spoken}", "heading {hdg|spoken}"]
+          note: "Was er gerade tut: Er fliegt geradeaus, Kurs {hdg}."
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{awacs}", role: callsign }
+        - text: shadow
+          role: brevity
+          note: "SHADOW – folge ihm und bleib dran. Begleiten, nicht drängen und nicht angreifen."
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - text: wilco
+          role: proword
+          critical: true
+          note: Ein Auftrag – verstanden, wird gemacht.
+
+- id: e4-sea-turn
+  title: Er dreht – die Kursänderung melden
+  layer: community
+  context: >-
+    Du begleitest, und der Fremde ändert den Kurs. Die E-2 sieht das auf dem Radar erst nach ein paar Umläufen – du siehst
+    es sofort. Deshalb meldest du es, ohne gefragt zu werden. Typischer Aufbau, kein amtlicher Wortlaut.
+  freq: "{awacs} (E-2) · UHF"
+  place: Über See, neben dem Fremden
+  vars:
+    awacs: { pool: callsigns.awacs }
+    # Text deutsch für Lage und Erklärung, gesprochen englisch für den Funk
+    side: { oneOf: [{ text: links, spoken: left }, { text: rechts, spoken: right }] }
+    new: { number: heading }
+  transmissions:
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{awacs}", role: addressee, critical: true }
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - text: Bear
+          role: info
+          critical: true
+          alt: [contact, bogey]
+          note: Wer dreht. Seit der ID-Meldung hat der Fremde einen Namen, also benutzt du ihn.
+        - text: "turning {side|spoken}"
+          role: info
+          critical: true
+          alt: ["turned {side|spoken}", "in a {side|spoken} turn"]
+          note: "Was er tut – von ihm aus gesehen: nach {side}."
+        - text: "new heading {new|spoken}"
+          role: value
+          critical: true
+          tolerance: 5
+          alt: ["heading {new|spoken}"]
+          note: "Wohin er jetzt fliegt: Kurs {new}. Daran sieht die E-2, ob er näher an das Schiff kommt."
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{awacs}", role: callsign }
+        - { text: copy, role: proword }
+        - { text: continue shadow, role: brevity, note: Weiter begleiten. }
+
+- id: e4-sea-handover
+  title: Die nächste Rotte übernimmt
+  layer: community
+  context: >-
+    Begleiten kann Stunden dauern, dein Treibstoff reicht so lange nicht. Eine zweite Rotte löst dich ab. Du gehst erst, wenn
+    sie den Fremden und dich sieht und die E-2 dich entlässt. Typischer Aufbau, kein amtlicher Wortlaut.
+  freq: "{awacs} (E-2) · UHF"
+  place: Über See, neben dem Fremden
+  vars:
+    awacs: { pool: callsigns.awacs }
+    oth: { pool: callsigns.fighter, distinctFrom: [flightName] }
+  transmissions:
+    - speaker: "{oth} 1-1"
+      segments:
+        - { text: "{awacs}", role: addressee }
+        - { text: "{oth} one one", role: callsign }
+        - { text: tally, role: brevity, note: "TALLY – der Fremde ist in Sicht." }
+        - { text: visual, role: brevity, note: "VISUAL – das eigene Flugzeug ist in Sicht, hier deine Rotte. Beides zusammen heißt: Die Neuen haben das ganze Bild." }
+    - speaker: "{awacs}"
+      segments:
+        - { text: "{callsign|spoken}", role: addressee }
+        - { text: "{awacs}", role: callsign }
+        - { text: "{oth} one one has the shadow", role: info, note: Wer ab jetzt begleitet. }
+        - { text: RTB, role: brevity, note: "Return to base – zurück zum Schiff." }
+        - { text: contact Red Crown, role: instruction, note: Die nächste Stelle auf dem Heimweg. }
+    - speaker: "{callsign}"
+      you: true
+      segments:
+        - { text: "{callsign|spoken}", role: callsign, critical: true, alt: ["{flight|spoken}"] }
+        - { text: wilco, role: proword, critical: true, note: Dann mit Abstand wegdrehen – nie vor oder unter dem Fremden durch. }
+
+# ------------------------------------------------------------ Der Rückweg
+- id: e4-red-crown
+  title: Red Crown – beweisen, dass du du bist
+  layer: community
+  context: >-
+    Du kommst von draußen auf das Schiff zu, genau wie eben der Fremde. Bevor du näher kommst, prüft Red Crown dein IFF. Ab
+    hier meldest du dich mit der Side Number, der Nummer auf deinem Flugzeug. Der Aufbau folgt CNATRA-Unterlagen zum
+    Trägerbetrieb.
+  freq: "Red Crown · UHF"
+  place: Auf dem Rückweg zum Schiff
+  vars:
+    modex: { number: modex }
+    rad: { number: bearing }
+    dme: { number: distance, range: [60, 90], step: 5 }
+    ang: { int: [15, 24] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      segments:
+        - { text: Red Crown, role: addressee, critical: true }
+        - { text: "{modex|spoken}", role: callsign, critical: true, note: Side Number statt Flight-Rufzeichen – am Schiff zählt das einzelne Flugzeug. }
+        - text: "mother's {rad|spoken} for {dme|spoken}"
+          role: position
+          critical: true
+          alt: ["mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "marking mom's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+          note: >-
+            MOTHER ist das eigene Schiff. Du bist vom Schiff aus auf der Peilung {rad}, {dme} Meilen entfernt.
+        - { text: "angels {ang|spoken}", role: value, critical: true, note: "Deine Höhe, {ang}.000 ft. Unter Eigenen ist „angels“ richtig." }
+    - speaker: Red Crown
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - { text: Red Crown, role: callsign }
+        - text: sweet
+          role: brevity
+          note: "SWEET – dein IFF antwortet richtig. „Sour“ hieße: keine oder eine falsche Antwort. Dann kommst du so nicht näher, bis das geklärt ist."
+        - { text: contact Strike, role: instruction, note: Die nächste Stelle. }
+    - speaker: "{modex}"
+      you: true
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+
+- id: e4-strike
+  title: Strike – die letzte Stelle vor Marshal
+  layer: community
+  context: >-
+    Strike fragt nach dem, was das Schiff für deine Landung wissen will, und schickt dich zu Marshal. Der Aufbau folgt
+    CNATRA-Unterlagen zum Trägerbetrieb.
+  freq: "Strike · UHF"
+  place: Auf dem Rückweg zum Schiff
+  vars:
+    modex: { number: modex }
+    rad: { number: bearing }
+    dme: { number: distance, range: [50, 60], step: 5 }
+    ang: { int: [10, 18] }
+    fuel: { number: fuel, range: [5.0, 7.5] }
+  transmissions:
+    - speaker: "{modex}"
+      you: true
+      segments:
+        - { text: Strike, role: addressee, critical: true }
+        - { text: "{modex|spoken}", role: callsign, critical: true }
+        - text: "mother's {rad|spoken} for {dme|spoken}"
+          role: position
+          critical: true
+          alt: ["mom's {rad|spoken} for {dme|spoken}", "marking mother's {rad|spoken} for {dme|spoken}", "marking mom's {rad|spoken} for {dme|spoken}", "{rad|spoken} for {dme|spoken}", "mother's {rad|spoken} for {dme.digits|spoken}"]
+        - { text: "angels {ang|spoken}", role: value, critical: true }
+        - { text: "state {fuel|spoken}", role: value, critical: true, note: "Treibstoff in Tausend Pfund: {fuel}." }
+        - { text: no alibis, role: info, optional: true, note: "Nichts Besonderes, was das Schiff wissen müsste – Praxis im Trägerbetrieb, kein Brevity-Wort." }
+    - speaker: Strike
+      segments:
+        - { text: "{modex|spoken}", role: addressee }
+        - { text: Strike, role: callsign }
+        - { text: Case I, role: info, note: Anflug bei gutem Wetter am Tag. }
+        - { text: contact Marshal, role: instruction, note: Ab hier geht es weiter wie in Modul Z4. }
+    - speaker: "{modex}"
+      you: true
+      segments:
+        - { text: "{modex|spoken}", role: callsign, critical: true }

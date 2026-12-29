@@ -100,7 +100,12 @@ export const AIRPORT_TAXI_HALF = 2.5
 export function airportTaxiways(data: ChartData): Pt[][] {
   const { main, reach, t1, t2, apron } = airportLayout(data)
   const end = (t: Pt) => ({ x: t.x + main.left.x * reach, y: t.y + main.left.y * reach })
-  return [[t1, t2], [t1, end(t1)], [t2, end(t2)], [apron, { x: (t1.x + t2.x) / 2, y: (t1.y + t2.y) / 2 }]]
+  return [
+    [t1, t2],
+    [t1, end(t1)],
+    [t2, end(t2)],
+    [apron, { x: (t1.x + t2.x) / 2, y: (t1.y + t2.y) / 2 }],
+  ]
 }
 
 /** Abstand eines achsparallelen Rechtecks (Mitte c, halbe Breite hw, halbe Höhe hh) von einer Strecke a–b. */
@@ -133,16 +138,22 @@ export function airportHeadingLabels(data: ChartData): Pt[] {
   const taxiways = airportTaxiways(data)
   const holds = airportHoldBars(data)
   const obstacles: { a: Pt; b: Pt; half: number; runway?: number }[] = [
-    ...taxiways.flatMap((t) => t.slice(1).map((p, i) => ({ a: t[i], b: p, half: AIRPORT_TAXI_HALF }))),
+    ...taxiways.flatMap((t) =>
+      t.slice(1).map((p, i) => ({ a: t[i], b: p, half: AIRPORT_TAXI_HALF })),
+    ),
     ...holds.map((h) => ({ a: h.a, b: h.b, half: 1.5 })),
     ...rw.map((r, i) => ({ a: r.a, b: r.b, half: AIRPORT_RUNWAY_HALF, runway: i })),
   ]
   return rw.map((r, i) => {
     const sides = r.off < 0 ? [-12] : r.off > 0 ? [12] : [12, -12]
     const spots = [0.3, 0.7, 0.2, 0.8, 0.4, 0.6].flatMap((f) =>
-      sides.map((s) => ({ x: r.a.x + (r.b.x - r.a.x) * f + r.left.x * s, y: r.a.y + (r.b.y - r.a.y) * f + r.left.y * s })),
+      sides.map((s) => ({
+        x: r.a.x + (r.b.x - r.a.x) * f + r.left.x * s,
+        y: r.a.y + (r.b.y - r.a.y) * f + r.left.y * s,
+      })),
     )
-    const free = (p: Pt) => obstacles.every((o) => o.runway === i || boxGap(p, 8, 3.5, o.a, o.b) > o.half + 1)
+    const free = (p: Pt) =>
+      obstacles.every((o) => o.runway === i || boxGap(p, 8, 3.5, o.a, o.b) > o.half + 1)
     return spots.find(free) ?? spots[0]
   })
 }
